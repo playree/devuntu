@@ -285,7 +285,8 @@ export const Menu: FC<{ closeMenu?: () => void }> = ({ closeMenu }) => {
       <div
         className={cn(
           'absolute inset-0 bg-size-[20px_20px]',
-          'bg-[linear-gradient(to_right,#80808018_1px,transparent_1px),linear-gradient(to_bottom,#80808018_1px,transparent_1px)]',
+          '[--grid-line:#8080800c] dark:[--grid-line:#80808018]',
+          'bg-[linear-gradient(to_right,var(--grid-line)_1px,transparent_1px),linear-gradient(to_bottom,var(--grid-line)_1px,transparent_1px)]',
           'mask-[linear-gradient(to_right,#000_50%,transparent_100%)]',
         )}
       ></div>
