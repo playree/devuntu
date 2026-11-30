@@ -27,6 +27,8 @@ const DesignDocPrintCore: FC<{ markdown: string; lang: 'ja' | 'en' }> = ({ markd
       // 紙では目次や見出し行の固定は役に立たない
       toc: false,
       stickyTableHeader: false,
+      // 紙ではバーを開けないので、詳細設計の範囲は開いておく
+      showDetails: true,
       readFile: readNoFile,
       resolveResource,
       restrictHtml: true,
