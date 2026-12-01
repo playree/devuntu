@@ -22,4 +22,4 @@ updated: 2026-11-26
 - [バックアップ・リストア](admin/operations.md#まずはこれだけ)
 - [環境変数の早見表](admin/environment-variables.md#用途別の早見表)
 
-ドキュメントは日本語のみ。英語の概要とクイックスタートは [README.en.md](../README.en.md) にある。
+ドキュメントは日本語のみ。英語の概要(機能・クイックスタート・各機能の要約)は [README.en.md](../README.en.md) にある。
