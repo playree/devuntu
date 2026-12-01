@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: 開発
-updated: 2026-11-26
+updated: 2026-12-01
 ---
 
 # 開発
@@ -31,6 +31,14 @@ Devuntu 自体を開発する人向けの、環境構築・ビルド・パッケ
 
 **ボード移動を入れる場合は、移動処理と同時に本文・コメントに貼られた添付の扱い(移動先ボードへの
 付け替え、または複製)を決めること。** 何もしないと移動先のメンバーから画像が 404 になる。
+
+### スマホ幅での共通レイアウト
+
+- 768px 未満では、サイドナビ付きページの本文とチケット詳細ドロワーの左右余白を各 8px に揃える。
+- 同じ幅では、かんばんフィルタの入力欄の左右端をレーン内のカードに揃え、フィルタ本文の下余白を 8px にする。
+- 640px 未満では、フォーム・ダイアログ・確認モーダルと画面端の間を左右各 4px にする。内側の左右余白は各 16px とし、チケット作成フォームには各 8px を使う。
+- 同じ幅では、`DialogModal` の見出しと本文の間は 8px、通常のモーダルの本文とフッター間のマージンは 12px にする。
+- 画像のライトボックスは画面幅にかかわらず全画面で表示する。
 
 ## 開発用インフラ起動
 
@@ -99,11 +107,11 @@ docker exec devuntu-postgres createdb -U devuser devuntu-agent
 
 2つ目の clone の `.env` は1つ目の内容をコピーしたうえで、以下だけ差し替える。
 
-| 変数名            | 値                                                                            |
-| ----------------- | ----------------------------------------------------------------------------- |
-| `DATABASE_URL`    | `postgresql://devuser:devPassW0rd@localhost:5432/devuntu-agent?schema=public` |
-| `BETTER_AUTH_URL` | `http://localhost:3010`                                                       |
-| `S3_BUCKET`       | `devuntu-agent`                                                               |
+| 変数名            | 値                                                                             |
+| ----------------- | ------------------------------------------------------------------------------ |
+| `DATABASE_URL`    | `postgresql://devuser:<パスワード>@localhost:5432/devuntu-agent?schema=public` |
+| `BETTER_AUTH_URL` | `http://localhost:3010`                                                        |
+| `S3_BUCKET`       | `devuntu-agent`                                                                |
 
 `S3_ENDPOINT`/`S3_ACCESS_KEY_ID`/`S3_SECRET_ACCESS_KEY` はコンテナ共有のため変更不要。起動は次のとおり。
 
@@ -215,11 +223,14 @@ Prismaスキーマ(`prisma/schema/*.prisma`)を変えたら `pnpm generate` を�
 pnpm build
 ```
 
-`next build`(`output: 'standalone'`)の後に`scripts/patch-standalone.mjs`が走り、`@swc/helpers`の`esm/`を`.next/standalone`へ補完する。Turbopack のファイルトレースが`cjs/`しか同梱しないのに対し、Node は`module-sync`条件で`esm/`を解決するため、補完しないと`node server.js`が`MODULE_NOT_FOUND`で起動しない。また、`src/lib/command/command-catalog.ts`の環境変数由来のパスを使う fs 呼び出しをトレースが解決できず`src/lib/command`の .ts を同梱してしまうため、実行時に不要な`.next/standalone/src`を削除する(instrumentation のトレースには`outputFileTracingExcludes`が効かない)。`scripts/test-standalone.sh`と Docker イメージはどちらもこの成果物を使う。
+`next build`(`output: 'standalone'`)の後に`scripts/patch-standalone.mjs`が走り、`.next/standalone`を次のように直す。`scripts/test-standalone.sh`と Docker イメージはどちらもこの成果物を使う。
+
+- `@swc/helpers`の`esm/`を補完する。Turbopack のファイルトレースが`cjs/`しか同梱しないのに対し、Node は`module-sync`条件で`esm/`を解決するため、補完しないと`node server.js`が`MODULE_NOT_FOUND`で起動しない
+- `.next/standalone/src`を削除する。`src/lib/command/command-catalog.ts`の環境変数由来のパスを使う fs 呼び出しをトレースが解決できず、実行時に不要な`src/lib/command`の .ts を同梱してしまうため(instrumentation のトレースには`outputFileTracingExcludes`が効かない)
 
 standalone ビルドでは `web-push` がサーバーチャンクへバンドルされ、`node_modules` に実体が残らない。そのため
 イメージ内では `require('web-push')` が `MODULE_NOT_FOUND` になり、`generateVAPIDKeys()` を使えない
-(導入手順では `node:crypto` のワンライナーで VAPID 鍵を生成している。[installation.md](../admin/installation.md#webプッシュ通知))。
+(導入手順では `node:crypto` のワンライナーで VAPID 鍵を生成している。[notifications.md](../admin/notifications.md#vapid-鍵の用意))。
 
 ## テスト・Lint
 
@@ -286,6 +297,7 @@ pnpm v12 の `pnpm-lock.yaml` は YAML の2ドキュメント構成(1つ目が p
 
 - **`tailwind-variants`** … `@heroui/react` / `@heroui/styles` が依存の`tailwind-variants`をバージョン固定で持つ(3.2.8 時点で 4.0.2)。ルートの`tailwind-variants`は HeroUI が固定している版に合わせて上げ下げする。ずれると自前の`tv`と HeroUI 内部(`cn`もここから import している)で別バージョンが併存する
 - **`@types/web-push`** … `web-push` 4.0.0 は型を同梱しないので、3 系向けの`@types/web-push`を使っている。4.0.0 では default export と`supportedUrgency`が無くなっており、型が通っても実行時に`undefined`になる。名前付き import(`setVapidDetails` / `sendNotification` / `WebPushError`)だけを使う
+- **`sharp`** … Next.js が要求するバージョンに揃える(`pnpm why sharp`で確認)。固定は[パッケージのバージョン上書き](#パッケージのバージョン上書き)の`overrides`で行う
 
 ### 重複インスタンスの確認
 
@@ -352,6 +364,10 @@ pnpm typecheck
 TS 7.1 で JS API が復活し typescript-eslint が対応したら、`typescript`を素の`^7.x`に戻して`@typescript/native`と`useTypeScriptCli: false`は削除できる。
 
 ## better-auth
+
+better-auth を上げたら、ライブラリが要求するテーブル定義に変更が無いかを確かめる。
+次のコマンドで今の設定(`src/lib/auth/auth.ts`)に対応するスキーマを出力し、`prisma/schema/auth.prisma` などの定義と比べる。
+差があればスキーマを直して `pnpm generate` し、差分マイグレーションを追加する。
 
 ```sh
 pnpm dlx auth generate
@@ -458,14 +474,6 @@ docker build -f docker/Dockerfile \
              --secret id=better_auth_url,src=docker/dummy-secrets/better_auth_url.env \
              --secret id=better_auth_secret,src=docker/dummy-secrets/better_auth_secret.env \
              -t devuntu .
-```
-
-## sharpの依存関係チェック
-
-基本的に`Next.js`の要求バージョンに揃える
-
-```sh
-pnpm why sharp
 ```
 
 ## 紹介サイト(GitHub Pages)

@@ -13,7 +13,8 @@ reviews:
   path_filters:
     - '!src/generated/**'
     - '!prisma/migrations/**'
-    - '!**/*.lock'
+    - '!pnpm-lock.yaml'
+    - '!skills-lock.json'
     - '!.claude/**'
 chat:
   auto_reply: true

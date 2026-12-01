@@ -19,6 +19,7 @@ Devuntu への Issue・Pull Request を歓迎します。
 
 セットアップ・ビルド・パッケージ管理の手順は [docs/dev/development.md](docs/dev/development.md) を参照してください。
 画面とアクセス制御の一覧は [docs/dev/screens.md](docs/dev/screens.md) にあります。
+機能ごとの仕組みなど、開発者向けドキュメントの一覧は [docs/dev/README.md](docs/dev/README.md) にあります。
 
 ## ブランチ
 
@@ -35,12 +36,12 @@ Devuntu への Issue・Pull Request を歓迎します。
 ## Pull Request
 
 - 内容は箇条書き程度に簡潔にまとめます
-- 対象ファイルは 100 以下にします(`src/generated/**` / `prisma/migrations/**` / `*.lock` は数えません)。超える場合は機能単位などで Pull Request を分けてください
+- 対象ファイルは 100 以下にします(`src/generated/**` / `prisma/migrations/**` / `pnpm-lock.yaml` / `skills-lock.json` / `.claude/**` は数えません)。超える場合は機能単位などで Pull Request を分けてください
   - 取りまとめ用のブランチ(例: `feature/wiki`。ここからチケットのブランチを切り、取りまとめ用のブランチへの Pull Request でレビューする)から `main` への Pull Request は対象外です
   - `<base>` は Pull Request のマージ先ブランチ(`main` または取りまとめ用のブランチ)です
 
   ```sh
-  git diff --name-only <base>...HEAD -- . ':!src/generated/**' ':!prisma/migrations/**' ':!**/*.lock' | wc -l
+  git diff --name-only <base>...HEAD -- . ':!src/generated/**' ':!prisma/migrations/**' ':!pnpm-lock.yaml' ':!skills-lock.json' ':!.claude/**' | wc -l
   ```
 
 - 出す前に、以下が通ることを確認してください(CI でも同じものを実行します)
@@ -116,18 +117,16 @@ pnpm build
 - フォーム部品は、react-hook-form に依存しないものを`〇〇Field`、react-hook-form 対応のものを`〇〇Ctrl`と命名する
 - 読み上げ名を受け取る props は`aria-label`で統一する
 - アイコンは`createIcon`(`general/icons.tsx`)で定義する。general 配下で使うものは`general/icons.tsx`、それ以外は`src/components/icon.tsx`に置く
-- テストソースは`tests`配下に配置する。`tests/lib`は`src/lib`と同じサブフォルダ構成にし、共通のモックは`tests/helpers`を使う
-- better-authをバージョンアップする場合には、ライブラリが要求するテーブル定義に変更が無いかをチェックする
-- コンパイル、ビルド確認は`pnpm build`
-- ソース修正後には`pnpm lint`と`pnpm typecheck`を実施する
-- 修正ファイルには`pnpm exec prettier --write`を実施する
+- テストソースは`tests`配下に配置する。`tests/lib`は`src/lib`と同じサブフォルダ構成にし、共通のモックは`tests/helpers`を使う([テスト・Lint](docs/dev/development.md#テストlint))
+- better-authをバージョンアップする場合には、ライブラリが要求するテーブル定義に変更が無いかをチェックする([手順](docs/dev/development.md#better-auth))
+- ソース修正後には`pnpm lint`と`pnpm typecheck`を実施し、修正ファイルには`pnpm exec prettier --write`を実施する(PR の前に通すものは [Pull Request](#pull-request) を参照)
 - classNameの外部定義はなるべく`tailwind-variants`を利用する
 - 1ファイルが肥大化しないように考慮する
-- コメントにはコードから復元可能な内容は書かない。変更履歴としての内容も不要。
+- コメントにはコードから復元可能な内容は書かない。変更履歴としての内容も不要
 - ソースやテストに個人情報(氏名やメアド)を利用しない
 - `public/agent/devuntu_agent.py`を更新したら、中に定義されている`__version__`のバージョン情報をインクリメントすること
-- UIはスマホレイアウトも考慮する
-- Prismaスキーマ(`prisma/schema/*.prisma`)を更新したら、`pnpm generate`を行うこと。
+- UIはスマホレイアウトも考慮する([スマホ幅での共通レイアウト](docs/dev/development.md#スマホ幅での共通レイアウト))
+- Prismaスキーマ(`prisma/schema/*.prisma`)を更新したら、`pnpm generate`を行うこと([開発サーバー・Prisma](docs/dev/development.md#開発サーバーprisma))
 - Prismaスキーマはドメインごとにファイルを分けている。新しいモデル・enumは関連するファイルに追加し、該当が無ければファイルを新設する
 - リリース済みのマイグレーション(`prisma/migrations/*/`)は編集・削除しない。スキーマの変更は新しい差分マイグレーションとして追加する(ベースラインへの統合はもう行わない)
 

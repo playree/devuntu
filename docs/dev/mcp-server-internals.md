@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: MCP サーバーの仕組み(開発者向け)
-updated: 2026-11-26
+updated: 2026-12-01
 ---
 
 # MCP サーバーの仕組み(開発者向け)
@@ -55,7 +55,7 @@ MCP サーバーの認証の振り分け・ツールの入力仕様・実装上�
     `src/lib/board/ticket-relation.ts` の `authorizeRelation`(親子は子、関連はどちらか一端)
 
 ツールの title / description・入力の説明・サーバーの instructions・エラーメッセージなど、MCP 経由で返す文字列は
-英語に統一している。読むのは主に AI エージェントで、接続時に一度だけ渡すものなのでロケールでは切り替えない。
+英語に統一している。読むのは主に AIエージェントで、接続時に一度だけ渡すものなのでロケールでは切り替えない。
 
 ツールが投げた例外は、SDK が `message` をそのままツールエラーとして返す。`createDevuntuMcpServer` は生成直後に
 `guardMcpToolErrors`(`src/lib/mcp/mcp-tool-error.ts`)で `registerTool` を包み、ドメインごとのファイルから登録するツールも含めて
@@ -77,7 +77,7 @@ MCP サーバーの認証の振り分け・ツールの入力仕様・実装上�
 | ツールの description             | `get_ticket` / `create_ticket` / `update_ticket` / `add_ticket_comment` に要点を1文ずつ | どのクライアントでも                  |
 | `get_ticket` の応答の `workflow` | 手順の全文。チケットを編集できる人の経路のときだけ返す                                  | どのクライアントでも(Codex など)      |
 
-手順はあくまで既定値で、利用者の指示・チケットの内容・プロジェクトのルール・ボードの AI 向けコンテキストを優先させる。
+手順はあくまで既定値で、利用者の指示・チケットの内容・プロジェクトのルール・ボードの AI向けコンテキストを優先させる。
 文言の全文は [届く文言](#届く文言) を参照。
 
 チケットを作成・更新するときは、完了条件(Done の定義・確認項目)を本文(`content`)に書かず、
@@ -245,7 +245,7 @@ Announce: if the result is worth telling all board members (e.g. a release), pro
   `childOrder` は親の下での順番(1〜999)で、同じ値の子は番号順に並ぶ。省略すると兄弟の末尾に入る。
   画面で子を並べ替えると、兄弟全体が1から振り直される(同じ順番のまとまりは保ち、動かした子だけが単独の順番になる)。
   親が無い(外す)のに `childOrder` だけを渡すとエラーになる
-- `get_ticket` の `attachmentKeys` は本文・コメントに貼られた画像のキーで、`get_image` で中身を見られる。
+- `get_ticket` の `attachmentKeys` は本文・コメントに貼られた画像・ファイルのキーで、画像は `get_image`、それ以外は `get_file` で中身を見られる。名前・サイズ・形式は `attachments` に入る(添付が無ければ項目ごと省く)。
   `canEdit` / `canDelete` は画面での編集・削除の可否(MCP 経由の追加の制限は含まない)
 - `get_ticket` の `parent` / `children` / `related` は直下の1階層だけを返す(親の親や孫は含めない)。
   `children` は順番(`order`)の昇順で、`childProgress` に完了した子の数と子の数が入る。外すときは各要素の `relationId` を使う
@@ -271,10 +271,10 @@ Announce: if the result is worth telling all board members (e.g. a release), pro
 - `get_ticket` / `get_board` の `mergeCompletion` に、マージで自動完了する provider ごとの受け入れ条件の判定(`criteriaCheck`)が返る。
   自動完了がオンの provider が無ければ項目ごと載せず、`get_ticket` ではボードのメンバーでない承認者に載せない([mcp-tools.md](mcp-tools.md#マージによる自動完了の設定))
 
-## ボードの AI 向けコンテキスト
+## ボードの AI向けコンテキスト
 
 ボード設定の「AI向けコンテキスト」は `Board.aiContext`(Markdown・8000文字まで)に持つ。
-編集できるのはボードの `owner` と管理者(プライベートボードは所有者だけ)で、空欄で保存すると未設定になる。
+編集できるのはボードの `owner` と管理者(プライベートボードはオーナー(本人)だけ)で、空欄で保存すると未設定になる。
 
 | ツール           | 載る場所            | 条件                                                          |
 | ---------------- | ------------------- | ------------------------------------------------------------- |
@@ -286,7 +286,7 @@ Announce: if the result is worth telling all board members (e.g. a release), pro
 - ボードのメンバーでない承認者は `get_ticket` でチケットを読めても `boardContext` は返らない(関連チケットと同じ扱い)
 - 読み方(着手前に読み、チケットに別の指示が無ければ従う)は `instructions` とツールの description で伝える
 - MCP resources としては公開していない(ツールの応答で届くため)
-- エージェント単位の指示(`AgentRunner.rule`)との分担は [agent-runner-internals.md](agent-runner-internals.md#ルールとボードの-ai-向けコンテキスト) を参照
+- エージェント単位の指示(`AgentRunner.rule`)との分担は [agent-runner-internals.md](agent-runner-internals.md#ルールとボードの-ai向けコンテキスト) を参照
 
 ## ボードノート
 
