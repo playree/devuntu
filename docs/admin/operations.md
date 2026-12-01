@@ -31,16 +31,23 @@ docker compose run --rm tools maintenance off
 
 アップデートは、利用者を止めてバックアップを取り、止めたまま新しいイメージで起動する。
 
+コマンドは1つずつ実行し、成功を確かめてから次へ進む。
+
 ```sh
 docker compose pull                                       # 先に新しいイメージを取得(利用者は止めない)
 docker compose run --rm tools maintenance on              # 利用者を止める
 docker compose run --rm tools full-backup --maintenance   # 接続が切れるのを待って取得(ON のまま)
 docker compose up -d --wait                               # 新しいイメージで起動(マイグレーションも自動)
-docker compose logs devuntu                               # 起動を確認してから解除する
+docker compose logs devuntu                               # 起動を確認する
+```
+
+取得や起動に失敗したら、メンテナンスモードのまま原因を直してその手順をやり直す。
+メンテナンス中は管理者も画面に入れないので、ログと `/api/health` で確認できてから解除する。
+
+```sh
 docker compose run --rm tools maintenance off
 ```
 
-メンテナンス中は管理者も画面に入れないので、解除前の確認はログと `/api/health` で行う。
 取得の後も止めておくのは、取得後の書き込みがバックアップに入らず、アップデートに失敗して戻したときに失われるため。
 
 あとは[定期実行](#定期実行)で毎日のバックアップを cron に入れ、`backup/` を別のディスクやホストへ退避すれば最低限の運用になる。

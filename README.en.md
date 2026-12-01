@@ -210,16 +210,23 @@ If no email arrives, review the `MAIL_SEND` settings. With `MAIL_SEND=debug`, th
 Pull the new image first, then block users with maintenance mode, take a backup and start the new version.
 Users stay blocked until you have checked the new version, so nothing written after the backup can be lost if you have to roll back:
 
+Run the commands one at a time and go on only when each one succeeds:
+
 ```sh
 docker compose pull                                       # pull the new image (users are not blocked yet)
 docker compose run --rm tools maintenance on              # block users
 docker compose run --rm tools full-backup --maintenance   # wait for connections to close, then back up (stays on)
 docker compose up -d --wait                               # start the new image (migrations run automatically)
-docker compose logs devuntu                               # check the startup, then unblock
+docker compose logs devuntu                               # check the startup
+```
+
+If the backup or the startup fails, leave maintenance mode on, fix the cause and run that step again.
+Administrators cannot open the UI during maintenance either, so check the logs and `/api/health` first, and only then unblock users:
+
+```sh
 docker compose run --rm tools maintenance off
 ```
 
-Administrators cannot open the UI during maintenance either; check the logs and `/api/health` before turning it off.
 Details (in Japanese): [docs/admin/operations.md](docs/admin/operations.md#まずはこれだけ).
 
 `compose.yaml` uses the `stable` tag: a release that has been confirmed to work for a while after it was published.

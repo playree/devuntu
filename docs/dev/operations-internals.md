@@ -112,7 +112,8 @@ clone した環境(`pnpm dev` / `pnpm maintenance`)では、どちらもリポ�
 
 いずれも `Retry-After` を付けて返す。
 
-- 遮断は `src/proxy.ts` の1か所に集約してあり、各 API ルートや Server Action には手を入れていない
+- 遮断は `src/proxy.ts` に集約してあり、各 API ルートや Server Action には手を入れていない。
+  例外は Proxy の matcher から外しているアップロードの POST 先 `/api/upload`(ちょうど)だけで、ルートハンドラ側で 503 を返す([理由](screens.md#アクセス制御の仕組み))
 - `/sw.js` や `/robots.txt` のような拡張子付きのパスも遮断する。Proxy の matcher から外すと、`/api/upload/<キー>.webp` のような**拡張子を持つルートハンドラ**まで素通しになり、遮断中に DB を引いて接続を張り直してしまうため
 - 判定にセッションを使わないので、DB が止まっていても確実に効く。その代わり管理者も含めて全員が遮断され、画面からは解除できない
 

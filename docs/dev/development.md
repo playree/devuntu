@@ -370,7 +370,7 @@ better-auth を上げたら、ライブラリが要求するテーブル定義�
 差があればスキーマを直して `pnpm generate` し、差分マイグレーションを追加する。
 
 ```sh
-pnpm dlx auth generate
+pnpm dlx auth@latest generate --config src/lib/auth/auth.ts
 ```
 
 ## イメージ作成
