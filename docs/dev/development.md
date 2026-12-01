@@ -321,7 +321,7 @@ pnpm patch-commit '<出力されたパス>'
 
 | 上書き対象              | 指定      | 理由                                                                                                                           |
 | ----------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `sharp`                 | `0.35.5`  | Next.js の画像最適化で使うバージョンを固定                                                                                     |
+| `sharp`                 | `0.35.6`  | Next.js の画像最適化で使うバージョンを固定                                                                                     |
 | `@prisma/config>effect` | `^3.22.1` | `@prisma/config`が`effect@3.20.0`固定のため、脆弱性(GHSA-7589-6fvf-x4pw)の修正版へ上げる。`@prisma/config`が追随したら削除する |
 
 Docker イメージの Prisma Migrate 用の依存(`docker/Dockerfile`の`/app/migrate`)は npm で別にインストールしており、`pnpm-workspace.yaml`の`overrides`が効かない。そちらは npm の`overrides`(`npm pkg set`)で同じ上書きをしているので、上書きを追加・削除するときは両方を揃える。
