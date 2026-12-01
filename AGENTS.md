@@ -82,7 +82,7 @@ Keep in sync with `path_filters` in `.coderabbit.yaml`.
 
 - `src/generated/**`
 - `prisma/migrations/**`
-- `pnpm-lock.yaml` / `skills-lock.json`
+- `pnpm-lock.yaml` / `skills-lock.json` / `**/*.lock`
 - `.claude/**`
 
 # Versioning and releases

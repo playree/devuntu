@@ -118,7 +118,7 @@ export const en = {
   slack_bot_token_prefix: 'Bot tokens usually start with xoxb-',
   q_slack_team_id: 'Workspace ID (SLACK_TEAM_ID)',
   q_slack_team_id_help:
-    'Optional. When set, accounts from other workspaces cannot be linked (press Enter to leave empty)',
+    'Optional. When set, accounts from other workspaces cannot be linked (press Enter to leave it unset; to clear an existing value, remove the line from .env.docker)',
   slack_team_id_prefix: 'Workspace IDs usually start with T',
   q_slack_signing_secret: 'Signing secret (SLACK_SIGNING_SECRET)',
   q_gitlab: 'Configure GitLab integration (MR status and CI results)?',

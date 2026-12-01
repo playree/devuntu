@@ -180,7 +180,7 @@ updated: 2026-12-01
 
 - `GOOGLE_ALLOWED_DOMAINS` は **Googleサインインを使う場合は最低1件必要**(未設定だと全ドメインが拒否される)。
   ドメインだけをカンマで区切り、空白や `@` を入れない(`example.com,example.org`)。照合は完全一致で、`setup-env` は空白と `@` を取り除いて書く
-- `SLACK_TEAM_ID` を設定すると、別のワークスペースの Slack アカウントは連携できない
+- `SLACK_TEAM_ID` を設定すると、別のワークスペースの Slack アカウントは連携できない。setup-env の再実行では消せないので、外すときは `.env.docker` から行を削除する
 - `MAIN_DEVUNTU_*` は、別の Devuntu を IdP にしてサインインさせる場合に3つとも設定する
   ([手順](installation.md#別の-devuntu-のアカウントでサインイン))
 

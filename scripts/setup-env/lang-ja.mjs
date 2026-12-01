@@ -125,7 +125,8 @@ export const ja = {
   q_slack_bot_token: 'Botトークン (SLACK_BOT_TOKEN)',
   slack_bot_token_prefix: 'Botトークンは通常 xoxb- で始まります',
   q_slack_team_id: 'ワークスペースID (SLACK_TEAM_ID)',
-  q_slack_team_id_help: '任意。設定すると別のワークスペースのアカウントは連携できません(空なら Enter)',
+  q_slack_team_id_help:
+    '任意。設定すると別のワークスペースのアカウントは連携できません(未設定のまま進めるなら Enter。設定済みの値を消すには .env.docker から行を削除)',
   slack_team_id_prefix: 'ワークスペースIDは通常 T で始まります',
   q_slack_signing_secret: '署名シークレット (SLACK_SIGNING_SECRET)',
   q_gitlab: 'GitLab連携(MRの状態・CIの反映)を設定しますか?',
