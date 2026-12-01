@@ -132,13 +132,13 @@ const writable = (value) => {
 }
 
 /**
- * 1項目を尋ねる。
+ * 1項目を尋ねる。`optional` の項目は、既定値が無いときに Enter だけで空(書き出さない)にできる。
  *
  * 秘密値は既定値をマスクして表示する(Enter で実値を維持できるので、画面と
  * スクロールバックに秘密を残さないため)。入力中のエコー抑制は readline の内部APIに
  * 依存するので行わない。
  */
-const ask = async ({ label, help, def, validate, secret = false }) => {
+const ask = async ({ label, help, def, validate, secret = false, optional = false }) => {
   if (help) {
     note(help)
   }
@@ -147,6 +147,9 @@ const ask = async ({ label, help, def, validate, secret = false }) => {
     const answer = (await question(`${color('cyan', '?')} ${label}${shown}: `)).trim()
     const input = answer === '' ? def : answer
     if (input === undefined || input === '') {
+      if (optional) {
+        return ''
+      }
       warn(t('required'))
       continue
     }
@@ -417,6 +420,7 @@ if (!passwordlessAuth) {
   }
 }
 
+note(t('q_oidc_dcr_help'))
 env.OIDC_DCR_ENABLED = String(await askYesNo(t('q_oidc_dcr'), prevBool('OIDC_DCR_ENABLED', true)))
 
 // ---
@@ -586,7 +590,7 @@ if (await askYesNo(t('q_google'), has('GOOGLE_CLIENT_ID'))) {
   say()
   note(t('google_redirect_uris'))
   note(`  ${env.BETTER_AUTH_URL}/api/auth/callback/google`)
-  note(`  ${env.BETTER_AUTH_URL}/api/auth/oauth2/callback/google-account`)
+  note(`  ${env.BETTER_AUTH_URL}/api/auth/callback/google-account`)
 }
 
 if (await askYesNo(t('q_slack'), has('SLACK_CLIENT_ID'))) {
@@ -612,10 +616,12 @@ if (await askYesNo(t('q_slack'), has('SLACK_CLIENT_ID'))) {
   }
   env.SLACK_TEAM_ID = await ask({
     label: t('q_slack_team_id'),
+    help: t('q_slack_team_id_help'),
     def: prev.SLACK_TEAM_ID,
     validate: validateRequired,
+    optional: true,
   })
-  if (!env.SLACK_TEAM_ID.startsWith('T')) {
+  if (env.SLACK_TEAM_ID && !env.SLACK_TEAM_ID.startsWith('T')) {
     warn(t('slack_team_id_prefix'))
   }
   env.SLACK_SIGNING_SECRET = await ask({

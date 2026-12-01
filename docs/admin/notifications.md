@@ -1,14 +1,14 @@
 ---
 type: design_doc
 title: 通知
-updated: 2026-11-26
+updated: 2026-12-01
 ---
 
 # 通知
 
 > **対象**: 通知(メール / Slack / Webプッシュ)を使えるようにする運用者・管理者
 >
-> - メール通知は `MAIL_SEND` を設定するだけで使える
+> - メール通知は `MAIL_SEND` を設定すれば使える(利用者が通知設定で ON にしたものだけ届く)
 > - Slack は Slack App を作って環境変数を入れ、`/admin/settings` で有効にする([手順](#slack-連携を使えるようにする))
 > - Webプッシュは VAPID 鍵を設定すると、利用者が端末ごとに登録できるようになる
 
@@ -22,15 +22,15 @@ updated: 2026-11-26
 関連するドキュメント:
 
 - 利用者の設定方法: [user-guide.md](../guide/user-guide.md#通知)
-- 環境変数の設定: [installation.md](installation.md#slack連携) / [installation.md](installation.md#webプッシュ通知)
+- 環境変数の一覧: [environment-variables.md](environment-variables.md#通知)
 - 仕組み・実装(開発者向け): [notifications-internals.md](../dev/notifications-internals.md)
 
 ## Slack 連携を使えるようにする
 
-Slack DM 通知・ボードごとのチャンネル通知・チケットURLの展開を使うまでの流れ。
+Slack DM 通知・ボードごとのチャネル通知・Wiki アナウンス・チケットURLの展開を使うまでの流れ。
 Slack から到達できる公開 HTTPS のドメインが必要で、`localhost` の環境では使えない。
 
-1. **Slack App を作る** — [`slack/manifest.yaml`](https://github.com/playree/devuntu/blob/main/slack/manifest.yaml) をダウンロードし、
+1. **Slack App を作る** — [`slack/manifest.yaml`](https://github.com/playree/devuntu/blob/stable/slack/manifest.yaml) をダウンロードし、
    `devuntu.example.com` を `BETTER_AUTH_URL` のホスト名に置き換える。<https://api.slack.com/apps> → Create New App →
    **From a manifest** に貼り付けて作成し、ワークスペースへインストールする
 2. **値を控える** — 作成したアプリの画面から次の値を控える
@@ -49,7 +49,7 @@ Slack から到達できる公開 HTTPS のドメインが必要で、`localhost
    使えるユーザーを絞る場合は「Slack連携を許可するグループ」を指定する(空なら全ユーザー)
 5. **利用者が連携する** — 各自が `/account` の「Slackアカウントと連携」から連携する
    (Slack のメールアドレスが Devuntu のものと一致している必要がある)
-6. **チャンネルへ招待する** — チャンネル通知やリンクの展開を使うチャンネルで `/invite @Devuntu` を実行する
+6. **チャンネルへ招待する** — チャネル通知・Wiki アナウンス・リンクの展開を使うチャンネルで `/invite @Devuntu` を実行する
 
 Event Subscriptions の Request URL が **Verified** になっていることも確認する([Slack App側の設定](#slack-app側の設定))。
 
@@ -66,7 +66,7 @@ Slack チャンネル宛はボードのオーナーか管理者がボード設�
 | エージェントの実行が終わったとき     | ○(チケットの作成者)                                  | ○                       |
 | チケットが作成されたとき             | -                                                    | ○                       |
 | チケットが完了したとき               | -                                                    | ○                       |
-| マージによる自動完了を保留したとき   | ○(担当者。担当がエージェント / 未割り当てなら作成者) | ○                       |
+| マージによる自動完了が保留されたとき | ○(担当者。担当がエージェント / 未割り当てなら作成者) | ○                       |
 | 担当チケットの期日が近づいたとき     | ○(担当者。担当がエージェント / 未割り当てなら作成者) | -                       |
 | アナウンスのコメントが投稿されたとき | -                                                    | ○                       |
 | Wiki のアナウンスを通知したとき      | -                                                    | ○(スペースのチャンネル) |
@@ -76,7 +76,7 @@ Slack チャンネル宛はボードのオーナーか管理者がボード設�
 - 担当者を付けてチケットを作成したときは、チャンネルには「〇〇さんが〇〇さんを担当者にしてチケットを作成しました」の 1 通だけを送る
   (チケット作成と担当者変更の両方を選んだチャンネルでも 2 通に分けない)。担当者変更だけを選んだチャンネルには担当者変更として届く
 - チケットの完了は、完了レーンへ入ったときだけ通知する。GitHub / GitLab の PR / MR マージによる自動完了でも通知する
-- 未達の受け入れ条件があるためマージで完了にしなかったときは、「マージによる自動完了を保留したとき」として通知する([git-integration.md](git-integration.md#連携のオプション))
+- 未達の受け入れ条件があるためマージで完了にしなかったときは、「マージによる自動完了が保留されたとき」として通知する([git-integration.md](git-integration.md#連携のオプション))
 - 期日のリマインドは、期日の前日と当日に、宛先ユーザーのタイムゾーンで 9:00 を過ぎてから届く(5分ごとに確認するので数分遅れることがある)。
   タイムゾーンを設定していないユーザーは `DEFAULT_TIMEZONE` で判断する
 - メールと Slack は独立して送る。片方が失敗してももう片方は止まらない
@@ -101,20 +101,35 @@ Slack DM は、次の 3 段がすべて揃ったユーザーにだけ届く。
 3. **ユーザー本人の連携** : `/account` の「Slackアカウントと連携」から連携する。
    Slack のメールアドレスが Devuntu のものと一致している必要がある
 
-ボードのチャンネル通知とリンクのプレビューも 1・2 が前提。Slack App の作り方は [Slack App側の設定](#slack-app側の設定) を参照。
+ボードのチャネル通知・Wiki アナウンス・リンクのプレビューも 1・2 が前提。Slack App の作り方は [Slack App側の設定](#slack-app側の設定) を参照。
 
 ### Webプッシュ通知の前提
 
 ブラウザ / スマートフォンの通知として届く。次の 3 段がすべて揃った端末にだけ届く。
 
-1. **環境変数** : `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` を設定する(生成は [installation.md](installation.md#webプッシュ通知))。
+1. **環境変数** : `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` を設定する([鍵の用意](#vapid-鍵の用意))。
    未設定なら登録の UI ごと出ない
 2. **端末の登録** : 通知を受け取りたい端末で `/account` の「Webプッシュ通知」から「この端末で通知を受け取る」を押す。端末ごとに必要
 3. **通知 ON** : `/account` の「通知設定」で「Webプッシュ」を ON にする。端末を 1 つも登録していない間はスイッチが出ない
 
 - 通知は HTTPS のオリジンでのみ動く(`localhost` は例外)
-- 鍵を入れ替えると、登録済みの端末はすべて再登録が必要になる
 - 同じチケットの通知は端末上で 1 件にまとまる
+
+### VAPID 鍵の用意
+
+`docker compose run --rm tools setup-env` の「Webプッシュ通知を有効にしますか?」で `y` を選ぶと鍵を生成する。
+プッシュサービスからの連絡先(`VAPID_SUBJECT`)も同じ流れで設定できる(既定値は [environment-variables.md](environment-variables.md#通知))。
+
+手で用意する場合は次のワンライナーで生成し、出力の 2 行を `.env.docker` へ追記して `docker compose up -d` で作り直す。
+
+```sh
+docker compose run --rm --entrypoint node tools -e "const {generateKeyPairSync}=require('node:crypto');const {privateKey}=generateKeyPairSync('ec',{namedCurve:'prime256v1'});const j=privateKey.export({format:'jwk'});const b=(v)=>Buffer.from(v,'base64url');console.log('VAPID_PUBLIC_KEY='+Buffer.concat([Buffer.from([4]),b(j.x),b(j.y)]).toString('base64url'));console.log('VAPID_PRIVATE_KEY='+j.d)"
+```
+
+> ⚠️ `web-push` の `generateVAPIDKeys()` はイメージ内では使えないので、上のワンライナーを使う。
+
+**鍵を入れ替えると既存の購読はすべて無効になる**(登録済みの端末へ送ると `401` になり、利用者は再登録が必要)。
+生成し直すのは鍵が漏れた場合だけにする。
 
 ### iOS / iPadOS の制約
 
@@ -145,7 +160,7 @@ Wiki のアナウンス用スペースのページを、スペースごとに設
 保存とは別の操作で、編集者以上がページ詳細の「通知」から今すぐ送るか、日時を指定して予約する。使い方は [user-guide.md](../guide/user-guide.md#slack-への通知)。
 
 - 通知先は、スペース設定の「Slack 通知」で選ぶ(スペースのオーナーと管理者。区分が「アナウンス」のスペースだけに出る)。一覧はボードの [通知先チャンネルの一覧](#通知先チャンネルの一覧) と同じ
-- 個人宛(メール / Slack DM / Web プッシュ)には送らない。`/account` の通知設定やボードのチャネル通知には出ない
+- 個人宛(メール / Slack DM / Webプッシュ)には送らない。`/account` の通知設定やボードのチャネル通知には出ない
 - 前提はボードのチャネル通知と同じ(Slack の環境変数と、管理者による Slack 連携の有効化)。満たさない間は送れず、予約は送る時点で見送りになる
 - 予約はアプリ内のワーカーが 1 分ごとに確認して送る。`NOTIFY_WORKER_ENABLED=false` にすると、通知の配信と一緒に止まる(止めている間に時刻を過ぎた予約は、再開後に送られる)
 - 公開範囲が「割り当てのみ」のスペースでも、件名と抜粋はチャンネルの全員に見える(設定画面に注意を出す)
@@ -175,24 +190,24 @@ AIエージェント([agent-runner.md](agent-runner.md))の実行が終了した
 
 ## Slack App側の設定
 
-アプリの定義は [`slack/manifest.yaml`](https://github.com/playree/devuntu/blob/main/slack/manifest.yaml) にある。
+アプリの定義は [`slack/manifest.yaml`](https://github.com/playree/devuntu/blob/stable/slack/manifest.yaml) にある。
 作り方は [Slack 連携を使えるようにする](#slack-連携を使えるようにする) を参照(既存アプリには App Manifest 画面から反映する)。
 マニフェストの主な項目は次のとおり。
 
-| マニフェストの項目                                           | 用途                                                                     |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------ |
-| `oauth_config.scopes.user`                                   | `/account` からの Sign in with Slack                                     |
-| `oauth_config.scopes.bot` の `chat:write`                    | メンション通知の DM 送信、ボードのチャンネル通知と Wiki アナウンスの投稿 |
-| `oauth_config.scopes.bot` の `links:read`                    | リンクの検知(`link_shared`)                                              |
-| `oauth_config.scopes.bot` の `links:write`                   | プレビューの反映(`chat.unfurl`)                                          |
-| `oauth_config.scopes.bot` の `channels:read` / `groups:read` | 通知先チャンネルの一覧取得(`users.conversations`)                        |
-| `features.unfurl_domains`                                    | 展開対象のドメイン                                                       |
-| `settings.event_subscriptions.request_url`                   | `/api/slack/events`                                                      |
+| マニフェストの項目                                           | 用途                                                                   |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| `oauth_config.scopes.user`                                   | `/account` からの Sign in with Slack                                   |
+| `oauth_config.scopes.bot` の `chat:write`                    | メンション通知の DM 送信、ボードのチャネル通知と Wiki アナウンスの投稿 |
+| `oauth_config.scopes.bot` の `links:read`                    | リンクの検知(`link_shared`)                                            |
+| `oauth_config.scopes.bot` の `links:write`                   | プレビューの反映(`chat.unfurl`)                                        |
+| `oauth_config.scopes.bot` の `channels:read` / `groups:read` | 通知先チャンネルの一覧取得(`users.conversations`)                      |
+| `features.unfurl_domains`                                    | 展開対象のドメイン                                                     |
+| `settings.event_subscriptions.request_url`                   | `/api/slack/events`                                                    |
 
 反映後は以下を確認する。
 
 - Bot スコープを変更したらワークスペースへ**再インストール**する(しないと `links:write` が効かない)。
-  再インストールで `xoxb-` が発行し直されるため、`SLACK_BOT_TOKEN` も入れ替えてアプリを再起動する。
+  再インストールで `xoxb-` が発行し直されるため、`SLACK_BOT_TOKEN` も入れ替えて `docker compose up -d` で作り直す(`docker compose restart` では読み直されない)。
   これは Bot 側の作業で、`/account` からのユーザー連携(user スコープ)のやり直しとは別物
 - `missing_scope` が出る場合は、上の再インストールと `SLACK_BOT_TOKEN` の入れ替えが済んでいない
 - Event Subscriptions の Request URL が **Verified** になっている(Slack が送る `url_verification` に応答している)
@@ -214,12 +229,13 @@ Slack に貼られたチケットURL(`/t/<表示ID>` または `/tickets/<チケ
 
 ## 詰まったときに見る場所
 
-| 症状                                           | 確認すること                                                                                                                                                                                    |
-| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 通知設定に Slack / Webプッシュのスイッチが無い | Slack は環境変数と管理者による有効化(許可グループ)、Webプッシュは VAPID 鍵とその端末の登録([チャネルごとの有効条件](#チャネルごとの有効条件))                                                   |
-| 通知先チャンネルの一覧に出てこない / 空        | そのチャンネルで `/invite @Devuntu` を実行したか。招待直後は最大 5 分待ってリロードする                                                                                                         |
-| チャンネルへ投稿されない                       | ボード設定で通知先とイベントの両方を選んだか / Bot が招待されているか / 投稿が制限されたチャンネルでないか(アプリのログに warn が出る)/ `SLACK_BOT_TOKEN`                                       |
-| リンクが展開されない                           | `LOG_LEVEL=debug` にして `slack unfurl skipped` の `reason` を見る(`bot is not in the channel` / `unlinked user` / `no ticket url` / `no viewable ticket`)。オリジン不一致なら `baseUrl` も出る |
-| 投入側と配信側のどちらで止まっているか         | `NOTIFY_WORKER_ENABLED=false` にすると通知はキューへ溜まるだけになる。溜まり方で切り分ける                                                                                                      |
-| 届かない通知の状態を見たい                     | DB のキューの行から止まった段階を調べる(開発者向け: [通知キューの確認](../dev/notifications-internals.md#通知キューの確認))                                                                     |
-| Web プッシュが特定の端末にだけ届かない         | その端末で再登録する。失効した登録は自動で消える。iPhone / iPad は [iOS / iPadOS の制約](#ios--ipados-の制約)を確認する                                                                         |
+| 症状                                           | 確認すること                                                                                                                                                                                              |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 通知設定に Slack / Webプッシュのスイッチが無い | Slack は環境変数と管理者による有効化(許可グループ)、Webプッシュは VAPID 鍵とその端末の登録([チャネルごとの有効条件](#チャネルごとの有効条件))                                                             |
+| 通知先チャンネルの一覧に出てこない / 空        | そのチャンネルで `/invite @Devuntu` を実行したか。招待直後は最大 5 分待ってリロードする                                                                                                                   |
+| チャンネルへ投稿されない                       | ボード設定で通知先とイベントの両方を選んだか / Bot が招待されているか / 投稿が制限されたチャンネルでないか(アプリのログに warn が出る)/ `SLACK_BOT_TOKEN`                                                 |
+| リンクが展開されない                           | `LOG_LEVEL=debug` にして `slack unfurl skipped` の `reason` を見る(`bot is not in the channel` / `unlinked user` / `no ticket url` / `no viewable ticket`)。オリジン不一致なら `baseUrl` も出る           |
+| Wiki アナウンスが届かない・見送りになる        | ページの「通知の履歴」の理由を見る(スペースのアーカイブ / 通知先のチャンネルが未設定 / 送信者の編集権限が無い / ページの削除 / Slack 連携が無効)。予約が送られないなら `NOTIFY_WORKER_ENABLED` も確認する |
+| 投入側と配信側のどちらで止まっているか         | `NOTIFY_WORKER_ENABLED=false` にすると通知はキューへ溜まるだけになる。溜まり方で切り分ける                                                                                                                |
+| 届かない通知の状態を見たい                     | DB のキューの行から止まった段階を調べる(開発者向け: [通知キューの確認](../dev/notifications-internals.md#通知キューの確認))                                                                               |
+| Webプッシュが特定の端末にだけ届かない          | その端末で再登録する。失効した登録は自動で消える。iPhone / iPad は [iOS / iPadOS の制約](#ios--ipados-の制約)を確認する                                                                                   |

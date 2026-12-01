@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: 環境変数
-updated: 2026-11-26
+updated: 2026-12-01
 ---
 
 # 環境変数
@@ -16,42 +16,50 @@ updated: 2026-11-26
 [development.md](../dev/development.md#環境変数の実装) を参照。
 
 セルフホスト用の `.env.docker` は `docker compose run --rm tools setup-env` で対話生成できる
-([installation.md](installation.md#2-設定ファイルの作成))。尋ねるのは起動に必要な変数と連携の設定で、
-導入時に判断の必要がない変数は尋ねない。尋ねない変数はこのファイルを見て
-`.env.docker` へ直接書く(既に値があれば再実行しても引き継がれる)。
+([installation.md](installation.md#2-設定ファイルの作成))。各表の「setup-env」列は、そのスクリプトでの扱いを表す。
+
+| setup-env | 扱い                                                                                                               |
+| --------- | ------------------------------------------------------------------------------------------------------------------ |
+| 尋ねる    | 対話で尋ねる(連携などは「設定しますか?」で選んだときだけ)                                                          |
+| 生成      | 尋ねずに自動で作る                                                                                                 |
+| 引き継ぐ  | 尋ねない。`.env.docker` へ直接書き、再実行しても値を引き継ぐ                                                       |
+| -         | 書き出さない。`.env.docker` へ追記する(再実行すると「管理していないキー」として残すかを確認され、既定で末尾に残る) |
+
+節の並びは `setup-env` が書き出す `.env.docker` の見出しと揃えている。[メンテナンスモード](#メンテナンスモード)以降の節の変数は、
+`setup-env` は書き出さない。
 
 真偽値の変数は `true` / `false`(大文字小文字は問わない)だけを受け付ける。`1` や綴り違い、
 整数でない値(`abc` / `1.5` など)、範囲外の数値は読み取り時にエラーになる。
 
 ## 用途別の早見表
 
-| やりたいこと                              | 設定する変数                                                                                                   | あわせて必要な操作                                                                                                        |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| 起動する(最小構成)                        | `DATABASE_URL` / `BETTER_AUTH_URL` / `BETTER_AUTH_SECRET` / `S3_*` / `MAIL_*`                                  | `setup-env` がすべて尋ねる                                                                                                |
-| Google でサインイン・カレンダー           | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `GOOGLE_ALLOWED_DOMAINS`                                         | サインインは変数だけで有効。カレンダーを使うなら `/admin/settings` で有効化([手順](installation.md#googleアカウント連携)) |
-| Slack 通知・リンクの展開・Wiki アナウンス | `SLACK_CLIENT_ID` / `SLACK_CLIENT_SECRET` / `SLACK_BOT_TOKEN` / `SLACK_SIGNING_SECRET`(任意で `SLACK_TEAM_ID`) | Slack App の作成と `/admin/settings` での有効化([手順](notifications.md#slack-連携を使えるようにする))                    |
-| Webプッシュ通知                           | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY`                                                                       | `setup-env` が生成できる                                                                                                  |
-| GitLab 連携                               | `GITLAB_URLS`                                                                                                  | ボード設定で対応付け([手順](git-integration.md))                                                                          |
-| GitHub 連携                               | 不要                                                                                                           | ボード設定で対応付け([手順](git-integration.md))                                                                          |
-| MCP クライアントのブラウザ認可(DCR)       | `OIDC_DCR_ENABLED=true`(claude.ai から使うなら `OIDC_DCR_ALLOWED_REDIRECT_URIS` も)                            | トークンでの接続だけなら不要([mcp-server.md](mcp-server.md))                                                              |
-| AIエージェントの処理に時間がかかる        | `AGENT_RUN_TIMEOUT_MIN`                                                                                        | ランナーの `timeout_sec` も延ばす([手順](agent-runner.md#configjson))                                                     |
-| リモート実行                              | `COMMAND_EXEC_ENABLED=true`                                                                                    | 定義ファイル・SSH 鍵の配置とアサイン([command-exec.md](command-exec.md))                                                  |
-| 別の Devuntu のアカウントでサインイン     | `MAIN_DEVUNTU_URL` / `MAIN_DEVUNTU_CLIENT_ID` / `MAIN_DEVUNTU_CLIENT_SECRET`                                   | 連携元の Devuntu の `/admin/oidc-clients` でクライアントを登録                                                            |
-| ダッシュボードに転送量を出す(Linode)      | `LINODE_ID` / `LINODE_PERSONAL_ACCESS_TOKEN`                                                                   | -                                                                                                                         |
+| やりたいこと                              | 設定する変数                                                                                                   | あわせて必要な操作                                                                                                            |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| 起動する(最小構成)                        | `DATABASE_URL` / `BETTER_AUTH_URL` / `BETTER_AUTH_SECRET` / `S3_*` / `MAIL_*`                                  | `setup-env` が尋ねるか自動で作る                                                                                              |
+| Google でサインイン・カレンダー           | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `GOOGLE_ALLOWED_DOMAINS`                                         | サインインは変数だけで有効。カレンダーを使うなら `/admin/settings` で有効化([手順](installation.md#googleアカウント連携))     |
+| Slack 通知・リンクの展開・Wiki アナウンス | `SLACK_CLIENT_ID` / `SLACK_CLIENT_SECRET` / `SLACK_BOT_TOKEN` / `SLACK_SIGNING_SECRET`(任意で `SLACK_TEAM_ID`) | Slack App の作成と `/admin/settings` での有効化([手順](notifications.md#slack-連携を使えるようにする))                        |
+| Webプッシュ通知                           | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY`                                                                       | `setup-env` が生成できる                                                                                                      |
+| GitLab 連携                               | `GITLAB_URLS`                                                                                                  | ボード設定で対応付け([手順](git-integration.md))                                                                              |
+| GitHub 連携                               | 不要                                                                                                           | ボード設定で対応付け([手順](git-integration.md))                                                                              |
+| MCP クライアントのブラウザ認可(DCR)       | `OIDC_DCR_ENABLED=true`(claude.ai から使うなら `OIDC_DCR_ALLOWED_REDIRECT_URIS` も)                            | トークンでの接続だけなら不要([mcp-server.md](mcp-server.md))                                                                  |
+| AIエージェントの処理に時間がかかる        | `AGENT_RUN_TIMEOUT_MIN`                                                                                        | ランナーの `timeout_sec` も延ばす([手順](agent-runner.md#configjson))                                                         |
+| リモート実行                              | `COMMAND_EXEC_ENABLED=true`                                                                                    | 定義ファイル・SSH 鍵の配置とアサイン([command-exec.md](command-exec.md))                                                      |
+| 別の Devuntu のアカウントでサインイン     | `MAIN_DEVUNTU_URL` / `MAIN_DEVUNTU_CLIENT_ID` / `MAIN_DEVUNTU_CLIENT_SECRET`                                   | 連携元の Devuntu の `/admin/oidc-clients` でクライアントを登録([手順](installation.md#別の-devuntu-のアカウントでサインイン)) |
+| ダッシュボードに転送量を出す(Linode)      | `LINODE_ID` / `LINODE_PERSONAL_ACCESS_TOKEN`                                                                   | -                                                                                                                             |
 
 ## 基本
 
-| 変数名                       | 説明                                                                            | 必須 | デフォルト        |
-| ---------------------------- | ------------------------------------------------------------------------------- | ---- | ----------------- |
-| `NEXT_PUBLIC_APP_NAME`       | アプリ名(クライアント公開)                                                      |      | `Devuntu`         |
-| `DATABASE_URL`               | DB(PostgreSQL) の接続パス                                                       | 〇   | -                 |
-| `DEFAULT_LOCALE`             | デフォルトロケール。`tools` の運用スクリプトの表示言語にも使う(`ja` 以外は英語) |      | -                 |
-| `DEFAULT_TIMEZONE`           | タイムゾーン未設定時に使う既定のタイムゾーン(IANA 名)                           |      | `Asia/Tokyo`      |
-| `LOG_LEVEL`                  | ログレベル                                                                      |      | `info`            |
-| `SEARCH_ENGINE_INDEXING`     | 検索エンジンにインデックスさせるか                                              |      | `false`           |
-| `SEARCH_ENGINE_ROBOTS_ALLOW` | `robots.txt` でクロールを許可するか                                             |      | `false`           |
-| `RELEASE_NOTES_REPO`         | ダッシュボードのリリースノートの取得元(GitHub の `owner/repo`)                  |      | `playree/devuntu` |
-| `RELEASE_NOTES_LIMIT`        | リリースノートの最大取得件数(1〜100)                                            |      | `20`              |
+| 変数名                       | 説明                                                                            | 必須 | デフォルト        | setup-env |
+| ---------------------------- | ------------------------------------------------------------------------------- | ---- | ----------------- | --------- |
+| `NEXT_PUBLIC_APP_NAME`       | アプリ名(クライアント公開)                                                      |      | `Devuntu`         | -         |
+| `DATABASE_URL`               | DB(PostgreSQL) の接続URL                                                        | 〇   | -                 | 尋ねる    |
+| `DEFAULT_LOCALE`             | デフォルトロケール。`tools` の運用スクリプトの表示言語にも使う(`ja` 以外は英語) |      | -                 | 尋ねる    |
+| `DEFAULT_TIMEZONE`           | タイムゾーン未設定時に使う既定のタイムゾーン(IANA 名)                           |      | `Asia/Tokyo`      | 尋ねる    |
+| `LOG_LEVEL`                  | ログレベル                                                                      |      | `info`            | 引き継ぐ  |
+| `SEARCH_ENGINE_INDEXING`     | 検索エンジンにインデックスさせるか                                              |      | `false`           | 引き継ぐ  |
+| `SEARCH_ENGINE_ROBOTS_ALLOW` | `robots.txt` でクロールを許可するか                                             |      | `false`           | 引き継ぐ  |
+| `RELEASE_NOTES_REPO`         | ダッシュボードのリリースノートの取得元(GitHub の `owner/repo`)                  |      | `playree/devuntu` | 引き継ぐ  |
+| `RELEASE_NOTES_LIMIT`        | リリースノートの最大取得件数(1〜100)                                            |      | `20`              | 引き継ぐ  |
 
 - **画面の表示言語**は、ロケール Cookie(`lang` で選んだもの)→ ブラウザの Accept-Language の順に
   対応言語(`ja` / `en`)から選び、どちらにも一致しないときに `DEFAULT_LOCALE` を使う(未設定なら英語)。
@@ -77,30 +85,18 @@ updated: 2026-11-26
 
 ## 認証
 
-| 変数名                           | 説明                                                                                                                               | 必須 | デフォルト        |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ---- | ----------------- |
-| `BETTER_AUTH_URL`                | 運用するベースの URL                                                                                                               | 〇   | -                 |
-| `BETTER_AUTH_SECRET`             | Better Auth 用シークレット。GitHub / GitLab 連携の Webhook シークレットの暗号化にも使うため、変えると設定し直しが要る              | 〇   | -                 |
-| `SESSION_EXPIRES_IN`             | セッション有効期間(秒)                                                                                                             |      | `432000`(5日)     |
-| `SESSION_FRESH_AGE`              | セッション fresh 期間(秒)。`0` で無効                                                                                              |      | `86400`(1日)      |
-| `TWO_FA_REQUIRED`                | 2要素認証を必須にするか                                                                                                            |      | `true`            |
-| `PASSWORDLESS_AUTH_ENABLED`      | パスワードレス認証(メールOTPのみのサインイン)を有効化。旧名 `DISABLE_PASSWORD_AUTH` も当面は読む                                   |      | `false`           |
-| `OIDC_DCR_ENABLED`               | 動的クライアント登録を有効化                                                                                                       |      | `false`           |
-| `OIDC_DCR_ALLOWED_REDIRECT_URIS` | 動的クライアント登録で追加で受け付けるリダイレクトURI(カンマ区切り・完全一致)                                                      |      | -                 |
-| `MCP_REFRESH_TOKEN_EXPIRES_IN`   | MCP リフレッシュトークンの有効期間(秒)                                                                                             |      | `15552000`(180日) |
-| `TRUSTED_PROXY_COUNT`            | 手前に置いたリバースプロキシ(ロードバランサーを含む)の段数。`X-Forwarded-For` の末尾からこの番目をレート制限のクライアントIPにする |      | `1`               |
-| `MAIN_DEVUNTU_URL`               | 連携元 Devuntu の URL(別の Devuntu を IdP にしてサインインさせる場合)                                                              |      | -                 |
-| `MAIN_DEVUNTU_CLIENT_ID`         | 連携元クライアントID                                                                                                               |      | -                 |
-| `MAIN_DEVUNTU_CLIENT_SECRET`     | 連携元クライアントシークレット                                                                                                     |      | -                 |
-| `GOOGLE_CLIENT_ID`               | Google OAuth クライアントID                                                                                                        |      | -                 |
-| `GOOGLE_CLIENT_SECRET`           | Google OAuth クライアントシークレット                                                                                              |      | -                 |
-| `GOOGLE_ALLOWED_DOMAINS`         | サインインを許可するドメイン(カンマ区切り)                                                                                         |      | -                 |
-| `SLACK_CLIENT_ID`                | Slack OAuth クライアントID                                                                                                         |      | -                 |
-| `SLACK_CLIENT_SECRET`            | Slack OAuth クライアントシークレット                                                                                               |      | -                 |
-| `SLACK_BOT_TOKEN`                | Slack Bot トークン(`xoxb-`)                                                                                                        |      | -                 |
-| `SLACK_TEAM_ID`                  | Slack ワークスペースID(`T...`)                                                                                                     |      | -                 |
-| `SLACK_SIGNING_SECRET`           | Slack リクエスト署名シークレット                                                                                                   |      | -                 |
-| `GITLAB_URLS`                    | GitLab 連携で使うインスタンスの URL(カンマ区切り)。未設定なら GitLab 連携は無効                                                    |      | -                 |
+| 変数名                           | 説明                                                                                                                                      | 必須 | デフォルト        | setup-env |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---- | ----------------- | --------- |
+| `BETTER_AUTH_URL`                | 運用するベースの URL                                                                                                                      | 〇   | -                 | 尋ねる    |
+| `BETTER_AUTH_SECRET`             | Better Auth 用シークレット。GitHub / GitLab 連携の Webhook シークレットの暗号化にも使うため、変えると設定し直しが要る                     | 〇   | -                 | 生成      |
+| `SESSION_EXPIRES_IN`             | セッション有効期間(秒)                                                                                                                    |      | `432000`(5日)     | 引き継ぐ  |
+| `SESSION_FRESH_AGE`              | セッション fresh 期間(秒)。`0` で無効                                                                                                     |      | `86400`(1日)      | 引き継ぐ  |
+| `TWO_FA_REQUIRED`                | 2要素認証を必須にするか                                                                                                                   |      | `true`            | 尋ねる    |
+| `PASSWORDLESS_AUTH_ENABLED`      | パスワードレス認証(メールOTPのみのサインイン)を有効化。旧名 `DISABLE_PASSWORD_AUTH` も当面は読む                                          |      | `false`           | 尋ねる    |
+| `OIDC_DCR_ENABLED`               | 動的クライアント登録を有効化(`setup-env` の問いの既定は有効で、Enter で進めると `true` が書かれる)                                        |      | `false`           | 尋ねる    |
+| `OIDC_DCR_ALLOWED_REDIRECT_URIS` | 動的クライアント登録で追加で受け付けるリダイレクトURI(カンマ区切り・完全一致)                                                             |      | -                 | 引き継ぐ  |
+| `MCP_REFRESH_TOKEN_EXPIRES_IN`   | MCP リフレッシュトークンの有効期間(秒)                                                                                                    |      | `15552000`(180日) | 引き継ぐ  |
+| `TRUSTED_PROXY_COUNT`            | 手前に置いたリバースプロキシ(ロードバランサーを含む)の段数(1〜10)。`X-Forwarded-For` の末尾からこの番目をレート制限のクライアントIPにする |      | `1`               | 引き継ぐ  |
 
 - `PASSWORDLESS_AUTH_ENABLED` は `DISABLE_PASSWORD_AUTH` から改名した(値の意味は同じ)。旧名は新名が未設定の場合に限り読み、
   起動時に警告をログへ出す。旧名は将来のリリースで読まなくなるため、新名へ書き換える(`setup-env` を再実行すると書き換わる)
@@ -127,43 +123,112 @@ updated: 2026-11-26
     受け取った値を捨てて自分で付け直すプロキシ(Caddy の既定)は、それより手前の段を数えなくてよい
   - 多すぎるとクライアントが詐称した値を、少なすぎるとプロキシの IP を採ってしまい、全員が 1 つの制限を共有する
   - 値に付いた送信元ポート(`203.0.113.1:54321` など)は外して扱う
-- `GOOGLE_ALLOWED_DOMAINS` は **Googleサインインを使う場合は最低1件必要**(未設定だと全ドメインが拒否される)
+
+## メール
+
+| 変数名             | 説明                                                                                                                | 必須                    | デフォルト | setup-env |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------- | ----------------------- | ---------- | --------- |
+| `MAIL_SEND`        | 送信方式 `sendgrid`/`sendmail`/`smtp`/`debug`。未設定では通知メールを送らず、OTP など他のメールの送信はエラーになる |                         | -          | 尋ねる    |
+| `MAIL_FROM`        | 送信元アドレス                                                                                                      | `MAIL_SEND` 設定時      | -          | 尋ねる    |
+| `SENDGRID_API_KEY` | SendGrid APIキー                                                                                                    | `MAIL_SEND=sendgrid` 時 | -          | 尋ねる    |
+| `SENDMAIL_PATH`    | sendmail のパス                                                                                                     | `MAIL_SEND=sendmail` 時 | -          | 尋ねる    |
+| `SMTP_HOST`        | SMTP ホスト                                                                                                         | `MAIL_SEND=smtp` 時     | -          | 尋ねる    |
+| `SMTP_PORT`        | SMTP ポート                                                                                                         | `MAIL_SEND=smtp` 時     | -          | 尋ねる    |
+| `SMTP_IGNORE_TLS`  | TLS を無視                                                                                                          |                         | `false`    | 尋ねる    |
+| `SMTP_SECURE`      | SSL/TLS 接続                                                                                                        |                         | `false`    | 尋ねる    |
+| `SMTP_USER`        | SMTP 認証ユーザー                                                                                                   |                         | -          | 尋ねる    |
+| `SMTP_PASS`        | SMTP 認証パスワード                                                                                                 |                         | -          | 尋ねる    |
+
+- `PASSWORDLESS_AUTH_ENABLED=true` ではメールOTPがサインインの唯一の手段になるため、送信手段が必要
+- `MAIL_SEND=debug` は実際には送信せず、OTP などをサーバーログに出す(試用向け)
+
+## オブジェクトストレージ
+
+| 変数名                   | 説明                                 | 必須 | デフォルト  | setup-env |
+| ------------------------ | ------------------------------------ | ---- | ----------- | --------- |
+| `S3_ENDPOINT`            | S3 API のエンドポイント              | 〇   | -           | 尋ねる    |
+| `S3_BUCKET`              | バケット名(存在しない場合は自動作成) |      | `devuntu`   | 尋ねる    |
+| `S3_REGION`              | リージョン(SeaweedFS では任意値)     |      | `us-east-1` | 尋ねる    |
+| `S3_ACCESS_KEY_ID`       | アクセスキー                         | 〇   | -           | 尋ねる    |
+| `S3_SECRET_ACCESS_KEY`   | シークレットキー                     | 〇   | -           | 尋ねる    |
+| `S3_FORCE_PATH_STYLE`    | パススタイルのアドレッシングを強制   |      | `true`      | 引き継ぐ  |
+| `ATTACHMENT_MAX_SIZE_MB` | ファイル添付の上限(MiB。1〜100)      |      | `10`        | -         |
+
+- アップロードファイル(画像・添付ファイル)の保存先。S3互換APIを話すストレージであれば何でもよく、`compose.yaml` では
+  OSS の [SeaweedFS](https://github.com/seaweedfs/seaweedfs) を同梱している
+- `ATTACHMENT_MAX_SIZE_MB` を上げる場合は、前段のプロキシのリクエストボディの上限もあわせて上げる
+  ([HTTPS で公開する](installation.md#https-で公開するリバースプロキシ)。上限 + 1MiB 以上。Caddy では `MB` ではなく `MiB` で書く)。画像の上限(5MB)は変わらない
+- 同梱の SeaweedFS の認証情報は `compose.yaml` と同じ階層の `seaweedfs-s3.json` で定義する。
+  `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` と揃えること
+
+## 外部サービス連携
+
+| 変数名                       | 説明                                                                            | 必須 | デフォルト | setup-env |
+| ---------------------------- | ------------------------------------------------------------------------------- | ---- | ---------- | --------- |
+| `MAIN_DEVUNTU_URL`           | 連携元 Devuntu の URL(別の Devuntu を IdP にしてサインインさせる場合)           |      | -          | 引き継ぐ  |
+| `MAIN_DEVUNTU_CLIENT_ID`     | 連携元クライアントID                                                            |      | -          | 引き継ぐ  |
+| `MAIN_DEVUNTU_CLIENT_SECRET` | 連携元クライアントシークレット                                                  |      | -          | 引き継ぐ  |
+| `GOOGLE_CLIENT_ID`           | Google OAuth クライアントID                                                     |      | -          | 尋ねる    |
+| `GOOGLE_CLIENT_SECRET`       | Google OAuth クライアントシークレット                                           |      | -          | 尋ねる    |
+| `GOOGLE_ALLOWED_DOMAINS`     | サインインを許可するドメイン(カンマ区切り)                                      |      | -          | 尋ねる    |
+| `SLACK_CLIENT_ID`            | Slack OAuth クライアントID                                                      |      | -          | 尋ねる    |
+| `SLACK_CLIENT_SECRET`        | Slack OAuth クライアントシークレット                                            |      | -          | 尋ねる    |
+| `SLACK_BOT_TOKEN`            | Slack Bot トークン(`xoxb-`)                                                     |      | -          | 尋ねる    |
+| `SLACK_TEAM_ID`              | Slack ワークスペースID(`T...`)                                                  |      | -          | 尋ねる    |
+| `SLACK_SIGNING_SECRET`       | Slack リクエスト署名シークレット                                                |      | -          | 尋ねる    |
+| `GITLAB_URLS`                | GitLab 連携で使うインスタンスの URL(カンマ区切り)。未設定なら GitLab 連携は無効 |      | -          | 尋ねる    |
+
+- `GOOGLE_ALLOWED_DOMAINS` は **Googleサインインを使う場合は最低1件必要**(未設定だと全ドメインが拒否される)。
+  ドメインだけをカンマで区切り、空白や `@` を入れない(`example.com,example.org`)。照合は完全一致で、`setup-env` は空白と `@` を取り除いて書く
+- `SLACK_TEAM_ID` を設定すると、別のワークスペースの Slack アカウントは連携できない
+- `MAIN_DEVUNTU_*` は、別の Devuntu を IdP にしてサインインさせる場合に3つとも設定する
+  ([手順](installation.md#別の-devuntu-のアカウントでサインイン))
 
 外部サービスごとの設定手順は [installation.md](installation.md#外部サービス連携任意) を参照。
 
 ## 通知
 
-| 変数名                  | 説明                                                                      | 必須 | デフォルト            |
-| ----------------------- | ------------------------------------------------------------------------- | ---- | --------------------- |
-| `NOTIFY_WORKER_ENABLED` | 通知の配信ワーカー・期日のリマインド・Wiki アナウンスの予約送信を動かすか |      | `true`                |
-| `VAPID_PUBLIC_KEY`      | Web プッシュの VAPID 公開鍵(base64url)                                    |      | -                     |
-| `VAPID_PRIVATE_KEY`     | Web プッシュの VAPID 秘密鍵(base64url)                                    |      | -                     |
-| `VAPID_SUBJECT`         | プッシュサービスからの連絡先(`mailto:` / `https:`)                        |      | `mailto:${MAIL_FROM}` |
+| 変数名                  | 説明                                                                      | 必須 | デフォルト            | setup-env |
+| ----------------------- | ------------------------------------------------------------------------- | ---- | --------------------- | --------- |
+| `NOTIFY_WORKER_ENABLED` | 通知の配信ワーカー・期日のリマインド・Wiki アナウンスの予約送信を動かすか |      | `true`                | 引き継ぐ  |
+| `VAPID_PUBLIC_KEY`      | Webプッシュの VAPID 公開鍵(base64url)                                     |      | -                     | 生成      |
+| `VAPID_PRIVATE_KEY`     | Webプッシュの VAPID 秘密鍵(base64url)                                     |      | -                     | 生成      |
+| `VAPID_SUBJECT`         | プッシュサービスからの連絡先(`mailto:` / `https:`)                        |      | `mailto:${MAIL_FROM}` | 尋ねる    |
 
 - `NOTIFY_WORKER_ENABLED=false` にすると通知はキューへ溜まるだけで配信されない(投入側と配信側の切り分け用)。
   期日のリマインドは投入もされない(止めている間に期日が過ぎた分は、再開しても送らない)。
   Wiki アナウンスの予約も送られず、再開後に時刻を過ぎたものから送る
-- VAPID 鍵は Web プッシュ通知を使う場合のみ必要で、**公開鍵と秘密鍵の両方**が無いと購読 UI ごと出ない。
+- VAPID 鍵は Webプッシュ通知を使う場合のみ必要で、**公開鍵と秘密鍵の両方**が無いと購読 UI ごと出ない。
   `VAPID_SUBJECT` を省略し `MAIL_FROM` も未設定なら `mailto:devuntu@example.com` になる
 
-鍵の生成は [installation.md](installation.md#webプッシュ通知)、通知の仕組みは [notifications.md](notifications.md) を参照。
+鍵の生成は [notifications.md](notifications.md#vapid-鍵の用意)、通知の仕組みは [notifications.md](notifications.md) を参照。
 
 ## メンテナンス
 
-| 変数名                               | 説明                                             | 必須 | デフォルト |
-| ------------------------------------ | ------------------------------------------------ | ---- | ---------- |
-| `MAINTENANCE_WORKER_ENABLED`         | 定期メンテナンスを動かすか                       |      | `true`     |
-| `MAINTENANCE_ATTACHMENT_MODE`        | 未参照の添付の扱い(`off` / `dry-run` / `delete`) |      | `delete`   |
-| `MAINTENANCE_ATTACHMENT_GRACE_HOURS` | 添付が削除対象になるまでの猶予(時間)             |      | `24`       |
-| `AGENT_RUN_RETENTION_DAYS`           | エージェントの実行履歴を残す期間(日)             |      | `90`       |
-| `AGENT_RUN_KEEP`                     | ランナー1台あたりに残す実行履歴の件数            |      | `500`      |
-| `TICKET_ACTIVITY_RETENTION_DAYS`     | チケットの変更履歴を残す期間(日)                 |      | `365`      |
+| 変数名                               | 説明                                             | 必須 | デフォルト | setup-env |
+| ------------------------------------ | ------------------------------------------------ | ---- | ---------- | --------- |
+| `MAINTENANCE_WORKER_ENABLED`         | 定期メンテナンスを動かすか                       |      | `true`     | 引き継ぐ  |
+| `MAINTENANCE_ATTACHMENT_MODE`        | 未参照の添付の扱い(`off` / `dry-run` / `delete`) |      | `delete`   | 引き継ぐ  |
+| `MAINTENANCE_ATTACHMENT_GRACE_HOURS` | 添付が削除対象になるまでの猶予(時間)             |      | `24`       | 引き継ぐ  |
+| `AGENT_RUN_RETENTION_DAYS`           | エージェントの実行履歴を残す期間(日)             |      | `90`       | -         |
+| `AGENT_RUN_KEEP`                     | ランナー1台あたりに残す実行履歴の件数            |      | `500`      | -         |
+| `TICKET_ACTIVITY_RETENTION_DAYS`     | チケットの変更履歴を残す期間(日)                 |      | `365`      | -         |
 
 - 期限切れのデータや古い履歴を定期的に消す掃除。止めても表示や操作には影響しない(消えないだけ)
 - 添付の削除は取り消せないため、`MAINTENANCE_ATTACHMENT_MODE=dry-run` で対象をログで確かめてから `delete` にできる
-- `AGENT_RUN_KEEP` は **100 未満を指定すると起動時に失敗する**。実行履歴を減らしても、月ごとの利用量と予算上限の判定には影響しない
+- `AGENT_RUN_KEEP` は **100 以上**にする。100 未満は読み取り時にエラーになり、自動メンテナンスのその手順だけが失敗し続ける
+  (ログに `maintenance step failed` が出る)。実行履歴を減らしても、月ごとの利用量と予算上限の判定には影響しない
 
 対象と保持の詳細は [自動メンテナンス](operations.md#自動メンテナンス)を参照(リモート実行の履歴は[リモート実行](#リモート実行)の変数)。
+
+## ホスト情報の表示(Linode)
+
+| 変数名                         | 説明                    | 必須 | デフォルト | setup-env |
+| ------------------------------ | ----------------------- | ---- | ---------- | --------- |
+| `LINODE_ID`                    | Linode インスタンスID   |      | -          | 引き継ぐ  |
+| `LINODE_PERSONAL_ACCESS_TOKEN` | Linode アクセストークン |      | -          | 引き継ぐ  |
+
+- 両方を設定すると、ダッシュボードに「Linode転送情報」(転送量)が表示される
 
 ## メンテナンスモード
 
@@ -245,55 +310,10 @@ updated: 2026-11-26
 | `COMMAND_RUN_KEEP`           | コマンド1本あたりに残す実行履歴の件数        |      | `300`                            |
 
 - 既定は無効。`COMMAND_EXEC_ENABLED=true` に加えて、定義ファイルの配置とターゲットへのアサインが揃って初めて動く
-- `COMMAND_MAX_*` と `COMMAND_RUN_*` は **1以上の整数**のみ受け付け、それ以外は起動時に失敗する。
+- `COMMAND_MAX_*` と `COMMAND_RUN_*` は **1以上の整数**のみ受け付け、それ以外は読み取り時にエラーになる
+  (`COMMAND_MAX_*` はリモート実行の実行・順番待ち、`COMMAND_RUN_*` は自動メンテナンスの履歴の掃除が失敗する)。
   `COMMAND_MAX_CONCURRENT` は同時に張る SSH 接続の数になるので控えめにする
 - `COMMAND_WORKER_ENABLED=false` にすると待ち行列に積まれるだけで実行されない(切り分け用)
 
-マウントの構成とリバースプロキシの設定は [installation.md](installation.md#リモート実行)、定義ファイル・SSH の準備・
-権限は [command-exec.md](command-exec.md)、履歴の掃除は [自動メンテナンス](operations.md#自動メンテナンス)を参照。
-
-## メール
-
-| 変数名             | 説明                                                                            | 必須                    | デフォルト |
-| ------------------ | ------------------------------------------------------------------------------- | ----------------------- | ---------- |
-| `MAIL_SEND`        | 送信方式 `sendgrid`/`sendmail`/`smtp`/`debug`。未設定の場合はメールを送信しない |                         | -          |
-| `MAIL_FROM`        | 送信元アドレス                                                                  | `MAIL_SEND` 設定時      | -          |
-| `SENDGRID_API_KEY` | SendGrid APIキー                                                                | `MAIL_SEND=sendgrid` 時 | -          |
-| `SENDMAIL_PATH`    | sendmail のパス                                                                 | `MAIL_SEND=sendmail` 時 | -          |
-| `SMTP_HOST`        | SMTP ホスト                                                                     | `MAIL_SEND=smtp` 時     | -          |
-| `SMTP_PORT`        | SMTP ポート                                                                     | `MAIL_SEND=smtp` 時     | -          |
-| `SMTP_IGNORE_TLS`  | TLS を無視                                                                      |                         | `false`    |
-| `SMTP_SECURE`      | SSL/TLS 接続                                                                    |                         | `false`    |
-| `SMTP_USER`        | SMTP 認証ユーザー                                                               |                         | -          |
-| `SMTP_PASS`        | SMTP 認証パスワード                                                             |                         | -          |
-
-- `PASSWORDLESS_AUTH_ENABLED=true` ではメールOTPがサインインの唯一の手段になるため、送信手段が必要
-- `MAIL_SEND=debug` は実際には送信せず、OTP などをサーバーログに出す(試用向け)
-
-## オブジェクトストレージ
-
-| 変数名                   | 説明                                 | 必須 | デフォルト  |
-| ------------------------ | ------------------------------------ | ---- | ----------- |
-| `S3_ENDPOINT`            | S3 API のエンドポイント              | 〇   | -           |
-| `S3_BUCKET`              | バケット名(存在しない場合は自動作成) |      | `devuntu`   |
-| `S3_REGION`              | リージョン(SeaweedFS では任意値)     |      | `us-east-1` |
-| `S3_ACCESS_KEY_ID`       | アクセスキー                         | 〇   | -           |
-| `S3_SECRET_ACCESS_KEY`   | シークレットキー                     | 〇   | -           |
-| `S3_FORCE_PATH_STYLE`    | パススタイルのアドレッシングを強制   |      | `true`      |
-| `ATTACHMENT_MAX_SIZE_MB` | ファイル添付の上限(MiB。1〜100)      |      | `10`        |
-
-- アップロードファイル(画像・添付ファイル)の保存先。S3互換APIを話すストレージであれば何でもよく、`compose.yaml` では
-  OSS の [SeaweedFS](https://github.com/seaweedfs/seaweedfs) を同梱している
-- `ATTACHMENT_MAX_SIZE_MB` を上げる場合は、前段のプロキシのリクエストボディの上限もあわせて上げる
-  ([HTTPS で公開する](installation.md#https-で公開するリバースプロキシ)。上限 + 1MiB 以上。Caddy では `MB` ではなく `MiB` で書く)。画像の上限(5MB)は変わらない
-- 同梱の SeaweedFS の認証情報は `compose.yaml` と同じ階層の `seaweedfs-s3.json` で定義する。
-  `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` と揃えること
-
-## Linode
-
-| 変数名                         | 説明                    | 必須 | デフォルト |
-| ------------------------------ | ----------------------- | ---- | ---------- |
-| `LINODE_ID`                    | Linode インスタンスID   |      | -          |
-| `LINODE_PERSONAL_ACCESS_TOKEN` | Linode アクセストークン |      | -          |
-
-- 両方を設定すると、ダッシュボードに「Linode転送情報」(転送量)が表示される
+マウントの構成・定義ファイル・SSH の準備・権限は [command-exec.md](command-exec.md)、リバースプロキシの設定は
+[HTTPS で公開する](installation.md#https-で公開するリバースプロキシ)、履歴の掃除は [自動メンテナンス](operations.md#自動メンテナンス)を参照。

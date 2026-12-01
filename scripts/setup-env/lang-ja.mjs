@@ -74,7 +74,9 @@ export const ja = {
   q_passwordless_auth: 'パスワードの代わりに、メールOTPのみのパスワードレス認証にしますか? (PASSWORDLESS_AUTH_ENABLED)',
   q_two_fa_required: '2要素認証を必須にしますか? (TWO_FA_REQUIRED)',
   two_fa_note: '利用者は初回サインイン後に2要素認証の設定が必須になります',
-  q_oidc_dcr: 'MCPサーバーを公開しますか? (OIDC_DCR_ENABLED)',
+  q_oidc_dcr:
+    'MCPクライアントがブラウザでの認可だけで接続できるよう、動的クライアント登録を有効にしますか? (OIDC_DCR_ENABLED)',
+  q_oidc_dcr_help: 'MCPサーバー(/api/mcp)は常に公開されていて、利用者が発行したトークンでは設定なしで接続できます',
 
   // D. メール
   otp_only_note: 'パスワードレス認証にしたため、メールOTPが唯一のサインイン手段になります',
@@ -123,6 +125,7 @@ export const ja = {
   q_slack_bot_token: 'Botトークン (SLACK_BOT_TOKEN)',
   slack_bot_token_prefix: 'Botトークンは通常 xoxb- で始まります',
   q_slack_team_id: 'ワークスペースID (SLACK_TEAM_ID)',
+  q_slack_team_id_help: '任意。設定すると別のワークスペースのアカウントは連携できません(空なら Enter)',
   slack_team_id_prefix: 'ワークスペースIDは通常 T で始まります',
   q_slack_signing_secret: '署名シークレット (SLACK_SIGNING_SECRET)',
   q_gitlab: 'GitLab連携(MRの状態・CIの反映)を設定しますか?',
