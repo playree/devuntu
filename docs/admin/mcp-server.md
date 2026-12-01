@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: MCP サーバー
-updated: 2026-11-26
+updated: 2026-12-01
 ---
 
 # MCP サーバー
@@ -26,7 +26,9 @@ updated: 2026-11-26
 | claude.ai(Web / デスクトップ)のコネクタ      | 上記 + `OIDC_DCR_ALLOWED_REDIRECT_URIS` |
 
 - `OIDC_DCR_ENABLED` が制御するのは、MCP クライアントが自分自身を自動で登録する仕組み(動的クライアント登録、DCR)だけ。
-  既定の `false` では MCP クライアントが自動で登録できない(`/admin/oidc-clients` で手動登録したクライアントは使える)
+  アプリの既定は `false`。既存値が無い状態で `setup-env` の問いに Enter で答えると `true` が書かれる
+- `/admin/oidc-clients` で手動登録するクライアント(管理画面から新しく作るものを含む)は通常の OIDC サインイン用で、スコープは `openid` / `profile` / `email`。
+  MCP のブラウザ認可には `mcp` スコープを持つクライアントが必要なので、DCR を無効にしたままでは MCP のブラウザ認可は使えない。使うなら上の表のとおり DCR を有効にする
 - 環境変数だけで有効になり、`/admin/settings` での操作は不要
 - `/api/skills/<名前>/<パス>` は、AI ツールのスキル(Wiki の設計書の書き方を教える markdown-design-doc)のファイルを**認証なしで**返す。
   MCP の `get_skill_install_guide` が案内する手順が curl で取得するため。アプリに同梱された公開物だけを返し、設定は不要。
@@ -143,7 +145,7 @@ opencode mcp add devuntu-agent \
   同意画面を省略するクライアントは取り消しても同意なしで認可し直せるため、止めるにはクライアントを無効化する
 - 登録を受け付けるのは、認可コードが利用者自身の端末へ戻るクライアント(リダイレクト先がループバックなど)だけ。
   外部サーバーへコードを流すクライアントは、`OIDC_DCR_ALLOWED_REDIRECT_URIS` で許可したもの以外は登録できない([詳細](../dev/mcp-server-internals.md#登録できるクライアントの範囲))
-- 既存の OIDC ログイン用クライアントは MCP を使えない。ただし管理画面から新しく作るクライアントは使える
+- `/admin/oidc-clients` で手動登録するクライアントは、既存・新規とも `mcp` スコープを持たないので MCP には使えない(MCP のブラウザ認可は DCR で登録されたクライアントだけ)
 
 ### claude.ai から接続させる
 

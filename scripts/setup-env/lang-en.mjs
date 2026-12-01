@@ -69,7 +69,9 @@ export const en = {
   q_passwordless_auth: 'Enable passwordless sign-in (email OTP only) instead of passwords? (PASSWORDLESS_AUTH_ENABLED)',
   q_two_fa_required: 'Require two-factor authentication? (TWO_FA_REQUIRED)',
   two_fa_note: 'Users must set up two-factor authentication after their first sign-in',
-  q_oidc_dcr: 'Expose the MCP server? (OIDC_DCR_ENABLED)',
+  q_oidc_dcr:
+    'Enable dynamic client registration so MCP clients can connect with browser authorization only? (OIDC_DCR_ENABLED)',
+  q_oidc_dcr_help: 'The MCP server (/api/mcp) is always exposed; tokens issued by users work without this setting',
 
   otp_only_note: 'Passwordless sign-in is enabled, so email OTP is the only way to sign in',
   q_mail_send: 'Delivery method (MAIL_SEND)',
@@ -115,6 +117,8 @@ export const en = {
   q_slack_bot_token: 'Bot token (SLACK_BOT_TOKEN)',
   slack_bot_token_prefix: 'Bot tokens usually start with xoxb-',
   q_slack_team_id: 'Workspace ID (SLACK_TEAM_ID)',
+  q_slack_team_id_help:
+    'Optional. When set, accounts from other workspaces cannot be linked (press Enter to leave it unset; to clear an existing value, remove the line from .env.docker)',
   slack_team_id_prefix: 'Workspace IDs usually start with T',
   q_slack_signing_secret: 'Signing secret (SLACK_SIGNING_SECRET)',
   q_gitlab: 'Configure GitLab integration (MR status and CI results)?',

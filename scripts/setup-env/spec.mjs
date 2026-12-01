@@ -40,9 +40,10 @@ const localizedSection = (titleKey, keys) => ({
   keys,
 })
 
-/** `.env.docker` のセクション構成。`docs/admin/environment-variables.md` の見出しと揃えている */
+/** `.env.docker` のセクション構成。`docs/admin/environment-variables.md` の見出し(前半の8節)と、節の並びと所属を揃えている */
 export const ENV_DOCKER_SECTIONS = [
   localizedSection('section_basic', [
+    'DATABASE_URL',
     'DEFAULT_LOCALE',
     'DEFAULT_TIMEZONE',
     'LOG_LEVEL',
@@ -52,7 +53,6 @@ export const ENV_DOCKER_SECTIONS = [
     'RELEASE_NOTES_LIMIT',
   ]),
   localizedSection('section_auth', [
-    'DATABASE_URL',
     'BETTER_AUTH_URL',
     'BETTER_AUTH_SECRET',
     'PASSWORDLESS_AUTH_ENABLED',
@@ -128,6 +128,7 @@ export const MANUAL_KEYS = [
   'MCP_REFRESH_TOKEN_EXPIRES_IN',
   'TRUSTED_PROXY_COUNT',
   'OIDC_DCR_ALLOWED_REDIRECT_URIS',
+  'S3_FORCE_PATH_STYLE',
   'NOTIFY_WORKER_ENABLED',
   'MAINTENANCE_WORKER_ENABLED',
   'MAINTENANCE_ATTACHMENT_MODE',

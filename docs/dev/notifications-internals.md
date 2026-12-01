@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: 通知の仕組み(開発者向け)
-updated: 2026-11-26
+updated: 2026-12-01
 ---
 
 # 通知の仕組み(開発者向け)
@@ -12,11 +12,11 @@ updated: 2026-11-26
 
 通知は宛先の決まり方で 3 種類に分かれる。
 
-| 種類         | 宛先             | 設定場所                                                | イベント                                                                                                       | チャネル                         |
-| ------------ | ---------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| DM 通知      | ユーザー個人     | `/account` の通知設定(`UserNotifySetting`)              | `mention` / `agent_run` / `ticket_assigned` / `ticket_merge_held` / `ticket_due`                               | メール / Slack DM / Web プッシュ |
-| チャネル通知 | Slack チャンネル | `/boards/[id]/settings`(`BoardNotifySetting`)           | `agent_run` / `ticket_assigned` / `ticket_created` / `ticket_completed` / `ticket_merge_held` / `announcement` | Slack                            |
-| スペース通知 | Slack チャンネル | Wiki スペースの設定(`WikiSpace.announceSlackChannelId`) | `wiki_announcement`                                                                                            | Slack                            |
+| 種類         | 宛先             | 設定場所                                                | イベント                                                                                                       | チャネル                        |
+| ------------ | ---------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| DM 通知      | ユーザー個人     | `/account` の通知設定(`UserNotifySetting`)              | `mention` / `agent_run` / `ticket_assigned` / `ticket_merge_held` / `ticket_due`                               | メール / Slack DM / Webプッシュ |
+| チャネル通知 | Slack チャンネル | `/boards/[id]/settings`(`BoardNotifySetting`)           | `agent_run` / `ticket_assigned` / `ticket_created` / `ticket_completed` / `ticket_merge_held` / `announcement` | Slack                           |
+| スペース通知 | Slack チャンネル | Wiki スペースの設定(`WikiSpace.announceSlackChannelId`) | `wiki_announcement`                                                                                            | Slack                           |
 
 イベント種別は Prisma の `NotifyEvent`、チャネルは `NotifyChannel`。どの宛先に出るイベントかは
 イベントごとの定義表 `NOTIFY_EVENT_SPEC`(`src/lib/notify/notify.ts`)で決める。`dm` は個人設定に出す DM 通知か、
@@ -53,7 +53,7 @@ updated: 2026-11-26
 - トリガー側は 1 INSERT で済み、チケット操作のトランザクションを重くしない。
   **投入は業務更新と同じトランザクションで行う**(トリガーへ `tx` を渡す)ので、操作が
   ロールバックされた場合に通知だけが残ることも、コミット後に落ちて通知だけが消えることもない
-- 宛先の解決(通知設定・Slack の許可グループ・連携状況)が配信直前の 1 箇所に集まる
+- 宛先の解決(通知設定・Slack の許可グループ・連携状況)が配信直前の 1 か所に集まる
 - 同じ本文を宛先の数だけ複製しない
 
 ワーカーは**二重に駆動する**(`src/lib/notify/notify-worker.ts`)。
@@ -102,7 +102,7 @@ advisory lock を保持できないため、そもそも採れない)。
 ### 再試行と失敗
 
 送信結果は Slack の `SlackSendOutcome` をそのまま共通の語彙として使う(`notify-outcome.ts`)。
-他のチャネルを足すときも同じ分類へ落とすことで、再試行の判断を 1 箇所に保てる。
+他のチャネルを足すときも同じ分類へ落とすことで、再試行の判断を 1 か所に保てる。
 
 | 結果                                    | 扱い                                                                                           |
 | --------------------------------------- | ---------------------------------------------------------------------------------------------- |
@@ -133,17 +133,17 @@ advisory lock を保持できないため、そもそも採れない)。
 同じ操作が Web(Server Action)と MCP の 2 系統にあるため、判断を呼び出し元に書くと必ず片方が漏れる。
 例外は Wiki アナウンスで、チケットの変化ではなく利用者が送る操作(画面だけ)なので `wiki-announcement-notify.ts` から直接投入する。
 
-| 入口                              | 呼び出し元                                                                                                                                                                                  | 発火するイベント                                                                    |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `enqueueTicketCreated()`          | `ticket-mutation.ts` の `insertTicket`(`createTicket` / `createTicketForMcp`、起票案の承認で作る子チケット(`agent-proposal.ts`))                                                            | `ticket_created` / `mention` / `ticket_assigned`、完了で作ったら `ticket_completed` |
-| `enqueueTicketUpdated()`          | `ticket-mutation.ts` の `updateTicket`(`patchTicket` / `updateTicketForMcp`)                                                                                                                | `mention` / `ticket_assigned`、完了へ動いたら `ticket_completed`                    |
-| `enqueueTicketMoved()`            | ステータスだけの変更(`changeTicketStatus` = `updateTicketStatus` / かんばんの DnD)、report の承認による完了(`agent-decision.ts`)                                                            | 完了へ動いたら `ticket_completed`                                                   |
-| `enqueueTicketCompletedByMerge()` | `completeTicketByMerge`(`git-webhook.ts` の PR / MR マージによる自動完了)                                                                                                                   | `ticket_completed`(操作者なし)                                                      |
-| `enqueueTicketMergeHeld()`        | `completeTicketByMerge`(未達の受け入れ条件があり、自動完了を保留したとき)                                                                                                                   | `ticket_merge_held`(操作者なし)                                                     |
-| `enqueueTicketCommented()`        | `ticket-mutation.ts` の `insertComment` / `updateComment`(Web と MCP のコメント、承認 / 差し戻しの返信、`propose_child_tickets` の plan)                                                    | `mention`、種別がアナウンスのコメントを投稿したら `announcement`                    |
-| `enqueueAgentRunFinished()`       | `agent-run.ts` の実行を閉じる 3 経路                                                                                                                                                        | `agent_run`                                                                         |
-| `runDueRemind()`                  | `notify-due-worker.ts`(5分ごと)。操作ではなく時刻を起点にする唯一のトリガーなので `notify-due.ts` に分けている                                                                              | `ticket_due`(操作者なし)                                                            |
-| `notifyWikiAnnouncementNow()`     | Wiki のページの「今すぐ通知」。予約は `wiki-announcement-notify-worker.ts`(1分ごと)が `runWikiAnnouncementSchedule` で送る。チケットの変化ではないので `wiki-announcement-notify.ts` に置く | `wiki_announcement`([Wiki アナウンス](#wiki-アナウンス))                            |
+| 入口                              | 呼び出し元                                                                                                                               | 発火するイベント                                                                    |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `enqueueTicketCreated()`          | `ticket-mutation.ts` の `insertTicket`(`createTicket` / `createTicketForMcp`、起票案の承認で作る子チケット(`agent-proposal.ts`))         | `ticket_created` / `mention` / `ticket_assigned`、完了で作ったら `ticket_completed` |
+| `enqueueTicketUpdated()`          | `ticket-mutation.ts` の `updateTicket`(`patchTicket` / `updateTicketForMcp`)                                                             | `mention` / `ticket_assigned`、完了へ動いたら `ticket_completed`                    |
+| `enqueueTicketMoved()`            | ステータスだけの変更(`changeTicketStatus` = `updateTicketStatus` / かんばんの DnD)、report の承認による完了(`agent-decision.ts`)         | 完了へ動いたら `ticket_completed`                                                   |
+| `enqueueTicketCompletedByMerge()` | `completeTicketByMerge`(`git-webhook.ts` の PR / MR マージによる自動完了)                                                                | `ticket_completed`(操作者なし)                                                      |
+| `enqueueTicketMergeHeld()`        | `completeTicketByMerge`(未達の受け入れ条件があり、自動完了を保留したとき)                                                                | `ticket_merge_held`(操作者なし)                                                     |
+| `enqueueTicketCommented()`        | `ticket-mutation.ts` の `insertComment` / `updateComment`(Web と MCP のコメント、承認 / 差し戻しの返信、`propose_child_tickets` の plan) | `mention`、種別がアナウンスのコメントを投稿したら `announcement`                    |
+| `enqueueAgentRunFinished()`       | `agent-run.ts` の実行を閉じる 3 経路                                                                                                     | `agent_run`                                                                         |
+| `runDueRemind()`                  | `notify-due-worker.ts`(5分ごと)。操作ではなく時刻を起点にする唯一のトリガーなので `notify-due.ts` に分けている                           | `ticket_due`(操作者なし)                                                            |
+| `notifyWikiAnnouncementNow()`     | Wiki のページの「今すぐ通知」。予約は `wiki-announcement-notify-worker.ts`(1分ごと)が `runWikiAnnouncementSchedule` で送る               | `wiki_announcement`([Wiki アナウンス](#wiki-アナウンス))                            |
 
 呼び出し元は「何が起きたか」(前後の状態・増えたメンション)を渡すだけで、発火の判断はしない。
 
@@ -170,7 +170,7 @@ advisory lock を保持できないため、そもそも採れない)。
 担当者の変更だけを選んだチャンネルと、担当者本人への DM には従来どおり届く。作成後の担当変更には `onCreate` が付かないので、
 作成の通知が届くチャンネルへも送る。
 
-**操作した本人は宛先から外す**。判断は展開時(`notify-fanout.ts`)の 1 箇所にあるので、
+**操作した本人は宛先から外す**。判断は展開時(`notify-fanout.ts`)の 1 か所にあるので、
 規則で導いた宛先(依頼者など)にも同じように効く。
 
 ### 変更前の状態は追加の問い合わせ無しで取れる
@@ -225,7 +225,7 @@ SELECT が増えることはない。
   **列名は `NOTIFY_CHANNELS` と一致させる**(`filterNotifiable()` が `[channel]: true` で列を引く)
 - **行が無い場合は全チャネル OFF** として扱うオプトイン方式。ON にしたときだけ行が作られるので、全ユーザー分の初期行を用意しなくてよい。絞り込み(`filterNotifiable()` / `src/lib/notify/notify-setting.ts`)も ON の行だけを引いて残す
 - スイッチは**届く見込みがあるチャネルだけ**出す。メールは常に表示、Slack は連携を利用できるユーザー、
-  Web プッシュは端末を 1 つ以上登録済みのユーザーに限る
+  Webプッシュは端末を 1 つ以上登録済みのユーザーに限る
 
 ## メール通知
 
@@ -290,7 +290,7 @@ SELECT が増えることはない。
 
 - 送信は `web-push`(RFC 8291 の本文暗号化と RFC 8292 の VAPID JWT)に任せる。
   結果は `classifyWebPushStatus()` で Slack と同じ語彙(`DeliveryOutcome`)へ落とすので、
-  再試行の判断は `notify-queue.ts` の 1 箇所で済む
+  再試行の判断は `notify-queue.ts` の 1 か所で済む
 - **1 配信行に対して送信先が複数になる**(1 ユーザーが複数端末を登録できる)。
   1 台でも送れたら `ok` にする(再送すると届いた端末に二重で出てしまう)
 - `404` / `410` は購読の失効なので**行ごと削除**する。放っておくと失敗する宛先を送り続ける
@@ -381,20 +381,20 @@ Proxy が `isProxyAuthBypassPath()` で素通しにし、認証をかけずに�
 - MCP は投稿するかを利用者に決めさせる(人の経路は `userApproved=true` が要り、エージェントの経路は投稿できない)。
   詳細は [mcp-server-internals.md](mcp-server-internals.md#アナウンス)
 - アナウンスはエージェントへの返信に数えない(plan / report の承認・差し戻しボタンを消さず、revise も走らせない)。
-  [agent-runner-internals.md](agent-runner-internals.md)
+  詳細は [承認 / 差し戻し](agent-runner-internals.md#承認--差し戻し) を参照
 
 ## Wiki アナウンス
 
 Wiki のアナウンス用スペースのページを、スペースに設定した Slack チャンネルへ流すイベント(`wiki_announcement`)。
 ほかのイベントと違い**チケットを参照しない**ので、通知基盤のうちチケットを前提にしていた所を一般化している。
 
-| 対象                            | 扱い                                                                                                                                                                                                                                                |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ペイロード(`notify-payload.ts`) | `scWikiAnnouncement` は `scTicketRef` を継承しない。スペース・ページ(`KEY/番号`・タイトル)・種類・送信者名・抜粋を持つ                                                                                                                              |
-| 文面(`notify-content.ts`)       | 件名は `[KEY/番号] タイトル`、リンクは `/wiki/KEY/番号`。初回(`published`)と更新(`updated`)で本文を分ける。ボタンの文言(`openLabel`)は「ページを開く」、まとめキー(`tag`)は `wiki:<pageId>`(Web プッシュは送らないが、どのイベントも文面が必ず返す) |
-| Slack(`notify-slack.ts`)        | 文面の `openLabel` をそのままボタンにする(チケットの通知は「チケットを開く」)                                                                                                                                                                       |
-| 宛先(`notify-recipient.ts`)     | DM は空。チャンネルは**配信時点の** `WikiSpace.announceSlackChannelId`(区分は作成後に変わらないので、値を持つのはアナウンス用スペースだけ)                                                                                                          |
-| 定義表(`notify.ts`)             | `NOTIFY_EVENT_SPEC` で `dm: false` / `channel: 'space'`。個人設定とボード設定には出ない                                                                                                                                                             |
+| 対象                            | 扱い                                                                                                                                                                                                                                               |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ペイロード(`notify-payload.ts`) | `scWikiAnnouncement` は `scTicketRef` を継承しない。スペース・ページ(`KEY/番号`・タイトル)・種類・送信者名・抜粋を持つ                                                                                                                             |
+| 文面(`notify-content.ts`)       | 件名は `[KEY/番号] タイトル`、リンクは `/wiki/KEY/番号`。初回(`published`)と更新(`updated`)で本文を分ける。ボタンの文言(`openLabel`)は「ページを開く」、まとめキー(`tag`)は `wiki:<pageId>`(Webプッシュは送らないが、どのイベントも文面が必ず返す) |
+| Slack(`notify-slack.ts`)        | 文面の `openLabel` をそのままボタンにする(チケットの通知は「チケットを開く」)                                                                                                                                                                      |
+| 宛先(`notify-recipient.ts`)     | DM は空。チャンネルは**配信時点の** `WikiSpace.announceSlackChannelId`(区分は作成後に変わらないので、値を持つのはアナウンス用スペースだけ)                                                                                                         |
+| 定義表(`notify.ts`)             | `NOTIFY_EVENT_SPEC` で `dm: false` / `channel: 'space'`。個人設定とボード設定には出ない                                                                                                                                                            |
 
 - 送る操作は保存とは別で、`src/lib/wiki/wiki-announcement-notify.ts` にまとめている。送れるのは `canWrite`(editor 以上、未アーカイブ)。
   スペース行を `shareLockWikiSpace`(FOR SHARE。`src/lib/wiki/wiki-lock.ts`)でロックして、アーカイブ・ページの削除(どちらも排他ロック)と直列にする。
@@ -469,7 +469,7 @@ DM は `ticketRequesterIds()`(エージェント用ユーザーは DM を読ま�
   可視スコープで解決するため、実行履歴の一覧(`agent-run-history.tsx`)と同じ判断に揃えている
 - **チャンネル宛はロケールを解決する相手がいない**ので、文面は既定ロケール(`DEFAULT_LOCALE`)に固定する。
   DM は宛先ユーザーのロケールで組み立てる
-- チャンネル通知は `UserNotifySetting` のオプトインとは独立している(チャンネルの購読者を個人設定では
+- チャネル通知は `UserNotifySetting` のオプトインとは独立している(チャンネルの購読者を個人設定では
   表せないため)。ただし管理者が `/admin/settings` で Slack 連携を無効にすれば止まる
   (判定は展開時に行うので、無効化した後に投入された分も送られない)
 
@@ -576,7 +576,7 @@ docker compose exec -T db psql -U devuser -d devuntu \
 - `notify_outbox` の `failed` : ペイロードが壊れている(アプリのバージョン差など)。保持期間を過ぎれば自動で消える
   (保持期間は行の作成時刻ではなく `failedAt` から数えるので、ワーカーを長く止めた後に失敗した分も原因を追える)
 - 送信できた配信は行ごと消えるので、**空であることが正常**。送信の記録はアプリログ側に残る
-- Web プッシュが届かない場合は `web_push_subscription` に端末の行があるかを見る。
+- Webプッシュが届かない場合は `web_push_subscription` に端末の行があるかを見る。
   失効(`404` / `410`)を返した購読は自動で消えるので、行が無ければ利用者に再登録してもらう
 
 行が溜まったまま原因が解消できない場合、削除して差し支えない(通知は再送されないだけで、
@@ -608,7 +608,7 @@ docker compose exec -T db psql -U devuser -d devuntu \
 - DM で使うなら `UserNotifySetting` に Boolean 列(既定 OFF に揃えるため `@default(false)`)を足し、
   `scUpdateNotifySetting` へも追加する
 - 配信は `notify-<チャネル>.ts` を作り、結果を `DeliveryOutcome`(`notify-outcome.ts`)へ落とす。
-  分類を揃えることで再試行の判断は `notify-queue.ts` の 1 箇所で済む
+  分類を揃えることで再試行の判断は `notify-queue.ts` の 1 か所で済む
 - 1 tick の流れへの組み込みは `notify-dispatch.ts` の `DELIVERERS` へ足す
   (`Record<NotifyChannel, …>` なので追加漏れはコンパイルエラーになる)
 

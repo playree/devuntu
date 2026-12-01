@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: リモート実行
-updated: 2026-10-27
+updated: 2026-12-01
 ---
 
 # リモート実行
@@ -251,10 +251,10 @@ volumes:
 | やりたいこと                       | 定義の書き方                                                                                  |
 | ---------------------------------- | --------------------------------------------------------------------------------------------- |
 | リモートサーバーで実行             | 対象のターゲットごとに定義ファイルを作る                                                      |
-| devuntu が載っているホスト側で実行 | `host` を `host.docker.internal` として登録し、ホスト側の sshd へ接続する                     |
+| Devuntu が載っているホスト側で実行 | `host` を `host.docker.internal` として登録し、ホスト側の sshd へ接続する                     |
 | 別の Docker コンテナ内で実行       | `executable: /usr/bin/docker`、`args: ['exec', 'my-container', '/opt/bin/job.sh', '{{env}}']` |
 
-ホスト側へ SSH する場合は、`compose.yaml` の devuntu サービスに
+ホスト側へ SSH する場合は、`compose.yaml` の `devuntu` サービスに
 `extra_hosts: ['host.docker.internal:host-gateway']` を足す。
 この構成はコンテナ分離を意図的に越えるので、[リモート側の堅牢化](#リモート側の堅牢化)の `command=` 制限を特に強く推奨する。
 
@@ -285,7 +285,7 @@ cat /tmp/web01.pub >> config/ssh/known_hosts && rm /tmp/web01.pub
 
 接続は常に以下の指定で行う。**登録の無いホストへは接続できず、パスワードも尋ねない**(fail closed)。
 
-```
+```text
 -T -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes
 -o UserKnownHostsFile=<known_hosts> -o GlobalKnownHostsFile=/dev/null
 -o PasswordAuthentication=no -o KbdInteractiveAuthentication=no ...
@@ -298,7 +298,7 @@ cat /tmp/web01.pub >> config/ssh/known_hosts && rm /tmp/web01.pub
 リモートの `authorized_keys` で、この鍵にできることを 1 本のスクリプトへ縛る。
 このスクリプトを**実行ゲート**と呼ぶ。
 
-```
+```text
 command="/opt/devuntu/bin/devuntu-gate.sh",no-pty,no-port-forwarding,no-agent-forwarding,no-X11-forwarding ssh-ed25519 AAAA...
 ```
 
@@ -308,7 +308,7 @@ command="/opt/devuntu/bin/devuntu-gate.sh",no-pty,no-port-forwarding,no-agent-fo
 `command=` を付けると、ssh は要求されたコマンドを実行せず**必ずこのスクリプトを起動する**。
 要求された内容は環境変数 `SSH_ORIGINAL_COMMAND` に入るので、スクリプト側はそれを読んで実行する。
 
-devuntu が送るのは `printf '<Sentinel>' >&2; exec '<実行ファイル>' '<引数>' ...` という 1 行で、
+Devuntu が送るのは `printf '<Sentinel>' >&2; exec '<実行ファイル>' '<引数>' ...` という 1 行で、
 実行ファイルも引数もシングルクォートで包まれ、引数に使える文字は `[A-Za-z0-9._:@=/+,-]` に限られる。
 
 - **`SSH_ORIGINAL_COMMAND` をそのままシェルへ渡してはいけない。** 部分一致で確かめるだけでは、

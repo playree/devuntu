@@ -38,7 +38,7 @@ docker compose up -d --wait
 > **The detailed documentation (`docs/`) is available in Japanese only.**
 > Translation tools and AI have become accurate enough that we keep Japanese as
 > the single source of truth, rather than maintaining versions in several languages.
-> This README covers the overview and the steps to get started.
+> This README covers the overview, the steps to get started and a short tour of each feature.
 > For the details, please use a translation tool or an AI assistant with the linked documents.
 >
 > The application UI itself is available in both English and Japanese.
@@ -60,9 +60,20 @@ docker compose up -d --wait
   - [4. Create the first administrator](#4-create-the-first-administrator)
   - [5. Sign in](#5-sign-in)
   - [Updating](#updating)
+  - [After installation](#after-installation)
 - [Integrations](#integrations)
 - [Operations](#operations)
+- [Using Devuntu](#using-devuntu)
+  - [Boards and tickets](#boards-and-tickets)
+  - [Wiki](#wiki)
+  - [GitHub / GitLab](#github--gitlab)
+  - [Calendar and free/busy sharing](#calendar-and-freebusy-sharing)
+  - [UI language](#ui-language)
+  - [Notifications](#notifications)
+  - [Working with AI](#working-with-ai)
+  - [Remote execution](#remote-execution)
 - [Documentation](#documentation)
+- [Development](#development)
 - [Contributing](#contributing)
 - [License](#license)
 
@@ -74,7 +85,7 @@ docker compose up -d --wait
   - Write descriptions and comments in Markdown, including mermaid diagrams, syntax-highlighted code, GitHub-style alerts and footnotes
   - Filter the board and the ticket list down to the children or related tickets of a given ticket
   - Export a ticket or a plan / report as PDF or HTML
-- A Wiki for hierarchical documents (permissions per space, tags, search, page history and restore), which AI can also read and write over MCP
+- A Wiki for hierarchical documents (permissions per space, tags, search, page templates, page history and restore), which AI can also read and write over MCP
   - Design document pages in the [Markdown Design Doc Viewer](https://github.com/playree/markdown-design-doc-viewer) format
     (diagrams linked to their step headings, item tables, document headers), viewed and edited in place
   - Announcement spaces that keep notices by date, and post them to a Slack channel right away or at a scheduled time
@@ -93,7 +104,7 @@ docker compose up -d --wait
   (held while acceptance criteria are unmet),
   and CI failures or PR/MR review comments can send the ticket back to the agent automatically
 - Run predefined jobs on remote servers and follow the output in real time
-- Email OTP, passkey authentication and Google sign-in
+- Email OTP or password (with two-factor authentication), passkeys and Google sign-in
 - Can act as an OAuth provider
 - English / Japanese UI
 
@@ -105,6 +116,13 @@ It started as a collection of features I wanted for solo and small-team developm
 As AI-assisted development became common during its development, Devuntu has also been optimized for working with AI agents.
 Devuntu itself is developed with AI, but not everything is left to AI: humans review and adjust the work,
 and the AI agent features are designed around that same premise (a human check in the loop).
+
+Design principles:
+
+- **Simple features and UI**, starting from what is comfortable to use day to day
+- **The latest libraries and frameworks**, as Devuntu also serves as a development prototype
+- **Built for AI-assisted development** from the start, not MCP bolted on afterwards
+- **Continuous updates**
 
 ## Quick start
 
@@ -189,16 +207,36 @@ If no email arrives, review the `MAIL_SEND` settings. With `MAIL_SEND=debug`, th
 
 ### Updating
 
+Pull the new image first, then block users with maintenance mode, take a backup and start the new version.
+Users stay blocked until you have checked the new version, so nothing written after the backup can be lost if you have to roll back:
+
+Run the commands one at a time and go on only when each one succeeds:
+
 ```sh
-docker compose pull
-docker compose up -d
+docker compose pull                                       # pull the new image (users are not blocked yet)
+docker compose run --rm tools maintenance on              # block users
+docker compose run --rm tools full-backup --maintenance   # wait for connections to close, then back up (stays on)
+docker compose up -d --wait                               # start the new image (migrations run automatically)
+docker compose logs devuntu                               # check the startup
 ```
 
-Migrations are applied automatically. **Take a backup before updating** (see [Operations](#operations)).
+If the backup or the startup fails, leave maintenance mode on, fix the cause and run that step again.
+Administrators cannot open the UI during maintenance either, so check the logs and `/api/health` first, and only then unblock users:
+
+```sh
+docker compose run --rm tools maintenance off
+```
+
+Details (in Japanese): [docs/admin/operations.md](docs/admin/operations.md#まずはこれだけ).
 
 `compose.yaml` uses the `stable` tag: a release that has been confirmed to work for a while after it was published.
-Use `latest` for the newest release, or `<version>` (e.g. `0.9.3`) to pin a version.
+Use `latest` for the newest release, or `<version>` (e.g. `1.2.1`) to pin a version.
 Images are available for linux/amd64 and linux/arm64 (arm64 from 0.9.3 onward).
+
+### After installation
+
+Typical next steps are adding users and groups, enabling integrations at `/admin/settings`, and creating boards.
+The checklist (in Japanese) is in [docs/admin/README.md](docs/admin/README.md#導入後にやること).
 
 ## Integrations
 
@@ -233,6 +271,82 @@ docker compose run --rm tools maintenance on|off
 
 See [docs/admin/operations.md](docs/admin/operations.md) for the procedures and scheduled runs.
 
+## Using Devuntu
+
+A short tour of each feature. The guides for users (in Japanese) start at [docs/guide/getting-started.md](docs/guide/getting-started.md).
+
+### Boards and tickets
+
+Kept deliberately simple:
+
+- One project = one board, plus a private board for each user
+- Four fixed statuses (backlog / to do / in progress / done) and four fixed priorities (urgent / high / medium / low)
+- Tags for permanent categories (e.g. feature, bug); for temporary groupings such as a release, create a `v1.0.0 release` ticket and link the tickets to it
+- No sprints: set due dates and filter by them
+- Markdown editing with [MDXEditor](https://mdxeditor.dev/)
+
+### Wiki
+
+A place for specifications, procedures and design documents that outlive tickets. Pages are arranged hierarchically per space,
+with page history, tags, search and page templates (with placeholders such as `{{date}}`).
+Each space has its own visibility and roles (owner / editor / viewer) for users, groups and boards.
+Announcement spaces keep notices newest first and post them to Slack. When a space is assigned to a board,
+AI agents with access to the space can find it while working on the board's tickets and search and read its pages over MCP.
+Writing requires the editor or owner role and an unarchived space.
+See [user guide: Wiki](docs/guide/user-guide.md#wiki).
+
+### GitHub / GitLab
+
+Map a board to repositories and the branches, pull requests (merge requests) and commits are linked to tickets,
+with the PR status and CI results shown on the ticket. Tickets can be completed on merge, and CI failures or review comments
+can send the ticket back to the agent. Webhook setup: [docs/admin/git-integration.md](docs/admin/git-integration.md).
+
+### Calendar and free/busy sharing
+
+After linking a Google account, `/cal` lets you set up free/busy sharing (your events are not shown there).
+Turning sharing on issues a **public URL that needs no sign-in**, showing only when you are busy, not what you are doing.
+
+### UI language
+
+The UI is available in English and Japanese. Switch with `lang` in the side menu; while signed in, the choice is saved to your account.
+On the first visit the browser language is used, falling back to `DEFAULT_LOCALE` (English if unset).
+
+### Notifications
+
+Mentions, assignee changes, AI agent run results, auto-completion held on merge and due dates (the day before and the day itself)
+can be sent by email, Slack DM and web push. **Notifications are off by default**: each user turns on the events and channels
+they want under "Notification settings" at `/account` (Slack DM also needs the user's own Slack account link,
+and web push a subscription on each device). Team boards and announcement spaces can also post to Slack channels.
+Admin setup: [docs/admin/notifications.md](docs/admin/notifications.md).
+
+### Working with AI
+
+- **MCP server** — connect your AI tool to `/api/mcp` to search, create and update tickets and Wiki pages with your own permissions.
+  Comments can be posted as a plan (`type=plan`) or a report (`type=report`), and results against acceptance criteria are recorded.
+  Ask "work on this ticket" with its URL, and the AI posts a plan, does the work and reports on the ticket
+- **AI agents as assignees** — assign a ticket to an agent and have its approver choose the agent mode:
+  **auto** (the agent processes the ticket and posts a report) or **plan first** (the agent posts a plan,
+  you reply with "go ahead" or "change this", and it continues). Large tickets can be split into child tickets that the agent works through in order,
+  and CI failures or review comments can send a reported ticket back to the agent
+- **Shared input for AI** — the board's **AI context** (rules for every ticket on the board, for both MCP and agents),
+  an agent's **custom instructions** (rules for that agent), and the board's **knowledge** (curated by users)
+  and **memory** (recorded by AI), of which only an index is delivered
+- **Setting up an agent** — on the host that runs the agent (a separate Ubuntu instance is recommended), install the `Claude`, `Codex` or `OpenCode` CLI,
+  register Devuntu's MCP server, and tell it "set up a new devuntu agent". The setup is interactive;
+  an administrator issues the agent token at `/admin/agents`. The agent polls Devuntu, so no inbound ports are needed.
+  See [docs/admin/agent-runner.md](docs/admin/agent-runner.md)
+- **Approvals** — approvers review and approve their agents' tickets at `/agents`,
+  where they also manage the agent's automatic operation, custom instructions, monthly usage and run history
+
+How to connect and use: [docs/guide/ai.md](docs/guide/ai.md).
+
+### Remote execution
+
+Run server tasks such as deployments or batch jobs from the UI. It is not a free-form remote console:
+it runs the commands (shell scripts) defined in a YAML file on the server against the defined SSH targets,
+with parameters entered in the UI. The output streams in real time and is kept as history.
+See [docs/admin/command-exec.md](docs/admin/command-exec.md).
+
 ## Documentation
 
 The following documents are in Japanese.
@@ -254,6 +368,20 @@ The following documents are in Japanese.
 | [docs/admin/agent-runner.md](docs/admin/agent-runner.md)                   | Running AI agents automatically: setup and operation (Devuntu Agent)   |
 | [docs/admin/command-exec.md](docs/admin/command-exec.md)                   | Remote execution (definitions, SSH, permissions)                       |
 | [docs/dev/README.md](docs/dev/README.md)                                   | For developers: page list (development, screens, internals, MCP tools) |
+
+## Development
+
+Built on Node.js v24, Next.js v16, TypeScript v7 (alongside v6), pnpm v12, Prisma v7, Better Auth v1.7, Tailwind CSS v4, HeroUI v3, Zod v4 and next-safe-action v8,
+keeping up with the latest libraries.
+
+```sh
+pnpm test       # vitest
+pnpm lint       # eslint
+pnpm typecheck  # tsgo
+pnpm build      # build check
+```
+
+The development setup is in [docs/dev/development.md](docs/dev/development.md) (in Japanese). Pull requests are reviewed with [CodeRabbit](https://www.coderabbit.ai/).
 
 ## Contributing
 

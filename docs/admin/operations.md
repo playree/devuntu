@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: 運用(バックアップ・リストア・メンテナンス)
-updated: 2026-11-26
+updated: 2026-12-01
 ---
 
 # 運用(バックアップ・リストア・メンテナンス)
@@ -31,16 +31,23 @@ docker compose run --rm tools maintenance off
 
 アップデートは、利用者を止めてバックアップを取り、止めたまま新しいイメージで起動する。
 
+コマンドは1つずつ実行し、成功を確かめてから次へ進む。
+
 ```sh
 docker compose pull                                       # 先に新しいイメージを取得(利用者は止めない)
 docker compose run --rm tools maintenance on              # 利用者を止める
 docker compose run --rm tools full-backup --maintenance   # 接続が切れるのを待って取得(ON のまま)
 docker compose up -d --wait                               # 新しいイメージで起動(マイグレーションも自動)
-docker compose logs devuntu                               # 起動を確認してから解除する
+docker compose logs devuntu                               # 起動を確認する
+```
+
+取得や起動に失敗したら、メンテナンスモードのまま原因を直してその手順をやり直す。
+メンテナンス中は管理者も画面に入れないので、ログと `/api/health` で確認できてから解除する。
+
+```sh
 docker compose run --rm tools maintenance off
 ```
 
-メンテナンス中は管理者も画面に入れないので、解除前の確認はログと `/api/health` で行う。
 取得の後も止めておくのは、取得後の書き込みがバックアップに入らず、アップデートに失敗して戻したときに失われるため。
 
 あとは[定期実行](#定期実行)で毎日のバックアップを cron に入れ、`backup/` を別のディスクやホストへ退避すれば最低限の運用になる。
@@ -160,6 +167,7 @@ docker compose run --rm tools maintenance off
 ```
 
 `db` / `s3` を止めている場合は、先に `docker compose up -d --wait db s3` で healthy になるまで待つ。
+フラグファイルの場所を変えている場合は `--file <path>` で合わせる(`maintenance` と同じ)。
 
 > [!TIP]
 > 本番で必要になる前に、別のホスト(または同じホストの別ディレクトリ・別プロジェクト名)へ
@@ -198,7 +206,7 @@ docker compose run --rm tools maintenance off     # 解除する
 
 - **全員が遮断される。管理者も入れない。** 画面からは解除できず、解除はコマンドのみ
 - 画面・API(MCP を含む)はすべて 503 を返す。`/api/health` だけは通常どおり 200 を返すので、監視は止めなくてよい
-- バックグラウンドの処理(通知 / 掃除 / リモート実行)も止まる。実行中の処理は打ち切らず、終わってから止まる
+- バックグラウンドの処理(通知の配信・期日のリマインド・Wiki アナウンスの予約送信 / 掃除 / リモート実行)も止まる。実行中の処理は打ち切らず、終わってから止まる
 - 切り替えは最大1秒で反映される
 
 ### フラグの実体
@@ -271,7 +279,7 @@ docker compose logs devuntu | grep 'maintenance step failed'
 docker compose logs devuntu | grep 'orphan attachment sweep capped'
 ```
 
-1つの手順が失敗しても他の手順は動く。停止は3段階:
+1つの手順が失敗しても他の手順は動く。止め方は3段階ある。
 
 - `MAINTENANCE_WORKER_ENABLED=false` — 掃除をすべて止める
 - `MAINTENANCE_ATTACHMENT_MODE=off` — 添付の掃除だけ止める(他の掃除は動く)

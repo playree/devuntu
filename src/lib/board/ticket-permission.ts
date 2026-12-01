@@ -14,8 +14,8 @@ export type BoardRole = 'owner' | 'member'
  * - グループ経由(BoardGroup)は常に member 相当
  * - どちらも無ければ null(アクセス不可)
  *
- * 管理者特権はここに含めない。管理者は /admin/boards で管理操作のみ可能で、
- * アサインされていないボードの中身は見えない(要件の「/boards = 自分がアサインされているボード一覧」に合わせる)。
+ * 管理者特権はここに含めない。管理者はアサインされていないボードでも manage の操作だけが通り(assertBoardAccess)、
+ * ボードの中身は見えない(要件の「/boards = 自分がアサインされているボード一覧」に合わせる)。
  */
 export const resolveBoardRole = (directRole: BoardRole | null, hasGroupAccess: boolean): BoardRole | null =>
   directRole ?? (hasGroupAccess ? 'member' : null)
@@ -105,7 +105,7 @@ export const canDeleteComment = (input: { isMine: boolean; canDelete: boolean; h
 
 /**
  * owner が 0 人になるアサインは owner 自身には許可しない(ボードが管理不能になる)。
- * 管理者は /admin/boards から実施できる。
+ * 管理者(byAdmin)はこの制限を受けない。
  *
  * `ownerIds` には操作を適用した後の owner 一覧を渡す。
  */

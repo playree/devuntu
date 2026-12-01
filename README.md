@@ -11,7 +11,7 @@ Website: https://playree.github.io/devuntu/
 
 > [!NOTE]
 > **Self-hosted kanban & ticket management with a built-in MCP server, where AI agents (Claude Code / Codex / OpenCode) work on your tickets, with humans approving plans and reports.**
-> **English README: [README.en.md](README.en.md)** (overview and quick start).
+> **English README: [README.en.md](README.en.md)** (overview, quick start and a short tour of each feature).
 > The detailed documentation is available in Japanese only.
 
 Devuntu は、かんばん形式のボード/チケット管理を中心に、
@@ -20,7 +20,7 @@ Wiki、カレンダー連携、メール/Slack/Webプッシュ通知、MCP/AIエ
 
 **特徴**
 
-- **AI エージェントが担当者になる**  
+- **AIエージェントが担当者になる**  
   Claude Code / Codex / OpenCode を担当者にして、承認者がエージェントモード(プラン先行 / 自動実行)を選ぶと、就寝中でも担当チケットを処理します。プランや報告書はチケットに残り、人が承認・差し戻しできます
 - **MCP サーバーを内蔵**  
   普段使いの AI ツールから、自分の権限でチケットの起票・更新・報告ができます。ボードごとの前提(リポジトリや規約)も AI へ届きます
@@ -59,11 +59,11 @@ docker compose up -d --wait
   - [導入の流れ](#導入の流れ)
   - [外部サービス連携](#外部サービス連携)
   - [運用](#運用)
-    - [メンテナンスモードでフルバックアップを取得してから、Devuntuを新しい版にアップグレードする場合](#メンテナンスモードでフルバックアップを取得してからdevuntuを新しい版にアップグレードする場合)
   - [環境変数](#環境変数)
 - [利用者向け](#利用者向け)
   - [シンプルなチケット＆かんばんボード](#シンプルなチケットかんばんボード)
   - [Wiki](#wiki)
+  - [GitHub / GitLab 連携](#github--gitlab-連携)
   - [カレンダーと空き時間の共有](#カレンダーと空き時間の共有)
   - [表示言語](#表示言語)
   - [通知](#通知)
@@ -92,11 +92,11 @@ docker compose up -d --wait
   - 本文・コメントは Markdown で書け、mermaid の図・コードの色付け・GitHub 形式の注意書き・脚注も表示できる
   - かんばん・一覧で、指定したチケットの子・関連チケットに絞り込める
   - チケット全体やプラン/報告書を PDF / HTML に出力できる
-- 階層を持つ文書を置く Wiki(スペースごとの権限、タグ、検索、版の履歴と復元。AI からも MCP で読み書きできる)
+- 階層を持つ文書を置く Wiki(スペースごとの権限、タグ、検索、ページテンプレート、版の履歴と復元。AI からも MCP で読み書きできる)
   - [Markdown Design Doc Viewer](https://github.com/playree/markdown-design-doc-viewer) 形式の設計書ページ(図と見出しの紐付け、項目の表、設計書ヘッダ)を表示・編集できる
   - アナウンス用スペースでお知らせを新しい順・年月で残し、Slack チャンネルへ今すぐ / 予約して通知できる
 - Googleカレンダー連携と、認証不要な公開URLでの空き時間共有
-- メンションや担当者変更、AIエージェントの実行結果、マージによる自動完了の保留、期日のリマインドのメール / Slack DM / Webプッシュ通知
+- メンションや担当者変更、AIエージェントの実行結果、マージによる自動完了の保留、期日のリマインドを、メール / Slack DM / Webプッシュで通知
   - チームボードは Slack チャンネルへも流せる(チケットの作成・完了、担当者の変更、エージェントの実行結果、マージによる自動完了の保留、アナウンス)
 - MCPサーバーとして、AIエージェントから自分の権限でチケットを操作できる
 - AIエージェントを担当者として登録でき、担当チケットをAIエージェントが自動的に処理する仕組みを構築できる(現状は`Claude`・`Codex`・`OpenCode`に対応)
@@ -106,7 +106,7 @@ docker compose up -d --wait
 - GitHub / GitLab(セルフホスト版を含む)のブランチ / プルリクエスト / コミットをチケットに紐付け、PR の状態と CI の結果を表示。  
   マージでチケットを自動で完了にでき(未達の受け入れ条件が残っていれば保留)、CI の失敗や PR / MR のレビュー指摘でエージェントへ自動で差し戻せる
 - 定義済みの処理をリモートのサーバーで実行し、出力をリアルタイムで確認できる
-- メールOTP、パスキー認証、Googleログイン
+- メールOTP / パスワード(2要素認証)、パスキー、Googleサインイン
 - OAuthプロバイダとして利用できる
 - 日本語 / 英語の表示切り替え
 
@@ -114,13 +114,13 @@ docker compose up -d --wait
 
 - シンプルなチケット＆かんばんボードが欲しい
 - Claude Codeを利用してプラン作成→実装と進めた際に、プランや実装結果を残しておきたい
-- 就寝中の時間を有効活用したい（就寝中にClaude Codeでチケットを処理させる）
+- 就寝中の時間を有効活用したい(就寝中にClaude Codeでチケットを処理させる)
 - 各種通知はSlackに欲しい
 - GitHub / GitLab(セルフホスト)と連携させたい
 - 自分の空き時間を共有したい
 - 定型処理をツール化したい
 
-など、個人・少数チーム開発をするうえで、自分が開発する上で欲しいと思った機能を形にしたものになります。  
+など、個人・少数チームで開発するうえで欲しいと思った機能を形にしたものになります。  
 なので、連携機能(サービス)も自分が普段使っているものがメインとなっています。(Claude / GitHub / GitLab / Slack / Googleアカウント)  
 開発中にAI開発が普及してきたこともあり、AI開発にも最適化しています。
 
@@ -196,33 +196,14 @@ Docker Compose で3つのサービスを起動します(`compose.yaml`)。
 
 ## 運用
 
-DB とアップロード画像は別々バックアップ可能ですが、バックアップはセットでまとめて取得することをお勧めします。
-`docker compose run --rm tools full-backup` で両方を1つのディレクトリへまとめて取得でき、
-`full-restore` で対のまま復元できます(リポジトリを clone せずに実行できます)。
-`full-backup --maintenance` にすると、取得の間だけメンテナンスモードにして DB と画像のずれを無くせます
-(開始前から ON の場合は、取得後も ON のままにします)。
+- **バックアップ・リストア** — `docker compose run --rm tools full-backup` で DB とアップロードしたファイルを1つのディレクトリへまとめて取得し、
+  `full-restore` で対のまま復元します(リポジトリを clone せずに実行できます)
+- **メンテナンスモード** — `docker compose run --rm tools maintenance on|off` で、アプリを止めずに利用者へ案内画面を返します。リストアやアップデートの間に使います
+- **アップデート** — 新しいイメージを取得し、メンテナンスモードでバックアップを取ってから起動し直します。マイグレーションは起動時に自動適用されます。
+  `compose.yaml` が参照するのは、リリース後に問題が無いことを確認した版(`stable`)です
 
-リストア中は**メンテナンスモード**で全アクセスを遮断できます
-(`docker compose run --rm tools maintenance on|off`)。アプリを止めずに、利用者へは案内画面を返します。
-手順・定期実行は [docs/admin/operations.md](docs/admin/operations.md) を参照。
-
-アップデートは `docker compose pull && docker compose up -d`。マイグレーションは起動時に自動適用されます。
-`compose.yaml` が参照するのは、リリース後に問題が無いことを確認した版(`stable`)です。
+コマンドの手順・定期実行は [docs/admin/operations.md](docs/admin/operations.md#まずはこれだけ)、
 イメージのタグの使い分けは [docs/admin/installation.md](docs/admin/installation.md#イメージのタグ) を参照。
-
-### メンテナンスモードでフルバックアップを取得してから、Devuntuを新しい版にアップグレードする場合
-
-バックアップの取得からアップグレードの完了まで、メンテナンスモードで利用者を止めておきます
-(取得後の書き込みがバックアップに入らず、アップグレードに失敗して戻したときに失われるため)。
-
-```sh
-docker compose pull                                       # 先に新しいイメージを取得(利用者は止めない)
-docker compose run --rm tools maintenance on              # 利用者を止める
-docker compose run --rm tools full-backup --maintenance   # 接続が切れるのを待って取得(ON のまま)
-docker compose up -d --wait                               # 新しいイメージで起動(マイグレーションも自動)
-docker compose logs devuntu                               # 起動を確認してから解除する
-docker compose run --rm tools maintenance off
-```
 
 ## 環境変数
 
@@ -238,11 +219,11 @@ docker compose run --rm tools maintenance off
 必要な機能は盛り込みつつも、なるべくシンプルに、
 
 - 1プロジェクト＝1ボード
-- ステータスは、`対応予定`/`対応中`/`完了`/`バックログ`の4種類固定
+- ステータスは、`バックログ`/`対応予定`/`対応中`/`完了`の4種類固定
 - 優先度は、`緊急`/`高`/`中`/`低`の4種類固定
 - 個人用にプライベートボードを用意
-- タグ付け（タグでのフィルタ）
-- チケットの関連付け、親子関係（関連チケットでのフィルタ）
+- タグ付け(タグでのフィルタ)
+- チケットの関連付け、親子関係(関連チケットでのフィルタ)
 - Markdownベースの[MDXEditor](https://mdxeditor.dev/)を採用
 
 `機能追加`/`不具合`のような恒久的な分類はタグを利用し、`v1.0.0リリース`のような一時的な分類は`v1.0.0リリース`チケットを作成し、関連付けで管理する使い方をイメージしてます。  
@@ -260,38 +241,42 @@ docker compose run --rm tools maintenance off
 - スペースごとに、ページを親子の階層で並べる(版の履歴と復元、タグ、検索)
 - スペースごとに公開範囲(割り当てのみ / 全員)と、ユーザー・グループ・ボードへのロール(オーナー / 編集者 / 閲覧者)の割り当てを持つ
 - [Markdown Design Doc Viewer](https://github.com/playree/markdown-design-doc-viewer) 形式の設計書ページで、図と見出しを結び付けて表示・編集できる
+- スペースごとのページテンプレートから作成できる(`{{date}}` などのプレースホルダー。AI からも名前で指定できる)
 - アナウンス用スペースでお知らせを新しい順に残し、Slack チャンネルへ今すぐ / 予約して通知できる
 - ボードにスペースを割り当てると、そのボードのチケットを扱う AI にスペースの一覧が届き、AI は MCP で関係するページを探して読み書きします
 
 使い方は [docs/guide/user-guide.md](docs/guide/user-guide.md#wiki)、AI からの使い方は [docs/guide/ai.md](docs/guide/ai.md#wiki-を-ai-から使う) を参照。
 
+## GitHub / GitLab 連携
+
+ボードとリポジトリを対応付けると、ブランチ / プルリクエスト(マージリクエスト) / コミットがチケットに紐付き、PR の状態と CI の結果をチケットで確認できます。
+マージでチケットを自動で完了にしたり(未達の受け入れ条件が残っていれば保留)、CI の失敗やレビュー指摘でエージェントへ自動で差し戻したりできます。
+
+使い方は [docs/guide/user-guide.md](docs/guide/user-guide.md#関連リンクブランチprコミット)、Webhook の設定は [docs/admin/git-integration.md](docs/admin/git-integration.md) を参照。
+
 ## カレンダーと空き時間の共有
 
-Googleアカウントと連携すると、`/cal` で自分の予定を確認できます。
+Googleアカウントと連携すると、`/cal` で空き時間の共有を設定できます(予定そのものはこの画面に出ません)。
 「空き時間の共有」を有効にすると**認証不要の公開URL**が発行され、予定の詳細を見せずに空き状況だけを共有できます。
 
 ![空き時間の共有ページ](docs/images/calendar-share.webp)
 
 ## 表示言語
 
-画面は日本語と英語に対応しています。サイドバーの `lang` から切り替えられ、ログイン中はアカウントに保存されます。
+画面は日本語と英語に対応しています。サイドメニューの `lang` から切り替えられ、ログイン中はアカウントに保存されます。
 初回はブラウザの言語に合わせ、日本語・英語のどちらでもなければ環境変数 `DEFAULT_LOCALE`(未設定なら英語)で表示します。
 ほかの言語の追加手順は [CONTRIBUTING.md](CONTRIBUTING.md#言語の追加) を参照。
 
 ## 通知
 
 メンション・担当者の変更・AIエージェントの実行結果・マージによる自動完了の保留・担当チケットの期日(前日と当日)を、**メール** / **Slack DM** / **Webプッシュ**で通知します。
-通知の ON/OFF はイベント種別 × チャネルごとに `/account` の「通知設定」から切り替えられます。
+通知は既定で OFF で、利用者が `/account` の「通知設定」でイベント種別 × チャネルごとに ON にしたものだけが届きます
+(Slack DM は本人の Slack アカウント連携、Webプッシュは端末ごとの登録も必要です)。
 
-- **メール** — `MAIL_SEND` が設定されていれば使えます。利用者側の作業は不要です
-- **Slack DM** — 管理者による連携の有効化と、利用者本人の Slack アカウント連携が必要です
-- **Webプッシュ** — VAPID 鍵の設定が前提で、通知を受けたい端末ごとに `/account` から購読を登録します
+チームボードではチケットの作成・完了などを、Wiki のアナウンス用スペースではお知らせを、Slack チャンネルへ流せます。
+Slack に貼られたチケットURLは、閲覧権限を確認した上でカード表示に展開されます。
 
-チームボードでは、チケットの作成・完了・担当者の変更・エージェントの実行結果・マージによる自動完了の保留・アナウンス(リリースのお知らせなど)を Slack チャンネルへ流せます。
-Wiki のアナウンス用スペースのページも、スペースに設定した Slack チャンネルへ通知できます。
-また Slack に貼られたチケットURLは、閲覧権限を確認した上でカード表示に展開されます。
-
-Slack App の設定などは [docs/admin/notifications.md](docs/admin/notifications.md)、実装の詳細は [docs/dev/notifications-internals.md](docs/dev/notifications-internals.md) を参照。
+使い方は [docs/guide/user-guide.md](docs/guide/user-guide.md#通知)、Slack App などの設定は [docs/admin/notifications.md](docs/admin/notifications.md)、実装の詳細は [docs/dev/notifications-internals.md](docs/dev/notifications-internals.md) を参照。
 
 ## AIとの連携
 
@@ -299,7 +284,6 @@ DevuntuはMCPサーバーの単純な提供だけでなく、AI開発に適し�
 
 ### MCPサーバー
 
-最近では対応サービスも増えてきたMCPサーバー機能です。  
 `/api/mcp` へ接続すると、自分の権限でチケットの検索・作成・更新と、Wiki の検索・閲覧・編集ができます。  
 コメントを、プラン(`type=plan`)や報告書(`type=report`)として投稿できるようになっており、対応内容を確認し易くなっています。
 
@@ -314,7 +298,7 @@ DevuntuはMCPサーバーの単純な提供だけでなく、AI開発に適し�
   <img src="docs/images/ticket-report.webp" alt="AI が投稿した報告書" width="49%">
 </p>
 
-つなぎ方と使い方は [docs/guide/ai.md](docs/guide/ai.md)、公開設定とトークンの運用は [docs/admin/mcp-server.md](docs/admin/mcp-server.md) を参照
+つなぎ方と使い方は [docs/guide/ai.md](docs/guide/ai.md)、公開設定とトークンの運用は [docs/admin/mcp-server.md](docs/admin/mcp-server.md) を参照。
 
 ### AIエージェント
 
@@ -336,7 +320,7 @@ AIエージェントを担当者にし、チケットの「エージェントモ
 - **自動差し戻し**  
   ボード設定で有効にすると、紐付いた PR / MR の CI の失敗やレビュー指摘を受けて、報告済みのチケットをエージェントへ自動で差し戻します。
 
-詳しい使い方は [docs/guide/ai.md](docs/guide/ai.md#エージェントにチケットを任せる) を参照
+詳しい使い方は [docs/guide/ai.md](docs/guide/ai.md#エージェントにチケットを任せる) を参照。
 
 ### AI向けの共通インプット定義
 
@@ -361,17 +345,10 @@ AI向けにインプットできる共通定義を2種類用意しています�
 
 ### Devuntu Agentのセットアップ
 
-なるべく簡単にセットアップできるように整備しています。
-
-1. エージェントが稼働するインスタンスを用意する  
-   Ubuntuで独立したインスタンスを用意するのがおすすめ
-2. 用意したインスタンスに`Claude`・`Codex`・`OpenCode`いずれかのCLIをインストール
-3. DevuntuのMCPサーバーを登録
-4. そして、`devuntu のエージェントを新たにセットアップして`と指示するだけです。  
-   対話式でセットアップすることができます。  
-   セットアップの途中でエージェント用のトークンが要求されますので、管理者画面から発行してください。
-5. あとは、必要に応じでエージェントの作業ディレクトリで開発できるように開発環境をセットアップしてください。  
-   Git操作が必要ならGitの設定や、DBが必要ならDBのセットアップなど。
+エージェントを動かすホスト(独立した Ubuntu のインスタンスがおすすめ)に `Claude`・`Codex`・`OpenCode` いずれかの CLI を入れ、
+Devuntu の MCP サーバーを登録したら、`devuntu のエージェントを新たにセットアップして` と指示するだけで、対話式にセットアップできます
+(途中で求められるエージェント用のトークンは、管理者が `/admin/agents` で発行します)。
+あとは必要に応じて、作業ディレクトリで開発できるよう Git や DB などの環境を整えます。
 
 仕組みは至ってシンプルで、用意してあげたエージェント用の開発環境で、エージェントが定期的に自分担当のチケットをチェックし、対象チケットがあればその内容をヘッドレスモードで処理して、結果を報告するというだけです。
 
@@ -379,12 +356,12 @@ AI向けにインプットできる共通定義を2種類用意しています�
 > エージェント側からDevuntuサーバーにポーリングする方式としている為、エージェント側にポート開放など特別な設定は不要です。  
 > エージェント側からDevuntuサーバーへ通信できる環境であれば利用できます。
 
-設置・運用は [docs/admin/agent-runner.md](docs/admin/agent-runner.md)、仕組みは [docs/dev/agent-runner-internals.md](docs/dev/agent-runner-internals.md) を参照
+手順の詳細・設置・運用は [docs/admin/agent-runner.md](docs/admin/agent-runner.md)、仕組みは [docs/dev/agent-runner-internals.md](docs/dev/agent-runner-internals.md) を参照。
 
 ### 承認
 
 自分が承認者になっているエージェントのチケットは `/agents` からまとめて確認・許可できます。  
-同じ画面からエージェントの自動運用設定・ルール・今月の利用(コスト・トークン数)・実行履歴も操作できます。
+同じ画面からエージェントの自動運用・カスタム指示・今月の利用(コスト・トークン数)・実行履歴も確認・設定できます。
 
 ## リモート実行
 

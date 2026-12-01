@@ -24,36 +24,37 @@ When investigating or changing a feature or spec, read and update the correspond
 
 docs are split by audience: `guide/` (users), `admin/` (operators), `dev/` (developers). Entry point: [docs/README.md](docs/README.md).
 
-| File                                                                       | Contents                                                              |
-| -------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| [README.md](README.md)                                                     | Top-level entry point. Index of all docs                              |
-| [README.en.md](README.en.md)                                               | English README (overview, quick start)                                |
-| [docs/README.md](docs/README.md)                                           | Docs entry point (by audience)                                        |
-| [docs/guide/README.md](docs/guide/README.md)                               | List of user docs                                                     |
-| [docs/guide/getting-started.md](docs/guide/getting-started.md)             | Getting started (first 30 minutes, terms, roles and permissions, FAQ) |
-| [docs/guide/user-guide.md](docs/guide/user-guide.md)                       | How to use each screen                                                |
-| [docs/guide/ai.md](docs/guide/ai.md)                                       | Connecting MCP, delegating to agents, approvals                       |
-| [docs/admin/README.md](docs/admin/README.md)                               | Post-install tasks, admin screens                                     |
-| [docs/admin/installation.md](docs/admin/installation.md)                   | Self-hosted installation, HTTPS                                       |
-| [docs/admin/operations.md](docs/admin/operations.md)                       | Backup / restore, maintenance                                         |
-| [docs/admin/environment-variables.md](docs/admin/environment-variables.md) | Environment variables (quick reference and full list)                 |
-| [docs/admin/notifications.md](docs/admin/notifications.md)                 | Notification settings, Slack App                                      |
-| [docs/admin/git-integration.md](docs/admin/git-integration.md)             | GitHub / GitLab integration webhook setup                             |
-| [docs/admin/mcp-server.md](docs/admin/mcp-server.md)                       | MCP server exposure settings, token operation                         |
-| [docs/admin/agent-runner.md](docs/admin/agent-runner.md)                   | Installing / configuring automated AI agent operation                 |
-| [docs/admin/command-exec.md](docs/admin/command-exec.md)                   | Remote execution definitions, SSH, permissions                        |
-| [docs/dev/README.md](docs/dev/README.md)                                   | List of developer docs                                                |
-| [docs/dev/development.md](docs/dev/development.md)                         | Dev environment, build, package management                            |
-| [docs/dev/screens.md](docs/dev/screens.md)                                 | Screens / APIs and access control                                     |
-| [docs/dev/mcp-tools.md](docs/dev/mcp-tools.md)                             | MCP tools, permissions, image attachment API                          |
-| [docs/dev/operations-internals.md](docs/dev/operations-internals.md)       | How backup and maintenance work                                       |
-| [docs/dev/notifications-internals.md](docs/dev/notifications-internals.md) | How notifications work (queue, triggers, channels)                    |
-| [docs/dev/mcp-server-internals.md](docs/dev/mcp-server-internals.md)       | MCP server authentication and input spec implementation               |
-| [docs/dev/agent-runner-internals.md](docs/dev/agent-runner-internals.md)   | How automated AI agent operation works                                |
-| [docs/dev/command-exec-internals.md](docs/dev/command-exec-internals.md)   | Implementation decisions for remote execution                         |
-| [CONTRIBUTING.md](CONTRIBUTING.md)                                         | Development conventions (branches, commits, PRs, coding rules)        |
-| [site/index.html](site/index.html)                                         | Product site (ja/en). Conventions are in development.md               |
-| [SECURITY.md](SECURITY.md)                                                 | How to report vulnerabilities                                         |
+| File                                                                       | Contents                                                                                  |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| [README.md](README.md)                                                     | Top-level entry point. Index of all docs                                                  |
+| [README.en.md](README.en.md)                                               | English README (overview, quick start)                                                    |
+| [docs/README.md](docs/README.md)                                           | Docs entry point (by audience)                                                            |
+| [docs/guide/README.md](docs/guide/README.md)                               | List of user docs                                                                         |
+| [docs/guide/getting-started.md](docs/guide/getting-started.md)             | Getting started (first 30 minutes, terms, roles and permissions, FAQ)                     |
+| [docs/guide/user-guide.md](docs/guide/user-guide.md)                       | How to use each screen                                                                    |
+| [docs/guide/ai.md](docs/guide/ai.md)                                       | Connecting MCP, delegating to agents, approvals                                           |
+| [docs/admin/README.md](docs/admin/README.md)                               | Post-install tasks, admin screens                                                         |
+| [docs/admin/installation.md](docs/admin/installation.md)                   | Self-hosted installation, HTTPS                                                           |
+| [docs/admin/operations.md](docs/admin/operations.md)                       | Backup / restore, maintenance                                                             |
+| [docs/admin/environment-variables.md](docs/admin/environment-variables.md) | Environment variables (quick reference and full list)                                     |
+| [docs/admin/notifications.md](docs/admin/notifications.md)                 | Notification settings, Slack App                                                          |
+| [docs/admin/git-integration.md](docs/admin/git-integration.md)             | GitHub / GitLab integration webhook setup                                                 |
+| [docs/admin/mcp-server.md](docs/admin/mcp-server.md)                       | MCP server exposure settings, token operation                                             |
+| [docs/admin/agent-runner.md](docs/admin/agent-runner.md)                   | Installing / configuring automated AI agent operation                                     |
+| [docs/admin/command-exec.md](docs/admin/command-exec.md)                   | Remote execution definitions, SSH, permissions                                            |
+| [docs/dev/README.md](docs/dev/README.md)                                   | List of developer docs                                                                    |
+| [docs/dev/development.md](docs/dev/development.md)                         | Dev environment, build, packages, image build and release, product site                   |
+| [docs/dev/screens.md](docs/dev/screens.md)                                 | Screens / APIs and access control                                                         |
+| [docs/dev/mcp-tools.md](docs/dev/mcp-tools.md)                             | MCP tools, permissions, Wiki tools, image / file attachment API                           |
+| [docs/dev/operations-internals.md](docs/dev/operations-internals.md)       | How backup and maintenance work                                                           |
+| [docs/dev/notifications-internals.md](docs/dev/notifications-internals.md) | How notifications work (queue, triggers, channels, Wiki announcements)                    |
+| [docs/dev/mcp-server-internals.md](docs/dev/mcp-server-internals.md)       | MCP server authentication and input spec implementation                                   |
+| [docs/dev/agent-runner-internals.md](docs/dev/agent-runner-internals.md)   | How automated AI agent operation works                                                    |
+| [docs/dev/wiki-internals.md](docs/dev/wiki-internals.md)                   | How the Wiki works (locks, revisions, delete / restore, templates, announcements, search) |
+| [docs/dev/command-exec-internals.md](docs/dev/command-exec-internals.md)   | Implementation decisions for remote execution                                             |
+| [CONTRIBUTING.md](CONTRIBUTING.md)                                         | Development conventions (branches, commits, PRs, coding rules)                            |
+| [site/index.html](site/index.html)                                         | Product site (ja/en). Conventions are in development.md                                   |
+| [SECURITY.md](SECURITY.md)                                                 | How to report vulnerabilities                                                             |
 
 # Development conventions
 
@@ -81,7 +82,8 @@ Keep in sync with `path_filters` in `.coderabbit.yaml`.
 
 - `src/generated/**`
 - `prisma/migrations/**`
-- `**/*.lock`
+- `pnpm-lock.yaml` / `skills-lock.json` / `**/*.lock`
+- `.claude/**`
 
 # Versioning and releases
 

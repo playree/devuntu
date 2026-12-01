@@ -78,7 +78,7 @@ revise の実行中(`task.decision` を引くとき)や再実行で、返答待�
 アナウンス(`type=announcement`)はボード全体への告知なので返信に数えない(条件は `agent-task.ts` の `agentReplyWhere()`)。
 これを満たすまでは待ち行列に載らないので、返信が無い限り同じプランを何度も投稿することはない。
 
-## ルールとボードの AI 向けコンテキスト
+## ルールとボードの AI向けコンテキスト
 
 `AgentRunner.rule`(Markdown)は、そのエージェントが処理全体を通じて従う指示。
 `get_agent_task` の応答に載せて渡すので、チケットごとに書かなくてよい前提のうち、
@@ -86,7 +86,7 @@ revise の実行中(`task.decision` を引くとき)や再実行で、返答待�
 
 **ボードに固有の前提**(対象リポジトリ、規約、用語など)は、ボード設定の「AI向けコンテキスト」(`Board.aiContext`)に置く。
 `get_agent_task` で `ticketId` を指定すると `task.boardContext` に載り、同じボードを扱う複数のエージェントで重複して書かずに済む。
-人が使う MCP クライアントにも `get_ticket` / `get_board` で同じ内容が届く([mcp-server-internals.md](mcp-server-internals.md#ボードの-ai-向けコンテキスト))。
+人が使う MCP クライアントにも `get_ticket` / `get_board` で同じ内容が届く([mcp-server-internals.md](mcp-server-internals.md#ボードの-ai向けコンテキスト))。
 
 | 置き場所                         | 単位         | 届く先                                                                     | 向いている内容             |
 | -------------------------------- | ------------ | -------------------------------------------------------------------------- | -------------------------- |
@@ -319,7 +319,7 @@ CodeRabbit は push のたびに再レビューするので、指摘が続くと
 後者はトランザクションの中で数え直すので、同時に届いたリクエストが揃ってすり抜けることはない。
 
 `monthlyBudgetUsd` は月の予算上限(USD)で、`0` は無制限。今月のコスト([利用量の計測](#利用量の計測))が
-上限以上になると、`daily_limit` と同じ 2 箇所で新しい実行を止める。月の区切りは毎月1日の `dailyResetMin`
+上限以上になると、`daily_limit` と同じ 2 か所で新しい実行を止める。月の区切りは毎月1日の `dailyResetMin`
 (タイムゾーンは時間帯と同じ)。判定は開始前だけなので、**実行中の1回ぶんは上限を超え得る**(ソフトリミット)。
 コストを返さない CLI(codex)の実行は予算に数えない。
 
@@ -361,7 +361,7 @@ CodeRabbit は push のたびに再レビューするので、指摘が続くと
   - CLI が手元で行うファイル変更はサーバーからは止められない。止めるのは完了扱いと報告書の投稿まで
 - `get_agent_task` の `task` には、受け入れ条件(`acceptanceCriteria`)と、revise のきっかけになった承認 / 差し戻し
   (`decision`)と CI の失敗・PR / MR のレビュー指摘(`autoRevise`。[自動差し戻し](#自動差し戻しci-の失敗レビュー指摘))、
-  設定されていればボードの AI 向けコンテキスト(`boardContext`)とボードノートの索引(`boardKnowledge` / `boardMemory`)、
+  設定されていればボードの AI向けコンテキスト(`boardContext`)とボードノートの索引(`boardKnowledge` / `boardMemory`)、
   ボードに割り当てられた Wiki スペースの一覧(`wikiSpaces`。ページは `search_wiki` / `get_wiki_page` で読む)、
   処理中ならこのランナーの実行中の実行の ID(`runId`)が載る
 - `finish_agent_task` の `runId` を指定すると、その実行だけを閉じる。閉じ済み(停止・時間切れ)・別チケットの実行なら、
@@ -469,7 +469,7 @@ opencode 2.2.2 以前は `run --format json` が最後のステップの `step_f
 - Codex CLI: `.codex/config.toml` の `bearer_token_env_var = "DEVUNTU_AGENT_TOKEN"`
 - OpenCode: `opencode.json` のヘッダに `Bearer {env:DEVUNTU_AGENT_TOKEN}`(読み込み時に展開される)
 
-トークンの在処が `config.json` だけになるので、再発行時に直す場所が 1 箇所で済む。人が同じ作業
+トークンの在処が `config.json` だけになるので、再発行時に直す場所が 1 か所で済む。人が同じ作業
 ディレクトリで CLI を手動起動して確認するときは、`devuntu_agent.py env` が同じ環境変数を
 `export` 形式で出す。
 

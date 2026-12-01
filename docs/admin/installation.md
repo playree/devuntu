@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: 導入(セルフホスト)
-updated: 2026-11-26
+updated: 2026-12-01
 ---
 
 # 導入(セルフホスト)
@@ -44,11 +44,11 @@ Docker Compose で Devuntu を立ち上げるまでの手順。運用開始後�
 
 `compose.yaml` は3つのサービスを定義している。
 
-| サービス  | イメージ                 | 役割                             | ホストへの公開ポート       |
-| --------- | ------------------------ | -------------------------------- | -------------------------- |
-| `devuntu` | `playree/devuntu:stable` | アプリ本体(Next.js)              | `3000`(全インターフェース) |
-| `db`      | `postgres:18`            | データベース                     | `127.0.0.1:5432`           |
-| `s3`      | `chrislusf/seaweedfs`    | アップロード画像の保存先(S3互換) | `127.0.0.1:8333`           |
+| サービス  | イメージ                   | 役割                             | ホストへの公開ポート       |
+| --------- | -------------------------- | -------------------------------- | -------------------------- |
+| `devuntu` | `playree/devuntu:stable`   | アプリ本体(Next.js)              | `3000`(全インターフェース) |
+| `db`      | `postgres:18`              | データベース                     | `127.0.0.1:5432`           |
+| `s3`      | `chrislusf/seaweedfs:4.40` | アップロード画像の保存先(S3互換) | `127.0.0.1:8333`           |
 
 `devuntu` から `db` / `s3` へは Compose のネットワーク内(`db:5432` / `s3:8333`)で到達するため、
 **`db` と `s3` のホスト公開は運用上は不要**。ホストから直接繋ぐ用途(開発時の psql や、リポジトリを
@@ -108,7 +108,8 @@ docker compose run --rm tools setup-env
 生成されるファイルはいずれも資格情報を含むため `0600` で作られる。`s3` サービスは root で動くため
 `0600` のままマウントして読める。
 
-尋ねられるのは最小構成(ロケール / DB / 公開URL / メール / オブジェクトストレージ)で、
+尋ねられるのは最小構成(ロケール / タイムゾーン / DB / 公開URL / メール / オブジェクトストレージ)と、
+認証の方式(パスワードレス認証・2要素認証)、MCP クライアントの動的クライアント登録(DCR。既定は有効。[mcp-server.md](mcp-server.md#公開の設定))で、
 外部サービス連携などの任意項目は「設定しますか?」で分岐する。既に設定ファイルがある場合は
 現在値を既定値として提示するので、Enter を押し続ければ内容は変わらない(設定変更や項目追加にも使える)。
 上書き前の内容は `<ファイル名>.<日時>.bak` へ退避される。
@@ -116,21 +117,13 @@ docker compose run --rm tools setup-env
 表示言語は `DEFAULT_LOCALE` に従う(`ja` なら日本語、それ以外は英語)。環境変数にも既存の `.env.docker` にも
 `DEFAULT_LOCALE` が無い初回は、最初に言語(English / 日本語)を尋ね、その答えを `DEFAULT_LOCALE` として書き出す。
 
-次の設定は対話では尋ねない。変更する場合は `.env.docker` を直接編集する(変数名と既定値は
-[environment-variables.md](environment-variables.md) を参照)。既存の設定ファイルに値があれば、
-再実行しても現在値を引き継ぐ。
+対話で尋ねない変数は `.env.docker` を直接編集して設定する。どの変数を尋ねるか・引き継ぐかは
+[environment-variables.md](environment-variables.md) の各表の「setup-env」列を参照。
 
-- 検索エンジンへのインデックスとクロール(`SEARCH_ENGINE_INDEXING` / `SEARCH_ENGINE_ROBOTS_ALLOW`)
-- ダッシュボードのリリースノート(`RELEASE_NOTES_REPO` / `RELEASE_NOTES_LIMIT`)
-- 連携元 Devuntu との連携(`MAIN_DEVUNTU_*`)
-- ホスト情報の表示(`LINODE_*`)
-- 手前のリバースプロキシの段数(`TRUSTED_PROXY_COUNT`)
-- 動的クライアント登録で受け付けるリダイレクトURI(`OIDC_DCR_ALLOWED_REDIRECT_URIS`)
-- ログレベル・セッション期間・自動メンテナンス(`LOG_LEVEL` / `SESSION_*` /
-  `MCP_REFRESH_TOKEN_EXPIRES_IN` / `NOTIFY_WORKER_ENABLED` / `MAINTENANCE_*`)
-- このスクリプトが `.env.docker` に書き出さない変数(添付のサイズ上限、各種の保持期間、リモート実行など。
-  [environment-variables.md](environment-variables.md) のうち、対話で尋ねるもの・自動で作るもの(`BETTER_AUTH_SECRET` など)・上に挙げたもの以外)。
-  変える場合は追記する(再実行しても末尾の「その他」として引き継ぐ)
+- **尋ねないが引き継ぐ変数**(ログレベル、セッション期間、`TRUSTED_PROXY_COUNT`、`MAIN_DEVUNTU_*` など)は、
+  既存の値があれば再実行しても現在値のまま書き出す
+- **書き出さない変数**(添付のサイズ上限、各種の保持期間、リモート実行など)は追記する。再実行すると
+  「管理していないキー」として一覧が出て、残すかを尋ねられる(既定は残す。末尾の「その他」へ書く)
 
 このスクリプトが自動でやること。手で書くと食い違いに気づきにくい箇所を引き受けている。
 
@@ -247,19 +240,27 @@ server {
 
 いずれも環境変数を設定し、`docker compose up -d` で `devuntu` を作り直して反映する
 (`docker compose restart` では `.env.docker` が読み直されない)。環境変数は `docker compose run --rm tools setup-env` を
-再実行して入力してもよい。加えて必要な操作は連携ごとに異なる。
+再実行して入力してもよい。変数の一覧は [environment-variables.md](environment-variables.md#外部サービス連携)、
+連携ごとに必要なものは [用途別の早見表](environment-variables.md#用途別の早見表) を参照。
+
+| 連携                                          | 設定すること                                                         | 詳しい手順                                                        |
+| --------------------------------------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| [Googleアカウント連携](#googleアカウント連携) | `GOOGLE_*`、Google 側のコールバックURL、`/admin/settings` での有効化 | このページ                                                        |
+| [Slack連携](#slack連携)                       | Slack App の作成、`SLACK_*`、`/admin/settings` での有効化            | [notifications.md](notifications.md#slack-連携を使えるようにする) |
+| [GitHub / GitLab 連携](#github--gitlab-連携)  | GitHub は不要。GitLab は `GITLAB_URLS`                               | [git-integration.md](git-integration.md)                          |
+| [Webプッシュ通知](#webプッシュ通知)           | `VAPID_*`(`setup-env` が生成できる)                                  | [notifications.md](notifications.md#webプッシュ通知の前提)        |
+| [MCP サーバーの公開](#mcp-サーバーの公開)     | トークンでの接続は不要。ブラウザでの認可は `OIDC_DCR_ENABLED=true`   | [mcp-server.md](mcp-server.md)                                    |
+| [AIエージェント](#aiエージェント)             | `/admin/agents` でのエージェントの作成とトークンの発行               | [agent-runner.md](agent-runner.md)                                |
+| [リモート実行](#リモート実行)                 | `COMMAND_EXEC_ENABLED=true`、定義ファイルと SSH 鍵の配置、アサイン   | [command-exec.md](command-exec.md)                                |
 
 ### Googleアカウント連携
 
-`GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` を設定する。
+`GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` を設定する。Googleサインインを使うなら、許可するドメインを
+`GOOGLE_ALLOWED_DOMAINS` に最低1件書く(未設定だと全ドメインのサインインが拒否される。書き方は
+[environment-variables.md](environment-variables.md#外部サービス連携))。`/account` からのカレンダー連携だけであれば
+ドメインチェックは効かないため省略できる。
 
-`GOOGLE_ALLOWED_DOMAINS`(カンマ区切り)の扱いは用途で分かれる。
-
-- **Googleサインインを使うなら最低1件必要。** 未設定だと許可ドメインが空のまま全ドメインのサインインが
-  拒否される(サインイン時に必ず許可リストとの突き合わせが行われる)
-- `/account` からのカレンダー連携だけであればドメインチェックは効かないため省略できる
-
-Google 側のコールバックURLには**次の2つ**を登録する。
+Google 側のコールバックURLには**次の2つ**を登録する(`setup-env` も最後に表示する)。
 
 ```text
 <BETTER_AUTH_URL>/api/auth/callback/google
@@ -277,60 +278,29 @@ Google 側のコールバックURLには**次の2つ**を登録する。
 
 ### Slack連携
 
-`SLACK_CLIENT_ID` / `SLACK_CLIENT_SECRET` / `SLACK_BOT_TOKEN` / `SLACK_TEAM_ID` / `SLACK_SIGNING_SECRET`
-を設定し、管理者が `/admin/settings` で「Slack連携」を有効化する。Googleと同じく許可グループを指定できる。
-Slack App のマニフェストは `slack/manifest.yaml`。
+Slack App を作り、`SLACK_CLIENT_ID` / `SLACK_CLIENT_SECRET` / `SLACK_BOT_TOKEN` / `SLACK_SIGNING_SECRET`
+(任意で `SLACK_TEAM_ID`)を設定して、管理者が `/admin/settings` で「Slack連携」を有効化する。
+Slack DM 通知、ボードごとのチャネル通知、Wiki のアナウンス用スペースからの Slack チャンネルへの通知、Slack に貼られたチケットURLの展開が使えるようになる。
+Slack App のマニフェスト([`slack/manifest.yaml`](https://github.com/playree/devuntu/blob/stable/slack/manifest.yaml))からの
+作り方と順を追った手順は [notifications.md](notifications.md#slack-連携を使えるようにする) を参照。
 
-Slack DM 通知(メンション / 担当者の変更 / エージェントの実行結果)、ボードごとのチャンネル通知、
-Wiki のアナウンス用スペースからのチャンネル通知、Slack に貼られたチケットURLの展開が使えるようになる。
-Slack App の作り方から順を追った手順は [notifications.md](notifications.md#slack-連携を使えるようにする) を参照。
+### GitHub / GitLab 連携
 
-### GitHub連携
-
-環境変数の設定は要らない。ボード設定の「GitHub連携」でリポジトリを対応付けると、チケットに紐付けたプルリクエストの
-状態と CI の結果を Webhook で受け取れるようになる。Webhook のシークレットはリポジトリごとに画面から発行する。
-GitHub の API は呼ばないので、トークンや GitHub App は要らない。登録の手順は [git-integration.md](git-integration.md#github-の-webhook) を参照。
-シークレットは `BETTER_AUTH_SECRET` で暗号化して保存するので、`BETTER_AUTH_SECRET` を変えた場合はボード設定でシークレットを再発行する。
-
-### GitLab連携
-
-`GITLAB_URLS` に使う GitLab のインスタンスの URL をカンマ区切りで書くと、ボード設定に「GitLab連携」が現れる
-(例: `GITLAB_URLS=https://gitlab.com,https://git.example.com/gitlab`)。セルフホスト版はサブパスに置いたものも書ける。
-Webhook のトークンはプロジェクトごとに画面から設定するので、環境変数での共通のシークレットは無い。
-`docker compose run --rm tools setup-env` でも設定できる。GitLab の API は呼ばないので、アクセストークンは要らない。登録の手順は [git-integration.md](git-integration.md#gitlab-の-webhook) を参照。
-トークンは `BETTER_AUTH_SECRET` で暗号化して保存するので、`BETTER_AUTH_SECRET` を変えた場合はボード設定でトークンを設定し直す。
+GitHub は環境変数の設定が要らない。GitLab は `GITLAB_URLS` に使うインスタンスの URL をカンマ区切りで書く
+(`setup-env` でも設定できる)。どちらもボード設定でリポジトリを対応付け、Webhook を登録する。
+手順と、`BETTER_AUTH_SECRET` を変えたときの扱いは [git-integration.md](git-integration.md) を参照。
 
 ### Webプッシュ通知
 
 ブラウザ / スマートフォンの通知として受け取る場合は VAPID 鍵が必要。未設定なら購読の UI ごと
-出ないので、使わない場合は省略してよい。
-
-`docker compose run --rm tools setup-env` の「Webプッシュ通知を有効にしますか?」で `y` を選ぶと鍵を生成する。
-プッシュサービスからの連絡先(`VAPID_SUBJECT`)も同じ流れで設定できる(既定は `mailto:${MAIL_FROM}`。`MAIL_FROM` も未設定なら `mailto:devuntu@example.com`)。
-
-手で用意する場合は次のワンライナーで生成し、出力の 2 行を `.env.docker` へ追記して再起動する。
-
-```sh
-docker compose run --rm --entrypoint node tools -e "const {generateKeyPairSync}=require('node:crypto');const {privateKey}=generateKeyPairSync('ec',{namedCurve:'prime256v1'});const j=privateKey.export({format:'jwk'});const b=(v)=>Buffer.from(v,'base64url');console.log('VAPID_PUBLIC_KEY='+Buffer.concat([Buffer.from([4]),b(j.x),b(j.y)]).toString('base64url'));console.log('VAPID_PRIVATE_KEY='+j.d)"
-```
-
-> ⚠️ `web-push` の `generateVAPIDKeys()` はイメージ内では使えないので、上のワンライナーを使う。
-
-- **鍵を入れ替えると既存の購読はすべて無効になる**(登録済みの端末へ送ると `401` になり、
-  利用者は再登録が必要)。生成し直すのは鍵が漏れた場合だけにする
-- 通知は HTTPS のオリジンでのみ動く(`localhost` は例外)
-- **iPhone / iPad はホーム画面に追加したアプリから開いた場合だけ**通知を受け取れる
-  (詳細は [notifications.md](notifications.md#ios--ipados-の制約))
+出ないので、使わない場合は省略してよい。`docker compose run --rm tools setup-env` の「Webプッシュ通知を有効にしますか?」で
+`y` を選ぶと鍵を生成する。手で用意する方法と、鍵を入れ替えたときの影響は [notifications.md](notifications.md#vapid-鍵の用意) を参照。
 
 ### MCP サーバーの公開
 
-`<BETTER_AUTH_URL>/api/mcp` は常に公開されており、`/account` で発行するユーザーの MCP トークンと
-`/admin/agents` で発行するエージェントトークンは**設定なしで**使える。
-`OIDC_DCR_ENABLED=true` を設定すると、これに加えて MCP クライアントが動的クライアント登録(DCR)→
-ブラウザでの認可コードフローで接続できるようになる(`OIDC_DCR_ENABLED` が制御するのは DCR だけ)。
-claude.ai(Web / デスクトップ)のコネクタから使わせる場合は、`OIDC_DCR_ALLOWED_REDIRECT_URIS` も設定する。
-環境変数だけで有効になり、`/admin/settings` での操作は不要。
-詳細と運用上の注意は [mcp-server.md](mcp-server.md) を参照。
+`<BETTER_AUTH_URL>/api/mcp` は常に公開されており、利用者の MCP トークンとエージェントトークンは**設定なしで**使える。
+ブラウザでの認可で接続させる場合は `OIDC_DCR_ENABLED=true`、claude.ai のコネクタから使わせる場合は
+`OIDC_DCR_ALLOWED_REDIRECT_URIS` も設定する。詳細と運用上の注意は [mcp-server.md](mcp-server.md) を参照。
 
 ### AIエージェント
 
@@ -340,84 +310,24 @@ claude.ai(Web / デスクトップ)のコネクタから使わせる場合は、
 
 ### リモート実行
 
-画面からあらかじめ定義した処理を実行する機能。**既定では無効**で、次の3つが揃って初めて動く。
+画面からあらかじめ定義した処理を実行する機能。**既定では無効**で、`COMMAND_EXEC_ENABLED=true`・定義ファイルの配置・
+`/admin/commands` でのターゲットへのアサインが揃って初めて動く。定義ファイルと SSH の鍵はホストの `./config` 配下に置く。
+マウントの構成・定義ファイルの書き方・鍵の準備・権限の考え方は [command-exec.md](command-exec.md) を参照。
 
-1. `COMMAND_EXEC_ENABLED=true`
-2. 定義ファイルの配置(`COMMAND_DEF_DIR` の直下、既定 `/app/config/commands`)
-3. `/admin/commands` でのターゲットへのアサイン(管理者自身も、アサインしないと実行できない。
-   [command-exec.md](command-exec.md#権限))
-
-定義ファイルと SSH の鍵は、ホストの `./config` 配下に置く。`compose.yaml` の `devuntu` サービスは
-既定で `./config` を `/app/config` へ read-only でマウントし、その上に `./config/commands` だけを
-書き込み可で重ねている。
-
-```yaml
-volumes:
-  - type: bind
-    source: ./config
-    target: /app/config
-    read_only: true
-  # commands だけ書き込み可。ssh(秘密鍵)は read-only のまま
-  - type: bind
-    source: ./config/commands
-    target: /app/config/commands
-```
-
-```text
-/opt/devuntu/config/
-├── commands/               # コマンドの定義(1ファイル1ターゲット)
-│   ├── web01.yaml
-│   └── db01.yaml
-├── ssh/
-│   ├── ops_ed25519         # 秘密鍵(0600)。パスフレーズ無し
-│   └── known_hosts         # 接続先のホスト鍵。登録が無いホストへは接続できない
-└── maintenance             # メンテナンスモードのフラグ(あれば遮断中)
-```
-
-`maintenance` はリモート実行とは無関係で、`docker compose run --rm tools maintenance on|off` が
-作ったり消したりする([operations.md](operations.md#メンテナンスモード))。`./config` は
-リモート実行を使わない構成でもこのフラグの置き場として使うため、マウントしたままにしておく。
-
-`commands` だけを書き込み可にしているのは、コマンドの定義を画面から編集できるようにするため
-(`config` 全体だと SSH の秘密鍵まで書き込み可になる)。画面からの編集をディレクトリごと禁じたい場合は、
-2 つ目のマウントに `read_only: true` を足す。画面から編集できる範囲は
-[command-exec.md](command-exec.md#画面から編集する)を参照。
-
-devuntu が載っている**ホスト側**で実行したい場合は、コンテナからホストへ SSH する構成になるので、
-`devuntu` サービスに `extra_hosts` を足す。
-
-```yaml
-extra_hosts:
-  - 'host.docker.internal:host-gateway'
-```
-
+`./config` はリモート実行を使わない構成でも、メンテナンスモードのフラグ(`config/maintenance`)の置き場として使うため、
+マウントしたままにしておく([operations.md](operations.md#メンテナンスモード))。
 リバースプロキシを挟む場合は、実行ログの配信(SSE)を**バッファリングしない**設定にする
 ([HTTPS で公開する](#https-で公開するリバースプロキシ)の例を参照)。
 
-定義ファイルの書き方・鍵の準備・権限の考え方は [command-exec.md](command-exec.md) を参照。
-
 ## アップデート
 
-```sh
-docker compose pull
-docker compose up -d
-```
+メンテナンスモードで利用者を止め、**バックアップの取得が完了してから**新しいイメージで起動する。
+コマンドは [運用ガイドのアップデート手順](operations.md#まずはこれだけ) を参照。
 
 新しいイメージで起動する際、`prisma migrate deploy` が実行されて DB が追随する。
 `docker compose pull` で更新されるのはイメージだけで、`compose.yaml` は更新されない。リリースノートに `compose.yaml` の変更が
 ある場合は、冒頭の `curl` の URL から別名で取得し(`-o compose.yaml.new`)、手元の `compose.yaml` と比べて必要な変更を反映する
 (そのまま上書きすると、手元で変えた `ports` の絞り込みなどが消えるため)。
-**アップデート前にバックアップを取得する**こと。利用者を止めてバックアップを取り、止めたまま新しいイメージで起動するなら
-次のとおり([operations.md](operations.md#まずはこれだけ))。
-
-```sh
-docker compose pull                                       # 先に新しいイメージを取得(利用者は止めない)
-docker compose run --rm tools maintenance on              # 利用者を止める
-docker compose run --rm tools full-backup --maintenance   # 接続が切れるのを待って取得(ON のまま)
-docker compose up -d --wait                               # 新しいイメージで起動(マイグレーションも自動)
-docker compose logs devuntu                               # 起動を確認してから解除する
-docker compose run --rm tools maintenance off
-```
 
 ### イメージのタグ
 
@@ -427,7 +337,7 @@ docker compose run --rm tools maintenance off
 | ----------- | -------------------------------------------------------------------- |
 | `stable`    | リリース後、一定期間問題が無いことを確認した版。**通常はこれを使う** |
 | `latest`    | 最新のリリース。新しい機能を早く使いたい場合                         |
-| `<version>` | 特定の版(例: `0.9.3`)。アップデートの時期を自分で決めたい場合        |
+| `<version>` | 特定の版(例: `1.2.1`)。アップデートの時期を自分で決めたい場合        |
 | `edge`      | リリース前の確認用のビルド。運用には使わない                         |
 
 以前の `compose.yaml` は `latest` を参照している。`stable` へ移る場合は、`x-app-image` を書き換えるか
