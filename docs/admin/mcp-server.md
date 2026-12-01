@@ -26,8 +26,9 @@ updated: 2026-12-01
 | claude.ai(Web / デスクトップ)のコネクタ      | 上記 + `OIDC_DCR_ALLOWED_REDIRECT_URIS` |
 
 - `OIDC_DCR_ENABLED` が制御するのは、MCP クライアントが自分自身を自動で登録する仕組み(動的クライアント登録、DCR)だけ。
-  アプリの既定は `false` で、MCP クライアントが自動で登録できない(`/admin/oidc-clients` で手動登録したクライアントは使える)。
-  `setup-env` で設定ファイルを作った場合は、問いの既定が「有効」なので `true` が書かれる
+  アプリの既定は `false`。既存値が無い状態で `setup-env` の問いに Enter で答えると `true` が書かれる
+- `/admin/oidc-clients` で手動登録するクライアントは通常の OIDC サインイン用で、スコープは `openid` / `profile` / `email`。
+  MCP のブラウザ認可には `mcp` スコープを持つクライアントが必要なので、上の表のとおり DCR を有効にする
 - 環境変数だけで有効になり、`/admin/settings` での操作は不要
 - `/api/skills/<名前>/<パス>` は、AI ツールのスキル(Wiki の設計書の書き方を教える markdown-design-doc)のファイルを**認証なしで**返す。
   MCP の `get_skill_install_guide` が案内する手順が curl で取得するため。アプリに同梱された公開物だけを返し、設定は不要。

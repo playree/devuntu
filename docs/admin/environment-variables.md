@@ -33,19 +33,18 @@ updated: 2026-12-01
 
 ## 用途別の早見表
 
-| やりたいこと                              | 設定する変数                                                                                                   | あわせて必要な操作                                                                                                            |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| 起動する(最小構成)                        | `DATABASE_URL` / `BETTER_AUTH_URL` / `BETTER_AUTH_SECRET` / `S3_*` / `MAIL_*`                                  | `setup-env` が尋ねるか自動で作る                                                                                              |
-| Google でサインイン・カレンダー           | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `GOOGLE_ALLOWED_DOMAINS`                                         | サインインは変数だけで有効。カレンダーを使うなら `/admin/settings` で有効化([手順](installation.md#googleアカウント連携))     |
-| Slack 通知・リンクの展開・Wiki アナウンス | `SLACK_CLIENT_ID` / `SLACK_CLIENT_SECRET` / `SLACK_BOT_TOKEN` / `SLACK_SIGNING_SECRET`(任意で `SLACK_TEAM_ID`) | Slack App の作成と `/admin/settings` での有効化([手順](notifications.md#slack-連携を使えるようにする))                        |
-| Webプッシュ通知                           | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY`                                                                       | `setup-env` が生成できる                                                                                                      |
-| GitLab 連携                               | `GITLAB_URLS`                                                                                                  | ボード設定で対応付け([手順](git-integration.md))                                                                              |
-| GitHub 連携                               | 不要                                                                                                           | ボード設定で対応付け([手順](git-integration.md))                                                                              |
-| MCP クライアントのブラウザ認可(DCR)       | `OIDC_DCR_ENABLED=true`(claude.ai から使うなら `OIDC_DCR_ALLOWED_REDIRECT_URIS` も)                            | トークンでの接続だけなら不要([mcp-server.md](mcp-server.md))                                                                  |
-| AIエージェントの処理に時間がかかる        | `AGENT_RUN_TIMEOUT_MIN`                                                                                        | ランナーの `timeout_sec` も延ばす([手順](agent-runner.md#configjson))                                                         |
-| リモート実行                              | `COMMAND_EXEC_ENABLED=true`                                                                                    | 定義ファイル・SSH 鍵の配置とアサイン([command-exec.md](command-exec.md))                                                      |
-| 別の Devuntu のアカウントでサインイン     | `MAIN_DEVUNTU_URL` / `MAIN_DEVUNTU_CLIENT_ID` / `MAIN_DEVUNTU_CLIENT_SECRET`                                   | 連携元の Devuntu の `/admin/oidc-clients` でクライアントを登録([手順](installation.md#別の-devuntu-のアカウントでサインイン)) |
-| ダッシュボードに転送量を出す(Linode)      | `LINODE_ID` / `LINODE_PERSONAL_ACCESS_TOKEN`                                                                   | -                                                                                                                             |
+| やりたいこと                              | 設定する変数                                                                                                   | あわせて必要な操作                                                                                                        |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| 起動する(最小構成)                        | `DATABASE_URL` / `BETTER_AUTH_URL` / `BETTER_AUTH_SECRET` / `S3_*` / `MAIL_*`                                  | `setup-env` が尋ねるか自動で作る                                                                                          |
+| Google でサインイン・カレンダー           | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `GOOGLE_ALLOWED_DOMAINS`                                         | サインインは変数だけで有効。カレンダーを使うなら `/admin/settings` で有効化([手順](installation.md#googleアカウント連携)) |
+| Slack 通知・リンクの展開・Wiki アナウンス | `SLACK_CLIENT_ID` / `SLACK_CLIENT_SECRET` / `SLACK_BOT_TOKEN` / `SLACK_SIGNING_SECRET`(任意で `SLACK_TEAM_ID`) | Slack App の作成と `/admin/settings` での有効化([手順](notifications.md#slack-連携を使えるようにする))                    |
+| Webプッシュ通知                           | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY`                                                                       | `setup-env` が生成できる                                                                                                  |
+| GitLab 連携                               | `GITLAB_URLS`                                                                                                  | ボード設定で対応付け([手順](git-integration.md))                                                                          |
+| GitHub 連携                               | 不要                                                                                                           | ボード設定で対応付け([手順](git-integration.md))                                                                          |
+| MCP クライアントのブラウザ認可(DCR)       | `OIDC_DCR_ENABLED=true`(claude.ai から使うなら `OIDC_DCR_ALLOWED_REDIRECT_URIS` も)                            | トークンでの接続だけなら不要([mcp-server.md](mcp-server.md))                                                              |
+| AIエージェントの処理に時間がかかる        | `AGENT_RUN_TIMEOUT_MIN`                                                                                        | ランナーの `timeout_sec` も延ばす([手順](agent-runner.md#configjson))                                                     |
+| リモート実行                              | `COMMAND_EXEC_ENABLED=true`                                                                                    | 定義ファイル・SSH 鍵の配置とアサイン([command-exec.md](command-exec.md))                                                  |
+| ダッシュボードに転送量を出す(Linode)      | `LINODE_ID` / `LINODE_PERSONAL_ACCESS_TOKEN`                                                                   | -                                                                                                                         |
 
 ## 基本
 
@@ -160,12 +159,14 @@ updated: 2026-12-01
   ([HTTPS で公開する](installation.md#https-で公開するリバースプロキシ)。上限 + 1MiB 以上。Caddy では `MB` ではなく `MiB` で書く)。画像の上限(5MB)は変わらない
 - 同梱の SeaweedFS の認証情報は `compose.yaml` と同じ階層の `seaweedfs-s3.json` で定義する。
   `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` と揃えること
+- 同梱の SeaweedFS にはパススタイルで接続する。`setup-env` で外部S3から同梱へ切り替えると、既存の
+  `S3_FORCE_PATH_STYLE=false` は出力から外れ、アプリの既定の `true` が使われる
 
 ## 外部サービス連携
 
 | 変数名                       | 説明                                                                            | 必須 | デフォルト | setup-env |
 | ---------------------------- | ------------------------------------------------------------------------------- | ---- | ---------- | --------- |
-| `MAIN_DEVUNTU_URL`           | 連携元 Devuntu の URL(別の Devuntu を IdP にしてサインインさせる場合)           |      | -          | 引き継ぐ  |
+| `MAIN_DEVUNTU_URL`           | 連携元 Devuntu の URL                                                           |      | -          | 引き継ぐ  |
 | `MAIN_DEVUNTU_CLIENT_ID`     | 連携元クライアントID                                                            |      | -          | 引き継ぐ  |
 | `MAIN_DEVUNTU_CLIENT_SECRET` | 連携元クライアントシークレット                                                  |      | -          | 引き継ぐ  |
 | `GOOGLE_CLIENT_ID`           | Google OAuth クライアントID                                                     |      | -          | 尋ねる    |
@@ -181,8 +182,7 @@ updated: 2026-12-01
 - `GOOGLE_ALLOWED_DOMAINS` は **Googleサインインを使う場合は最低1件必要**(未設定だと全ドメインが拒否される)。
   ドメインだけをカンマで区切り、空白や `@` を入れない(`example.com,example.org`)。照合は完全一致で、`setup-env` は空白と `@` を取り除いて書く
 - `SLACK_TEAM_ID` を設定すると、別のワークスペースの Slack アカウントは連携できない。setup-env の再実行では消せないので、外すときは `.env.docker` から行を削除する
-- `MAIN_DEVUNTU_*` は、別の Devuntu を IdP にしてサインインさせる場合に3つとも設定する
-  ([手順](installation.md#別の-devuntu-のアカウントでサインイン))
+- `MAIN_DEVUNTU_*` が3つ揃うと、サーバーに OIDC プロバイダ(ID は `devuntu`)が登録される。サインイン画面からこのプロバイダを選ぶ機能は未提供
 
 外部サービスごとの設定手順は [installation.md](installation.md#外部サービス連携任意) を参照。
 

@@ -518,7 +518,8 @@ if (mailSend !== '') {
 // E. オブジェクトストレージ
 // ---
 section(t('section_storage'))
-const useBundledS3 = await askYesNo(t('q_use_bundled_s3'), isBundledS3Endpoint(prev.S3_ENDPOINT) ?? true)
+const wasBundledS3 = isBundledS3Endpoint(prev.S3_ENDPOINT)
+const useBundledS3 = await askYesNo(t('q_use_bundled_s3'), wasBundledS3 ?? true)
 if (useBundledS3) {
   env.S3_ENDPOINT = BUNDLED_S3_ENDPOINT
   note(`S3_ENDPOINT = ${BUNDLED_S3_ENDPOINT}`)
@@ -681,8 +682,13 @@ if (await askYesNo(t('q_web_push'), has('VAPID_PUBLIC_KEY'))) {
  * 尋ねなくなったことで、手で設定した値が再実行で消えるのを防ぐ。
  */
 const carried = []
+const switchedToBundledS3 = wasBundledS3 === false && useBundledS3
 for (const key of MANUAL_KEYS) {
   if (!has(key)) {
+    continue
+  }
+  // 同梱の SeaweedFS はパススタイルが必要なので、外部S3からの切り替え時は既定値(true)に戻す。
+  if (key === 'S3_FORCE_PATH_STYLE' && switchedToBundledS3 && prev[key].trim().toLowerCase() === 'false') {
     continue
   }
   try {

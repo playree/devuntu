@@ -284,7 +284,8 @@ A place for specifications, procedures and design documents that outlive tickets
 with page history, tags, search and page templates (with placeholders such as `{{date}}`).
 Each space has its own visibility and roles (owner / editor / viewer) for users, groups and boards.
 Announcement spaces keep notices newest first and post them to Slack. When a space is assigned to a board,
-AI working on that board's tickets is told about the space and can search, read and write its pages over MCP.
+AI agents with access to the space can find it while working on the board's tickets and search and read its pages over MCP.
+Writing requires the editor or owner role and an unarchived space.
 See [user guide: Wiki](docs/guide/user-guide.md#wiki).
 
 ### GitHub / GitLab

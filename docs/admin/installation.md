@@ -243,16 +243,15 @@ server {
 再実行して入力してもよい。変数の一覧は [environment-variables.md](environment-variables.md#外部サービス連携)、
 連携ごとに必要なものは [用途別の早見表](environment-variables.md#用途別の早見表) を参照。
 
-| 連携                                                                            | 設定すること                                                         | 詳しい手順                                                        |
-| ------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| [Googleアカウント連携](#googleアカウント連携)                                   | `GOOGLE_*`、Google 側のコールバックURL、`/admin/settings` での有効化 | このページ                                                        |
-| [Slack連携](#slack連携)                                                         | Slack App の作成、`SLACK_*`、`/admin/settings` での有効化            | [notifications.md](notifications.md#slack-連携を使えるようにする) |
-| [GitHub / GitLab 連携](#github--gitlab-連携)                                    | GitHub は不要。GitLab は `GITLAB_URLS`                               | [git-integration.md](git-integration.md)                          |
-| [Webプッシュ通知](#webプッシュ通知)                                             | `VAPID_*`(`setup-env` が生成できる)                                  | [notifications.md](notifications.md#webプッシュ通知の前提)        |
-| [MCP サーバーの公開](#mcp-サーバーの公開)                                       | トークンでの接続は不要。ブラウザでの認可は `OIDC_DCR_ENABLED=true`   | [mcp-server.md](mcp-server.md)                                    |
-| [AIエージェント](#aiエージェント)                                               | `/admin/agents` でのエージェントの作成とトークンの発行               | [agent-runner.md](agent-runner.md)                                |
-| [リモート実行](#リモート実行)                                                   | `COMMAND_EXEC_ENABLED=true`、定義ファイルと SSH 鍵の配置、アサイン   | [command-exec.md](command-exec.md)                                |
-| [別の Devuntu のアカウントでサインイン](#別の-devuntu-のアカウントでサインイン) | `MAIN_DEVUNTU_*`、連携元でのクライアント登録                         | このページ                                                        |
+| 連携                                          | 設定すること                                                         | 詳しい手順                                                        |
+| --------------------------------------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| [Googleアカウント連携](#googleアカウント連携) | `GOOGLE_*`、Google 側のコールバックURL、`/admin/settings` での有効化 | このページ                                                        |
+| [Slack連携](#slack連携)                       | Slack App の作成、`SLACK_*`、`/admin/settings` での有効化            | [notifications.md](notifications.md#slack-連携を使えるようにする) |
+| [GitHub / GitLab 連携](#github--gitlab-連携)  | GitHub は不要。GitLab は `GITLAB_URLS`                               | [git-integration.md](git-integration.md)                          |
+| [Webプッシュ通知](#webプッシュ通知)           | `VAPID_*`(`setup-env` が生成できる)                                  | [notifications.md](notifications.md#webプッシュ通知の前提)        |
+| [MCP サーバーの公開](#mcp-サーバーの公開)     | トークンでの接続は不要。ブラウザでの認可は `OIDC_DCR_ENABLED=true`   | [mcp-server.md](mcp-server.md)                                    |
+| [AIエージェント](#aiエージェント)             | `/admin/agents` でのエージェントの作成とトークンの発行               | [agent-runner.md](agent-runner.md)                                |
+| [リモート実行](#リモート実行)                 | `COMMAND_EXEC_ENABLED=true`、定義ファイルと SSH 鍵の配置、アサイン   | [command-exec.md](command-exec.md)                                |
 
 ### Googleアカウント連携
 
@@ -320,39 +319,15 @@ GitHub は環境変数の設定が要らない。GitLab は `GITLAB_URLS` に使
 リバースプロキシを挟む場合は、実行ログの配信(SSE)を**バッファリングしない**設定にする
 ([HTTPS で公開する](#https-で公開するリバースプロキシ)の例を参照)。
 
-### 別の Devuntu のアカウントでサインイン
-
-別に運用している Devuntu(連携元)を IdP にして、そのアカウントでサインインさせる。
-
-1. 連携元の Devuntu の管理者が `/admin/oidc-clients` でクライアントを登録する。リダイレクトURIには次を書く
-
-   ```text
-   <この Devuntu の BETTER_AUTH_URL>/api/auth/callback/devuntu
-   ```
-
-2. 表示されたクライアントIDとシークレットを、連携元の URL とあわせて `.env.docker` に書く(`setup-env` では尋ねない)
-
-   ```sh
-   MAIN_DEVUNTU_URL=https://main-devuntu.example.com
-   MAIN_DEVUNTU_CLIENT_ID=<クライアントID>
-   MAIN_DEVUNTU_CLIENT_SECRET=<クライアントシークレット>
-   ```
-
-3. `docker compose up -d` で作り直す。3つとも揃うと、連携元を IdP とするプロバイダ(ID は `devuntu`)が有効になる
-
 ## アップデート
 
-```sh
-docker compose pull
-docker compose up -d
-```
+メンテナンスモードで利用者を止め、**バックアップの取得が完了してから**新しいイメージで起動する。
+コマンドは [運用ガイドのアップデート手順](operations.md#まずはこれだけ) を参照。
 
 新しいイメージで起動する際、`prisma migrate deploy` が実行されて DB が追随する。
 `docker compose pull` で更新されるのはイメージだけで、`compose.yaml` は更新されない。リリースノートに `compose.yaml` の変更が
 ある場合は、冒頭の `curl` の URL から別名で取得し(`-o compose.yaml.new`)、手元の `compose.yaml` と比べて必要な変更を反映する
 (そのまま上書きすると、手元で変えた `ports` の絞り込みなどが消えるため)。
-**アップデート前にバックアップを取得する**こと。メンテナンスモードで利用者を止めてバックアップを取り、
-止めたまま新しいイメージで起動する手順は [operations.md](operations.md#まずはこれだけ) を参照。
 
 ### イメージのタグ
 
