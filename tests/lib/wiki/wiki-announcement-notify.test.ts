@@ -23,8 +23,10 @@ import {
   wikiAnnounceReadiness,
 } from '@/lib/wiki/wiki-announcement-notify'
 import {
+  MAX_WIKI_ANNOUNCE_MESSAGE,
   MAX_WIKI_ANNOUNCE_SCHEDULED_PER_PAGE,
   WIKI_ANNOUNCE_BATCH,
+  WIKI_ANNOUNCE_EXCERPT_MAX,
   WIKI_ANNOUNCE_INVALID_SCHEDULE,
   WIKI_ANNOUNCE_NOT_SCHEDULED,
   WIKI_ANNOUNCE_SCAN_MAX,
@@ -116,8 +118,10 @@ describe('notifyWikiAnnouncementNow', () => {
       pageTitle: '年末年始の休業',
       kind: 'published',
       fromName: '送った人',
-      // 一言が空なら本文を announcementText() に通したもの
+      // 本文を announcementText() に通したもの。一言が空なら message は持たせない
       excerpt: 'お知らせ\n\n12/29〜1/3 は休業です',
+      // markdown ブロック用。見出しなどの記法を残す
+      markdown: '## お知らせ\n\n12/29〜1/3 は休業です',
     })
   })
 
@@ -126,15 +130,46 @@ describe('notifyWikiAnnouncementNow', () => {
       kind: 'updated',
       message: '対象: <v2.0> と **重要** な変更、3 * 4 件',
     })
-    expect(enqueuedPayload().excerpt).toBe('対象: <v2.0> と **重要** な変更、3 * 4 件')
+    expect(enqueuedPayload().message).toBe('対象: <v2.0> と **重要** な変更、3 * 4 件')
   })
 
-  it('一言があれば本文の代わりに載せる', async () => {
+  it('一言があっても本文を載せ、一言は本文と分けて持つ', async () => {
     await notifyWikiAnnouncementNow(actor, PAGE_ID, { kind: 'updated', message: '  日付を修正しました  ' })
     expect(vi.mocked(prisma.wikiAnnouncementNotify.create).mock.calls[0][0].data).toMatchObject({
       message: '日付を修正しました',
     })
-    expect(enqueuedPayload()).toMatchObject({ kind: 'updated', excerpt: '日付を修正しました' })
+    expect(enqueuedPayload()).toMatchObject({
+      kind: 'updated',
+      message: '日付を修正しました',
+      excerpt: 'お知らせ\n\n12/29〜1/3 は休業です',
+    })
+  })
+
+  it('本文は 2000 文字で切らず、WIKI_ANNOUNCE_EXCERPT_MAX まで載せる', async () => {
+    const line = 'あ'.repeat(99)
+    const content = Array.from({ length: 40 }, () => line).join('\n')
+    vi.mocked(prisma.wikiPage.findUnique).mockResolvedValue(page({ content }) as never)
+    await notifyWikiAnnouncementNow(actor, PAGE_ID, { kind: 'published', message: '' })
+    const { excerpt } = enqueuedPayload()
+    expect(excerpt?.length).toBeGreaterThan(2000)
+    expect(excerpt?.length).toBeLessThanOrEqual(WIKI_ANNOUNCE_EXCERPT_MAX)
+  })
+
+  it('通知キュー用の抜粋の上限にある絵文字は分割しない', async () => {
+    const prefix = 'あ'.repeat(WIKI_ANNOUNCE_EXCERPT_MAX - 2)
+    vi.mocked(prisma.wikiPage.findUnique).mockResolvedValue(page({ content: `${prefix}🚀 続き` }) as never)
+    await notifyWikiAnnouncementNow(actor, PAGE_ID, { kind: 'published' })
+    expect(enqueuedPayload().excerpt).toBe(`${prefix}…`)
+  })
+
+  it('一言が上限を超えたら送らない', async () => {
+    await expect(
+      notifyWikiAnnouncementNow(actor, PAGE_ID, {
+        kind: 'published',
+        message: 'あ'.repeat(MAX_WIKI_ANNOUNCE_MESSAGE + 1),
+      }),
+    ).rejects.toThrow()
+    expect(enqueueNotify).not.toHaveBeenCalled()
   })
 
   it('編集できなければ送らない', async () => {
@@ -366,6 +401,24 @@ describe('runWikiAnnouncementSchedule', () => {
     })
     expect(vi.mocked(enqueueNotify).mock.calls[0][0].actorId).toBe('u1')
     expect(updated()).toEqual([{ status: 'sent', sentAt: NOW }])
+  })
+
+  it('上限を下げる前に予約された長い一言は、送る時点の上限に丸める', async () => {
+    vi.mocked(prisma.wikiAnnouncementNotify.findUniqueOrThrow).mockResolvedValue(
+      scheduledRow({ message: 'あ'.repeat(1500) }) as never,
+    )
+    await runWikiAnnouncementSchedule({ resumeFrom: null }, NOW)
+    expect(enqueuedPayload().message).toHaveLength(MAX_WIKI_ANNOUNCE_MESSAGE)
+    expect(enqueuedPayload().excerpt).toBe('お知らせ\n\n12/29〜1/3 は休業です')
+  })
+
+  it('予約済みの一言を丸める位置にある絵文字は分割しない', async () => {
+    const prefix = 'あ'.repeat(MAX_WIKI_ANNOUNCE_MESSAGE - 2)
+    vi.mocked(prisma.wikiAnnouncementNotify.findUniqueOrThrow).mockResolvedValue(
+      scheduledRow({ message: `${prefix}🚀 続き` }) as never,
+    )
+    await runWikiAnnouncementSchedule({ resumeFrom: null }, NOW)
+    expect(enqueuedPayload().message).toBe(`${prefix}…`)
   })
 
   it('予約時刻の前の行・送信済み・取り消し済みの行(ロックの条件に合わない)は送らない', async () => {

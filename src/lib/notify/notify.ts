@@ -137,7 +137,7 @@ export const NOTIFY_EXCERPT_MAX = 500
 export const NOTIFY_ANNOUNCEMENT_MAX = 2000
 
 /** 画像 `![alt](url)` / リンク `[text](url)`。URL は通知では邪魔なのでラベルだけ残す */
-const RE_IMAGE = /!\[([^\]]*)]\([^)]*\)/g
+export const RE_IMAGE = /!\[([^\]]*)]\([^)]*\)/g
 const RE_LINK = /\[([^\]]*)]\([^)]*\)/g
 
 /** 生HTMLのタグ。利用者が打った `<` は書き出しで `\<` になるので、生のタグは HTML とみなしてよい */
@@ -153,13 +153,13 @@ const RE_LINK_WITH_URL = /\[([^\]]*)]\(([^)\s]*)[^)]*\)/g
  * アナウンス用。自動リンク `<https://...>`。生HTMLのタグとして落とされる前に URL へ戻す。
  * 利用者が打った `<` は書き出しで `\<` になるので、その形も拾う
  */
-const RE_AUTOLINK = /\\?<(https?:\/\/[^\s>]+?)\\?>/g
+export const RE_AUTOLINK = /\\?<(https?:\/\/[^\s>]+?)\\?>/g
 
 /**
  * アナウンス用。本文に直接書いた URL。ASCII の範囲だけを拾い、続く日本語を巻き込まない。
  * 文字参照(段落末尾の `&#x20;` など)の手前で止め、参照は本文側で実体へ戻す
  */
-const RE_BARE_URL = /https?:\/\/(?:(?!&(?:#[Xx][0-9A-Fa-f]+|#\d+|[a-zA-Z]+);)[\w\-.~:/?#[\]@!$&'()*+,;=%\\])+/g
+export const RE_BARE_URL = /https?:\/\/(?:(?!&(?:#[Xx][0-9A-Fa-f]+|#\d+|[a-zA-Z]+);)[\w\-.~:/?#[\]@!$&'()*+,;=%\\])+/g
 
 /** URL の末尾に付いた句読点・強調の記号。URL の一部ではなく文や記法の側とみなす */
 const URL_TAIL_CHARS = new Set(".,:;!?'*_~\\]")
@@ -178,14 +178,14 @@ const RE_THEMATIC_BREAK = /^[ \t]*([-*_])(?:[ \t]*\1){2,}[ \t]*$/gm
  * バッククォートの囲みは、CommonMark と同じく情報文字列にバッククォートを含めない(「```js```」はインラインコード)。
  * 閉じの囲みは開始と同じ文字だけで書かれた行に限る(「```~」では閉じない)
  */
-const RE_CODE_BLOCK =
+export const RE_CODE_BLOCK =
   /^[ \t]*(`{3,}(?=[^`\n]*$)|~{3,})[^\n]*(?:\n|$)([\s\S]*?)(?:^[ \t]*\1(?:(?<=`)`*|(?<=~)~*)[ \t]*$|(?![\s\S]))/gm
 
 /**
  * アナウンス用。インラインコード。開始と終了のバッククォートの数が揃うものだけを拾う。
  * エスケープされたバッククォート(`\``)は記号として書かれた文字なので、開始にしない
  */
-const RE_CODE_SPAN = /(?<![`\\])(`+)(?!`)([^\n]+?)(?<!`)\1(?!`)/g
+export const RE_CODE_SPAN = /(?<![`\\])(`+)(?!`)([^\n]+?)(?<!`)\1(?!`)/g
 
 /**
  * 強調・打ち消しの記号。`_` 単体は snake_case を壊すので対象にしない。
@@ -194,7 +194,7 @@ const RE_CODE_SPAN = /(?<![`\\])(`+)(?!`)([^\n]+?)(?<!`)\1(?!`)/g
 const RE_EMPHASIS = /(?<!\\)(?:\*\*|__|~~|\*)/g
 
 /** Markdown のバックスラッシュエスケープ。CommonMark がエスケープを許す ASCII 記号だけを戻す */
-const RE_BACKSLASH_ESCAPE = /\\([!-/:-@[-`{-~])/g
+export const RE_BACKSLASH_ESCAPE = /\\([!-/:-@[-`{-~])/g
 
 /** HTML の文字参照。MDXEditor の書き出しは段落末尾の空白を `&#x20;` のような数値参照にする */
 const RE_CHAR_REFERENCE = /&(#[Xx]([0-9A-Fa-f]+)|#(\d+)|([a-zA-Z]+));/g
@@ -210,7 +210,7 @@ const NAMED_CHAR_REFERENCES: Record<string, string> = {
 }
 
 /** 文字参照を実体へ戻す。読めない参照は元の表記のまま残す(壊れた文字にするより原文の方がまし) */
-const decodeCharacterReferences = (text: string): string =>
+export const decodeCharacterReferences = (text: string): string =>
   text.replace(RE_CHAR_REFERENCE, (matched, _body, hex: string, dec: string, name: string) => {
     if (name !== undefined) {
       return NAMED_CHAR_REFERENCES[name.toLowerCase()] ?? matched
@@ -224,7 +224,7 @@ const decodeCharacterReferences = (text: string): string =>
   })
 
 /** 生HTMLのタグを落とす。外した結果が新たなタグにならなくなるまで繰り返す(`<<b>script>` など) */
-const stripHtmlTags = (text: string): string => {
+export const stripHtmlTags = (text: string): string => {
   let prev: string
   do {
     prev = text
@@ -240,7 +240,7 @@ const stripHtmlTags = (text: string): string => {
  * 記法の判定を {@link findMentions} に任せることで、本文中のメールアドレスの直後を
  * 拾わない前置ルールが通知側にも効く。
  */
-const replaceMentions = (text: string, names: ReadonlyMap<string, string>): string => {
+export const replaceMentions = (text: string, names: ReadonlyMap<string, string>): string => {
   let replaced = ''
   let rest = 0
 
@@ -280,14 +280,14 @@ export const commentExcerpt = (
 }
 
 /** 退避した URL・コードの目印。本文に現れない制御文字で囲む */
-const keptToken = (index: number) => `\u0000${index}\u0000`
-const RE_KEPT_TOKEN = /\u0000(\d+)\u0000/g
+export const keptToken = (index: number) => `\u0000${index}\u0000`
+export const RE_KEPT_TOKEN = /\u0000(\d+)\u0000/g
 
 /**
  * 本文に直接書いた URL の範囲を決める。
  * 末尾の句読点や強調の記号は外し、閉じ括弧は URL 内の開き括弧と対にならない分だけ外す(`(https://...)` の括弧)。
  */
-const splitBareUrl = (matched: string): { url: string; rest: string } => {
+export const splitBareUrl = (matched: string): { url: string; rest: string } => {
   // 末尾から 1 文字ずつ見る(閉じ括弧が大量に続く本文でも線形で終わらせる)
   let unpaired = matched.split(')').length - matched.split('(').length
   let end = matched.length

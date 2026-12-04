@@ -671,8 +671,7 @@ export const en: DefaultLocaleItems = {
   wiki_announce_kind_published: 'First notice',
   wiki_announce_kind_updated: 'Update notice',
   wiki_announce_message: 'Message',
-  wiki_announce_message_excerpt: '(Start of the page)',
-  wiki_announce_message_placeholder: 'Leave empty to send the start of the page',
+  wiki_announce_message_placeholder: 'Added before the page text (optional)',
   wiki_announce_now: 'Now',
   wiki_announce_schedule: 'Schedule',
   wiki_announce_send: 'Send',
@@ -953,11 +952,11 @@ Please copy and use the connection information above.
   msg_wiki_announce_cancel_confirm: 'This scheduled notification will be canceled.',
   msg_wiki_announce_canceled: 'Schedule canceled',
   msg_wiki_announce_channel_desc:
-    'When you notify from an announcement page, the title, a message (or the start of the page) and a link to the page are posted to this channel. Only channels the bot has joined are listed.',
+    'When you notify from an announcement page, the title, a message, the page text and a link to the page are posted to this channel. Only channels the bot has joined are listed.',
   msg_wiki_announce_channel_restricted:
-    'Only assigned users can read this space, but the title and excerpt will be visible to everyone in the channel.',
+    'Only assigned users can read this space, but the title, message and page text will be visible to everyone in the channel.',
   msg_wiki_announce_desc:
-    'Posts the title, a message (or the start of the page) and a link to the page to the Slack channel set for this space. Scheduled notifications use the latest content at the time they are sent.',
+    'Posts the title, a message, the page text and a link to the page to the Slack channel set for this space. Scheduled notifications use the latest content at the time they are sent.',
   msg_wiki_announce_history_empty: 'Not notified yet.',
   msg_wiki_announce_invalid_schedule: 'Specify a time in the future, within a year.',
   msg_wiki_announce_not_scheduled: 'This notification is no longer scheduled (already sent or canceled).',
@@ -1186,7 +1185,7 @@ Expiration time: 5 minutes
   '@invalid_wiki_space_description': 'Up to 500 characters',
   '@invalid_wiki_space_name': '1 to 100 characters',
   '@invalid_wiki_title': '1 to 200 characters',
-  '@invalid_wiki_announce_message': 'Up to 2000 characters',
+  '@invalid_wiki_announce_message': 'Up to 200 characters',
   '@invalid_wiki_announce_schedule': 'Specify a time in the future, within a year',
   '@relation_target_invalid': 'Specify another ticket on the same board',
   '@relation_already_exists': 'This relation already exists',

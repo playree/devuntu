@@ -84,6 +84,35 @@ describe('postSlackMessage: 送信と結果の分類', () => {
     expect(await postSlackMessage('C0123ABCD', message)).toBe(expected)
   })
 
+  describe('blocks を受け付けられなかったときの送り直し', () => {
+    const fallback = { text: 'テスト', blocks: [{ type: 'section' }, { type: 'actions' }] }
+
+    it.each(['invalid_blocks', 'invalid_blocks_format', 'msg_blocks_too_long'])(
+      '%s なら控えのメッセージで送り直す',
+      async (error) => {
+        fetchMock.mockResolvedValueOnce(json({ ok: false, error })).mockResolvedValueOnce(json({ ok: true }))
+
+        expect(await postSlackMessage('C0123ABCD', message, fallback)).toBe('ok')
+        expect(fetchMock).toHaveBeenCalledTimes(2)
+        expect(JSON.parse(request(1).init.body as string)).toEqual({ channel: 'C0123ABCD', ...fallback })
+      },
+    )
+
+    it('ほかの失敗(投稿されたか分からない応答など)は送り直さない', async () => {
+      fetchMock.mockResolvedValue(new Response('<html>', { status: 200 }))
+
+      expect(await postSlackMessage('C0123ABCD', message, fallback)).toBe('failed')
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+    })
+
+    it('控えが無ければ送り直さない', async () => {
+      fetchMock.mockResolvedValue(json({ ok: false, error: 'invalid_blocks' }))
+
+      expect(await postSlackMessage('C0123ABCD', message)).toBe('failed')
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+    })
+  })
+
   it('ネットワーク断・タイムアウトは retryable', async () => {
     fetchMock.mockRejectedValue(new Error('timeout'))
 

@@ -16,9 +16,11 @@ import { logger } from '../logger'
 import { announcementText } from '../notify/notify'
 import { isSlackChannelPostEnabled } from '../notify/notify-board-setting'
 import { enqueueNotify } from '../notify/notify-enqueue'
+import { announcementMarkdown } from '../notify/notify-markdown'
 import type { NotifyPayload } from '../notify/notify-payload'
 import { prisma, type Db } from '../prisma'
 import { assertRateLimit } from '../rate-limit'
+import { truncate } from '../text-util'
 import { getWikiSpaceAccess } from './wiki-access'
 import { assertWikiAnnouncementSpace } from './wiki-announcement'
 import {
@@ -27,7 +29,9 @@ import {
   MAX_WIKI_ANNOUNCE_MESSAGE,
   MAX_WIKI_ANNOUNCE_SCHEDULED_PER_PAGE,
   WIKI_ANNOUNCE_BATCH,
+  WIKI_ANNOUNCE_EXCERPT_MAX,
   WIKI_ANNOUNCE_INVALID_SCHEDULE,
+  WIKI_ANNOUNCE_MARKDOWN_MAX,
   WIKI_ANNOUNCE_NOT_SCHEDULED,
   WIKI_ANNOUNCE_SCAN_MAX,
   WIKI_ANNOUNCE_TOO_MANY_SCHEDULED,
@@ -38,7 +42,7 @@ import { WIKI_PAGE_ALIVE } from './wiki-rule'
 
 export type WikiAnnounceInput = {
   kind: WikiAnnouncementNotifyKind
-  /** 一言。空なら送信時に本文の先頭を抜粋する */
+  /** 本文の前に添える一言(任意) */
   message?: string | null
 }
 
@@ -114,8 +118,8 @@ const payloadOf = (
   notify: { kind: WikiAnnouncementNotifyKind; message: string | null },
   fromName: string,
 ): NotifyPayload<'wiki_announcement'> => {
-  // 一言は利用者がそのまま書いた文なので記法を落とさない(Slack 側のエスケープは配信時に行う)。本文だけを抜粋に整える
-  const excerpt = notify.message ?? announcementText(page.content)
+  const excerpt = announcementText(page.content, undefined, WIKI_ANNOUNCE_EXCERPT_MAX)
+  const markdown = announcementMarkdown(page.content, WIKI_ANNOUNCE_MARKDOWN_MAX)
   return {
     spaceId: page.spaceId,
     spaceKey: page.space.key,
@@ -124,7 +128,11 @@ const payloadOf = (
     pageTitle: page.title,
     kind: notify.kind,
     fromName,
+    // 一言は利用者がそのまま書いた文なので記法を落とさない(Slack 側のエスケープは配信時に行う)。
+    // 予約した時点の上限が今より長くても、本文を押し出さないよう送る時点の上限に丸める
+    ...(notify.message && { message: truncate(notify.message, MAX_WIKI_ANNOUNCE_MESSAGE) }),
     ...(excerpt && { excerpt }),
+    ...(markdown && { markdown }),
   }
 }
 

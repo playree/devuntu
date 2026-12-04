@@ -156,21 +156,29 @@ const callBotApi = async <T extends SlackApiResponse>(
   return send()
 }
 
+/** blocks の中身を Slack が受け付けなかった(投稿されていない)ことを示す error コード */
+const BLOCKS_REJECTED_ERRORS = new Set(['invalid_blocks', 'invalid_blocks_format', 'msg_blocks_too_long'])
+
 /**
  * Bot トークンで 1 メソッドを叩き、結果を分類して返す。
  *
  * 通知 / プレビューはどちらもチケット操作の付随処理なので例外は投げず、
- * 後処理の判断材料だけを返す。
+ * 後処理の判断材料だけを返す。`fallback` を渡すと、blocks を受け付けられなかったときだけそちらで送り直す
  */
 const callWithBotToken = async (
   method: string,
   body: Record<string, unknown>,
   label: string,
+  fallback?: Record<string, unknown>,
 ): Promise<SlackSendOutcome> => {
   // 送信系(chat.*)は Block Kit の構造をそのまま渡せる JSON を使う
   const res = await callBotApi(method, body, 'json')
   if (res.ok) {
     return 'ok'
+  }
+  if (fallback && BLOCKS_REJECTED_ERRORS.has(res.error ?? '')) {
+    logger.warn({ error: res.error, method }, `slack ${label} blocks rejected, retrying with fallback`)
+    return callWithBotToken(method, fallback, label)
   }
 
   const outcome = classifySlackError(res.error)
@@ -186,11 +194,16 @@ const callWithBotToken = async (
  * chat.postMessage の channel はチャンネルID(`C...`)でもユーザーID(`U...`)でもよく、
  * 後者は Bot との 1:1 会話(DM)になる。どちらも必要なスコープは `chat:write` で同じだが、
  * チャンネルへは Bot が招待されている必要がある(未招待は `not_in_channel`)。
+ * `fallback` は blocks を受け付けられなかったとき(変換後のブロックが上限を超えたなど)に送り直すメッセージ。
  */
 export const postSlackMessage = (
   channel: string,
-  message: { text: string; blocks: unknown[] },
-): Promise<SlackSendOutcome> => callWithBotToken('chat.postMessage', { channel, ...message }, 'message')
+  message: SlackMessage,
+  fallback?: SlackMessage,
+): Promise<SlackSendOutcome> =>
+  callWithBotToken('chat.postMessage', { channel, ...message }, 'message', fallback && { channel, ...fallback })
+
+type SlackMessage = { text: string; blocks: unknown[] }
 
 /**
  * 展開先の指定。`link_shared` が渡してくる `unfurl_id` + `source` か、

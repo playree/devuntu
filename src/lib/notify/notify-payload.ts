@@ -123,8 +123,16 @@ const scWikiAnnouncement = z.object({
   kind: z.enum(WikiAnnouncementNotifyKind),
   /** 送った本人の表示名 */
   fromName: z.string(),
-  /** 一言、無ければ本文を `announcementText()` に通したもの。改行を残す */
+  /** 本文の前に添える一言。利用者が書いたまま(記法を落とさない) */
+  message: z.string().min(1).optional(),
+  /**
+   * 本文を `announcementText()` に通したもの。改行を残す。
+   * 一言を `message` に分ける前に投入された行では、一言があればここに一言が入っている。
+   * `markdown` があれば Slack の通知バナー(フォールバック)にだけ使う
+   */
   excerpt: scExcerpt,
+  /** 本文を `announcementMarkdown()` に通したもの。Slack の markdown ブロックで送る。旧形式の行には無い */
+  markdown: z.string().min(1).optional(),
 })
 
 /** イベントごとのペイロード定義。イベントを足すとここが型エラーになる */

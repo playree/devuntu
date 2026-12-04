@@ -5,7 +5,7 @@
  * サーバー専用の処理(prisma / Slack API 呼び出しなど)は `slack-server.ts` に配置する。
  */
 
-import { truncate } from '../text-util'
+import { textPrefix, truncate } from '../text-util'
 
 /** Slack 連携用の OAuth プロバイダ ID */
 export const SLACK_PROVIDER_ID = 'slack'
@@ -145,6 +145,11 @@ export type LinkMessageParam = {
   body: string
   /** 引用として本文の下に出す抜粋(コメント本文 / エージェントの報告要約 / アナウンスの本文)。利用者入力を含むので生文字列を渡す */
   excerpt?: string
+  /**
+   * markdown ブロックで本文の下に出す Markdown(Wiki のアナウンス)。Slack 向けのエスケープ済みのものを渡す。
+   * 渡すと blocks では抜粋の引用を出さず、`text`(通知バナー)にだけ抜粋を使う
+   */
+  markdown?: string
   /** ボタンのラベル */
   openLabel: string
 }
@@ -198,7 +203,7 @@ const fitQuote = (excerpt: string, max: number): string => {
     }
     // `>…` の 2 文字も入らなければ何も足さない
     if (room >= 2) {
-      fitted.push(fitted.length === 0 ? `${quoted.slice(0, room - 1).replace(RE_PARTIAL_ENTITY, '')}…` : '>…')
+      fitted.push(fitted.length === 0 ? `${textPrefix(quoted, room - 1).replace(RE_PARTIAL_ENTITY, '')}…` : '>…')
     }
     break
   }
@@ -221,7 +226,7 @@ const withQuote = (lines: string[], excerpt: string | undefined): string => {
  * `text` は通知バナー / プッシュ通知のフォールバックに使われるため必ず埋める
  * (blocks だけだと通知に本文が出ない)。抜粋もここに含めて、開かなくても内容が分かるようにする。
  */
-export const buildLinkMessage = ({ subject, url, body, excerpt, openLabel }: LinkMessageParam) => {
+export const buildLinkMessage = ({ subject, url, body, excerpt, markdown, openLabel }: LinkMessageParam) => {
   const safeSubject = escapeSlackText(subject)
   const safeBody = escapeSlackText(body)
 
@@ -235,9 +240,10 @@ export const buildLinkMessage = ({ subject, url, body, excerpt, openLabel }: Lin
         type: 'section',
         text: {
           type: 'mrkdwn',
-          text: withQuote([heading, safeBody], excerpt),
+          text: markdown ? fitLines([heading, safeBody], SECTION_TEXT_MAX) : withQuote([heading, safeBody], excerpt),
         },
       },
+      ...(markdown ? [{ type: 'markdown', text: markdown }] : []),
       {
         type: 'actions',
         elements: [

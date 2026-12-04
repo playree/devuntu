@@ -670,8 +670,7 @@ export const ja: DefaultLocaleItems = {
   wiki_announce_kind_published: '初回のお知らせ',
   wiki_announce_kind_updated: '更新のお知らせ',
   wiki_announce_message: '一言',
-  wiki_announce_message_excerpt: '(本文の先頭)',
-  wiki_announce_message_placeholder: '空なら本文の先頭を送ります',
+  wiki_announce_message_placeholder: '本文の前に添えます(任意)',
   wiki_announce_now: '今すぐ',
   wiki_announce_schedule: '予約',
   wiki_announce_send: '送信',
@@ -951,11 +950,11 @@ export const ja: DefaultLocaleItems = {
   msg_wiki_announce_cancel_confirm: 'この予約を取り消します。',
   msg_wiki_announce_canceled: '予約を取り消しました',
   msg_wiki_announce_channel_desc:
-    'アナウンスのページから「通知」すると、選んだチャンネルへ件名・一言(空なら本文の先頭)・ページへのリンクを送ります。一覧には Bot が参加しているチャンネルだけが出ます。',
+    'アナウンスのページから「通知」すると、選んだチャンネルへ件名・一言・本文・ページへのリンクを送ります。一覧には Bot が参加しているチャンネルだけが出ます。',
   msg_wiki_announce_channel_restricted:
-    'このスペースは割り当てられた人だけが閲覧できますが、件名と抜粋はチャンネルの全員に見えます。',
+    'このスペースは割り当てられた人だけが閲覧できますが、件名・一言・本文はチャンネルの全員に見えます。',
   msg_wiki_announce_desc:
-    'スペースに設定した Slack チャンネルへ、件名・一言(空なら本文の先頭)・ページへのリンクを送ります。予約した通知は、送る時点の最新の内容で送ります。',
+    'スペースに設定した Slack チャンネルへ、件名・一言・本文・ページへのリンクを送ります。予約した通知は、送る時点の最新の内容で送ります。',
   msg_wiki_announce_history_empty: 'まだ通知していません。',
   msg_wiki_announce_invalid_schedule: '現在より後、1年以内の日時を指定してください。',
   msg_wiki_announce_not_scheduled: 'この通知は予約中ではなくなっていました(送信済み・取り消し済み)。',
@@ -1181,7 +1180,7 @@ export const ja: DefaultLocaleItems = {
   '@invalid_wiki_space_description': '～500文字',
   '@invalid_wiki_space_name': '1～100文字',
   '@invalid_wiki_title': '1～200文字',
-  '@invalid_wiki_announce_message': '2000文字まで',
+  '@invalid_wiki_announce_message': '200文字まで',
   '@invalid_wiki_announce_schedule': '現在より後、1年以内の日時を指定してください',
   '@relation_target_invalid': '同じボードの別のチケットを指定してください',
   '@relation_already_exists': '既に同じ関係があります',
