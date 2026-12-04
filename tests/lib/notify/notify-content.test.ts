@@ -230,6 +230,17 @@ describe('buildNotifyContent: wiki_announcement', () => {
       buildNotifyContent('wiki_announcement', wikiAnnouncement({ excerpt: undefined }), 'ja', 'channel'),
     ).not.toHaveProperty('excerpt')
   })
+
+  it('一言は文面に続けて出し、本文は抜粋に出す', () => {
+    const content = buildNotifyContent(
+      'wiki_announcement',
+      wikiAnnouncement({ message: '日付を修正しました' }),
+      'ja',
+      'channel',
+    )
+    expect(content.body).toBe('テストユーザーさんがアナウンスを公開しました\n日付を修正しました')
+    expect(content.excerpt).toBe('12/29〜1/3 は休業です')
+  })
 })
 
 describe('buildNotifyContent: mention', () => {

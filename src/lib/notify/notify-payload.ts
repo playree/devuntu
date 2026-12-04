@@ -123,7 +123,12 @@ const scWikiAnnouncement = z.object({
   kind: z.enum(WikiAnnouncementNotifyKind),
   /** 送った本人の表示名 */
   fromName: z.string(),
-  /** 一言、無ければ本文を `announcementText()` に通したもの。改行を残す */
+  /** 本文の前に添える一言。利用者が書いたまま(記法を落とさない) */
+  message: z.string().min(1).optional(),
+  /**
+   * 本文を `announcementText()` に通したもの。改行を残す。
+   * 一言を `message` に分ける前に投入された行では、一言があればここに一言が入っている
+   */
   excerpt: scExcerpt,
 })
 

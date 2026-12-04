@@ -419,7 +419,8 @@ Wiki のアナウンス用スペースのページを、スペースに設定し
 - 予約の作成は、ページ行を `FOR NO KEY UPDATE` でロックしてから予約中の件数を数える(スペース行の共有ロック同士は競合しないので、1 ページの上限 `MAX_WIKI_ANNOUNCE_SCHEDULED_PER_PAGE` を同時の作成で超えないように)
 - `sent` は通知キューへ投入したことを表す。宛先は配信時点のスペースの設定から引くので、投入の後にチャンネルを外した・Slack への投稿に失敗した場合でも `sent` のまま残る(投稿の失敗はほかの通知と同じくログにだけ残る)
 - ページの削除は、同じトランザクションで配下を含む予約を `skipped(page_deleted)` にする(復元しても予約は戻さない)
-- 抜粋は一言(利用者がそのまま書いた文なので記法を落とさない。Slack のエスケープは配信時の `buildLinkMessage()` が行う。上限 `MAX_WIKI_ANNOUNCE_MESSAGE` は `NOTIFY_ANNOUNCEMENT_MAX` と同じ)、空なら本文を `announcementText()` に通したもの(2000 文字に丸める)。Wiki の本文はボードのメンバーを持たないので、メンションの名前は引かない
+- 抜粋は常に本文を `announcementText()` に通したもの(`WIKI_ANNOUNCE_EXCERPT_MAX` = Slack の section 上限の 3000 文字に丸める。見出し・一言を積んだ残りに収まらない行は、配信時の `buildLinkMessage()` が落として `>…` にする)。Wiki の本文はボードのメンバーを持たないので、メンションの名前は引かない
+- 一言はペイロードの `message` に分けて持ち、文面(「〜さんがアナウンスを公開しました」)に続けて引用の外に出す。利用者がそのまま書いた文なので記法を落とさない(Slack のエスケープは配信時の `buildLinkMessage()` が行う)。上限は `MAX_WIKI_ANNOUNCE_MESSAGE`(200 文字)。`message` を分ける前に投入されたキューの行は、一言があれば `excerpt` に一言が入っており、従来どおり引用に出る
 - 一覧・サイドバーのバッジ(`listWikiAnnouncements()` の `notifyState`)と履歴は、送る側の情報なので editor 以上にだけ返す
 
 ## エージェント実行結果の通知

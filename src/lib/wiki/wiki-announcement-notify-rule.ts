@@ -4,14 +4,16 @@
 
 import type { WikiAnnouncementNotifyStatus } from '@/generated/prisma/enums'
 import { DAY_MS, MINUTE_MS, toZone, zonedMinutes } from '../day'
-import { NOTIFY_ANNOUNCEMENT_MAX } from '../notify/notify'
 import { hasWikiRole, type WikiRole } from './wiki-rule'
 
+/** 一言の最大長。本文の前に添える短い文なので、引用する本文の分を食い潰さない長さにする */
+export const MAX_WIKI_ANNOUNCE_MESSAGE = 200
+
 /**
- * 一言の最大長。一言は本文の抜粋の代わりに通知の抜粋へそのまま入るので、本文から作る抜粋(`announcementText()`)と
- * 同じ上限にする(見出し・本文と合わせても Slack の section に収まる)
+ * 通知へ載せる本文(`announcementText()`)の上限。Slack の section の上限と同じにして、
+ * 見出し・一言を積んだ残りに収まるところまで載せる(収まらない行は配信時に落とす)
  */
-export const MAX_WIKI_ANNOUNCE_MESSAGE = NOTIFY_ANNOUNCEMENT_MAX
+export const WIKI_ANNOUNCE_EXCERPT_MAX = 3000
 
 /** 予約できる先の上限 */
 export const MAX_WIKI_ANNOUNCE_SCHEDULE_MS = 365 * DAY_MS

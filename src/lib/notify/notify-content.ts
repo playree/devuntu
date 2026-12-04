@@ -170,16 +170,20 @@ const BUILDERS = {
     excerpt: payload.excerpt,
   }),
 
-  /** Wiki のアナウンス。見出しはページ指定(`KEY/番号`)を先頭に置き、初回と更新で文面を分ける */
+  /**
+   * Wiki のアナウンス。見出しはページ指定(`KEY/番号`)を先頭に置き、初回と更新で文面を分ける。
+   * 一言は文面に続けて引用の外に出し、本文を引用(抜粋)に出す
+   */
   wiki_announcement: (payload, locale) => {
     const page = { key: payload.spaceKey, number: payload.pageNumber }
+    const body = t(
+      locale,
+      payload.kind === 'updated' ? 'notify_msg_wiki_announcement_updated' : 'notify_msg_wiki_announcement_published',
+      { from: payload.fromName },
+    )
     return {
       subject: `[${wikiPageRef(page)}] ${payload.pageTitle}`,
-      body: t(
-        locale,
-        payload.kind === 'updated' ? 'notify_msg_wiki_announcement_updated' : 'notify_msg_wiki_announcement_published',
-        { from: payload.fromName },
-      ),
+      body: payload.message ? `${body}\n${payload.message}` : body,
       url: makeUrl(wikiPagePath(page)).toString(),
       ...(payload.excerpt && { excerpt: payload.excerpt }),
       openLabel: t(locale, 'slack_msg_open_wiki_page'),

@@ -27,6 +27,7 @@ import {
   MAX_WIKI_ANNOUNCE_MESSAGE,
   MAX_WIKI_ANNOUNCE_SCHEDULED_PER_PAGE,
   WIKI_ANNOUNCE_BATCH,
+  WIKI_ANNOUNCE_EXCERPT_MAX,
   WIKI_ANNOUNCE_INVALID_SCHEDULE,
   WIKI_ANNOUNCE_NOT_SCHEDULED,
   WIKI_ANNOUNCE_SCAN_MAX,
@@ -38,7 +39,7 @@ import { WIKI_PAGE_ALIVE } from './wiki-rule'
 
 export type WikiAnnounceInput = {
   kind: WikiAnnouncementNotifyKind
-  /** 一言。空なら送信時に本文の先頭を抜粋する */
+  /** 本文の前に添える一言(任意) */
   message?: string | null
 }
 
@@ -115,7 +116,7 @@ const payloadOf = (
   fromName: string,
 ): NotifyPayload<'wiki_announcement'> => {
   // 一言は利用者がそのまま書いた文なので記法を落とさない(Slack 側のエスケープは配信時に行う)。本文だけを抜粋に整える
-  const excerpt = notify.message ?? announcementText(page.content)
+  const excerpt = announcementText(page.content, undefined, WIKI_ANNOUNCE_EXCERPT_MAX)
   return {
     spaceId: page.spaceId,
     spaceKey: page.space.key,
@@ -124,6 +125,7 @@ const payloadOf = (
     pageTitle: page.title,
     kind: notify.kind,
     fromName,
+    ...(notify.message && { message: notify.message }),
     ...(excerpt && { excerpt }),
   }
 }

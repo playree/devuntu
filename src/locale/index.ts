@@ -676,7 +676,6 @@ export type LocaleItemBase =
   | 'wiki_announce_kind_published'
   | 'wiki_announce_kind_updated'
   | 'wiki_announce_message'
-  | 'wiki_announce_message_excerpt'
   | 'wiki_announce_message_placeholder'
   | 'wiki_announce_now'
   | 'wiki_announce_schedule'
