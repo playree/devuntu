@@ -129,7 +129,7 @@ const payloadOf = (
     kind: notify.kind,
     fromName,
     // 一言は利用者がそのまま書いた文なので記法を落とさない(Slack 側のエスケープは配信時に行う)。
-    // 上限を下げる前に予約された長い一言で本文が押し出されないよう、送る時点の上限に丸める
+    // 予約した時点の上限が今より長くても、本文を押し出さないよう送る時点の上限に丸める
     ...(notify.message && { message: truncate(notify.message, MAX_WIKI_ANNOUNCE_MESSAGE) }),
     ...(excerpt && { excerpt }),
     ...(markdown && { markdown }),

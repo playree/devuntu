@@ -76,6 +76,11 @@ describe('announcementMarkdown: Slack 向けに整える', () => {
     expect(md('\\<https://example.com/a?b=1&c=2\\>')).toBe('https://example.com/a?b=1&c=2')
   })
 
+  it('リンクの URL の `<` は %3C にし、ラベルの HTML タグは落とす', () => {
+    expect(md('[<b>重要</b>](https://example.com/<!channel>)')).toBe('[重要](https://example.com/%3C!channel>)')
+    expect(md('\\<https://example.com/<!channel>\\>')).not.toContain('<!channel>')
+  })
+
   it('Slack のリンク記法を書いたものはリンクにしない', () => {
     expect(md('\\<https://example.com|ラベル>')).toBe('&lt;https://example.com|ラベル>')
   })
@@ -126,6 +131,29 @@ describe('announcementMarkdown: 上限で切る', () => {
       .reduce((sum, l) => sum + l.length, 0)
     expect(tableChars).toBeLessThanOrEqual(MARKDOWN_TABLE_CHARS_MAX)
     expect(result.endsWith('…')).toBe(true)
+  })
+
+  it('1 行目から上限を超えれば、途中までを出す', () => {
+    const result = md('あ'.repeat(2000), 1000)
+    expect(result.length).toBeLessThanOrEqual(1000)
+    expect(result.startsWith('あああ')).toBe(true)
+    expect(result.endsWith('\n\n…')).toBe(true)
+  })
+
+  it('囲みを開く行の直後で切っても、閉じの囲みを含めて上限に収める', () => {
+    const head = 'あ'.repeat(985)
+    const result = md(`${head}\n\`\`\`\ncode line`, 1000)
+    expect(result.length).toBeLessThanOrEqual(1000)
+  })
+
+  it('インラインコードだけの行(```js``` など)は囲みとみなさず、見出しを数え続ける', () => {
+    const headings = Array.from({ length: MARKDOWN_SPLIT_MAX + 5 }, (_, i) => `## 見出し${i}`).join('\n\n')
+    expect(md(`\`\`\`js\`\`\` を使う\n\n${headings}`).match(/^## /gm)).toHaveLength(MARKDOWN_SPLIT_MAX)
+  })
+
+  it('setext 見出し(`===`)も別のブロックとして数える', () => {
+    const headings = Array.from({ length: MARKDOWN_SPLIT_MAX + 5 }, (_, i) => `見出し${i}\n===`).join('\n\n')
+    expect(md(headings).match(/^===$/gm)).toHaveLength(MARKDOWN_SPLIT_MAX)
   })
 
   it('テーブルではない `|` を含む行は数えない', () => {

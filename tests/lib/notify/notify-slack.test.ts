@@ -112,44 +112,23 @@ describe('deliverSlack: 送る内容', () => {
 })
 
 describe('deliverSlack: markdown ブロックで送る本文', () => {
-  const blockTypes = (call: number) =>
-    (post.mock.calls[call][1] as { blocks: { type: string }[] }).blocks.map((block) => block.type)
+  const blockTypes = (message: unknown) => (message as { blocks: { type: string }[] }).blocks.map((block) => block.type)
 
-  it('markdown があれば markdown ブロックで送る', async () => {
-    const outcome = await deliverSlack({
+  it('markdown があれば markdown ブロックで送り、抜粋の引用で組んだものを控えに渡す', async () => {
+    await deliverSlack({
       userId: null,
       slackChannelId: 'C0123ABCD',
       content: content({ excerpt: '抜粋', markdown: '## 見出し' }),
     })
-    expect(outcome).toBe('ok')
     expect(post).toHaveBeenCalledTimes(1)
-    expect(blockTypes(0)).toEqual(['section', 'markdown', 'actions'])
+    const [, message, fallback] = post.mock.calls[0]
+    expect(blockTypes(message)).toEqual(['section', 'markdown', 'actions'])
+    expect(blockTypes(fallback)).toEqual(['section', 'actions'])
+    expect(JSON.stringify(fallback)).toContain('>抜粋')
   })
 
-  it('markdown で送れなければ(変換後のブロックが上限を超えたなど)抜粋の引用で送り直す', async () => {
-    post.mockResolvedValueOnce('failed')
-    const outcome = await deliverSlack({
-      userId: null,
-      slackChannelId: 'C0123ABCD',
-      content: content({ excerpt: '抜粋', markdown: '## 見出し' }),
-    })
-    expect(outcome).toBe('ok')
-    expect(post).toHaveBeenCalledTimes(2)
-    expect(blockTypes(1)).toEqual(['section', 'actions'])
-    expect(JSON.stringify(post.mock.calls[1][1])).toContain('>抜粋')
+  it('markdown が無ければ控えを渡さない', async () => {
+    await deliverSlack({ userId: null, slackChannelId: 'C0123ABCD', content: content({ excerpt: '抜粋' }) })
+    expect(post.mock.calls[0]).toHaveLength(2)
   })
-
-  it.each(['unlinked', 'revoked', 'rate_limited', 'retryable'] as const)(
-    '%s は送り直さずにそのまま返す(markdown のせいではない)',
-    async (failure) => {
-      post.mockResolvedValueOnce(failure)
-      const outcome = await deliverSlack({
-        userId: null,
-        slackChannelId: 'C0123ABCD',
-        content: content({ markdown: '## 見出し' }),
-      })
-      expect(outcome).toBe(failure)
-      expect(post).toHaveBeenCalledTimes(1)
-    },
-  )
 })

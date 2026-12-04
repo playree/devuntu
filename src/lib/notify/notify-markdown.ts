@@ -43,8 +43,12 @@ const RE_THEMATIC_BREAK_LINE = /^[ \t]{0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/
 const RE_TABLE_DELIMITER = /^[ \t]*\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/
 const isTableDelimiter = (line: string) => line.includes('|') && RE_TABLE_DELIMITER.test(line)
 
-/** コードブロックの囲みの行 */
-const RE_FENCE = /^[ \t]*(`{3,}|~{3,})/
+/** コードブロックの開きの囲みの行(`RE_CODE_BLOCK` と同じく、バッククォートの囲みは情報文字列にバッククォートを含めない) */
+const RE_FENCE_OPEN = /^[ \t]*(`{3,}(?=[^`]*$)|~{3,})/
+/** コードブロックの閉じの囲みの行(囲みの文字だけ) */
+const RE_FENCE_CLOSE = /^[ \t]*(`{3,}|~{3,})[ \t]*$/
+/** setext 見出しの下線(`===`)。`---` は区切り線として数える */
+const RE_SETEXT_UNDERLINE = /^[ \t]{0,3}=+[ \t]*$/
 
 /** Slack が `<!channel>` などの特殊な記法として読む `<` と、それを書くための `&` をエスケープする(`>` は引用の記法なので残す) */
 const escapeSlackMarkdown = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -55,7 +59,7 @@ const RE_ESCAPED_SLACK_CHAR = /\\([&<])/g
 /**
  * 本文を記法を残したまま整える。
  *
- * - コード(ブロック・インライン)は中身を変えない(Slack はコードの中の `<...>` を記法として読まない)
+ * - コード(ブロック・インライン)は中身を変えない(Slack はコードの中の `<...>` を記法として読まず、`&lt;` はそのまま出る。実際の投稿で確認済み)
  * - 画像は代替テキストだけにする(アップロード画像はログインしないと開けない)
  * - リンクは http(s) ならそのまま、相対パスはラベルだけにする(外から開けない)
  * - メンションは `@表示名`、生の HTML タグは落とし、文字参照は実体へ戻してから Slack 向けにエスケープする
@@ -79,10 +83,14 @@ const toSlackMarkdown = (content: string, mentionNames: ReadonlyMap<string, stri
       if (!/^https?:\/\//.test(url)) {
         return label
       }
-      return keep(`[${escapeSlackMarkdown(decodeCharacterReferences(label))}](${url})`)
+      const safeLabel = escapeSlackMarkdown(
+        decodeCharacterReferences(stripHtmlTags(label).replace(RE_ESCAPED_SLACK_CHAR, '$1')),
+      )
+      // URL の `<` は Slack の特殊な記法の始まりになりうるので、URL として同じ意味の %3C にする
+      return keep(`[${safeLabel}](${url.replace(/</g, '%3C')})`)
     })
     // Slack のリンク記法(`<URL|ラベル>`)を書いたものは URL として扱わず、文字のまま出す
-    .replace(RE_AUTOLINK, (matched, url: string) => (/^[!-~]+$/.test(url) && !url.includes('|') ? keep(url) : matched))
+    .replace(RE_AUTOLINK, (matched, url: string) => (/^[!-~]+$/.test(url) && !/[|<]/.test(url) ? keep(url) : matched))
     .replace(RE_BARE_URL, (matched) => {
       const { url, rest } = splitBareUrl(matched)
       return keep(url.replace(/\\([!-/:-@[-`{-~])/g, '$1')) + rest
@@ -115,19 +123,26 @@ const fitSlackMarkdown = (text: string, max: number): string => {
   }
 
   for (const [i, line] of lines.entries()) {
-    // 閉じの囲みと `…` の分を残しておく
-    const reserve = (fence ? fence.length + 1 : 0) + MORE.length + 2
+    const closing: RegExpExecArray | null = fence ? RE_FENCE_CLOSE.exec(line) : null
+    const closes = !!closing && closing[1][0] === fence?.[0] && closing[1].length >= (fence?.length ?? 0)
+    const opening: RegExpExecArray | null = fence ? null : RE_FENCE_OPEN.exec(line)
+    // この行を積んだ後に開いたままの囲みを閉じる分と、`…` の分を残しておく
+    const openFence: string | null = closes ? null : (opening?.[1] ?? fence)
+    const reserve = (openFence ? openFence.length + 1 : 0) + MORE.length + 2
     if (length + line.length + 1 + reserve > max) {
+      if (fitted.length === 0 && !opening) {
+        // 1 行目から収まらなければ、何も出さないより途中までを出す(文字参照の途中では切らない)
+        fitted.push(line.slice(0, Math.max(0, max - MORE.length - 2)).replace(/&[a-z]*$/, ''))
+      }
       return close()
     }
 
-    const fenceMatch = RE_FENCE.exec(line)
     if (fence) {
-      if (fenceMatch && fenceMatch[1][0] === fence[0] && fenceMatch[1].length >= fence.length) {
+      if (closes) {
         fence = null
       }
-    } else if (fenceMatch) {
-      fence = fenceMatch[1]
+    } else if (opening) {
+      fence = opening[1]
     } else if (line.includes('|') && (tableRows > 0 || isTableDelimiter(lines[i + 1] ?? ''))) {
       if (tableRows === 0) {
         splits++
@@ -139,7 +154,8 @@ const fitSlackMarkdown = (text: string, max: number): string => {
       }
     } else {
       tableRows = 0
-      if (RE_HEADING.test(line) || RE_THEMATIC_BREAK_LINE.test(line)) {
+      const setext = RE_SETEXT_UNDERLINE.test(line) && !!fitted.at(-1)?.trim()
+      if (RE_HEADING.test(line) || RE_THEMATIC_BREAK_LINE.test(line) || setext) {
         splits++
         if (splits > MARKDOWN_SPLIT_MAX) {
           return close()
