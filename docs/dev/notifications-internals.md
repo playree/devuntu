@@ -419,7 +419,12 @@ Wiki のアナウンス用スペースのページを、スペースに設定し
 - 予約の作成は、ページ行を `FOR NO KEY UPDATE` でロックしてから予約中の件数を数える(スペース行の共有ロック同士は競合しないので、1 ページの上限 `MAX_WIKI_ANNOUNCE_SCHEDULED_PER_PAGE` を同時の作成で超えないように)
 - `sent` は通知キューへ投入したことを表す。宛先は配信時点のスペースの設定から引くので、投入の後にチャンネルを外した・Slack への投稿に失敗した場合でも `sent` のまま残る(投稿の失敗はほかの通知と同じくログにだけ残る)
 - ページの削除は、同じトランザクションで配下を含む予約を `skipped(page_deleted)` にする(復元しても予約は戻さない)
-- 抜粋は常に本文を `announcementText()` に通したもの(`WIKI_ANNOUNCE_EXCERPT_MAX` = Slack の section 上限の 3000 文字に丸める。見出し・一言を積んだ残りに収まらない行は、配信時の `buildLinkMessage()` が落として `>…` にする)。Wiki の本文はボードのメンバーを持たないので、メンションの名前は引かない
+- 本文は Slack の markdown ブロック(`{ type: 'markdown', text }`)で送る。ペイロードの `markdown` は本文を `announcementMarkdown()`(`notify-markdown.ts`)に通したもの。`buildLinkMessage()` は section(見出し・文面・一言)→ markdown → actions の順に組む
+  - Slack は markdown ブロックを header / rich_text / table / divider などのブロックへ変換して描画する。変換後もメッセージの上限(50 ブロック、テーブルのセルの合計 10,000 文字・1 テーブル 100 行)が掛かり、超えると `invalid_blocks` で落ちる
+  - `announcementMarkdown()` は記法を残し、コードの中身は変えない。画像は代替テキスト、相対パスのリンクはラベルだけ、生の HTML タグは落とす。文字参照は実体へ戻してから `&` `<` を `&amp;` `&lt;` にエスケープする(`<!channel>` などを効かせないため。`>` は引用の記法なので残す。コードの中は Slack が記法として読まず、エスケープするとそのまま出るので触らない)
+  - 上限は `WIKI_ANNOUNCE_MARKDOWN_MAX`(markdown ブロックの合計の上限 12,000 文字)。ほかに、別のブロックになる要素(見出し・テーブル・区切り線)を `MARKDOWN_SPLIT_MAX` 個、テーブルを `MARKDOWN_TABLE_ROWS_MAX` 行・合計 `MARKDOWN_TABLE_CHARS_MAX` 文字までにし、超える行の手前で切って `…` の行を足す(コードブロックの途中なら囲みを閉じる)
+  - それでも投稿が `failed`(未知のエラー。`invalid_blocks` を含む)になったら、`deliverSlack()` が markdown ブロックを外して抜粋の引用で送り直す
+- 抜粋 `excerpt` は本文を `announcementText()` に通したもの(`WIKI_ANNOUNCE_EXCERPT_MAX` = 3000 文字に丸める)。通知バナー(`text`)と、markdown ブロックで送れなかったときの引用に使う。`markdown` を持たない旧形式の行も引用で出す。Wiki の本文はボードのメンバーを持たないので、メンションの名前は引かない
 - 一言はペイロードの `message` に分けて持ち、文面(「〜さんがアナウンスを公開しました」)に続けて引用の外に出す。利用者がそのまま書いた文なので記法を落とさない(Slack のエスケープは配信時の `buildLinkMessage()` が行う)。上限は `MAX_WIKI_ANNOUNCE_MESSAGE`(200 文字)で、上限を 2000 文字から下げる前に予約された一言も、送る時点でこの長さに丸める。`message` を分ける前に投入されたキューの行は、一言があれば `excerpt` に一言が入っており、従来どおり引用に出る
 - 一覧・サイドバーのバッジ(`listWikiAnnouncements()` の `notifyState`)と履歴は、送る側の情報なので editor 以上にだけ返す
 

@@ -33,8 +33,10 @@ export type NotifyContent = {
   body: string
   /** 遷移先の絶対URL */
   url: string
-  /** 引用として出す抜粋。無い場合は持たせない */
+  /** 引用として出す抜粋。無い場合は持たせない。`markdown` があれば Slack では通知バナーにだけ使う */
   excerpt?: string
+  /** Slack の markdown ブロックで出す本文(Wiki のアナウンス)。無い場合は持たせない */
+  markdown?: string
   /** 遷移先を開くボタンの文言(Slack) */
   openLabel: string
   /** 端末上で通知を畳むまとめキー(Web プッシュの tag)。同じ対象(チケット・Wiki のページ)の通知は 1 件に畳む */
@@ -172,7 +174,7 @@ const BUILDERS = {
 
   /**
    * Wiki のアナウンス。見出しはページ指定(`KEY/番号`)を先頭に置き、初回と更新で文面を分ける。
-   * 一言は文面に続けて引用の外に出し、本文を引用(抜粋)に出す
+   * 一言は文面に続けて出し、本文は Slack の markdown ブロック(旧形式の行は引用の抜粋)で出す
    */
   wiki_announcement: (payload, locale) => {
     const page = { key: payload.spaceKey, number: payload.pageNumber }
@@ -186,6 +188,7 @@ const BUILDERS = {
       body: payload.message ? `${body}\n${payload.message}` : body,
       url: makeUrl(wikiPagePath(page)).toString(),
       ...(payload.excerpt && { excerpt: payload.excerpt }),
+      ...(payload.markdown && { markdown: payload.markdown }),
       openLabel: t(locale, 'slack_msg_open_wiki_page'),
       tag: `wiki:${payload.pageId}`,
     }

@@ -44,6 +44,19 @@ export const deliverSlack = async (param: {
     return 'unlinked'
   }
 
-  const { subject, url, body, excerpt, openLabel } = content
-  return postSlackMessage(channel, buildLinkMessage({ subject, url, body, excerpt, openLabel }))
+  const { subject, url, body, excerpt, markdown, openLabel } = content
+  const plain = () => postSlackMessage(channel, buildLinkMessage({ subject, url, body, excerpt, openLabel }))
+  if (!markdown) {
+    return plain()
+  }
+  const outcome = await postSlackMessage(
+    channel,
+    buildLinkMessage({ subject, url, body, excerpt, markdown, openLabel }),
+  )
+  if (outcome !== 'failed') {
+    return outcome
+  }
+  // 変換後のブロックが Slack の上限(ブロック数・テーブルなど)を超えた本文でも届くよう、抜粋の引用で送り直す
+  logger.warn({ channel }, 'slack markdown message failed, retrying with excerpt')
+  return plain()
 }

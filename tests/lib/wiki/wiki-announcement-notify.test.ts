@@ -120,6 +120,8 @@ describe('notifyWikiAnnouncementNow', () => {
       fromName: '送った人',
       // 本文を announcementText() に通したもの。一言が空なら message は持たせない
       excerpt: 'お知らせ\n\n12/29〜1/3 は休業です',
+      // markdown ブロック用。見出しなどの記法を残す
+      markdown: '## お知らせ\n\n12/29〜1/3 は休業です',
     })
   })
 

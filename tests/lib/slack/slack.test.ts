@@ -191,6 +191,19 @@ describe('buildLinkMessage: chat.postMessage のペイロードを組み立て�
     expect(sectionText.startsWith(`*<${base.url}|${base.subject}>*\n`)).toBe(true)
     expect(sectionText, '入り切らない抜粋は行ごと落とす').not.toContain('\n>')
   })
+
+  it('markdown があれば section と ボタンの間に markdown ブロックを置き、section には引用を付けない', () => {
+    const markdown = '| a | b |\n| - | - |\n| 1 | 2 |'
+    const res = buildLinkMessage({ ...base, excerpt: '本文の抜粋', markdown })
+    expect(res.blocks.map((block) => block.type)).toEqual(['section', 'markdown', 'actions'])
+    expect(res.blocks[1]).toEqual({ type: 'markdown', text: markdown })
+    expect((res.blocks[0] as { text: { text: string } }).text.text).not.toContain('\n>')
+    expect(res.text, '通知バナーには抜粋を引用で出す').toContain('>本文の抜粋')
+  })
+
+  it('markdown が無ければ markdown ブロックを置かない', () => {
+    expect(buildLinkMessage(base).blocks.map((block) => block.type)).toEqual(['section', 'actions'])
+  })
 })
 
 describe('buildTicketUnfurlBlocks: chat.unfurl のプレビューを組み立てる', () => {

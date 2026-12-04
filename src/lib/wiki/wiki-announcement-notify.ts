@@ -16,6 +16,7 @@ import { logger } from '../logger'
 import { announcementText } from '../notify/notify'
 import { isSlackChannelPostEnabled } from '../notify/notify-board-setting'
 import { enqueueNotify } from '../notify/notify-enqueue'
+import { announcementMarkdown } from '../notify/notify-markdown'
 import type { NotifyPayload } from '../notify/notify-payload'
 import { prisma, type Db } from '../prisma'
 import { assertRateLimit } from '../rate-limit'
@@ -30,6 +31,7 @@ import {
   WIKI_ANNOUNCE_BATCH,
   WIKI_ANNOUNCE_EXCERPT_MAX,
   WIKI_ANNOUNCE_INVALID_SCHEDULE,
+  WIKI_ANNOUNCE_MARKDOWN_MAX,
   WIKI_ANNOUNCE_NOT_SCHEDULED,
   WIKI_ANNOUNCE_SCAN_MAX,
   WIKI_ANNOUNCE_TOO_MANY_SCHEDULED,
@@ -117,6 +119,7 @@ const payloadOf = (
   fromName: string,
 ): NotifyPayload<'wiki_announcement'> => {
   const excerpt = announcementText(page.content, undefined, WIKI_ANNOUNCE_EXCERPT_MAX)
+  const markdown = announcementMarkdown(page.content, WIKI_ANNOUNCE_MARKDOWN_MAX)
   return {
     spaceId: page.spaceId,
     spaceKey: page.space.key,
@@ -129,6 +132,7 @@ const payloadOf = (
     // 上限を下げる前に予約された長い一言で本文が押し出されないよう、送る時点の上限に丸める
     ...(notify.message && { message: truncate(notify.message, MAX_WIKI_ANNOUNCE_MESSAGE) }),
     ...(excerpt && { excerpt }),
+    ...(markdown && { markdown }),
   }
 }
 

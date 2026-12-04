@@ -15,6 +15,9 @@ export const MAX_WIKI_ANNOUNCE_MESSAGE = 200
  */
 export const WIKI_ANNOUNCE_EXCERPT_MAX = 3000
 
+/** Slack の markdown ブロックで送る本文の上限(1 メッセージの markdown ブロックの合計の上限) */
+export const WIKI_ANNOUNCE_MARKDOWN_MAX = 12000
+
 /** 予約できる先の上限 */
 export const MAX_WIKI_ANNOUNCE_SCHEDULE_MS = 365 * DAY_MS
 
