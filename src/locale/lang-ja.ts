@@ -952,7 +952,7 @@ export const ja: DefaultLocaleItems = {
   msg_wiki_announce_channel_desc:
     'アナウンスのページから「通知」すると、選んだチャンネルへ件名・一言・本文・ページへのリンクを送ります。一覧には Bot が参加しているチャンネルだけが出ます。',
   msg_wiki_announce_channel_restricted:
-    'このスペースは割り当てられた人だけが閲覧できますが、件名と抜粋はチャンネルの全員に見えます。',
+    'このスペースは割り当てられた人だけが閲覧できますが、件名・一言・本文はチャンネルの全員に見えます。',
   msg_wiki_announce_desc:
     'スペースに設定した Slack チャンネルへ、件名・一言・本文・ページへのリンクを送ります。予約した通知は、送る時点の最新の内容で送ります。',
   msg_wiki_announce_history_empty: 'まだ通知していません。',

@@ -954,7 +954,7 @@ Please copy and use the connection information above.
   msg_wiki_announce_channel_desc:
     'When you notify from an announcement page, the title, a message, the page text and a link to the page are posted to this channel. Only channels the bot has joined are listed.',
   msg_wiki_announce_channel_restricted:
-    'Only assigned users can read this space, but the title and excerpt will be visible to everyone in the channel.',
+    'Only assigned users can read this space, but the title, message and page text will be visible to everyone in the channel.',
   msg_wiki_announce_desc:
     'Posts the title, a message, the page text and a link to the page to the Slack channel set for this space. Scheduled notifications use the latest content at the time they are sent.',
   msg_wiki_announce_history_empty: 'Not notified yet.',

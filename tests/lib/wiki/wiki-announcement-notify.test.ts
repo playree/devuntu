@@ -394,6 +394,15 @@ describe('runWikiAnnouncementSchedule', () => {
     expect(updated()).toEqual([{ status: 'sent', sentAt: NOW }])
   })
 
+  it('上限を下げる前に予約された長い一言は、送る時点の上限に丸める', async () => {
+    vi.mocked(prisma.wikiAnnouncementNotify.findUniqueOrThrow).mockResolvedValue(
+      scheduledRow({ message: 'あ'.repeat(1500) }) as never,
+    )
+    await runWikiAnnouncementSchedule({ resumeFrom: null }, NOW)
+    expect(enqueuedPayload().message).toHaveLength(MAX_WIKI_ANNOUNCE_MESSAGE)
+    expect(enqueuedPayload().excerpt).toBe('お知らせ\n\n12/29〜1/3 は休業です')
+  })
+
   it('予約時刻の前の行・送信済み・取り消し済みの行(ロックの条件に合わない)は送らない', async () => {
     vi.mocked(prisma.$queryRaw).mockResolvedValue([] as never)
     expect(await runWikiAnnouncementSchedule({ resumeFrom: null }, NOW)).toBe(0)

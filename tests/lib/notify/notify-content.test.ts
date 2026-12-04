@@ -241,6 +241,17 @@ describe('buildNotifyContent: wiki_announcement', () => {
     expect(content.body).toBe('テストユーザーさんがアナウンスを公開しました\n日付を修正しました')
     expect(content.excerpt).toBe('12/29〜1/3 は休業です')
   })
+
+  it('一言を分ける前に投入された行(一言が抜粋に入っている)は、抜粋をそのまま出す', () => {
+    const content = buildNotifyContent(
+      'wiki_announcement',
+      wikiAnnouncement({ excerpt: '日付を修正しました' }),
+      'ja',
+      'channel',
+    )
+    expect(content.body).toBe('テストユーザーさんがアナウンスを公開しました')
+    expect(content.excerpt).toBe('日付を修正しました')
+  })
 })
 
 describe('buildNotifyContent: mention', () => {

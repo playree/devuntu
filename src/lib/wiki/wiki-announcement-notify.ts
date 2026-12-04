@@ -19,6 +19,7 @@ import { enqueueNotify } from '../notify/notify-enqueue'
 import type { NotifyPayload } from '../notify/notify-payload'
 import { prisma, type Db } from '../prisma'
 import { assertRateLimit } from '../rate-limit'
+import { truncate } from '../text-util'
 import { getWikiSpaceAccess } from './wiki-access'
 import { assertWikiAnnouncementSpace } from './wiki-announcement'
 import {
@@ -115,7 +116,6 @@ const payloadOf = (
   notify: { kind: WikiAnnouncementNotifyKind; message: string | null },
   fromName: string,
 ): NotifyPayload<'wiki_announcement'> => {
-  // 一言は利用者がそのまま書いた文なので記法を落とさない(Slack 側のエスケープは配信時に行う)。本文だけを抜粋に整える
   const excerpt = announcementText(page.content, undefined, WIKI_ANNOUNCE_EXCERPT_MAX)
   return {
     spaceId: page.spaceId,
@@ -125,7 +125,9 @@ const payloadOf = (
     pageTitle: page.title,
     kind: notify.kind,
     fromName,
-    ...(notify.message && { message: notify.message }),
+    // 一言は利用者がそのまま書いた文なので記法を落とさない(Slack 側のエスケープは配信時に行う)。
+    // 上限を下げる前に予約された長い一言で本文が押し出されないよう、送る時点の上限に丸める
+    ...(notify.message && { message: truncate(notify.message, MAX_WIKI_ANNOUNCE_MESSAGE) }),
     ...(excerpt && { excerpt }),
   }
 }
