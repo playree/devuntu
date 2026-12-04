@@ -11,6 +11,7 @@ import {
   decodeCharacterReferences,
   keptToken,
   RE_AUTOLINK,
+  RE_BACKSLASH_ESCAPE,
   RE_BARE_URL,
   RE_CODE_BLOCK,
   RE_CODE_SPAN,
@@ -93,10 +94,16 @@ const toSlackMarkdown = (content: string, mentionNames: ReadonlyMap<string, stri
       )
       // URL の `<` は Slack の特殊な記法の始まりになりうるので、URL として同じ意味の %3C にする
       const safeUrl = url.replace(/</g, '%3C')
+      // 山括弧を外すので、エスケープを一度戻してから空白を符号化し、`\` と丸括弧をエスケープし直す
+      // (末尾の `\` がそのまま残ると、後ろに付ける `)` をエスケープしてリンクが閉じなくなる)
       const linkUrl =
         angleDestination === undefined
           ? safeUrl
-          : safeUrl.replaceAll(' ', '%20').replaceAll('\t', '%09').replace(/[()]/g, '\\$&')
+          : safeUrl
+              .replace(RE_BACKSLASH_ESCAPE, '$1')
+              .replaceAll(' ', '%20')
+              .replaceAll('\t', '%09')
+              .replace(/[\\()]/g, '\\$&')
       // リンクを退避する前にラベルのコードを戻す。退避した文字列の中に目印を残さない
       return keep(`[${restore(safeLabel)}](${linkUrl})`)
     })
@@ -104,7 +111,7 @@ const toSlackMarkdown = (content: string, mentionNames: ReadonlyMap<string, stri
     .replace(RE_AUTOLINK, (matched, url: string) => (/^[!-~]+$/.test(url) && !/[|<]/.test(url) ? keep(url) : matched))
     .replace(RE_BARE_URL, (matched) => {
       const { url, rest } = splitBareUrl(matched)
-      return keep(url.replace(/\\([!-/:-@[-`{-~])/g, '$1')) + rest
+      return keep(url.replace(RE_BACKSLASH_ESCAPE, '$1')) + rest
     })
 
   const text = escapeSlackMarkdown(

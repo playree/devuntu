@@ -194,7 +194,7 @@ export const RE_CODE_SPAN = /(?<![`\\])(`+)(?!`)([^\n]+?)(?<!`)\1(?!`)/g
 const RE_EMPHASIS = /(?<!\\)(?:\*\*|__|~~|\*)/g
 
 /** Markdown のバックスラッシュエスケープ。CommonMark がエスケープを許す ASCII 記号だけを戻す */
-const RE_BACKSLASH_ESCAPE = /\\([!-/:-@[-`{-~])/g
+export const RE_BACKSLASH_ESCAPE = /\\([!-/:-@[-`{-~])/g
 
 /** HTML の文字参照。MDXEditor の書き出しは段落末尾の空白を `&#x20;` のような数値参照にする */
 const RE_CHAR_REFERENCE = /&(#[Xx]([0-9A-Fa-f]+)|#(\d+)|([a-zA-Z]+));/g

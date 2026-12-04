@@ -82,6 +82,12 @@ describe('announcementMarkdown: Slack 向けに整える', () => {
     )
   })
 
+  it('山括弧で囲まれたリンク先のバックスラッシュは、意味を変えずにエスケープし直す', () => {
+    expect(md('[a](<https://example.com/a\\>) と [b](<https://example.com/\\(x\\)\\q>)')).toBe(
+      '[a](https://example.com/a\\\\) と [b](https://example.com/\\(x\\)\\\\q)',
+    )
+  })
+
   it('URL はエスケープしない', () => {
     expect(md('https://example.com/x?y=1&z=2 を見る')).toBe('https://example.com/x?y=1&z=2 を見る')
     expect(md('\\<https://example.com/a?b=1&c=2\\>')).toBe('https://example.com/a?b=1&c=2')
