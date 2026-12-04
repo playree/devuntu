@@ -422,6 +422,7 @@ Wiki のアナウンス用スペースのページを、スペースに設定し
 - 本文は Slack の markdown ブロック(`{ type: 'markdown', text }`)で送る。ペイロードの `markdown` は本文を `announcementMarkdown()`(`notify-markdown.ts`)に通したもの。`buildLinkMessage()` は section(見出し・文面・一言)→ markdown → actions の順に組む
   - Slack は markdown ブロックを header / rich_text / table / divider などのブロックへ変換して描画する。変換後もメッセージの上限(50 ブロック、テーブルのセルの合計 10,000 文字・1 テーブル 100 行)が掛かり、超えると `invalid_blocks` で落ちる
   - `announcementMarkdown()` は記法を残し、コードの中身は変えない。画像は代替テキスト、相対パスのリンクはラベルだけ、生の HTML タグは落とす。文字参照は実体へ戻してから `&` `<` を `&amp;` `&lt;` にエスケープする(`<!channel>` などを効かせないため。`>` は引用の記法なので残す。コードの中は Slack が記法として読まず、エスケープするとそのまま出るので触らない)
+  - 改行は LF に揃えてからコードの囲みと見出しを判定する。外部リンクは山括弧で囲まれた URL とラベル内のインラインコードも保持する。本文・抜粋・一言を切り詰めるときはサロゲートペアの途中で切らない
   - 上限は `WIKI_ANNOUNCE_MARKDOWN_MAX`(markdown ブロックの合計の上限 12,000 文字)。ほかに、別のブロックになる要素(見出し(`#` / `===`)・テーブル・区切り線)を `MARKDOWN_SPLIT_MAX` 個、テーブルを `MARKDOWN_TABLE_ROWS_MAX` 行・合計 `MARKDOWN_TABLE_CHARS_MAX` 文字までにし、超える行の手前で切って `…` の行を足す(コードブロックの途中なら囲みを閉じる)
   - それでも Slack が blocks を受け付けなかった(`invalid_blocks` / `invalid_blocks_format` / `msg_blocks_too_long`。投稿されていない)ときは、`postSlackMessage()` が控え(markdown ブロックを外して抜粋を引用にしたもの。`deliverSlack()` が組む)で送り直す。投稿されたか分からない失敗では送り直さない(二重投稿を避ける)
 - 抜粋 `excerpt` は本文を `announcementText()` に通したもの(`WIKI_ANNOUNCE_EXCERPT_MAX` = 3000 文字に丸める)。通知バナー(`text`)と、markdown ブロックで送れなかったときの引用に使う。`markdown` を持たない旧形式の行も引用で出す。Wiki の本文はボードのメンバーを持たないので、メンションの名前は引かない

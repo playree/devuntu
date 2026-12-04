@@ -147,7 +147,7 @@ const RE_HTML_TAG = /<\/?[a-zA-Z][^>]*>/g
 const RE_LINE_MARKER = /^[ \t]{0,3}(?:#{1,6}[ \t]+|>[ \t]?|[-*+][ \t]+|\d+[.)][ \t]+)/gm
 
 /** アナウンス用。リンクの URL も残すので、URL(タイトルの前まで)を取り出す */
-export const RE_LINK_WITH_URL = /\[([^\]]*)]\(([^)\s]*)[^)]*\)/g
+const RE_LINK_WITH_URL = /\[([^\]]*)]\(([^)\s]*)[^)]*\)/g
 
 /**
  * アナウンス用。自動リンク `<https://...>`。生HTMLのタグとして落とされる前に URL へ戻す。

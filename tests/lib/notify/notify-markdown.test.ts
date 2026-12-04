@@ -71,6 +71,17 @@ describe('announcementMarkdown: Slack 向けに整える', () => {
     )
   })
 
+  it('外部リンクのラベルにインラインコードがあってもそのまま残す', () => {
+    const content = '[`pnpm install` と `pnpm test`](https://example.com/docs)'
+    expect(md(content)).toBe(content)
+  })
+
+  it('山括弧で囲まれたリンク先も URL を取り出して扱う', () => {
+    expect(md('[外部](<https://example.com/a b(c)?a=1&b=2> "説明") と [社内](</wiki/NEWS/1>)')).toBe(
+      '[外部](https://example.com/a%20b\\(c\\)?a=1&b=2) と 社内',
+    )
+  })
+
   it('URL はエスケープしない', () => {
     expect(md('https://example.com/x?y=1&z=2 を見る')).toBe('https://example.com/x?y=1&z=2 を見る')
     expect(md('\\<https://example.com/a?b=1&c=2\\>')).toBe('https://example.com/a?b=1&c=2')
@@ -115,6 +126,14 @@ describe('announcementMarkdown: 上限で切る', () => {
     expect(result.endsWith('…')).toBe(true)
   })
 
+  it('CRLF でもコードブロックを閉じて後続の見出しを上限まで数える', () => {
+    const headings = Array.from({ length: MARKDOWN_SPLIT_MAX + 5 }, (_, i) => `## 見出し${i}`).join('\n\n')
+    const content = `\`\`\`ts\nconst x = 1\n\`\`\`\n\n${headings}`
+    const result = md(content.replaceAll('\n', '\r\n'))
+    expect(result).toBe(md(content))
+    expect(result.match(/^## /gm)).toHaveLength(MARKDOWN_SPLIT_MAX)
+  })
+
   it('テーブルは行数の上限で切る', () => {
     const rows = Array.from({ length: MARKDOWN_TABLE_ROWS_MAX + 10 }, (_, i) => `| ${i} | x |`)
     const result = md(['| a | b |', '| - | - |', ...rows].join('\n'))
@@ -138,6 +157,11 @@ describe('announcementMarkdown: 上限で切る', () => {
     expect(result.length).toBeLessThanOrEqual(1000)
     expect(result.startsWith('あああ')).toBe(true)
     expect(result.endsWith('\n\n…')).toBe(true)
+  })
+
+  it('1 行目を切り詰めるときに、境界にある絵文字を分割しない', () => {
+    const prefix = 'あ'.repeat(MAX - 4)
+    expect(md(`${prefix}🚀 続き`)).toBe(`${prefix}\n\n…`)
   })
 
   it('囲みを開く行の直後で切っても、閉じの囲みを含めて上限に収める', () => {

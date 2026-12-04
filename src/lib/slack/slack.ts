@@ -5,7 +5,7 @@
  * サーバー専用の処理(prisma / Slack API 呼び出しなど)は `slack-server.ts` に配置する。
  */
 
-import { truncate } from '../text-util'
+import { textPrefix, truncate } from '../text-util'
 
 /** Slack 連携用の OAuth プロバイダ ID */
 export const SLACK_PROVIDER_ID = 'slack'
@@ -203,7 +203,7 @@ const fitQuote = (excerpt: string, max: number): string => {
     }
     // `>…` の 2 文字も入らなければ何も足さない
     if (room >= 2) {
-      fitted.push(fitted.length === 0 ? `${quoted.slice(0, room - 1).replace(RE_PARTIAL_ENTITY, '')}…` : '>…')
+      fitted.push(fitted.length === 0 ? `${textPrefix(quoted, room - 1).replace(RE_PARTIAL_ENTITY, '')}…` : '>…')
     }
     break
   }

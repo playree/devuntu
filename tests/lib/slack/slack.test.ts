@@ -172,6 +172,13 @@ describe('buildLinkMessage: chat.postMessage のペイロードを組み立て�
     expect(sectionText).toMatch(/(&amp;)+…$/)
   })
 
+  it('通知バナーの抜粋を切り詰める位置にある絵文字は分割しない', () => {
+    const heading = `${base.subject}\n${base.body}\n>`
+    const prefix = 'あ'.repeat(3000 - heading.length - 2)
+    const res = buildLinkMessage({ ...base, excerpt: `${prefix}🚀 続き` })
+    expect(res.text).toBe(`${heading}${prefix}…`)
+  })
+
   it('抜粋が無い場合は引用行を作らない', () => {
     const res = buildLinkMessage(base)
     const sectionText = (res.blocks[0] as { text: { text: string } }).text.text

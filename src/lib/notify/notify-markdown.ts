@@ -6,6 +6,7 @@
  * 1 メッセージの上限(ブロック数・テーブルの文字数)が掛かるので、超えない範囲で切る。
  */
 
+import { textPrefix } from '../text-util'
 import {
   decodeCharacterReferences,
   keptToken,
@@ -15,7 +16,6 @@ import {
   RE_CODE_SPAN,
   RE_IMAGE,
   RE_KEPT_TOKEN,
-  RE_LINK_WITH_URL,
   replaceMentions,
   splitBareUrl,
   stripHtmlTags,
@@ -56,6 +56,9 @@ const escapeSlackMarkdown = (text: string): string => text.replace(/&/g, '&amp;'
 /** `\<` `\&` は Markdown のエスケープを外す。残すと後段で付けた `&lt;` がエスケープされた `&` として文字のまま出る */
 const RE_ESCAPED_SLACK_CHAR = /\\([&<])/g
 
+/** 山括弧で囲まれたリンク先は、空白や丸括弧も URL の一部として拾う */
+const RE_MARKDOWN_LINK = /\[([^\]]*)]\([ \t]*(?:<([^<>\n]*)>|([^\s)]*))[^)]*\)/g
+
 /**
  * 本文を記法を残したまま整える。
  *
@@ -67,6 +70,7 @@ const RE_ESCAPED_SLACK_CHAR = /\\([&<])/g
 const toSlackMarkdown = (content: string, mentionNames: ReadonlyMap<string, string>): string => {
   const kept: string[] = []
   const keep = (text: string) => keptToken(kept.push(text) - 1)
+  const restore = (text: string) => text.replace(RE_KEPT_TOKEN, (_matched, index: string) => kept[Number(index)])
 
   const codeKept = content
     .replace(RE_CODE_BLOCK, (matched, fence: string, code: string) => {
@@ -79,15 +83,22 @@ const toSlackMarkdown = (content: string, mentionNames: ReadonlyMap<string, stri
 
   const linkKept = replaceMentions(codeKept, mentionNames)
     .replace(RE_IMAGE, '$1')
-    .replace(RE_LINK_WITH_URL, (_matched, label: string, url: string) => {
-      if (!/^https?:\/\//.test(url)) {
+    .replace(RE_MARKDOWN_LINK, (_matched, label: string, angleDestination: string | undefined, destination: string) => {
+      const url = restore(angleDestination ?? destination)
+      if (!/^https?:\/\//i.test(url)) {
         return label
       }
       const safeLabel = escapeSlackMarkdown(
         decodeCharacterReferences(stripHtmlTags(label).replace(RE_ESCAPED_SLACK_CHAR, '$1')),
       )
       // URL の `<` は Slack の特殊な記法の始まりになりうるので、URL として同じ意味の %3C にする
-      return keep(`[${safeLabel}](${url.replace(/</g, '%3C')})`)
+      const safeUrl = url.replace(/</g, '%3C')
+      const linkUrl =
+        angleDestination === undefined
+          ? safeUrl
+          : safeUrl.replaceAll(' ', '%20').replaceAll('\t', '%09').replace(/[()]/g, '\\$&')
+      // リンクを退避する前にラベルのコードを戻す。退避した文字列の中に目印を残さない
+      return keep(`[${restore(safeLabel)}](${linkUrl})`)
     })
     // Slack のリンク記法(`<URL|ラベル>`)を書いたものは URL として扱わず、文字のまま出す
     .replace(RE_AUTOLINK, (matched, url: string) => (/^[!-~]+$/.test(url) && !/[|<]/.test(url) ? keep(url) : matched))
@@ -96,10 +107,10 @@ const toSlackMarkdown = (content: string, mentionNames: ReadonlyMap<string, stri
       return keep(url.replace(/\\([!-/:-@[-`{-~])/g, '$1')) + rest
     })
 
-  return escapeSlackMarkdown(decodeCharacterReferences(stripHtmlTags(linkKept).replace(RE_ESCAPED_SLACK_CHAR, '$1')))
-    .replace(/\n{3,}/g, '\n\n')
-    .replace(RE_KEPT_TOKEN, (_matched, index: string) => kept[Number(index)])
-    .trim()
+  const text = escapeSlackMarkdown(
+    decodeCharacterReferences(stripHtmlTags(linkKept).replace(RE_ESCAPED_SLACK_CHAR, '$1')),
+  )
+  return restore(text.replace(/\n{3,}/g, '\n\n')).trim()
 }
 
 /**
@@ -132,7 +143,7 @@ const fitSlackMarkdown = (text: string, max: number): string => {
     if (length + line.length + 1 + reserve > max) {
       if (fitted.length === 0 && !opening) {
         // 1 行目から収まらなければ、何も出さないより途中までを出す(文字参照の途中では切らない)
-        fitted.push(line.slice(0, Math.max(0, max - MORE.length - 2)).replace(/&[a-z]*$/, ''))
+        fitted.push(textPrefix(line, max - MORE.length - 2).replace(/&[a-z]*$/, ''))
       }
       return close()
     }
@@ -178,4 +189,4 @@ export const announcementMarkdown = (
   max: number,
   /** メンションの表示名。キーは `findMentions()` が返す正規化済みのメールアドレス */
   mentionNames: ReadonlyMap<string, string> = new Map(),
-): string => fitSlackMarkdown(toSlackMarkdown(content, mentionNames), max)
+): string => fitSlackMarkdown(toSlackMarkdown(content.replace(/\r\n?/g, '\n'), mentionNames), max)
