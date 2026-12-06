@@ -323,7 +323,9 @@ Admin setup: [docs/admin/notifications.md](docs/admin/notifications.md).
 
 - **MCP server** — connect your AI tool to `/api/mcp` to search, create and update tickets and Wiki pages with your own permissions.
   Comments can be posted as a plan (`type=plan`) or a report (`type=report`), and results against acceptance criteria are recorded.
-  Ask "work on this ticket" with its URL, and the AI posts a plan, does the work and reports on the ticket
+  Ask "work on this ticket" with its URL, and the AI posts a plan, does the work and reports on the ticket.
+  After brainstorming a design, the AI can also create the board (with its AI context and tags) and file the tickets,
+  and an agent's approver can set the agent mode from there
 - **AI agents as assignees** — assign a ticket to an agent and have its approver choose the agent mode:
   **auto** (the agent processes the ticket and posts a report) or **plan first** (the agent posts a plan,
   you reply with "go ahead" or "change this", and it continues). Large tickets can be split into child tickets that the agent works through in order,

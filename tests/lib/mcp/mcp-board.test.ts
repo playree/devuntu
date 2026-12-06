@@ -39,6 +39,10 @@ vi.mock('@/lib/wiki/wiki-space', () => ({
   findBoardWikiSpaceIndex: vi.fn().mockResolvedValue({}),
 }))
 
+vi.mock('@/lib/agent/agent-approver', () => ({
+  listApprovableAgents: vi.fn().mockResolvedValue([]),
+}))
+
 vi.mock('@/lib/notify/notify-board-setting', () => ({
   isChannelNotifyEnabled: vi.fn().mockResolvedValue(false),
 }))
@@ -51,6 +55,7 @@ const { listTicketTemplates } = await import('@/lib/board/ticket-template')
 const { findBoardNoteIndex } = await import('@/lib/board-note/board-note')
 const { findBoardWikiSpaceIndex } = await import('@/lib/wiki/wiki-space')
 const { isChannelNotifyEnabled } = await import('@/lib/notify/notify-board-setting')
+const { listApprovableAgents } = await import('@/lib/agent/agent-approver')
 
 const auth = oauthAuth()
 
@@ -169,6 +174,45 @@ describe('getBoardForMcp', () => {
       ticketCounts: { todo: 2 },
     })
     expect(assertBoardAccess).toHaveBeenCalledWith(auth.user, boardId, 'view')
+  })
+
+  it('エージェントのメンバーには、承認者として agentMode を付けられるかを添える', async () => {
+    vi.mocked(prisma.board.findUnique).mockResolvedValueOnce({
+      key: 'ABC',
+      name: 'テストボード',
+      description: null,
+      aiContext: null,
+      gitSettings: [],
+    } as never)
+    vi.mocked(assertBoardAccess).mockResolvedValueOnce({
+      boardId,
+      kind: 'team',
+      role: 'member',
+      via: 'member',
+      archived: false,
+    })
+    const member = (id: string, isAgent: boolean) => ({
+      id,
+      name: id,
+      email: `${id}@example.com`,
+      image: null,
+      isAgent,
+      role: 'member' as const,
+      via: 'member' as const,
+    })
+    vi.mocked(getBoardMemberUsers).mockResolvedValueOnce([member('u1', false), member('a1', true), member('a2', true)])
+    vi.mocked(listBoardTags).mockResolvedValueOnce([])
+    vi.mocked(countTicketsByBoard).mockResolvedValueOnce({})
+    vi.mocked(listApprovableAgents).mockResolvedValueOnce([{ id: 'a1', name: 'a1' }])
+
+    const { members } = await getBoardForMcp(auth, boardId)
+
+    expect(listApprovableAgents).toHaveBeenCalledWith('u1')
+    expect(members.map((m) => ('canSetAgentMode' in m ? [m.id, m.canSetAgentMode] : [m.id]))).toEqual([
+      ['u1'],
+      ['a1', true],
+      ['a2', false],
+    ])
   })
 
   it('AI 向けコンテキストが設定されていれば boardContext として返す', async () => {

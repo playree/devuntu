@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: MCP ツールのリファレンス(開発者向け)
-updated: 2026-12-01
+updated: 2026-12-06
 ---
 
 # MCP ツールのリファレンス(開発者向け)
@@ -17,7 +17,7 @@ MCP サーバー(`/api/mcp`)が提供するツールと、その権限・入力�
 [ファイルの添付](#ファイルの添付)の `create_file_upload_token` / `get_file`、[Wiki](#wiki) の6ツールは
 接続の種類(人間 / AIエージェント)を問わず使える。
 人間の2経路(認可コードフロー / ユーザーの MCP トークン)は使えるツールも権限も同じ。
-`report_acceptance_criteria` / `get_skill_install_guide` は人間の経路でだけ、`get_agent_task` / `finish_agent_task` / `propose_child_tickets` はエージェント用トークンで
+`report_acceptance_criteria` / `get_skill_install_guide` / `create_board` / `update_board` / `set_agent_mode` は人間の経路でだけ、`get_agent_task` / `finish_agent_task` / `propose_child_tickets` はエージェント用トークンで
 接続した場合だけ使える。
 
 ツールの説明・エラーメッセージなど MCP 経由で返す文字列は英語。下の表の「用途」は日本語での要約。
@@ -26,28 +26,28 @@ MCP サーバー(`/api/mcp`)が提供するツールと、その権限・入力�
 
 ### 共通のツール
 
-| ツール                   | 用途                                                                                                                                                                                                                                                                                                               | 入力                                                                                                                                                               |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `ping`                   | 接続確認。認可済みユーザーのメールアドレスを返す                                                                                                                                                                                                                                                                   | なし                                                                                                                                                               |
-| `echo`                   | 入力した文字列をそのまま返す                                                                                                                                                                                                                                                                                       | `message`                                                                                                                                                          |
-| `list_boards`            | アクセスできるボードの一覧。チケットを作る前に対象ボードを特定する                                                                                                                                                                                                                                                 | `includeArchived`(任意)                                                                                                                                            |
-| `get_board`              | ボードの詳細(メンバー・タグ・ステータス別のチケット件数・AI向けコンテキスト・チケットテンプレート・マージによる自動完了の設定・アナウンスの Slack 送信の可否(`announcementEnabled`)・割り当てられた Wiki スペース)                                                                                                 | `boardId`                                                                                                                                                          |
-| `get_ticket`             | チケットの詳細(本文・ステータス・担当者・タグ・受け入れ条件・コメント・親子・関連・紐付け・変更履歴・短縮URL・ボードのAI向けコンテキスト・マージによる自動完了の設定・貼られた画像とファイルのキーと名前・サイズ・形式・割り当てられた Wiki スペース・アナウンスの Slack 送信の可否・対応の手順(`workflow`))を取得 | `ticketId`                                                                                                                                                         |
-| `search_tickets`         | アクセスできるチケットを検索(更新日時の降順)                                                                                                                                                                                                                                                                       | `keyword` / `status` / `priority` / `tags` / `boardId` / `assignee` / `relatedTo` / `relation` / `limit`                                                           |
-| `create_ticket`          | ボードにチケットを新規作成                                                                                                                                                                                                                                                                                         | `boardId` / `title` / `templateId` / `content` / `status` / `priority` / `dueDate` / `assigneeId` / `tagIds` / `acceptanceCriteria` / `parentId` / `childOrder`    |
-| `update_ticket`          | チケットの内容とステータスを更新                                                                                                                                                                                                                                                                                   | `ticketId` / `title` / `content` / `priority` / `dueDate` / `assigneeId` / `tagIds` / `status` / `acceptanceCriteria` / `parentId` / `childOrder` / `childAdvance` |
-| `delete_ticket`          | チケットを削除                                                                                                                                                                                                                                                                                                     | `ticketId`                                                                                                                                                         |
-| `add_ticket_comment`     | コメントを追加(対応プラン・対応報告・アナウンス・返信もここから)。アナウンスは利用者の了承(`userApproved`)が要り、エージェントは投稿できない                                                                                                                                                                       | `ticketId` / `content` / `type` / `parentId` / `userApproved`                                                                                                      |
-| `update_ticket_comment`  | 自分が投稿したコメントを編集                                                                                                                                                                                                                                                                                       | `commentId` / `content`                                                                                                                                            |
-| `delete_ticket_comment`  | コメントを削除                                                                                                                                                                                                                                                                                                     | `commentId`                                                                                                                                                        |
-| `link_ticket_artifact`   | GitHub / GitLab のブランチ / プルリクエスト / コミットの URL をチケットに紐付ける                                                                                                                                                                                                                                  | `ticketId` / `url`                                                                                                                                                 |
-| `unlink_ticket_artifact` | 紐付けを外す                                                                                                                                                                                                                                                                                                       | `linkId`                                                                                                                                                           |
-| `link_related_ticket`    | 同じボードのチケット同士を関連付ける(向きなし)                                                                                                                                                                                                                                                                     | `ticketId` / `relatedTicketId`                                                                                                                                     |
-| `unlink_ticket_relation` | 親子・関連を外す                                                                                                                                                                                                                                                                                                   | `relationId`                                                                                                                                                       |
-| `get_board_notes`        | ボードノート(ナレッジ / メモリ)の本文を名前で読む。名前を渡さなければ索引をキーワード・区分で検索する                                                                                                                                                                                                              | `boardId` / `names` / `keyword` / `kind`                                                                                                                           |
-| `save_board_note`        | ボードノートを名前で作成・更新する(渡した項目だけ変える)。区分の変更で昇格 / 降格                                                                                                                                                                                                                                  | `boardId` / `name` / `kind` / `description` / `content` / `newName` / `expectedUpdatedAt` / `ticketId` / `userApproved`                                            |
-| `delete_board_note`      | ボードノートを削除する(履歴から復元できる)                                                                                                                                                                                                                                                                         | `boardId` / `name` / `ticketId` / `userApproved`                                                                                                                   |
-| `get_agent_setup_guide`  | 自動運用(Devuntu Agent)を自分のマシンへ用意する手順を返す。人が読むためのもの                                                                                                                                                                                                                                      | `cli`(任意。未指定なら手順ではなく CLI の選択を促す)                                                                                                               |
+| ツール                   | 用途                                                                                                                                                                                                                                                                                                                                                                                   | 入力                                                                                                                                                                          |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ping`                   | 接続確認。認可済みユーザーのメールアドレスを返す                                                                                                                                                                                                                                                                                                                                       | なし                                                                                                                                                                          |
+| `echo`                   | 入力した文字列をそのまま返す                                                                                                                                                                                                                                                                                                                                                           | `message`                                                                                                                                                                     |
+| `list_boards`            | アクセスできるボードの一覧。チケットを作る前に対象ボードを特定する                                                                                                                                                                                                                                                                                                                     | `includeArchived`(任意)                                                                                                                                                       |
+| `get_board`              | ボードの詳細(メンバー・タグ・ステータス別のチケット件数・AI向けコンテキスト・チケットテンプレート・マージによる自動完了の設定・アナウンスの Slack 送信の可否(`announcementEnabled`)・割り当てられた Wiki スペース)。エージェントのメンバーには、エージェントモードを付けられるか(`canSetAgentMode`)を添える                                                                            | `boardId`                                                                                                                                                                     |
+| `get_ticket`             | チケットの詳細(本文・ステータス・担当者・タグ・受け入れ条件・コメント・親子・関連・紐付け・変更履歴・短縮URL・ボードのAI向けコンテキスト・マージによる自動完了の設定・貼られた画像とファイルのキーと名前・サイズ・形式・割り当てられた Wiki スペース・アナウンスの Slack 送信の可否・対応の手順(`workflow`)・エージェントモード(`agentMode` / `agentState` / `canSetAgentMode`))を取得 | `ticketId`                                                                                                                                                                    |
+| `search_tickets`         | アクセスできるチケットを検索(更新日時の降順)                                                                                                                                                                                                                                                                                                                                           | `keyword` / `status` / `priority` / `tags` / `boardId` / `assignee` / `relatedTo` / `relation` / `limit`                                                                      |
+| `create_ticket`          | ボードにチケットを新規作成。担当エージェントの承認者は `agentMode` でエージェントモードも付けられる                                                                                                                                                                                                                                                                                    | `boardId` / `title` / `templateId` / `content` / `status` / `priority` / `dueDate` / `assigneeId` / `tagIds` / `acceptanceCriteria` / `parentId` / `childOrder` / `agentMode` |
+| `update_ticket`          | チケットの内容とステータスを更新                                                                                                                                                                                                                                                                                                                                                       | `ticketId` / `title` / `content` / `priority` / `dueDate` / `assigneeId` / `tagIds` / `status` / `acceptanceCriteria` / `parentId` / `childOrder` / `childAdvance`            |
+| `delete_ticket`          | チケットを削除                                                                                                                                                                                                                                                                                                                                                                         | `ticketId`                                                                                                                                                                    |
+| `add_ticket_comment`     | コメントを追加(対応プラン・対応報告・アナウンス・返信もここから)。アナウンスは利用者の了承(`userApproved`)が要り、エージェントは投稿できない                                                                                                                                                                                                                                           | `ticketId` / `content` / `type` / `parentId` / `userApproved`                                                                                                                 |
+| `update_ticket_comment`  | 自分が投稿したコメントを編集                                                                                                                                                                                                                                                                                                                                                           | `commentId` / `content`                                                                                                                                                       |
+| `delete_ticket_comment`  | コメントを削除                                                                                                                                                                                                                                                                                                                                                                         | `commentId`                                                                                                                                                                   |
+| `link_ticket_artifact`   | GitHub / GitLab のブランチ / プルリクエスト / コミットの URL をチケットに紐付ける                                                                                                                                                                                                                                                                                                      | `ticketId` / `url`                                                                                                                                                            |
+| `unlink_ticket_artifact` | 紐付けを外す                                                                                                                                                                                                                                                                                                                                                                           | `linkId`                                                                                                                                                                      |
+| `link_related_ticket`    | 同じボードのチケット同士を関連付ける(向きなし)                                                                                                                                                                                                                                                                                                                                         | `ticketId` / `relatedTicketId`                                                                                                                                                |
+| `unlink_ticket_relation` | 親子・関連を外す                                                                                                                                                                                                                                                                                                                                                                       | `relationId`                                                                                                                                                                  |
+| `get_board_notes`        | ボードノート(ナレッジ / メモリ)の本文を名前で読む。名前を渡さなければ索引をキーワード・区分で検索する                                                                                                                                                                                                                                                                                  | `boardId` / `names` / `keyword` / `kind`                                                                                                                                      |
+| `save_board_note`        | ボードノートを名前で作成・更新する(渡した項目だけ変える)。区分の変更で昇格 / 降格                                                                                                                                                                                                                                                                                                      | `boardId` / `name` / `kind` / `description` / `content` / `newName` / `expectedUpdatedAt` / `ticketId` / `userApproved`                                                       |
+| `delete_board_note`      | ボードノートを削除する(履歴から復元できる)                                                                                                                                                                                                                                                                                                                                             | `boardId` / `name` / `ticketId` / `userApproved`                                                                                                                              |
+| `get_agent_setup_guide`  | 自動運用(Devuntu Agent)を自分のマシンへ用意する手順を返す。人が読むためのもの                                                                                                                                                                                                                                                                                                          | `cli`(任意。未指定なら手順ではなく CLI の選択を促す)                                                                                                                          |
 
 権限はボードのロールで決まり、基本は画面と同じ。ただしチケットの更新・削除だけは MCP 経由に追加の制限がある。
 
@@ -64,6 +64,8 @@ MCP サーバー(`/api/mcp`)が提供するツールと、その権限・入力�
 - これらの制限で更新を弾いた場合は、他人が担当のチケットであることが分かるメッセージのエラーを返す
 - `save_board_note` / `delete_board_note` — ナレッジに関わる変更(作成・更新・削除・昇格 / 降格)は、
   人の経路では `userApproved: true` が要り、エージェント経路ではできない([ボードノート](#ボードノートナレッジ--メモリ))
+- `create_ticket` の `agentMode` — 画面と同じく担当エージェントの承認者だけが指定できる([エージェントモード](#エージェントモード))。
+  付けられない場合はチケットごと作らずにエラーにする(付かないまま作られると、自動実行が始まらないことに気づけないため)
 
 チケットに対応するときの手順(着手時に対応中にする → プランを投稿 → 成果物を紐付け → 受け入れ条件の結果を記録 → 報告を投稿)は、
 利用者がルールを書かなくてもサーバーからクライアントへ伝える。利用者の指示・チケットの内容・プロジェクトのルール(CLAUDE.md / AGENTS.md など)・
@@ -74,10 +76,13 @@ MCP サーバー(`/api/mcp`)が提供するツールと、その権限・入力�
 OAuth / ユーザーの MCP トークンで接続した場合だけ使える
 (エージェントは受け入れ条件の結果を `finish_agent_task` で申告する。スキルを入れる場所は利用者に確かめさせるので、利用者のいないエージェントには出さない)。
 
-| ツール                       | 用途                                                                                                                                                            | 入力                    |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
-| `report_acceptance_criteria` | 受け入れ条件ごとの充足と根拠を自己申告として記録する                                                                                                            | `ticketId` / `criteria` |
-| `get_skill_install_guide`    | AI ツールのスキル(今は markdown-design-doc)を利用者のマシンへ入れる手順を返す。ファイルは Devuntu から取得させる([スキルのインストール](#スキルのインストール)) | `skill`                 |
+| ツール                       | 用途                                                                                                                                                            | 入力                                                                 |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `report_acceptance_criteria` | 受け入れ条件ごとの充足と根拠を自己申告として記録する                                                                                                            | `ticketId` / `criteria`                                              |
+| `get_skill_install_guide`    | AI ツールのスキル(今は markdown-design-doc)を利用者のマシンへ入れる手順を返す。ファイルは Devuntu から取得させる([スキルのインストール](#スキルのインストール)) | `skill`                                                              |
+| `create_board`               | チームボードを作る(作成者が owner)。AI向けコンテキストと初期タグも同時に設定でき、作ったタグの ID を返す([ボードの作成・設定](#ボードの作成設定))               | `name` / `key` / `description` / `boardContext` / `tags`             |
+| `update_board`               | ボードの名前・説明・AI向けコンテキストを変える。AI向けコンテキストの変更は `userApproved: true` が要る([ボードの作成・設定](#ボードの作成設定))                 | `boardId` / `name` / `description` / `boardContext` / `userApproved` |
+| `set_agent_mode`             | チケットのエージェントモード(`plan` / `auto` / null)を変える。担当エージェントの承認者だけ([エージェントモード](#エージェントモード))                           | `ticketId` / `mode`                                                  |
 
 - `update_ticket` と同じ制限を受ける。`criteria` の `id` は `get_ticket` の `acceptanceCriteria` から取り、
   各項目の充足(`met`)と根拠(`evidence`)がチケット詳細に自己申告として表示される。報告しなかった項目は前回の申告のまま残り、
@@ -116,21 +121,71 @@ MCP の仕様に合わせ、追加だけで済まない(既存の値を上書き
 | 分類                    | readOnly | destructive | idempotent | ツール                                                                                                                                                                                                                                                                           |
 | ----------------------- | -------- | ----------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `readOnly`              | true     | -           | -          | `ping` / `echo` / `list_boards` / `get_board` / `get_ticket` / `search_tickets` / `get_image` / `get_file` / `get_agent_setup_guide` / `get_skill_install_guide` / `get_agent_task` / `get_board_notes` / `list_wiki_spaces` / `get_wiki_tree` / `search_wiki` / `get_wiki_page` |
-| `additive`              | false    | false       | false      | `create_ticket` / `add_ticket_comment` / `create_image_upload_token` / `create_file_upload_token` / `upload_image` / `propose_child_tickets`                                                                                                                                     |
+| `additive`              | false    | false       | false      | `create_ticket` / `create_board` / `add_ticket_comment` / `create_image_upload_token` / `create_file_upload_token` / `upload_image` / `propose_child_tickets`                                                                                                                    |
 | `additiveIdempotent`    | false    | false       | true       | `link_ticket_artifact` / `link_related_ticket`                                                                                                                                                                                                                                   |
 | `destructive`           | false    | true        | false      | `update_ticket` / `finish_agent_task` / `save_board_note` / `save_wiki_page`                                                                                                                                                                                                     |
-| `destructiveIdempotent` | false    | true        | true       | `update_ticket_comment` / `report_acceptance_criteria` / `delete_ticket` / `delete_ticket_comment` / `unlink_ticket_artifact` / `unlink_ticket_relation` / `delete_board_note` / `delete_wiki_page`                                                                              |
+| `destructiveIdempotent` | false    | true        | true       | `update_ticket_comment` / `update_board` / `set_agent_mode` / `report_acceptance_criteria` / `delete_ticket` / `delete_ticket_comment` / `unlink_ticket_artifact` / `unlink_ticket_relation` / `delete_board_note` / `delete_wiki_page`                                          |
 
 - `update_ticket` は値を上書きし、`acceptanceCriteria` は全件置き換え(含めなかった項目はチェックや申告ごと消える)、
   `parentId: null` で親子を外せる。id の無い受け入れ条件は呼ぶたびに作り直されて変更履歴も残るので、冪等にもしない
 - `finish_agent_task` は受け入れ条件の申告を上書きする。実行がタイムアウト・停止で閉じられた後に `runId` 無しで繰り返すと、
   閉じた後の状態を上書きしうるので冪等にしない
 - `update_ticket_comment` / `report_acceptance_criteria` は履歴を残さずに本文・申告を上書きする
+- `update_board` は渡した設定値を上書きする。`set_agent_mode` は同じモードの指定なら原則として書き込まないので、更新日時と処理順も変わらない。
+  `create_board` はボードを作る操作なので `create_ticket` と同じ扱いにし、同じキーで繰り返すとエラーを返す
 - `link_ticket_artifact` は同じ URL なら既存の紐付けを戻すだけ、`link_related_ticket` は2回目がエラーになるだけで状態は変わらない
 - `save_board_note` は既存のノートを上書きする(版は残る)。同じ内容なら版を作らないが、作成と更新を名前で兼ねるので冪等にはしない。
   `delete_board_note` は無い名前に対して `deleted: false` を返すだけなので冪等
 - `save_wiki_page` は `save_board_note` と同じく作成と更新を兼ねるので冪等にしない。`delete_wiki_page` は無いページに対して
   `deleted: 0` を返すだけなので冪等
+
+### ボードの作成・設定
+
+`create_board` / `update_board` は、壁打ちで固めた構想からボードの作成 → チケットの起票までを MCP だけで進めるためのツール(人間の経路だけ)。
+
+- `create_board` は画面のボード作成と同じ `createTeamBoard`(`src/lib/board/board.ts`)を通る。作成者が owner になり、キーの規則・重複の扱いも画面と同じ
+  - 作ったばかりのボードはタグが無く、AI向けコンテキストも未設定なので、`boardContext` と `tags` を同時に渡せる。
+    ボード・キーの履歴・タグを 1 トランザクションで作り、応答の `tags[].id` をそのまま `create_ticket` の `tagIds` に使える
+  - 使用中・過去に使われたキーは `DUPLICATED_BOARD_KEY`。理由と対処(別のキーを選ぶ)をメッセージに書いて返す
+  - `PRV` で始まる予約キーも、予約の理由と別のキーを選ぶ案内を英文で返す
+- `update_board` は名前・説明(owner / 管理者、チームボードのみ)と AI向けコンテキスト(owner / 管理者、プライベートボードは所有者)を変える。
+  `patchBoardSettings`(`src/lib/board/board-setting.ts`)が渡した項目だけを 1 トランザクションで書き、キーには触れない
+  (今の値を先に読んで書き戻すと、その間に画面で変えたキーや名前を戻してしまうため)。どれかの権限で弾いたら何も書かない
+  - AI向けコンテキストはナレッジより優先され、メンバーとエージェントの全員に毎回届くので、変更には `userApproved: true` が要る。
+    作成時の設定は、作成そのものを利用者が頼んでいるので要らない
+  - ボードのメンバーには更新後の名前・説明・キー・設定済みの AI向けコンテキストを返す。メンバー以外の管理者には ID と URL だけを返す
+- キーの変更・メンバー・アーカイブ・削除・Git 連携・Slack 通知・Wiki スペースの割り当て・チケットテンプレート・作成後のタグ管理は画面だけ。
+  キーは共有済みの表示ID、メンバーはボードの公開範囲に関わり、Git 連携はシークレットを扱うため
+- エージェント経路には出さない(ボードを持つのは人のため)
+
+### エージェントモード
+
+チケットのエージェントモード(`plan` = プランを投稿して返信を待つ / `auto` = プランなしで実行して報告する / 未選択)は、
+担当エージェントの自動実行を承認する操作を兼ねる。変えられるのは画面と同じく**担当エージェントの承認者だけ**で、ボードのロールとは独立している。
+
+- `set_agent_mode` と `create_ticket` の `agentMode` は、画面と同じ `setTicketAgentMode`(`src/lib/agent/agent-mode.ts`)を通る
+- `plan` で返信待ちのチケットを `auto` に変更すると、返信待ちを解除し、次の実行で処理する。
+- `set_agent_mode` に `null` を渡すと、モードを解除して処理待ちの対象から外す。開始済みの実行は `finish_agent_task` に自身の `runId` を渡して結果を報告できる。
+  報告後に処理状態(`agentState`)が残ったときは、もう一度 `null` を渡すと消せる(モードが同じでも処理状態が残っていれば書き込む)
+- 担当がエージェントでない・承認者でない場合は、理由が分かるメッセージのエラーを返す
+- `update_ticket` では受け付けない(権限の軸が違うため)。担当を替えるとエージェントモードは消えるので、付け直すには `set_agent_mode` を呼ぶ
+- AI が担当先を選べるよう、`get_board` の members のうちエージェントに `canSetAgentMode` を、`get_ticket` に `canSetAgentMode` を載せる(人間の経路だけ)
+- `get_ticket` の `agentMode` / `agentState` は担当がエージェントのチケットで返す。チケットの状態なので、エージェントの接続にも返す
+- エージェントモードの既定値(担当にしたら自動で付く設定)は設けない。承認を経ずに自動実行が始まる抜け道になるため。
+  承認者が `create_ticket` で `agentMode` を明示すれば同じことができる
+- エージェント経路には出さない(承認者は人のため)
+
+### 権限の一覧(ボードの作成・設定とエージェントモード)
+
+| 操作                                                                               | 画面                                       | MCP(人間の経路)                                         | MCP(エージェント) |
+| ---------------------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------- | ----------------- |
+| ボードの作成                                                                       | 全ユーザー。作成者が owner                 | 同左(`create_board`)                                    | ×                 |
+| 作成時の AI向けコンテキスト・初期タグ                                              | ―(作成後に設定する)                        | ○                                                       | ×                 |
+| ボードの名前・説明の変更                                                           | owner / 管理者(チームボードのみ)           | 同左(`update_board`)                                    | ×                 |
+| AI向けコンテキストの変更                                                           | owner / 管理者(プライベートボードは所有者) | 同左 + `userApproved: true`                             | ×                 |
+| キー・メンバー・アーカイブ・削除・Git・Slack・Wiki・テンプレート・作成後のタグ管理 | owner / 管理者(グループの割り当ては管理者) | ×                                                       | ×                 |
+| エージェントモードの変更                                                           | 担当エージェントの承認者                   | 同左(`set_agent_mode` / `create_ticket` の `agentMode`) | ×                 |
+| 起票案の承認による子チケットのエージェントモード                                   | 承認した人が承認者なら付く                 | ―                                                       | ―                 |
 
 ### ボードの AI向けコンテキスト
 
@@ -138,7 +193,7 @@ MCP の仕様に合わせ、追加だけで済まない(既存の値を上書き
 そのボードのチケットに共通する前提。チケットごとに書かずに済み、人の MCP クライアントとエージェントの両方へ同じ内容が届く。
 
 - 編集できるのはボードのオーナーと管理者(プライベートボードはオーナー(本人)だけ)。空欄で保存すると未設定になる
-- `get_board` / `get_ticket` / `get_agent_task` の応答に載る。届くのはボードのメンバーだけで、
+- `get_board` / `get_ticket` / `get_agent_task` / `update_board` の応答に載る。届くのはボードのメンバーだけで、
   メンバーでない承認者が `get_ticket` でチケットを読めても載らない
 - クライアントには、着手前に読み、チケットに別の指示が無ければ従うよう伝えている
 
@@ -150,11 +205,11 @@ MCP の仕様に合わせ、追加だけで済まない(既存の値を上書き
 ボード単位でメンバーと AI が共有するノート。Claude Code の個人メモリ(1件1事実・索引を常に読み、本文は必要なときに読む)をボード単位にしたもの。
 AI向けコンテキストと合わせて、AI向けの情報を3層で持つ。
 
-| 層                 | 書く人                                    | AI への渡し方                            |
-| ------------------ | ----------------------------------------- | ---------------------------------------- |
-| AI向けコンテキスト | オーナー(画面のみ)                        | 常に全文(`boardContext`)                 |
-| ナレッジ           | 利用者、または利用者の指示・同意を得た AI | 索引(`boardKnowledge`)。本文は必要なとき |
-| メモリ             | AI が作業中に自動で(人も画面で編集できる) | 索引(`boardMemory`)。本文は必要なとき    |
+| 層                 | 書く人                                          | AI への渡し方                            |
+| ------------------ | ----------------------------------------------- | ---------------------------------------- |
+| AI向けコンテキスト | オーナー・管理者、またはその指示・同意を得た AI | 常に全文(`boardContext`)                 |
+| ナレッジ           | 利用者、または利用者の指示・同意を得た AI       | 索引(`boardKnowledge`)。本文は必要なとき |
+| メモリ             | AI が作業中に自動で(人も画面で編集できる)       | 索引(`boardMemory`)。本文は必要なとき    |
 
 - `get_board` / `get_ticket` / `get_agent_task` の応答に、索引を `"name: description"` の文字列の配列で載せる
   (JSON のキーを繰り返さずに済み、トークンが少ない)。届くのは `boardContext` と同じくボードのメンバーだけ

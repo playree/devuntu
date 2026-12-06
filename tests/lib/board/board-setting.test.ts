@@ -66,6 +66,7 @@ const {
   findBoardAiContext,
   getBoardDetail,
   getBoardNotify,
+  patchBoardSettings,
   setBoardAiContext,
   setBoardArchivedState,
   setBoardNotify,
@@ -302,6 +303,56 @@ describe('AI 向けコンテキスト', () => {
     board.findUnique.mockResolvedValue({ aiContext } as never)
 
     expect(await findBoardAiContext('b1')).toBe(expected)
+  })
+})
+
+describe('patchBoardSettings', () => {
+  it('渡した項目だけを 1 回で書き、キーには触れない', async () => {
+    await patchBoardSettings(user, 'b1', { description: '' })
+
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1)
+    expect(mocks.assertBoardAccess).toHaveBeenCalledWith(user, 'b1', 'manage', prisma)
+    expect(mocks.assertTeamBoard).toHaveBeenCalledWith(prisma, 'b1')
+    expect(mocks.reserveBoardKey).not.toHaveBeenCalled()
+    expect(board.update).toHaveBeenCalledWith({ where: { id: 'b1' }, data: { description: '' }, select: { id: true } })
+  })
+
+  it('AI 向けコンテキストだけならチームボードに限らず、空白だけは未設定にする', async () => {
+    await patchBoardSettings(user, 'b1', { aiContext: '  \n' })
+
+    expect(mocks.assertTeamBoard).not.toHaveBeenCalled()
+    expect(board.update).toHaveBeenCalledWith(expect.objectContaining({ data: { aiContext: null } }))
+  })
+
+  it('名前と AI 向けコンテキストを同じ書き込みで変える', async () => {
+    await patchBoardSettings(user, 'b1', { name: '新名', aiContext: '## 前提' })
+
+    expect(board.update).toHaveBeenCalledTimes(1)
+    expect(board.update).toHaveBeenCalledWith(expect.objectContaining({ data: { name: '新名', aiContext: '## 前提' } }))
+  })
+
+  it('プライベートボードの名前は変えさせず、何も書かない(AI 向けコンテキストを同時に渡しても)', async () => {
+    mocks.assertTeamBoard.mockRejectedValue(denied)
+
+    await expect(patchBoardSettings(user, 'b1', { name: '新名', aiContext: '## 前提' })).rejects.toBe(denied)
+    expect(board.update).not.toHaveBeenCalled()
+  })
+
+  it('他人のプライベートボードの AI 向けコンテキストは管理者でも書かせない', async () => {
+    mocks.assertBoardAccess.mockResolvedValue({ boardId: 'b1', kind: 'private', role: 'owner', via: 'member' })
+    board.findUnique.mockResolvedValue({ privateOwnerId: 'u1' } as never)
+
+    await expect(patchBoardSettings(admin, 'b1', { aiContext: '## 前提' })).rejects.toMatchObject({
+      errorType: 'INVALID_OPERATION',
+    })
+    expect(board.update).not.toHaveBeenCalled()
+  })
+
+  it('manage 権限が無ければ書かない', async () => {
+    mocks.assertBoardAccess.mockRejectedValue(denied)
+
+    await expect(patchBoardSettings(user, 'b1', { name: '新名' })).rejects.toBe(denied)
+    expect(board.update).not.toHaveBeenCalled()
   })
 })
 

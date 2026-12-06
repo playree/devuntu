@@ -135,21 +135,20 @@ const toAgentTask = (ticket: AgentTicketRow, mode: AgentTaskMode, action: AgentR
   state: ticket.agentState,
 })
 
-/**
- * エージェントが処理してよいチケットの条件。待ち行列・名指し・開始時の確認で共通に使う。
- *
- * 「担当がこのエージェント」かつ「`agentMode` が指定済み(オプトイン)」かつ「未完了」に加えて、
- * ボードが未アーカイブで、エージェント自身がそのボードのメンバー(直接 / グループ経由)であること。
- * 担当のまま外されたボードやアーカイブ済みのボードでは、エージェントはチケットを読み書きできない。
- */
-const agentWorkableTicketWhere = (userId: string): Prisma.TicketWhereInput => ({
+/** 担当・チケットの完了状態・ボードへのアクセスは、実行時と結果報告時の共通条件 */
+const agentOpenTicketWhere = (userId: string): Prisma.TicketWhereInput => ({
   assigneeId: userId,
-  agentMode: { not: null },
   status: { in: [...OPEN_TICKET_STATUSES] },
   board: {
     archived: false,
     ...boardVisibleWhere(userId),
   },
+})
+
+/** 待ち行列・名指し・実行開始にはエージェントモードによるオプトインが要る */
+const agentWorkableTicketWhere = (userId: string): Prisma.TicketWhereInput => ({
+  ...agentOpenTicketWhere(userId),
+  agentMode: { not: null },
 })
 
 /**
@@ -202,7 +201,7 @@ export const resolveAgentTask = async (runner: AgentRunnerRow, ticketId: string)
   return action ? toAgentTask(ticket, ticket.agentMode, action) : null
 }
 
-/** 対象チケット1件分の情報。実行の開始・終了で共通に使う */
+/** 実行対象チケット1件分の情報 */
 export type AgentTicket = { id: string; displayId: string; mode: AgentTaskMode; state: AgentTaskState | null }
 
 /** エージェントが処理してよいチケットかを確かめる。条件は `agentWorkableTicketWhere` */
@@ -220,4 +219,22 @@ export const findAgentTicket = async (userId: string, ticketId: string): Promise
     mode: ticket.agentMode,
     state: ticket.agentState,
   }
+}
+
+/** モードを解除しても、自分の実行 ID を明示すれば結果を報告できる。終了済みなら報告側で stale を返す */
+export const findAgentReportDisplayId = async (
+  userId: string,
+  ticketId: string,
+  run?: { id: string; runnerId: string },
+): Promise<string | null> => {
+  const ticket = await prisma.ticket.findFirst({
+    where: {
+      id: ticketId,
+      ...(run
+        ? { ...agentOpenTicketWhere(userId), OR: [{ agentMode: { not: null } }, { agentRuns: { some: run } }] }
+        : agentWorkableTicketWhere(userId)),
+    },
+    select: { number: true, board: { select: { key: true } } },
+  })
+  return ticket ? ticketDisplayId({ key: ticket.board.key, number: ticket.number }) : null
 }

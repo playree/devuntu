@@ -1,11 +1,8 @@
 'use server'
 
 import { safeAuthAction } from '@/lib/action/action-server'
-import { countTicketsByBoard, listAccessibleBoards } from '@/lib/board/board'
-import { reserveBoardKey, rethrowDuplicatedBoardKey } from '@/lib/board/board-key'
+import { countTicketsByBoard, createTeamBoard, listAccessibleBoards } from '@/lib/board/board'
 import { TICKET_STATUSES } from '@/lib/board/ticket-enum'
-import { logger } from '@/lib/logger'
-import { prisma } from '@/lib/prisma'
 import { scCreateBoard } from '@/lib/schema/schema-board'
 
 /**
@@ -39,27 +36,7 @@ export type GetBoardsReturnType = Awaited<ReturnType<typeof getBoards>>['data']
 export const createBoard = safeAuthAction
   .metadata({ actionName: 'createBoard', role: 'user' })
   .inputSchema(scCreateBoard)
-  .action(async ({ ctx: { user }, parsedInput: { name, key, description } }) => {
-    const board = await prisma.$transaction(async (tx) => {
-      const created = await tx.board
-        .create({
-          data: {
-            // privateOwnerId は触らない(プライベートボードの作成経路は ensurePrivateBoard だけ)
-            kind: 'team',
-            name,
-            key,
-            description,
-            members: { create: { userId: user.id, role: 'owner' } },
-          },
-          select: { id: true, name: true },
-        })
-        .catch(rethrowDuplicatedBoardKey)
-
-      // 過去に他のボードが使ったキーは再利用させない(共有済みの表示IDが別ボードを指さないようにする)
-      await reserveBoardKey(tx, key, created.id)
-      return created
-    })
-
-    logger.info({ userId: user.id, board }, 'board created')
-    return board
+  .action(async ({ ctx: { user }, parsedInput }) => {
+    const { id, name } = await createTeamBoard(user, parsedInput)
+    return { id, name }
   })

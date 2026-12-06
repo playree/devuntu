@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: MCP サーバーの仕組み(開発者向け)
-updated: 2026-12-01
+updated: 2026-12-06
 ---
 
 # MCP サーバーの仕組み(開発者向け)
@@ -45,6 +45,10 @@ MCP サーバーの認証の振り分け・ツールの入力仕様・実装上�
   申告するので、一覧に出すと誤用のもとになる
 - `get_skill_install_guide`(`registerSkillTools`)も人間の経路だけ。スキルを入れる場所を利用者に確かめさせる手順なので、
   利用者のいないエージェントには出さない
+- `create_board` / `update_board`(`registerBoardManageTools`、`src/lib/mcp/mcp-board-manage.ts`)と `set_agent_mode` も人間の経路だけ。
+  ボードを持つのも、エージェントモードを付けて自動実行を承認するのも人なので、エージェントには出さない。
+  エージェントの `create_ticket` には `agentMode` を出さず、`get_ticket` / `get_board` にも `canSetAgentMode` を載せない。
+  仕様と権限の一覧は [mcp-tools.md](mcp-tools.md#ボードの作成設定) を参照
 - `get_agent_task` / `finish_agent_task` / `propose_child_tickets` はエージェント用トークンの接続だけ(`src/lib/mcp/mcp-agent.ts`)。
   人間の MCP クライアントには関係が無く、一覧に出しても誤用のもとにしかならない
 - 新しいツールには `TOOL_ANNOTATIONS`(`src/lib/mcp/mcp.ts`)のどれかを `annotations` に必ず付ける。
@@ -281,6 +285,7 @@ Announce: if the result is worth telling all board members (e.g. a release), pro
 | `get_ticket`     | `boardContext`      | チケットのボードのメンバー(直接 / グループ経由)のときだけ     |
 | `get_board`      | `boardContext`      | `get_board` 自体がメンバー限定                                |
 | `get_agent_task` | `task.boardContext` | `ticketId` を指定し、エージェントがボードのメンバーのときだけ |
+| `update_board`   | `boardContext`      | 呼び出し元がボードのメンバーのときだけ                        |
 
 - 未設定のボードでは項目ごと載せない(既存の応答は変わらない)
 - ボードのメンバーでない承認者は `get_ticket` でチケットを読めても `boardContext` は返らない(関連チケットと同じ扱い)

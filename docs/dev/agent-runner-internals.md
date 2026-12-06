@@ -257,7 +257,7 @@ CodeRabbit は push のたびに再レビューするので、指摘が続くと
 
 ## チケットの状態
 
-`Ticket.agentState`。遷移させるのは `src/lib/agent/` の `agent-task.ts` / `agent-run.ts` / `agent-run-recovery.ts` / `agent-decision.ts` / `agent-proposal.ts` / `agent-auto-revise.ts` だけ(担当の付け替え・エージェントモードの解除で null に戻す場合を除く)。
+`Ticket.agentState`。遷移させるのは `src/lib/agent/` の `agent-task.ts` / `agent-run.ts` / `agent-run-recovery.ts` / `agent-decision.ts` / `agent-proposal.ts` / `agent-auto-revise.ts` / `agent-mode.ts` (担当の付け替えで null に戻す場合を除く)。
 
 | 状態                 | 意味                     | 次                                                         |
 | -------------------- | ------------------------ | ---------------------------------------------------------- |
@@ -276,6 +276,10 @@ CodeRabbit は push のたびに再レビューするので、指摘が続くと
 2 で「成功」と伝えられても失敗として閉じる。ランナーが知っているのは CLI の終了コードだけで、
 終了コード 0 でも何をしたかは分からないため。
 3 は稼働条件(無効・時間外)に関係なく、ランナーが `/api/agent/status` をポーリングするたびに行う(止めている間に処理中のまま残さない)。
+
+モードを解除した後も、チケットを担当するエージェントは自身のランナーが開始したチケットの `runId` を指定して結果を報告できる。
+同じ実行が既に閉じていた場合は `stale: true` を返す。
+`plan` で返信待ちのチケットを `auto` に変更したときは `queued` に戻し、次回は `execute` として拾う。
 
 ### 中断後の復旧
 

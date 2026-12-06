@@ -1,12 +1,13 @@
 /**
- * プライベートボードの用意と、ボード一覧・件数の参照(サーバー専用)
+ * ボードの作成(チーム / プライベート)と、ボード一覧・件数の参照(サーバー専用)
  *
  * 認可判定は `board-access.ts`、メンバーは `board-member.ts`、キーは `board-key.ts` を参照。
  */
 
-import type { BoardKind, TicketStatus } from '@/generated/prisma/enums'
+import type { BoardKind, TagColor, TicketStatus } from '@/generated/prisma/enums'
+import { logger } from '../logger'
 import { isUniqueViolation, prisma } from '../prisma'
-import { nextPrivateBoardKey } from './board-key'
+import { nextPrivateBoardKey, reserveBoardKey, rethrowDuplicatedBoardKey } from './board-key'
 import { PRIVATE_BOARD_NAME } from './ticket-id'
 import { boardVisibleWhere, resolveBoardRole, type BoardRole } from './ticket-permission'
 
@@ -66,6 +67,62 @@ export const ensurePrivateBoard = async (user: { id: string }): Promise<string> 
       }
     }
   }
+}
+
+export type CreateTeamBoardInput = {
+  name: string
+  key: string
+  description?: string
+  /** AI 向けコンテキスト。空白だけなら未設定 */
+  aiContext?: string
+  /** 作成と同時に作るタグ。表示順は並びのとおり */
+  tags?: { name: string; color: TagColor }[]
+}
+
+/**
+ * チームボードを作る。作成者が owner になる。
+ *
+ * ボード・キーの占有・タグを 1 トランザクションで作り、途中で失敗してもキーを消費しない。
+ * 作成直後に MCP からチケットを起票できるよう、作ったタグの ID も返す。
+ */
+export const createTeamBoard = async (actor: { id: string }, input: CreateTeamBoardInput) => {
+  const { name, key, description, aiContext, tags = [] } = input
+
+  const board = await prisma.$transaction(async (tx) => {
+    const created = await tx.board
+      .create({
+        data: {
+          // privateOwnerId は触らない(プライベートボードの作成経路は ensurePrivateBoard だけ)
+          kind: 'team',
+          name,
+          key,
+          description,
+          aiContext: aiContext?.trim() ? aiContext : null,
+          members: { create: { userId: actor.id, role: 'owner' } },
+        },
+        select: { id: true, key: true, name: true },
+      })
+      .catch(rethrowDuplicatedBoardKey)
+
+    // 過去に他のボードが使ったキーは再利用させない(共有済みの表示IDが別ボードを指さないようにする)
+    await reserveBoardKey(tx, key, created.id)
+
+    const createdTags =
+      tags.length > 0
+        ? await tx.tag.createManyAndReturn({
+            data: tags.map((tag, order) => ({ boardId: created.id, name: tag.name, color: tag.color, order })),
+            select: { id: true, name: true, color: true, order: true },
+          })
+        : []
+
+    return {
+      ...created,
+      tags: createdTags.toSorted((a, b) => a.order - b.order).map(({ id, name, color }) => ({ id, name, color })),
+    }
+  })
+
+  logger.info({ userId: actor.id, board: { id: board.id, name: board.name } }, 'board created')
+  return board
 }
 
 export type BoardListItem = {

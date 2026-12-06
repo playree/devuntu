@@ -3,14 +3,21 @@
  */
 
 import { Prisma } from '@/generated/prisma/client'
-import { errClient, errInvalidOperation } from '../error'
+import { ClientError, errInvalidOperation } from '../error'
 import { isUniqueViolation } from '../prisma'
 import { DUPLICATED_BOARD_KEY, nextSequentialKey, PRIVATE_BOARD_KEY_PREFIX } from './ticket-id'
+
+/** 画面は errorType から文言を引き、MCP はこの message を AI へそのまま返す */
+const errDuplicatedBoardKey = () =>
+  new ClientError(
+    DUPLICATED_BOARD_KEY,
+    'The board key is in use, or was used by another board before. Choose another key',
+  )
 
 /** キー重複の一意制約違反を DUPLICATED_BOARD_KEY へ変換して再 throw する */
 export const rethrowDuplicatedBoardKey = (e: unknown): never => {
   if (isUniqueViolation(e)) {
-    throw errClient(DUPLICATED_BOARD_KEY)
+    throw errDuplicatedBoardKey()
   }
   throw e
 }
@@ -32,7 +39,7 @@ export const reserveBoardKey = async (tx: Prisma.TransactionClient, key: string,
   const used = await tx.boardKeyHistory.findUnique({ where: { key }, select: { boardId: true } })
   if (used) {
     if (!boardId || used.boardId !== boardId) {
-      throw errClient(DUPLICATED_BOARD_KEY)
+      throw errDuplicatedBoardKey()
     }
     return
   }

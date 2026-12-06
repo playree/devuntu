@@ -8,6 +8,7 @@
  * 権限判定は画面と同じ関数(assertBoardAccess / listAccessibleBoards)へそのまま委ねること。
  */
 
+import { listApprovableAgents } from '@/lib/agent/agent-approver'
 import { findBoardNoteIndex } from '@/lib/board-note/board-note'
 import { countTicketsByBoard, listAccessibleBoards } from '@/lib/board/board'
 import { assertBoardAccess } from '@/lib/board/board-access'
@@ -79,7 +80,7 @@ export const getBoardForMcp = async (auth: ResourceAuth, boardIdOrKey: string) =
     throw errInvalidOperation()
   }
 
-  const [members, tags, templates, counts, noteIndex, wikiIndex, announcementEnabled] = await Promise.all([
+  const [members, tags, templates, counts, noteIndex, wikiIndex, announcementEnabled, approvable] = await Promise.all([
     getBoardMemberUsers(id),
     listBoardTags(id),
     listTicketTemplates(id),
@@ -88,7 +89,10 @@ export const getBoardForMcp = async (auth: ResourceAuth, boardIdOrKey: string) =
     findBoardWikiSpaceIndex(auth.user, id),
     // アナウンスを投稿できないエージェントには返さない
     auth.kind === 'agent' ? false : isChannelNotifyEnabled(id, 'announcement'),
+    // エージェントモードを付けられるのは承認者(人)だけなので、エージェントの接続では引かない
+    auth.kind === 'agent' ? [] : listApprovableAgents(auth.user.id),
   ])
+  const approvableIds = new Set(approvable.map((agent) => agent.id))
 
   const mergeCompletion = mergeCompletionOf(board.gitSettings)
 
@@ -110,8 +114,19 @@ export const getBoardForMcp = async (auth: ResourceAuth, boardIdOrKey: string) =
     kind: access.kind,
     archived: access.archived,
     role: access.role,
-    /** チケットの担当者(assigneeId)とメンション(@[アドレス])の宛先に指定できる面々 */
-    members: members.map(({ id, name, email, isAgent, role, via }) => ({ id, name, email, isAgent, role, via })),
+    /**
+     * チケットの担当者(assigneeId)とメンション(@[アドレス])の宛先に指定できる面々。
+     * エージェントには、その担当チケットへ agentMode を付けられるか(承認者か)を canSetAgentMode で添える
+     */
+    members: members.map(({ id, name, email, isAgent, role, via }) => ({
+      id,
+      name,
+      email,
+      isAgent,
+      ...(isAgent && auth.kind !== 'agent' ? { canSetAgentMode: approvableIds.has(id) && !access.archived } : {}),
+      role,
+      via,
+    })),
     /** チケットの tagIds に指定できるタグ。他ボードのタグは付けられない */
     tags: tags.map(({ id, name, color }) => ({ id, name, color })),
     /** create_ticket の templateId に指定できる雛形。無いボードでは項目ごと載せない */

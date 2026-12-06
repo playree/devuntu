@@ -14,7 +14,7 @@ vi.mock('@/lib/board/board-access', () => ({
 }))
 
 vi.mock('@/lib/board/ticket-mutation', () => ({
-  createTicket: vi.fn(async () => ({ id: 't1' })),
+  insertTicket: vi.fn(async () => ({ id: 't1' })),
 }))
 
 vi.mock('@/lib/board/ticket-template', () => ({
@@ -26,7 +26,7 @@ vi.mock('@/lib/mcp/mcp-board', () => ({
 }))
 
 const { assertBoardAccess } = await import('@/lib/board/board-access')
-const { createTicket } = await import('@/lib/board/ticket-mutation')
+const { insertTicket } = await import('@/lib/board/ticket-mutation')
 const { findTicketTemplate } = await import('@/lib/board/ticket-template')
 
 const auth = oauthAuth()
@@ -57,7 +57,7 @@ describe('createTicketForMcp', () => {
 
     expect(assertBoardAccess).toHaveBeenCalledWith(auth.user, BOARD_ID, 'view')
     expect(findTicketTemplate).toHaveBeenCalledWith(BOARD_ID, '不具合')
-    expect(createTicket).toHaveBeenCalledWith(auth.user, {
+    expect(insertTicket).toHaveBeenCalledWith(expect.anything(), auth.user, {
       boardId: BOARD_ID,
       title: 'A',
       status: 'todo',
@@ -73,7 +73,7 @@ describe('createTicketForMcp', () => {
 
     expect(findTicketTemplate).not.toHaveBeenCalled()
     expect(assertBoardAccess).not.toHaveBeenCalled()
-    expect(createTicket).toHaveBeenCalledWith(auth.user, {
+    expect(insertTicket).toHaveBeenCalledWith(expect.anything(), auth.user, {
       boardId: BOARD_ID,
       title: 'A',
       status: 'todo',
@@ -88,6 +88,6 @@ describe('createTicketForMcp', () => {
     await expect(
       createTicketForMcp(auth, { boardId: 'ABC', title: 'A', status: 'todo', templateId: 'nope' }),
     ).rejects.toThrow()
-    expect(createTicket).not.toHaveBeenCalled()
+    expect(insertTicket).not.toHaveBeenCalled()
   })
 })
