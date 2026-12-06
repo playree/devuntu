@@ -20,6 +20,7 @@ import { findBoardAiContext } from '@/lib/board/board-setting'
 import { listTicketCriteria } from '@/lib/board/ticket-criterion'
 import { errInvalidOperation } from '@/lib/error'
 import { resolveTicketId } from '@/lib/mcp/mcp-ticket'
+import { prisma } from '@/lib/prisma'
 import { findBoardWikiSpaceIndex } from '@/lib/wiki/wiki-space'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { connectDevuntuMcp } from '../../helpers/mcp-client'
@@ -84,6 +85,8 @@ vi.mock('@/lib/agent/agent-auto-revise', () => ({
 vi.mock('@/lib/agent/agent-proposal', () => ({
   postChildProposal: vi.fn(),
 }))
+
+vi.mock('@/lib/prisma', async () => (await import('../../helpers/prisma')).mockPrisma({ ticket: ['findFirst'] }))
 
 vi.mock('@/lib/mcp/mcp-ticket', () => ({
   MCP_ASSIGNEE_ME: 'me',
@@ -370,9 +373,14 @@ describe('get_agent_task', () => {
 })
 
 describe('finish_agent_task', () => {
-  it('チケットの参照権限と担当を確かめてから結果を記録する', async () => {
+  const reportTicket = { number: 42, board: { key: 'ABC' } }
+
+  beforeEach(() => {
     vi.mocked(resolveTicketId).mockResolvedValue('t1')
-    vi.mocked(findAgentTicket).mockResolvedValue({ id: 't1', displayId: 'ABC-42', mode: 'plan', state: 'running' })
+    vi.mocked(prisma.ticket.findFirst).mockResolvedValue(reportTicket as never)
+  })
+
+  it('チケットの参照権限と担当を確かめてから結果を記録する', async () => {
     vi.mocked(finishAgentTask).mockResolvedValue({ state: 'planned' })
 
     const result = await (
@@ -380,13 +388,16 @@ describe('finish_agent_task', () => {
     ).callTool({ name: 'finish_agent_task', arguments: { ticketId: 'ABC-42', outcome: 'planned', summary: '要約' } })
 
     expect(assertTicketAccess).toHaveBeenCalledWith(agentAuth.user, 't1', 'edit')
+    expect(prisma.ticket.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ id: 't1', assigneeId: agentAuth.user.id, agentMode: { not: null } }),
+      }),
+    )
     expect(finishAgentTask).toHaveBeenCalledWith(runnerRow, 't1', 'planned', '要約', undefined, undefined)
     expect(parseResult(result.content)).toEqual({ displayId: 'ABC-42', outcome: 'planned', state: 'planned' })
   })
 
   it('runId を実行を閉じる処理へ渡し、閉じ済みの実行への報告は stale を返す', async () => {
-    vi.mocked(resolveTicketId).mockResolvedValue('t1')
-    vi.mocked(findAgentTicket).mockResolvedValue({ id: 't1', displayId: 'ABC-42', mode: 'auto', state: 'running' })
     vi.mocked(finishAgentTask).mockResolvedValue({ state: 'failed', stale: true })
 
     const result = await (
@@ -404,22 +415,39 @@ describe('finish_agent_task', () => {
 
   const CRITERION_ID = '01a0dd3b-e65b-71aa-bec7-3412abca25f7'
 
-  it('受け入れ条件の自己チェックを、実行を閉じる処理へ渡す', async () => {
-    vi.mocked(resolveTicketId).mockResolvedValue('t1')
-    vi.mocked(findAgentTicket).mockResolvedValue({ id: 't1', displayId: 'ABC-42', mode: 'auto', state: 'running' })
+  it('モード解除後も、同じ担当の開始済み実行なら結果と受け入れ条件の申告を渡す', async () => {
+    // モード未設定のチケットを、該当の実行を条件に引いた場合だけ返す
+    vi.mocked(prisma.ticket.findFirst).mockImplementation((args) => {
+      const matchesRun = args?.where?.OR?.some(
+        (condition) => condition.agentRuns?.some?.id === 'run-1' && condition.agentRuns.some.runnerId === runnerRow.id,
+      )
+      return (matchesRun ? reportTicket : null) as never
+    })
     vi.mocked(finishAgentTask).mockResolvedValue({ state: 'done' })
     const criteria = [{ id: CRITERION_ID, met: true, evidence: 'テストが通った' }]
 
-    await (
+    const result = await (
       await connectDevuntuMcp(agentAuth)
-    ).callTool({ name: 'finish_agent_task', arguments: { ticketId: 'ABC-42', outcome: 'completed', criteria } })
+    ).callTool({
+      name: 'finish_agent_task',
+      arguments: { ticketId: 'ABC-42', outcome: 'completed', criteria, runId: 'run-1' },
+    })
 
-    expect(finishAgentTask).toHaveBeenCalledWith(runnerRow, 't1', 'completed', undefined, criteria, undefined)
+    expect(prisma.ticket.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: 't1',
+          assigneeId: agentAuth.user.id,
+          board: expect.objectContaining({ archived: false }),
+          OR: [{ agentMode: { not: null } }, { agentRuns: { some: { id: 'run-1', runnerId: runnerRow.id } } }],
+        }),
+      }),
+    )
+    expect(finishAgentTask).toHaveBeenCalledWith(runnerRow, 't1', 'completed', undefined, criteria, 'run-1')
+    expect(parseResult(result.content)).toEqual({ displayId: 'ABC-42', outcome: 'completed', state: 'done' })
   })
 
   it('自己チェックの対象が誤っていればエラーを返す(エージェントが直して呼び直せる)', async () => {
-    vi.mocked(resolveTicketId).mockResolvedValue('t1')
-    vi.mocked(findAgentTicket).mockResolvedValue({ id: 't1', displayId: 'ABC-42', mode: 'auto', state: 'running' })
     vi.mocked(finishAgentTask).mockRejectedValue(errInvalidOperation())
 
     const result = await (
@@ -452,13 +480,15 @@ describe('finish_agent_task', () => {
     expect(finishAgentTask).not.toHaveBeenCalled()
   })
 
-  it('担当・オプトインから外れたチケットは報告できない', async () => {
-    vi.mocked(resolveTicketId).mockResolvedValue('t1')
-    vi.mocked(findAgentTicket).mockResolvedValue(null)
+  it.each([undefined, 'run-other'])('モード未設定で対象の実行を特定できない場合は報告できない (%s)', async (runId) => {
+    vi.mocked(prisma.ticket.findFirst).mockResolvedValue(null)
 
     const result = await (
       await connectDevuntuMcp(agentAuth)
-    ).callTool({ name: 'finish_agent_task', arguments: { ticketId: 'ABC-42', outcome: 'completed' } })
+    ).callTool({
+      name: 'finish_agent_task',
+      arguments: { ticketId: 'ABC-42', outcome: 'completed', runId },
+    })
 
     expect(result.isError).toBe(true)
     expect(finishAgentTask).not.toHaveBeenCalled()

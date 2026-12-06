@@ -20,7 +20,7 @@ import { AGENT_OUTCOMES, finishAgentTask } from '../agent/agent-run'
 import { findRunningAgentRunId } from '../agent/agent-run-recovery'
 import { findAgentRunner } from '../agent/agent-runner'
 import { agentSetupCliPrompt, agentSetupGuide } from '../agent/agent-setup'
-import { findAgentTicket, pickAgentTasks, resolveAgentTask } from '../agent/agent-task'
+import { findAgentReportDisplayId, findAgentTicket, pickAgentTasks, resolveAgentTask } from '../agent/agent-task'
 import { findBoardNoteIndex } from '../board-note/board-note'
 import type { BoardNoteIndex } from '../board-note/board-note-rule'
 import { assertTicketAccess, getTicketAccess } from '../board/board-access'
@@ -205,6 +205,7 @@ export const registerAgentTools = (server: McpServer, auth: ResourceAuth) => {
         'If the ticket has acceptance criteria, completed must report every item as met with evidence in criteria. ' +
         'A plan run cannot finish with completed: finish it with planned (or skipped / failed). ' +
         'When the runner gave you a run ID (DEVUNTU_AGENT_RUN_ID or the prompt), always pass it as runId. ' +
+        'If an approver clears the mode during your run, this ID lets you finish that run. ' +
         'If that run is already closed (canceled or timed out), the result is not recorded and stale=true is returned: stop working',
       inputSchema: z.strictObject({
         ticketId: z.string().min(1),
@@ -226,14 +227,14 @@ export const registerAgentTools = (server: McpServer, auth: ResourceAuth) => {
       const id = await resolveTicketId(auth, ticketId)
       await assertTicketAccess(auth.user, id, 'edit')
 
-      // 担当・オプトインの条件は開始時と同じものを使う。外れている場合は報告先が無い
-      const ticket = await findAgentTicket(auth.user.id, id)
-      if (!ticket) {
+      const run = runner && runId ? { id: runId, runnerId: runner.id } : undefined
+      const displayId = await findAgentReportDisplayId(auth.user.id, id, run)
+      if (!displayId) {
         throw errInvalidOperation()
       }
 
       const { state, stale } = await finishAgentTask(runner, id, outcome, summary, criteria, runId)
-      return jsonResult({ displayId: ticket.displayId, outcome, state, ...(stale && { stale }) })
+      return jsonResult({ displayId, outcome, state, ...(stale && { stale }) })
     },
   )
   server.registerTool(

@@ -471,7 +471,8 @@ export const createDevuntuMcpServer = (auth: ResourceAuth) => {
         annotations: TOOL_ANNOTATIONS.destructiveIdempotent,
         description:
           `Sets the agent mode of a ticket assigned to an agent. ${AGENT_MODE_DESCRIPTION}. ` +
-          'Pass null to clear the mode and remove the ticket from the agent queue. A run already in progress can continue; ' +
+          'Switching from plan to auto while waiting for a reply queues the ticket for execution without a reply. ' +
+          'Pass null to clear the mode and remove the ticket from the agent queue. An active run can report with its runId; ' +
           'pass null again after it ends to clear the state it left',
         inputSchema: z.strictObject({
           ticketId: z.string().min(1),

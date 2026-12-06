@@ -8,6 +8,7 @@
 
 import type { AgentTaskMode } from '@/generated/prisma/enums'
 import { getTicketAccess, type Actor } from '../board/board-access'
+import { lockTicketRow } from '../board/row-lock'
 import { nowDate } from '../day'
 import { ClientError, errInvalidOperation, INVALID_OPERATION } from '../error'
 import { logger } from '../logger'
@@ -45,21 +46,28 @@ export const setTicketAgentMode = async (actor: Actor, ticketId: string, agentMo
     throw errNotApprover()
   }
 
+  // 終了報告と直列にして、モードを変える時点の処理状態で待ち行列に戻すか判断する
+  await lockTicketRow(tx, ticketId)
   const target = { id: ticketId, assigneeId: access.assigneeId, assignee: { isAgent: true } }
+  const current = await tx.ticket.findUnique({ where: target, select: { agentMode: true, agentState: true } })
+  if (!current) {
+    throw errInvalidOperation()
+  }
+
   // 同じモードなら書き込まない。更新日時が変わると、同じ優先度のチケットの処理順も変わる。
   // null は、解除後に終わった実行が残した処理状態も消せるよう、処理状態が残っていれば書き込む
-  const changedMode =
-    agentMode === null
-      ? { OR: [{ agentMode: { not: null } }, { agentState: { not: null } }] }
-      : { OR: [{ agentMode: null }, { agentMode: { not: agentMode } }] }
-  const result = await tx.ticket.updateMany({
-    where: { ...target, ...changedMode },
-    data: { agentMode, ...(agentMode === null && agentStateData(null, nowDate())) },
-  })
-  if (result.count > 0) {
+  const clearState = agentMode === null && current.agentState !== null
+  if (current.agentMode !== agentMode || clearState) {
+    const resume = current.agentMode === 'plan' && current.agentState === 'planned' && agentMode === 'auto'
+    await tx.ticket.update({
+      where: target,
+      data: {
+        agentMode,
+        ...((agentMode === null || resume) && agentStateData(resume ? 'queued' : null, nowDate())),
+      },
+      select: { id: true },
+    })
     logger.info({ userId: actor.id, id: ticketId, agentMode }, 'ticket agent mode updated')
-  } else if (!(await tx.ticket.count({ where: { ...target, agentMode } }))) {
-    throw errInvalidOperation()
   }
   return { id: ticketId, agentMode }
 }

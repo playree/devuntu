@@ -131,7 +131,7 @@ MCP の仕様に合わせ、追加だけで済まない(既存の値を上書き
 - `finish_agent_task` は受け入れ条件の申告を上書きする。実行がタイムアウト・停止で閉じられた後に `runId` 無しで繰り返すと、
   閉じた後の状態を上書きしうるので冪等にしない
 - `update_ticket_comment` / `report_acceptance_criteria` は履歴を残さずに本文・申告を上書きする
-- `update_board` は渡した設定値を上書きする。`set_agent_mode` は同じモードの指定なら書き込まないので、更新日時と処理順も変わらない。
+- `update_board` は渡した設定値を上書きする。`set_agent_mode` は同じモードの指定なら原則として書き込まないので、更新日時と処理順も変わらない。
   `create_board` はボードを作る操作なので `create_ticket` と同じ扱いにし、同じキーで繰り返すとエラーを返す
 - `link_ticket_artifact` は同じ URL なら既存の紐付けを戻すだけ、`link_related_ticket` は2回目がエラーになるだけで状態は変わらない
 - `save_board_note` は既存のノートを上書きする(版は残る)。同じ内容なら版を作らないが、作成と更新を名前で兼ねるので冪等にはしない。
@@ -164,8 +164,9 @@ MCP の仕様に合わせ、追加だけで済まない(既存の値を上書き
 担当エージェントの自動実行を承認する操作を兼ねる。変えられるのは画面と同じく**担当エージェントの承認者だけ**で、ボードのロールとは独立している。
 
 - `set_agent_mode` と `create_ticket` の `agentMode` は、画面と同じ `setTicketAgentMode`(`src/lib/agent/agent-mode.ts`)を通る
-- `set_agent_mode` に `null` を渡すと、モードを解除して処理待ちの対象から外す。開始済みの実行はそのまま続く。
-  その実行が終わると処理状態(`agentState`)が残るので、もう一度 `null` を渡すと消せる(モードが同じでも処理状態が残っていれば書き込む)
+- `plan` で返信待ちのチケットを `auto` に変更すると、返信待ちを解除し、次の実行で処理する。
+- `set_agent_mode` に `null` を渡すと、モードを解除して処理待ちの対象から外す。開始済みの実行は `finish_agent_task` に自身の `runId` を渡して結果を報告できる。
+  報告後に処理状態(`agentState`)が残ったときは、もう一度 `null` を渡すと消せる(モードが同じでも処理状態が残っていれば書き込む)
 - 担当がエージェントでない・承認者でない場合は、理由が分かるメッセージのエラーを返す
 - `update_ticket` では受け付けない(権限の軸が違うため)。担当を替えるとエージェントモードは消えるので、付け直すには `set_agent_mode` を呼ぶ
 - AI が担当先を選べるよう、`get_board` の members のうちエージェントに `canSetAgentMode` を、`get_ticket` に `canSetAgentMode` を載せる(人間の経路だけ)
