@@ -2,6 +2,7 @@
 
 import { createTeamBoard } from '@/lib/board/board'
 import { patchBoardSettings } from '@/lib/board/board-setting'
+import { boardVisibleWhere } from '@/lib/board/ticket-permission'
 import { ClientError } from '@/lib/error'
 import { resolveBoardId } from '@/lib/mcp/mcp-board'
 import { createBoardForMcp, registerBoardManageTools, updateBoardForMcp } from '@/lib/mcp/mcp-board-manage'
@@ -71,16 +72,24 @@ describe('create_board', () => {
     expect(jsonOf(result)).toEqual({ ...CREATED, url: expect.stringContaining(`/boards/${BOARD_ID}`) })
   })
 
-  it('同名のタグ・予約キー(PRV)は受け付けない', async () => {
+  it('同名のタグ・予約キー(PRV)は理由を英文で返して拒否する', async () => {
     const client = await connect()
     const duplicated = await client.callTool({
       name: 'create_board',
       arguments: { name: '新ボード', key: 'NEW', tags: [{ name: 'a' }, { name: 'a' }] },
     })
-    const reserved = await client.callTool({ name: 'create_board', arguments: { name: '新ボード', key: 'PRV1' } })
+    const reserved = await client.callTool({ name: 'create_board', arguments: { name: '新ボード', key: 'prv1' } })
 
     expect(duplicated.isError).toBe(true)
+    expect(duplicated.content).toEqual([
+      expect.objectContaining({ text: expect.stringContaining('Tag names must be unique') }),
+    ])
     expect(reserved.isError).toBe(true)
+    expect(reserved.content).toEqual([
+      expect.objectContaining({
+        text: expect.stringContaining('Keys starting with PRV are reserved by the system. Choose another key'),
+      }),
+    ])
     expect(createTeamBoard).not.toHaveBeenCalled()
   })
 
@@ -141,6 +150,20 @@ describe('updateBoardForMcp', () => {
       boardContext: '## 前提',
       url: expect.stringContaining(`/boards/${BOARD_ID}`),
     })
+  })
+
+  it('ボードの閲覧権限が無い管理者には更新成功時に ID と URL だけを返す', async () => {
+    const admin = oauthAuth({ user: { id: 'admin-1', role: 'admin' } })
+    vi.mocked(prisma.board.findUnique).mockResolvedValueOnce(null)
+
+    await expect(updateBoardForMcp(admin, { boardId: 'ABC', name: '新名' })).resolves.toEqual({
+      id: BOARD_ID,
+      url: expect.stringContaining(`/boards/${BOARD_ID}`),
+    })
+    expect(patchBoardSettings).toHaveBeenCalledWith(admin.user, BOARD_ID, expect.objectContaining({ name: '新名' }))
+    expect(prisma.board.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: BOARD_ID, AND: boardVisibleWhere(admin.user.id) } }),
+    )
   })
 
   it('変更する項目が 1 つも無ければエラーにする', async () => {

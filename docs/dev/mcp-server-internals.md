@@ -285,6 +285,7 @@ Announce: if the result is worth telling all board members (e.g. a release), pro
 | `get_ticket`     | `boardContext`      | チケットのボードのメンバー(直接 / グループ経由)のときだけ     |
 | `get_board`      | `boardContext`      | `get_board` 自体がメンバー限定                                |
 | `get_agent_task` | `task.boardContext` | `ticketId` を指定し、エージェントがボードのメンバーのときだけ |
+| `update_board`   | `boardContext`      | 呼び出し元がボードのメンバーのときだけ                        |
 
 - 未設定のボードでは項目ごと載せない(既存の応答は変わらない)
 - ボードのメンバーでない承認者は `get_ticket` でチケットを読めても `boardContext` は返らない(関連チケットと同じ扱い)

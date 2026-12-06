@@ -11,7 +11,8 @@ const TICKET_ID = '0195c1e0-0000-7000-8000-0000000000aa'
 const AGENT = '0195c1e0-0000-7000-8000-0000000000a9'
 const actor = { id: 'u1' }
 
-const tx = { ticket: { updateMany: vi.fn() } }
+const tx = { ticket: { updateMany: vi.fn(), count: vi.fn() } }
+const target = { id: TICKET_ID, assigneeId: AGENT, assignee: { isAgent: true } }
 
 const access = (override: Partial<TicketAccess> = {}): TicketAccess => ({
   canView: true,
@@ -35,6 +36,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(getTicketAccess).mockResolvedValue(access())
   tx.ticket.updateMany.mockResolvedValue({ count: 1 })
+  tx.ticket.count.mockResolvedValue(0)
 })
 
 describe('setTicketAgentMode', () => {
@@ -42,16 +44,25 @@ describe('setTicketAgentMode', () => {
     expect(await call('auto')).toEqual({ id: TICKET_ID, agentMode: 'auto' })
     expect(getTicketAccess).toHaveBeenCalledWith(actor, TICKET_ID, tx)
     expect(tx.ticket.updateMany).toHaveBeenCalledWith({
-      where: { id: TICKET_ID, assigneeId: AGENT, assignee: { isAgent: true } },
+      where: { ...target, OR: [{ agentMode: null }, { agentMode: { not: 'auto' } }] },
       data: { agentMode: 'auto' },
     })
   })
 
   it('null に戻すと処理状態も消す', async () => {
     await call(null)
-    expect(tx.ticket.updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({ data: { agentMode: null, agentState: null, agentStateAt: expect.any(Date) } }),
-    )
+    expect(tx.ticket.updateMany).toHaveBeenCalledWith({
+      where: { ...target, agentMode: { not: null } },
+      data: { agentMode: null, agentState: null, agentStateAt: expect.any(Date) },
+    })
+  })
+
+  it.each(['auto', null] as const)('同じモード(%s)なら書き込まず成功する', async (mode) => {
+    tx.ticket.updateMany.mockResolvedValue({ count: 0 })
+    tx.ticket.count.mockResolvedValue(1)
+
+    await expect(call(mode)).resolves.toEqual({ id: TICKET_ID, agentMode: mode })
+    expect(tx.ticket.count).toHaveBeenCalledWith({ where: { ...target, agentMode: mode } })
   })
 
   it('見えないチケットは理由を出さずに弾く', async () => {

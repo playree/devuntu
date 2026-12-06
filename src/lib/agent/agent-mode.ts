@@ -45,14 +45,18 @@ export const setTicketAgentMode = async (actor: Actor, ticketId: string, agentMo
     throw errNotApprover()
   }
 
+  const target = { id: ticketId, assigneeId: access.assigneeId, assignee: { isAgent: true } }
+  // 同じモードなら書き込まない。更新日時が変わると、同じ優先度のチケットの処理順も変わる
+  const changedMode =
+    agentMode === null ? { agentMode: { not: null } } : { OR: [{ agentMode: null }, { agentMode: { not: agentMode } }] }
   const result = await tx.ticket.updateMany({
-    where: { id: ticketId, assigneeId: access.assigneeId, assignee: { isAgent: true } },
+    where: { ...target, ...changedMode },
     data: { agentMode, ...(agentMode === null && agentStateData(null, nowDate())) },
   })
-  if (result.count === 0) {
+  if (result.count > 0) {
+    logger.info({ userId: actor.id, id: ticketId, agentMode }, 'ticket agent mode updated')
+  } else if (!(await tx.ticket.count({ where: { ...target, agentMode } }))) {
     throw errInvalidOperation()
   }
-
-  logger.info({ userId: actor.id, id: ticketId, agentMode }, 'ticket agent mode updated')
   return { id: ticketId, agentMode }
 }

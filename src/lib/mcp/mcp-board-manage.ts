@@ -13,8 +13,9 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
 import { createTeamBoard } from '../board/board'
 import { patchBoardSettings } from '../board/board-setting'
-import { MAX_BOARD_KEY } from '../board/ticket-id'
-import { ClientError, errInvalidOperation, errValidation } from '../error'
+import { MAX_BOARD_KEY, PRIVATE_BOARD_KEY_PREFIX } from '../board/ticket-id'
+import { boardVisibleWhere } from '../board/ticket-permission'
+import { ClientError, errValidation } from '../error'
 import { logger } from '../logger'
 import type { ResourceAuth } from '../oauth/oauth-resource'
 import { prisma } from '../prisma'
@@ -23,8 +24,8 @@ import {
   type InitialBoardTags,
   zBoardAiContext,
   zBoardDescription,
-  zBoardKey,
   zInitialBoardTags,
+  zMcpBoardKey,
 } from '../schema/schema-board'
 import { makeUrl } from '../server-utils'
 import { jsonResult, TOOL_ANNOTATIONS } from './mcp'
@@ -84,22 +85,23 @@ export const updateBoardForMcp = async (
   const id = await resolveBoardId(boardIdOrKey)
   await patchBoardSettings(auth.user, id, { name, description, aiContext: boardContext })
 
+  // 管理者の更新権限とメンバーの閲覧権限は別。応答用の取得にも get_board と同じ可視条件を掛ける
   const board = await prisma.board.findUnique({
-    where: { id },
+    where: { id, AND: boardVisibleWhere(auth.user.id) },
     select: { key: true, name: true, description: true, aiContext: true },
   })
-  if (!board) {
-    throw errInvalidOperation()
-  }
 
   logger.info({ userId: auth.user.id, boardId: id }, 'mcp board updated')
+  const result = { id, url: boardUrl(id) }
+  if (!board) {
+    return result
+  }
   return {
-    id,
+    ...result,
     key: board.key,
     name: board.name,
     description: board.description ?? '',
     ...(board.aiContext ? { boardContext: board.aiContext } : {}),
-    url: boardUrl(id),
   }
 }
 
@@ -124,8 +126,9 @@ export const registerBoardManageTools = (server: McpServer, auth: ResourceAuth) 
         'Adding members and other settings are done on the board screen (url in the response)',
       inputSchema: z.strictObject({
         name: zName.describe('Board name (2-30 characters)'),
-        key: zBoardKey.describe(
+        key: zMcpBoardKey.describe(
           `Board key: the prefix of ticket display IDs (KEY-123). An uppercase letter followed by uppercase letters or digits, 2-${MAX_BOARD_KEY} characters. ` +
+            `Keys starting with ${PRIVATE_BOARD_KEY_PREFIX} are reserved. ` +
             'A key used by another board, now or before, cannot be used. It cannot be changed via MCP later',
         ),
         description: zBoardDescription.describe('Short description of the board (up to 200 characters)'),
@@ -146,6 +149,7 @@ export const registerBoardManageTools = (server: McpServer, auth: ResourceAuth) 
       description:
         'Updates the name, description, or boardContext of a board (owners and administrators only; ' +
         'the name and description of a private board cannot be changed). Only the fields you pass change. ' +
+        'The response includes the updated board details if you are a board member, and always includes the board ID and URL. ' +
         'Changing boardContext requires userApproved=true after explicit user instruction or consent. ' +
         'The board key, members, and other settings are changed on the board screen',
       inputSchema: z.strictObject({

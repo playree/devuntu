@@ -6,7 +6,7 @@ import { el } from '@/locale'
 import { z } from 'zod'
 import { AUTO_REVISE_LIMIT_MAX, AUTO_REVISE_LIMIT_MIN, AUTO_REVISE_REVIEWERS_MAX } from '../agent/agent'
 import { MAX_TAGS_PER_SCOPE } from '../board/tag-rule'
-import { BOARD_KEY_PATTERN, isReservedBoardKey, MAX_BOARD_KEY } from '../board/ticket-id'
+import { BOARD_KEY_PATTERN, isReservedBoardKey, MAX_BOARD_KEY, PRIVATE_BOARD_KEY_PREFIX } from '../board/ticket-id'
 import { GIT_PROVIDERS, GIT_WEBHOOK_AUTHS, MERGE_CRITERIA_CHECKS } from '../git/git'
 import { normalizeGithubRepo } from '../github/github'
 import { GITLAB_SIGNING_TOKEN_PATTERN, GITLAB_USERNAME_PATTERN, normalizeGitlabProjectPath } from '../gitlab/gitlab'
@@ -22,13 +22,20 @@ export const zBoardDescription = z.string().max(200, el('@invalid_description'))
  * 変更すると共有済みの表示IDが解決できなくなるため、変更できるのは owner と管理者に限る。
  * プライベートボードの採番領域(PRV)は `isReservedBoardKey` で塞ぐ。
  */
-export const zBoardKey = z
-  .string()
-  .trim()
-  .toUpperCase()
-  .max(MAX_BOARD_KEY, el('@invalid_board_key'))
-  .regex(BOARD_KEY_PATTERN, el('@invalid_board_key'))
-  .refine((key) => !isReservedBoardKey(key), el('@reserved_board_key'))
+const boardKeySchema = (invalid: string, reserved: string) =>
+  z
+    .string()
+    .trim()
+    .toUpperCase()
+    .max(MAX_BOARD_KEY, invalid)
+    .regex(BOARD_KEY_PATTERN, invalid)
+    .refine((key) => !isReservedBoardKey(key), reserved)
+
+export const zBoardKey = boardKeySchema(el('@invalid_board_key'), el('@reserved_board_key'))
+export const zMcpBoardKey = boardKeySchema(
+  `Use 2-${MAX_BOARD_KEY} letters or digits, starting with a letter`,
+  `Keys starting with ${PRIVATE_BOARD_KEY_PREFIX} are reserved by the system. Choose another key`,
+)
 /** ボードのロール。Prisma の BoardMemberRole / ticket-permission.ts の BoardRole と一致させる */
 export const zBoardRole = z.enum(['owner', 'member'])
 
