@@ -124,6 +124,46 @@ export const setBoardAiContext = async (actor: Actor, id: string, aiContext: str
 }
 
 /**
+ * 名称・説明・AI 向けコンテキストのうち、渡した項目だけを 1 トランザクションで変える(MCP の update_board 用)。
+ *
+ * 画面の更新(updateBoardProfile)は名称・キー・説明をまとめて受けるので、部分的に変えたい呼び出し側が今の値を先に読むと、
+ * その間に画面で変わった値(キーを含む)を書き戻してしまう。キーには触れず、渡した項目だけを書く。
+ * 権限は各項目の画面と同じ(名称・説明は owner / 管理者でチームボードのみ、AI 向けコンテキストは assertBoardContentManageable)。
+ * どれかの判定で弾いたら何も書かない
+ */
+export const patchBoardSettings = async (
+  actor: Actor,
+  id: string,
+  { name, description, aiContext }: { name?: string; description?: string; aiContext?: string },
+) => {
+  const profileChanged = name !== undefined || description !== undefined
+  await prisma.$transaction(async (tx) => {
+    await assertBoardAccess(actor, id, 'manage', tx)
+    if (profileChanged) {
+      await assertTeamBoard(tx, id)
+    }
+    if (aiContext !== undefined) {
+      await assertBoardContentManageable(actor, id, tx)
+    }
+    await tx.board.update({
+      where: { id },
+      data: {
+        ...(name !== undefined && { name }),
+        ...(description !== undefined && { description }),
+        // 空白だけなら未設定(setBoardAiContext と同じ)
+        ...(aiContext !== undefined && { aiContext: aiContext.trim() ? aiContext : null }),
+      },
+      select: { id: true },
+    })
+  })
+
+  logger.info(
+    { userId: actor.id, id, profileChanged, aiContextChanged: aiContext !== undefined },
+    'board settings patched',
+  )
+}
+
+/**
  * MCP の応答に載せる AI 向けコンテキスト。未設定なら null。
  * 権限は見ないので、呼び出し側でボードのメンバーであることを確かめてから使う
  */

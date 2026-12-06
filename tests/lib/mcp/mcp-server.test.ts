@@ -19,6 +19,7 @@ import {
   linkTicketArtifactForMcp,
   reportTicketCriteriaForMcp,
   searchTicketsForMcp,
+  setAgentModeForMcp,
   unlinkTicketArtifactForMcp,
   unlinkTicketRelationForMcp,
   updateTicketCommentForMcp,
@@ -49,6 +50,7 @@ vi.mock('@/lib/mcp/mcp-ticket', () => ({
   linkRelatedTicketForMcp: vi.fn(),
   unlinkTicketRelationForMcp: vi.fn(),
   reportTicketCriteriaForMcp: vi.fn(),
+  setAgentModeForMcp: vi.fn(),
 }))
 
 const auth = fakeAuth.oauthAuth()
@@ -160,6 +162,7 @@ describe('createDevuntuMcpServer', () => {
       search_wiki: 'readOnly',
       get_wiki_page: 'readOnly',
       create_ticket: 'additive',
+      create_board: 'additive',
       add_ticket_comment: 'additive',
       create_image_upload_token: 'additive',
       create_file_upload_token: 'additive',
@@ -172,6 +175,8 @@ describe('createDevuntuMcpServer', () => {
       save_board_note: 'destructive',
       save_wiki_page: 'destructive',
       update_ticket_comment: 'destructiveIdempotent',
+      update_board: 'destructiveIdempotent',
+      set_agent_mode: 'destructiveIdempotent',
       report_acceptance_criteria: 'destructiveIdempotent',
       delete_ticket: 'destructiveIdempotent',
       delete_ticket_comment: 'destructiveIdempotent',
@@ -215,6 +220,53 @@ describe('createDevuntuMcpServer', () => {
     }
     const { tools } = await (await connectDevuntuMcp(agentAuth)).listTools()
     expect(tools.map((tool) => tool.name)).not.toContain('report_acceptance_criteria')
+  })
+
+  it('ボードの作成・設定とエージェントモードの変更は人の経路にだけ出す', async () => {
+    const names = ['create_board', 'update_board', 'set_agent_mode']
+    for (const humanAuth of [auth, patAuth]) {
+      const { tools } = await (await connectDevuntuMcp(humanAuth)).listTools()
+      expect(tools.map((tool) => tool.name)).toEqual(expect.arrayContaining(names))
+    }
+    const { tools } = await (await connectDevuntuMcp(agentAuth)).listTools()
+    for (const name of names) {
+      expect(tools.map((tool) => tool.name)).not.toContain(name)
+    }
+  })
+
+  it('create_ticket の agentMode は人の経路にだけ出す(エージェントは承認者になれない)', async () => {
+    const propertiesOf = async (authKind: typeof auth) => {
+      const { tools } = await (await connectDevuntuMcp(authKind)).listTools()
+      return Object.keys(tools.find((tool) => tool.name === 'create_ticket')?.inputSchema.properties ?? {})
+    }
+    expect(await propertiesOf(auth)).toContain('agentMode')
+    expect(await propertiesOf(agentAuth)).not.toContain('agentMode')
+  })
+
+  it('set_agent_mode は ticketId と mode を渡し、null で選択待ちへ戻せる', async () => {
+    vi.mocked(setAgentModeForMcp).mockResolvedValue({ id: 't1', agentMode: null })
+    const client = await connectDevuntuMcp()
+
+    await client.callTool({ name: 'set_agent_mode', arguments: { ticketId: 'ABC-1', mode: 'auto' } })
+    await client.callTool({ name: 'set_agent_mode', arguments: { ticketId: 'ABC-1', mode: null } })
+
+    expect(vi.mocked(setAgentModeForMcp).mock.calls).toEqual([
+      [auth, 'ABC-1', 'auto'],
+      [auth, 'ABC-1', null],
+    ])
+  })
+
+  it('create_ticket は agentMode を渡す', async () => {
+    vi.mocked(createTicketForMcp).mockResolvedValueOnce({ id: 't1' } as never)
+
+    await (
+      await connectDevuntuMcp()
+    ).callTool({
+      name: 'create_ticket',
+      arguments: { boardId: 'ABC', title: 'A', assigneeId: '0195c1e0-0000-7000-8000-000000000002', agentMode: 'plan' },
+    })
+
+    expect(vi.mocked(createTicketForMcp).mock.calls.at(-1)?.[1]).toMatchObject({ agentMode: 'plan' })
   })
 
   it('get_skill_install_guide は人の経路にだけ出し、save_wiki_page もエージェントにはスキルを入れるよう勧めない', async () => {

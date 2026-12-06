@@ -1,8 +1,8 @@
 'use server'
 
 import { safeAuthAction } from '@/lib/action/action-server'
-import { agentStateData } from '@/lib/agent/agent'
 import { decideAgentComment as decideAgentCommentCore, findPendingAgentDecision } from '@/lib/agent/agent-decision'
+import { setTicketAgentMode } from '@/lib/agent/agent-mode'
 import {
   cancelAgentTicketRun as cancelAgentTicketRunCore,
   findRunningAgentRunId,
@@ -29,7 +29,6 @@ import {
 } from '@/lib/board/ticket-relation'
 import { MAX_TICKET_CANDIDATES, TICKET_CANDIDATE_ORDER_BY, ticketCandidateWhere } from '@/lib/board/ticket-search'
 import { findWaitingTicketIds } from '@/lib/board/ticket-sequence'
-import { nowDate } from '@/lib/day'
 import { errInvalidOperation } from '@/lib/error'
 import { logger } from '@/lib/logger'
 import { prisma } from '@/lib/prisma'
@@ -244,33 +243,15 @@ export const patchTicket = safeAuthAction
  * エージェントモードのみの更新(= エージェントの自動実行を承認する操作)
  *
  * 承認者はボードのメンバーとは限らず `patchTicket` の 'edit' を通せないため、
- * 専用アクションとして 'agentMode' で認可する。
+ * 専用アクションとして setTicketAgentMode(承認者だけ)で認可する。
  */
 export const updateTicketAgentMode = safeAuthAction
   .metadata({ actionName: 'updateTicketAgentMode', role: 'user' })
   .inputSchema(scUpdateTicketAgentMode)
-  .action(async ({ ctx: { user }, parsedInput: { id, agentMode } }) => {
-    await prisma.$transaction(async (tx) => {
-      const access = await assertTicketAccess(user, id, 'agentMode', tx)
-      // 担当がエージェントでなくなった直後などに、意味を持たない値が残らないようにする
-      if (!access.assigneeIsAgent) {
-        throw errInvalidOperation()
-      }
-
-      // 選択待ちへ戻したら処理状態も消す(残すと履歴として誤読される)
-      // 承認者かどうかは担当者ごとに決まるので、判定した担当者を更新条件に含め、確認〜更新の間に担当者が替わったら更新しない
-      const result = await tx.ticket.updateMany({
-        where: { id, assigneeId: access.assigneeId, assignee: { isAgent: true } },
-        data: { agentMode, ...(agentMode === null && agentStateData(null, nowDate())) },
-      })
-      if (result.count === 0) {
-        throw errInvalidOperation()
-      }
-    })
-
-    logger.info({ userId: user.id, id, agentMode }, 'ticket agent mode updated')
-    return { id, agentMode }
-  })
+  .action(
+    async ({ ctx: { user }, parsedInput: { id, agentMode } }) =>
+      await prisma.$transaction((tx) => setTicketAgentMode(user, id, agentMode, tx)),
+  )
 
 /**
  * 失敗・見送りになったエージェントの処理を、処理待ちへ戻して再実行させる(承認者のみ)

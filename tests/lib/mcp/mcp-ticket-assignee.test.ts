@@ -14,7 +14,7 @@ vi.mock('@/lib/board/board-access', () => ({
 }))
 
 vi.mock('@/lib/board/ticket-mutation', () => ({
-  createTicket: vi.fn(async () => ({ id: 't1' })),
+  insertTicket: vi.fn(async () => ({ id: 't1' })),
   updateTicket: vi.fn(async () => ({ id: 't1' })),
 }))
 
@@ -22,15 +22,15 @@ vi.mock('@/lib/mcp/mcp-board', () => ({
   resolveBoardId: vi.fn(async () => BOARD_ID),
 }))
 
-const { createTicket, updateTicket } = await import('@/lib/board/ticket-mutation')
+const { insertTicket, updateTicket } = await import('@/lib/board/ticket-mutation')
 
 const auth = oauthAuth()
 const BOARD_ID = '0195c1e0-0000-7000-8000-000000000001'
 const TICKET_ID = '0195c1e0-0000-7000-8000-0000000000t1'
 const OTHER = '0195c1e0-0000-7000-8000-0000000000u2'
 
-/** createTicket / updateTicket に渡った担当者 */
-const createdAssignee = () => vi.mocked(createTicket).mock.calls[0][1].assigneeId
+/** insertTicket / updateTicket に渡った担当者 */
+const createdAssignee = () => vi.mocked(insertTicket).mock.calls[0][2].assigneeId
 const updatedAssignee = () => vi.mocked(updateTicket).mock.calls[0][2].assigneeId
 
 beforeEach(() => {
@@ -46,7 +46,7 @@ describe('createTicketForMcp: 担当者', () => {
   it('ユーザーID / 未指定はそのまま渡す', async () => {
     await createTicketForMcp(auth, { boardId: 'ABC', title: 'A', status: 'todo', assigneeId: OTHER })
     await createTicketForMcp(auth, { boardId: 'ABC', title: 'B', status: 'todo' })
-    expect(vi.mocked(createTicket).mock.calls.map(([, input]) => input.assigneeId)).toEqual([OTHER, undefined])
+    expect(vi.mocked(insertTicket).mock.calls.map(([, , input]) => input.assigneeId)).toEqual([OTHER, undefined])
   })
 })
 

@@ -3,6 +3,7 @@ import { ASSIGNEE_NONE } from '@/lib/board/ticket-search'
 import { AGENT_MCP_SERVER_NAME, MCP_SERVER_NAME } from '@/lib/mcp/mcp'
 import { registerAgentSetupTool, registerAgentTools } from '@/lib/mcp/mcp-agent'
 import { getBoardForMcp, listBoardsForMcp } from '@/lib/mcp/mcp-board'
+import { registerBoardManageTools } from '@/lib/mcp/mcp-board-manage'
 import { registerBoardNoteTools } from '@/lib/mcp/mcp-board-note'
 import { registerFileTools } from '@/lib/mcp/mcp-file'
 import { registerImageTools } from '@/lib/mcp/mcp-image'
@@ -25,6 +26,7 @@ import {
   MCP_ASSIGNEE_ME,
   reportTicketCriteriaForMcp,
   searchTicketsForMcp,
+  setAgentModeForMcp,
   unlinkTicketArtifactForMcp,
   unlinkTicketRelationForMcp,
   updateTicketCommentForMcp,
@@ -33,6 +35,7 @@ import {
 import { guardMcpToolErrors } from '@/lib/mcp/mcp-tool-error'
 import { registerWikiTools } from '@/lib/mcp/mcp-wiki'
 import type { ResourceAuth } from '@/lib/oauth/oauth-resource'
+import { zAgentMode } from '@/lib/schema/schema-agent'
 import {
   MAX_TICKET_CRITERIA,
   scCreateTicket,
@@ -102,6 +105,11 @@ const ACCEPTANCE_CRITERIA_DESCRIPTION =
 
 const ASSIGNEE_ID_DESCRIPTION = `Assignee. User ID from get_board members, or '${MCP_ASSIGNEE_ME}' to assign yourself`
 
+const AGENT_MODE_DESCRIPTION =
+  'How the assigned agent works on the ticket: plan=posts a plan and waits for a reply / auto=works without a plan and reports. ' +
+  'An agent works only on tickets with an agent mode. Setting it approves the agent to work, ' +
+  'so only approvers of the assigned agent can set it (canSetAgentMode in get_board members / get_ticket)'
+
 /** 担当者。自分を担当にするのにユーザーIDを引かなくて済むよう、自分の別名も受ける */
 const zMcpAssigneeId = z.union([z.uuidv7(), z.literal(MCP_ASSIGNEE_ME)]).nullish()
 
@@ -129,6 +137,11 @@ const mcpCreateTicketSchema = scCreateTicket.omit({ criteria: true }).extend({
   parentId: zRelationTarget.optional().describe(PARENT_ID_DESCRIPTION),
   childOrder: zMcpChildOrder.optional(),
   assigneeId: zMcpAssigneeId.describe(ASSIGNEE_ID_DESCRIPTION),
+  agentMode: zAgentMode
+    .optional()
+    .describe(
+      `${AGENT_MODE_DESCRIPTION}. Requires an agent as assigneeId; if it cannot be set, the ticket is not created`,
+    ),
 })
 
 /** Web の詳細画面と違い、ステータスと受け入れ条件の変更も同じツールで受ける */
@@ -207,7 +220,8 @@ export const createDevuntuMcpServer = (auth: ResourceAuth) => {
       annotations: TOOL_ANNOTATIONS.readOnly,
       description:
         'Returns the boards you can access. Before creating or searching tickets, identify the target board ID (or key) here. ' +
-        'Assignee and tag candidates differ per board, so call get_board next',
+        'Assignee and tag candidates differ per board, so call get_board next' +
+        (auth.kind === 'agent' ? '' : '. If the user wants a new board, create it with create_board'),
       inputSchema: z.strictObject({
         includeArchived: z.boolean().optional().describe('Include archived boards. Excluded by default'),
       }),
@@ -268,7 +282,10 @@ export const createDevuntuMcpServer = (auth: ResourceAuth) => {
       title: 'Create ticket',
       annotations: TOOL_ANNOTATIONS.additive,
       description: `Creates a new ticket on a board. Specify parentId to create it as a child ticket. ${ACCEPTANCE_CRITERIA_GUIDE}`,
-      inputSchema: z.strictObject(mcpCreateTicketSchema.shape),
+      // エージェントは承認者になれないので、付けられない agentMode は見せない
+      inputSchema: z.strictObject(
+        auth.kind === 'agent' ? mcpCreateTicketSchema.omit({ agentMode: true }).shape : mcpCreateTicketSchema.shape,
+      ),
     },
     async ({ acceptanceCriteria, ...input }) =>
       jsonResult(await createTicketForMcp(auth, { ...input, criteria: acceptanceCriteria })),
@@ -282,6 +299,8 @@ export const createDevuntuMcpServer = (auth: ResourceAuth) => {
       description:
         'Updates ticket fields (title / content / priority / due date / assignee / tags / acceptance criteria / parent / child advance rule) and status. Set status to doing when you start working on it. ' +
         'Members cannot update tickets assigned to someone else (unassigned tickets are allowed; owners have no restriction). ' +
+        'Changing the assignee clears the agent mode' +
+        (auth.kind === 'agent' ? '. ' : '; set it with set_agent_mode. ') +
         ACCEPTANCE_CRITERIA_GUIDE,
       inputSchema: z.strictObject(mcpUpdateTicketSchema.shape),
     },
@@ -440,6 +459,24 @@ export const createDevuntuMcpServer = (auth: ResourceAuth) => {
   } else {
     // スキルを入れる場所は利用者に確かめさせるので、利用者のいないエージェントには出さない
     registerSkillTools(server)
+
+    // ボードを持つのは人なので、作成・設定は人の経路だけ
+    registerBoardManageTools(server, auth)
+
+    // エージェントモードの変更は自動実行の承認を兼ねるので、承認者(人)の経路だけ
+    server.registerTool(
+      'set_agent_mode',
+      {
+        title: 'Set agent mode',
+        annotations: TOOL_ANNOTATIONS.destructiveIdempotent,
+        description: `Sets the agent mode of a ticket assigned to an agent. ${AGENT_MODE_DESCRIPTION}. Pass null to stop the agent from working on it`,
+        inputSchema: z.strictObject({
+          ticketId: z.string().min(1),
+          mode: zAgentMode.nullable().describe('plan / auto, or null to clear'),
+        }),
+      },
+      async ({ ticketId, mode }) => jsonResult(await setAgentModeForMcp(auth, ticketId, mode)),
+    )
 
     // エージェントは finish_agent_task の criteria で申告するので、人の経路にだけ出す
     server.registerTool(

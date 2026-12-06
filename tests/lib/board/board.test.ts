@@ -1,10 +1,10 @@
 /**
- * プライベートボードの用意(ensurePrivateBoard)
+ * プライベートボードの用意(ensurePrivateBoard)とチームボードの作成(createTeamBoard)
  *
  * 並行呼び出しで create が競合しても、1 ユーザー 1 ボードに収束することを確かめる。
  */
 
-import { ensurePrivateBoard } from '@/lib/board/board'
+import { createTeamBoard, ensurePrivateBoard } from '@/lib/board/board'
 import { PRIVATE_BOARD_NAME } from '@/lib/board/ticket-id'
 import { ClientError } from '@/lib/error'
 import { prisma } from '@/lib/prisma'
@@ -12,7 +12,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const fakeTx = vi.hoisted(() => ({
   board: { create: vi.fn() },
-  boardKeyHistory: { findMany: vi.fn(), create: vi.fn() },
+  boardKeyHistory: { findMany: vi.fn(), findUnique: vi.fn(), create: vi.fn() },
+  tag: { createManyAndReturn: vi.fn() },
 }))
 
 vi.mock('@/lib/prisma', async () =>
@@ -108,5 +109,94 @@ describe('ensurePrivateBoard', () => {
     await expect(ensurePrivateBoard(user)).rejects.toThrow(ClientError)
     expect(fakeTx.board.create).not.toHaveBeenCalled()
     expect(prisma.$transaction).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('createTeamBoard', () => {
+  const created = { id: 'b-team', key: 'NEW', name: '新ボード' }
+
+  beforeEach(() => {
+    fakeTx.board.create.mockResolvedValue(created)
+    fakeTx.boardKeyHistory.findUnique.mockResolvedValue(null)
+    fakeTx.boardKeyHistory.create.mockResolvedValue({ key: 'NEW' })
+  })
+
+  it('作成者を owner にしたチームボードを作り、キーを履歴に登録する(タグは作らない)', async () => {
+    expect(await createTeamBoard(user, { name: '新ボード', key: 'NEW', description: '説明' })).toEqual({
+      ...created,
+      tags: [],
+    })
+    expect(fakeTx.board.create).toHaveBeenCalledWith({
+      data: {
+        kind: 'team',
+        name: '新ボード',
+        key: 'NEW',
+        description: '説明',
+        aiContext: null,
+        members: { create: { userId: 'u1', role: 'owner' } },
+      },
+      select: { id: true, key: true, name: true },
+    })
+    expect(fakeTx.boardKeyHistory.create).toHaveBeenCalledWith({
+      data: { key: 'NEW', boardId: 'b-team' },
+      select: { key: true },
+    })
+    expect(fakeTx.tag.createManyAndReturn).not.toHaveBeenCalled()
+  })
+
+  it('AI 向けコンテキストとタグも同じトランザクションで作り、タグは入力順に並べて返す', async () => {
+    fakeTx.tag.createManyAndReturn.mockResolvedValue([
+      { id: 't2', name: '改善', color: 'green', order: 1 },
+      { id: 't1', name: '不具合', color: 'orange', order: 0 },
+    ])
+
+    const board = await createTeamBoard(user, {
+      name: '新ボード',
+      key: 'NEW',
+      aiContext: '## 前提',
+      tags: [
+        { name: '不具合', color: 'orange' },
+        { name: '改善', color: 'green' },
+      ],
+    })
+
+    expect(fakeTx.board.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ aiContext: '## 前提' }) }),
+    )
+    expect(fakeTx.tag.createManyAndReturn).toHaveBeenCalledWith({
+      data: [
+        { boardId: 'b-team', name: '不具合', color: 'orange', order: 0 },
+        { boardId: 'b-team', name: '改善', color: 'green', order: 1 },
+      ],
+      select: { id: true, name: true, color: true, order: true },
+    })
+    expect(board.tags).toEqual([
+      { id: 't1', name: '不具合', color: 'orange' },
+      { id: 't2', name: '改善', color: 'green' },
+    ])
+  })
+
+  it('空白だけの AI 向けコンテキストは未設定にする', async () => {
+    await createTeamBoard(user, { name: '新ボード', key: 'NEW', aiContext: '  \n' })
+    expect(fakeTx.board.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ aiContext: null }) }),
+    )
+  })
+
+  it('過去に使われたキーは説明付きの DUPLICATED_BOARD_KEY にする', async () => {
+    fakeTx.boardKeyHistory.findUnique.mockResolvedValue({ boardId: 'b-old' })
+
+    const error = await createTeamBoard(user, { name: '新ボード', key: 'OLD' }).catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(ClientError)
+    expect((error as ClientError).errorType).toBe('DUPLICATED_BOARD_KEY')
+    expect((error as ClientError).message).toMatch(/Choose another key/)
+  })
+
+  it('使用中のキー(一意制約違反)も DUPLICATED_BOARD_KEY にする', async () => {
+    fakeTx.board.create.mockRejectedValue(uniqueViolation)
+
+    await expect(createTeamBoard(user, { name: '新ボード', key: 'NEW' })).rejects.toMatchObject({
+      errorType: 'DUPLICATED_BOARD_KEY',
+    })
   })
 })

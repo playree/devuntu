@@ -198,3 +198,46 @@ describe('getTicketForMcp の announcementEnabled', () => {
     expect(isChannelNotifyEnabled).not.toHaveBeenCalled()
   })
 })
+
+describe('getTicketForMcp のエージェントモード', () => {
+  it('担当がエージェントなら agentMode / agentState を載せ、承認者かを canSetAgentMode で返す', async () => {
+    vi.mocked(assertTicketAccess).mockResolvedValue(access({ assigneeIsAgent: true, canEditAgentMode: true }))
+    vi.mocked(prisma.ticket.findUnique).mockResolvedValue({
+      ...ticketRow(null),
+      agentMode: 'plan',
+      agentState: 'planned',
+    } as never)
+
+    expect(await getTicketForMcp(auth, TICKET_ID)).toMatchObject({
+      agentMode: 'plan',
+      agentState: 'planned',
+      canSetAgentMode: true,
+    })
+  })
+
+  it('担当がエージェントでなければ agentMode / agentState / canSetAgentMode を載せない', async () => {
+    vi.mocked(prisma.ticket.findUnique).mockResolvedValue({
+      ...ticketRow(null),
+      agentMode: null,
+      agentState: null,
+    } as never)
+
+    const ticket = await getTicketForMcp(auth, TICKET_ID)
+    expect(ticket).not.toHaveProperty('agentMode')
+    expect(ticket).not.toHaveProperty('agentState')
+    expect(ticket).not.toHaveProperty('canSetAgentMode')
+  })
+
+  it('エージェントの接続には canSetAgentMode を載せない(set_agent_mode を持たないため)', async () => {
+    vi.mocked(assertTicketAccess).mockResolvedValue(access({ assigneeIsAgent: true }))
+    vi.mocked(prisma.ticket.findUnique).mockResolvedValue({
+      ...ticketRow(null),
+      agentMode: 'auto',
+      agentState: null,
+    } as never)
+
+    const ticket = await getTicketForMcp(agentAuth(), TICKET_ID)
+    expect(ticket).toMatchObject({ agentMode: 'auto' })
+    expect(ticket).not.toHaveProperty('canSetAgentMode')
+  })
+})

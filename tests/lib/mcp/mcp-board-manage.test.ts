@@ -1,0 +1,156 @@
+/** ボードの作成・設定の MCP ツール(入力の正規化・同意の確認・権限関数への委譲) */
+
+import { createTeamBoard } from '@/lib/board/board'
+import { patchBoardSettings } from '@/lib/board/board-setting'
+import { ClientError } from '@/lib/error'
+import { resolveBoardId } from '@/lib/mcp/mcp-board'
+import { createBoardForMcp, registerBoardManageTools, updateBoardForMcp } from '@/lib/mcp/mcp-board-manage'
+import { prisma } from '@/lib/prisma'
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { connectMcpServer, jsonOf } from '../../helpers/mcp-client'
+import { oauthAuth } from '../../helpers/resource-auth'
+
+vi.mock('@/lib/prisma', async () => (await import('../../helpers/prisma')).mockPrisma({ board: ['findUnique'] }))
+vi.mock('@/lib/board/board', () => ({ createTeamBoard: vi.fn() }))
+vi.mock('@/lib/board/board-setting', () => ({ patchBoardSettings: vi.fn() }))
+vi.mock('@/lib/mcp/mcp-board', () => ({ resolveBoardId: vi.fn() }))
+
+const BOARD_ID = '0195c1e0-0000-7000-8000-0000000000bb'
+const auth = oauthAuth()
+
+const CREATED = {
+  id: BOARD_ID,
+  key: 'NEW',
+  name: '新ボード',
+  tags: [{ id: 'tag-1', name: '不具合', color: 'orange' as const }],
+}
+
+const connect = async () => {
+  const server = new McpServer({ name: 'test', version: '1.0.0' })
+  registerBoardManageTools(server, auth)
+  return connectMcpServer(server)
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  vi.mocked(createTeamBoard).mockResolvedValue(CREATED)
+  vi.mocked(resolveBoardId).mockResolvedValue(BOARD_ID)
+  vi.mocked(prisma.board.findUnique).mockResolvedValue({
+    name: '旧名',
+    key: 'ABC',
+    description: '旧説明',
+    aiContext: null,
+  } as never)
+})
+
+describe('create_board', () => {
+  it('キーを大文字へ寄せ、タグの色は既定で gray にして作成者の権限で作る', async () => {
+    const result = await (
+      await connect()
+    ).callTool({
+      name: 'create_board',
+      arguments: {
+        name: '新ボード',
+        key: 'new',
+        boardContext: '## 前提',
+        tags: [{ name: '不具合', color: 'orange' }, { name: '改善' }],
+      },
+    })
+
+    expect(createTeamBoard).toHaveBeenCalledWith(auth.user, {
+      name: '新ボード',
+      key: 'NEW',
+      description: undefined,
+      aiContext: '## 前提',
+      tags: [
+        { name: '不具合', color: 'orange' },
+        { name: '改善', color: 'gray' },
+      ],
+    })
+    expect(jsonOf(result)).toEqual({ ...CREATED, url: expect.stringContaining(`/boards/${BOARD_ID}`) })
+  })
+
+  it('同名のタグ・予約キー(PRV)は受け付けない', async () => {
+    const client = await connect()
+    const duplicated = await client.callTool({
+      name: 'create_board',
+      arguments: { name: '新ボード', key: 'NEW', tags: [{ name: 'a' }, { name: 'a' }] },
+    })
+    const reserved = await client.callTool({ name: 'create_board', arguments: { name: '新ボード', key: 'PRV1' } })
+
+    expect(duplicated.isError).toBe(true)
+    expect(reserved.isError).toBe(true)
+    expect(createTeamBoard).not.toHaveBeenCalled()
+  })
+
+  it('作ったボードの URL を添えて返す', async () => {
+    expect(await createBoardForMcp(auth, { name: '新ボード', key: 'NEW' })).toMatchObject({
+      id: BOARD_ID,
+      url: expect.stringContaining(`/boards/${BOARD_ID}`),
+    })
+  })
+})
+
+describe('updateBoardForMcp', () => {
+  it('渡した項目だけを patchBoardSettings へ渡す(キーや渡していない項目は書かない)', async () => {
+    await updateBoardForMcp(auth, { boardId: 'ABC', name: '新名' })
+
+    expect(resolveBoardId).toHaveBeenCalledWith('ABC')
+    expect(patchBoardSettings).toHaveBeenCalledWith(auth.user, BOARD_ID, {
+      name: '新名',
+      description: undefined,
+      aiContext: undefined,
+    })
+  })
+
+  it('説明は空文字で消せる', async () => {
+    await updateBoardForMcp(auth, { boardId: 'ABC', description: '' })
+
+    expect(patchBoardSettings).toHaveBeenCalledWith(auth.user, BOARD_ID, expect.objectContaining({ description: '' }))
+  })
+
+  it('boardContext は userApproved が無ければ、他の項目も書かずにエラーにする', async () => {
+    await expect(updateBoardForMcp(auth, { boardId: 'ABC', name: '新名', boardContext: '## 前提' })).rejects.toThrow(
+      /userApproved=true/,
+    )
+
+    expect(patchBoardSettings).not.toHaveBeenCalled()
+  })
+
+  it('boardContext は userApproved: true なら渡し、更新後の値を返す', async () => {
+    vi.mocked(prisma.board.findUnique).mockResolvedValue({
+      name: '旧名',
+      key: 'ABC',
+      description: null,
+      aiContext: '## 前提',
+    } as never)
+
+    const result = await updateBoardForMcp(auth, { boardId: 'ABC', boardContext: '## 前提', userApproved: true })
+
+    expect(patchBoardSettings).toHaveBeenCalledWith(auth.user, BOARD_ID, {
+      name: undefined,
+      description: undefined,
+      aiContext: '## 前提',
+    })
+    expect(result).toEqual({
+      id: BOARD_ID,
+      key: 'ABC',
+      name: '旧名',
+      description: '',
+      boardContext: '## 前提',
+      url: expect.stringContaining(`/boards/${BOARD_ID}`),
+    })
+  })
+
+  it('変更する項目が 1 つも無ければエラーにする', async () => {
+    await expect(updateBoardForMcp(auth, { boardId: 'ABC', userApproved: true })).rejects.toThrow(ClientError)
+    expect(resolveBoardId).not.toHaveBeenCalled()
+  })
+
+  it('権限の判定は画面と同じ判定を通す patchBoardSettings に任せ、その例外をそのまま返す', async () => {
+    vi.mocked(patchBoardSettings).mockRejectedValueOnce(new ClientError('INVALID_OPERATION'))
+
+    await expect(updateBoardForMcp(auth, { boardId: 'ABC', name: '新名' })).rejects.toThrow(ClientError)
+  })
+})

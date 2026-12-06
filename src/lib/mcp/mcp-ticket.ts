@@ -1,4 +1,5 @@
-import type { TicketCommentType, TicketPriority, TicketStatus } from '@/generated/prisma/enums'
+import type { AgentTaskMode, TicketCommentType, TicketPriority, TicketStatus } from '@/generated/prisma/enums'
+import { setTicketAgentMode } from '@/lib/agent/agent-mode'
 import { assertAgentReportAllowed } from '@/lib/agent/agent-plan-guard'
 import { findBoardNoteIndex } from '@/lib/board-note/board-note'
 import {
@@ -19,10 +20,10 @@ import { parseTicketDisplayId, ticketDisplayId, ticketShortPath } from '@/lib/bo
 import { addTicketLink, listTicketLinks, removeTicketLink } from '@/lib/board/ticket-link'
 import {
   addComment,
-  createTicket,
   type CreateTicketInput,
   deleteComment,
   deleteTicket,
+  insertTicket,
   type TicketAuthorize,
   updateComment,
   updateTicket,
@@ -84,6 +85,8 @@ export const getTicketForMcp = async (auth: ResourceAuth, ticketIdOrDisplayId: s
       tags: { select: { tag: { select: { name: true } } }, orderBy: { tag: { order: 'asc' } } },
       assignee: { select: { name: true } },
       createdBy: { select: { name: true } },
+      agentMode: true,
+      agentState: true,
       childAdvance: true,
       createdAt: true,
       updatedAt: true,
@@ -169,6 +172,13 @@ export const getTicketForMcp = async (auth: ResourceAuth, ticketIdOrDisplayId: s
     createdByName: ticket.createdBy?.name ?? '',
     canEdit: access.canEdit,
     canDelete: access.canDelete,
+    /**
+     * 担当エージェントの処理方式。plan=プランを投稿して返信を待つ / auto=プランなしで実行して報告する / null=未選択(エージェントは処理しない)。
+     * 担当がエージェントのときだけ載せる
+     */
+    ...(access.assigneeIsAgent ? { agentMode: ticket.agentMode, agentState: ticket.agentState } : {}),
+    /** set_agent_mode を呼べるか(担当エージェントの承認者で、アーカイブ済みでない)。set_agent_mode を持たないエージェントには載せない */
+    ...(auth.kind !== 'agent' && access.assigneeIsAgent ? { canSetAgentMode: access.canEditAgentMode } : {}),
     createdAt: ticket.createdAt,
     updatedAt: ticket.updatedAt,
     shortUrl: makeUrl(ticketShortPath(displayId)).toString(),
@@ -318,26 +328,48 @@ export type McpCreateTicketInput = Omit<CreateTicketInput, 'boardId' | 'priority
     boardId: string
     /** テンプレートの ID または名前。明示した項目を優先し、指定の無い項目だけをテンプレートで埋める */
     templateId?: string
+    /** 担当エージェントの処理方式。担当エージェントの承認者だけが指定できる */
+    agentMode?: AgentTaskMode
   }
 
 /**
  * MCP経由のチケット作成。追加制限は無く、Web版の createTicket アクションと同じ権限判定を使う。
- * テンプレートはボードの閲覧権限で引けるものなので、書き込み権限の判定は createTicket に任せる
+ * テンプレートはボードの閲覧権限で引けるものなので、書き込み権限の判定は insertTicket に任せる
  */
-export const createTicketForMcp = async (auth: ResourceAuth, { templateId, ...input }: McpCreateTicketInput) => {
+export const createTicketForMcp = async (
+  auth: ResourceAuth,
+  { templateId, agentMode, ...input }: McpCreateTicketInput,
+) => {
   const boardId = await resolveBoardId(input.boardId)
   if (templateId) {
     await assertBoardAccess(auth.user, boardId, 'view')
   }
   const template = templateId ? await findTicketTemplate(boardId, templateId) : null
-  const ticket = await createTicket(auth.user, {
-    ...applyTicketTemplate(input, template),
-    boardId,
-    assigneeId: resolveAssigneeId(input.assigneeId, auth.user.id),
+  // 処理方式を付けられないなら作成ごと失敗させる(付かないまま作られると、自動実行が始まらないことに気づけない)
+  const ticket = await prisma.$transaction(async (tx) => {
+    const created = await insertTicket(tx, auth.user, {
+      ...applyTicketTemplate(input, template),
+      boardId,
+      assigneeId: resolveAssigneeId(input.assigneeId, auth.user.id),
+    })
+    if (agentMode) {
+      await setTicketAgentMode(auth.user, created.id, agentMode, tx)
+    }
+    return created
   })
 
   logger.info({ userId: auth.user.id, ticket }, 'mcp ticket created')
   return ticket
+}
+
+/** エージェントモードの変更。画面と同じく担当エージェントの承認者だけ(ボードのメンバーでなくてよい) */
+export const setAgentModeForMcp = async (
+  auth: ResourceAuth,
+  ticketIdOrDisplayId: string,
+  agentMode: AgentTaskMode | null,
+) => {
+  const id = await resolveTicketId(auth, ticketIdOrDisplayId)
+  return await prisma.$transaction((tx) => setTicketAgentMode(auth.user, id, agentMode, tx))
 }
 
 export type McpUpdateTicketInput = UpdateTicketInput
