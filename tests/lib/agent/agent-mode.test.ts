@@ -49,10 +49,10 @@ describe('setTicketAgentMode', () => {
     })
   })
 
-  it('null に戻すと処理状態も消す', async () => {
+  it('null に戻すと処理状態も消す(モードが無くても、解除後に終わった実行の処理状態が残っていれば消す)', async () => {
     await call(null)
     expect(tx.ticket.updateMany).toHaveBeenCalledWith({
-      where: { ...target, agentMode: { not: null } },
+      where: { ...target, OR: [{ agentMode: { not: null } }, { agentState: { not: null } }] },
       data: { agentMode: null, agentState: null, agentStateAt: expect.any(Date) },
     })
   })

@@ -46,9 +46,12 @@ export const setTicketAgentMode = async (actor: Actor, ticketId: string, agentMo
   }
 
   const target = { id: ticketId, assigneeId: access.assigneeId, assignee: { isAgent: true } }
-  // 同じモードなら書き込まない。更新日時が変わると、同じ優先度のチケットの処理順も変わる
+  // 同じモードなら書き込まない。更新日時が変わると、同じ優先度のチケットの処理順も変わる。
+  // null は、解除後に終わった実行が残した処理状態も消せるよう、処理状態が残っていれば書き込む
   const changedMode =
-    agentMode === null ? { agentMode: { not: null } } : { OR: [{ agentMode: null }, { agentMode: { not: agentMode } }] }
+    agentMode === null
+      ? { OR: [{ agentMode: { not: null } }, { agentState: { not: null } }] }
+      : { OR: [{ agentMode: null }, { agentMode: { not: agentMode } }] }
   const result = await tx.ticket.updateMany({
     where: { ...target, ...changedMode },
     data: { agentMode, ...(agentMode === null && agentStateData(null, nowDate())) },
