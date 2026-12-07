@@ -8,6 +8,7 @@ import {
   listAgentDelegations,
   requireDelegate,
   resolveDelegate,
+  resolveDelegateForWrite,
   saveAgentProxy,
 } from '@/lib/agent/agent-proxy'
 import { requiresTwoFaSetup } from '@/lib/auth/two-fa'
@@ -63,8 +64,8 @@ describe('resolveDelegate', () => {
 
 describe('requireDelegate', () => {
   it('委任が使えなければ、理由が分かるエラーにする', async () => {
-    agentProxy.findFirst.mockResolvedValue(null)
-    const error = await requireDelegate(agentAuth(), 'manageBoard').catch((e: unknown) => e)
+    vi.mocked(prisma.$queryRaw).mockResolvedValueOnce([])
+    const error = await requireDelegate(agentAuth(), 'manageBoard', prisma).catch((e: unknown) => e)
 
     expect(error).toBeInstanceOf(ClientError)
     expect((error as ClientError).errorType).toBe(INVALID_OPERATION)
@@ -72,8 +73,46 @@ describe('requireDelegate', () => {
   })
 
   it('人の接続では委任を引かずにエラーにする', async () => {
-    await expect(requireDelegate(oauthAuth(), 'manageBoard')).rejects.toThrow(ClientError)
-    expect(agentProxy.findFirst).not.toHaveBeenCalled()
+    await expect(requireDelegate(oauthAuth(), 'manageBoard', prisma)).rejects.toThrow(ClientError)
+    expect(prisma.$queryRaw).not.toHaveBeenCalled()
+  })
+})
+
+describe('resolveDelegateForWrite', () => {
+  it('有効な代理ユーザーと、そのユーザーへの対象の委任を順にロックする', async () => {
+    vi.mocked(prisma.$queryRaw)
+      .mockResolvedValueOnce([{ id: PROXY, twoFactorEnabled: true }])
+      .mockResolvedValueOnce([{ id: 'setting-1' }])
+
+    await expect(resolveDelegateForWrite(AGENT, 'createBoard', prisma)).resolves.toEqual({ id: PROXY, role: null })
+    expect(prisma.$queryRaw).toHaveBeenNthCalledWith(
+      1,
+      expect.arrayContaining([expect.stringContaining('FOR SHARE')]),
+      AGENT,
+    )
+    expect(prisma.$queryRaw).toHaveBeenNthCalledWith(
+      2,
+      expect.arrayContaining([expect.stringContaining('FOR SHARE')]),
+      AGENT,
+      PROXY,
+      'createBoard',
+    )
+  })
+
+  it('代理ユーザーを確認できても、そのユーザーへの委任がなくなっていれば拒否する', async () => {
+    vi.mocked(prisma.$queryRaw)
+      .mockResolvedValueOnce([{ id: PROXY, twoFactorEnabled: true }])
+      .mockResolvedValueOnce([])
+
+    await expect(resolveDelegateForWrite(AGENT, 'createBoard', prisma)).resolves.toBeNull()
+  })
+
+  it('2FA が必須で未設定なら、委任をロックする前に拒否する', async () => {
+    vi.mocked(prisma.$queryRaw).mockResolvedValueOnce([{ id: PROXY, twoFactorEnabled: false }])
+    vi.mocked(requiresTwoFaSetup).mockReturnValueOnce(true)
+
+    await expect(resolveDelegateForWrite(AGENT, 'createBoard', prisma)).resolves.toBeNull()
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1)
   })
 })
 

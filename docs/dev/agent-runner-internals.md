@@ -351,17 +351,17 @@ CodeRabbit は push のたびに再レビューするので、指摘が続くと
 1. `/api/mcp` がエージェントの接続ごとに `listAgentDelegations` で今の委任を読み、`ResourceAuth.delegations` に載せる。
    代理ユーザーが人のユーザーでない・BAN されている・2FA 必須なのに未設定(`requiresTwoFaSetup`)なら委任なしと同じ
 2. `createDevuntuMcpServer` は `hasDelegation` で、委任されたグループのツール・入力・説明文だけを出す
-3. 実行時は `requireDelegate` / `resolveDelegate` で代理ユーザーを引き直し、`{ id, role: null }`(管理者の権限を持たない Actor)として返す
-4. エージェント自身の判定(閲覧・書き込み)に加えて、その Actor で人と同じ判定を通す
+3. 書き込み時は同じトランザクションで `resolveDelegateForWrite`(または `requireDelegate`)を呼ぶ。代理ユーザー行、委任設定行の順に共有ロックを取って確認し、BAN・2FA の変更や委任の変更・解除と書き込みを直列化する
+4. エージェント自身の判定(閲覧・書き込み)に加えて、代理ユーザーを `{ id, role: null }`(管理者の権限を持たない Actor)として扱い、人と同じ判定を通す
 
-| 機能グループ          | 実装                                                                                                     |
-| --------------------- | -------------------------------------------------------------------------------------------------------- |
-| `createBoard`         | `createBoardForMcp` が `createTeamBoard(代理ユーザー, input, { coOwnerIds: [エージェント] })` を呼ぶ     |
-| `manageBoard`         | `updateBoardForMcp` がエージェントの `assertBoardAccess(view)` の後、代理ユーザーで `patchBoardSettings` |
-| `agentMode`           | `setTicketAgentMode(..., onBehalfOf)`。閲覧はエージェント、承認者は `isAgentApprover(代理ユーザー)`      |
-| `boardKnowledge`      | `BoardNoteWriter.delegate` に代理ユーザーを載せ、`assertKnowledgeAllowed` で代理ユーザーの write も確認  |
-| `announcement`        | `addTicketCommentForMcp` が代理ユーザーの `getTicketAccess().canEdit` を確認                             |
-| `wikiRecursiveDelete` | `deleteWikiPageForMcp` が代理ユーザーの `assertWikiSpaceAccess(write)` を確認                            |
+| 機能グループ          | 実装                                                                                                |
+| --------------------- | --------------------------------------------------------------------------------------------------- |
+| `createBoard`         | `createTeamBoard` が代理ユーザーを確かめ、エージェントと代理ユーザーを owner にする                 |
+| `manageBoard`         | `patchBoardSettings` 内でエージェントの閲覧と代理ユーザーの owner 権限を確認                        |
+| `agentMode`           | `setTicketAgentMode(..., onBehalfOf)`。閲覧はエージェント、承認者は `isAgentApprover(代理ユーザー)` |
+| `boardKnowledge`      | `assertKnowledgeAllowed` が、ナレッジ変更時に代理ユーザーの委任とボードの write を確認              |
+| `announcement`        | `addComment` 内で代理ユーザーの `getTicketAccess().canEdit` を確認                                  |
+| `wikiRecursiveDelete` | `deleteWikiPage` 内で代理ユーザーの `assertWikiSpaceAccess(write)` を確認                           |
 
 - 保存するデータの作成者・更新者はエージェントのまま。代理での操作はログに `onBehalfOf` を出す
 - エージェントモードの変更は `TicketActivity`(`field=agentMode`)に記録し、代理なら `onBehalfOfId` に代理ユーザーを残す。

@@ -9,7 +9,7 @@
 
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
-import { hasDelegation, resolveDelegate } from '../agent/agent-proxy'
+import { hasDelegation, resolveDelegateForWrite } from '../agent/agent-proxy'
 import {
   createBoardNote,
   deleteBoardNote,
@@ -33,12 +33,13 @@ import { jsonResult, TOOL_ANNOTATIONS } from './mcp'
 import { resolveBoardId } from './mcp-board'
 import { resolveTicketId } from './mcp-ticket'
 
-/** 委任されたエージェントは、代理ユーザーを今の状態で引き直して載せる(使えなければ委任なしと同じ) */
-const writerOf = async (auth: ResourceAuth, userApproved: boolean | undefined): Promise<BoardNoteWriter> => ({
+const writerOf = (auth: ResourceAuth, userApproved: boolean | undefined): BoardNoteWriter => ({
   via: 'mcp',
   agent: auth.kind === 'agent',
   userApproved: userApproved === true,
-  delegate: hasDelegation(auth, 'boardKnowledge') ? await resolveDelegate(auth.user.id, 'boardKnowledge') : null,
+  resolveDelegate: hasDelegation(auth, 'boardKnowledge')
+    ? (tx) => resolveDelegateForWrite(auth.user.id, 'boardKnowledge', tx)
+    : undefined,
 })
 
 export const getBoardNotesForMcp = async (
@@ -100,7 +101,7 @@ export const saveBoardNoteForMcp = async (
   const boardId = await resolveBoardId(boardIdOrKey)
   // 名前の有無(作成か更新か)で他ボードの中身を探れないよう、先に権限を確かめる
   await assertBoardAccess(auth.user, boardId, 'write')
-  const writer = await writerOf(auth, userApproved)
+  const writer = writerOf(auth, userApproved)
   const ticketId = ticketIdOrDisplayId ? await resolveTicketId(auth, ticketIdOrDisplayId) : null
   const id = await findBoardNoteIdByName(boardId, name)
   const result = id
@@ -144,7 +145,7 @@ export const deleteBoardNoteForMcp = async (
   if (!id) {
     return { deleted: false }
   }
-  await deleteBoardNote(auth.user, await writerOf(auth, input.userApproved), id, { ticketId })
+  await deleteBoardNote(auth.user, writerOf(auth, input.userApproved), id, { ticketId })
   return { deleted: true }
 }
 

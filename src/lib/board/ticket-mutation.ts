@@ -16,6 +16,7 @@ import type {
 } from '@/generated/prisma/enums'
 import { agentStateData } from '../agent/agent'
 import { discardAutoReviseTriggers } from '../agent/agent-auto-revise'
+import type { ResolveWriteDelegate } from '../agent/agent-proxy'
 import { dateOnlyToUtc, nowDate, utcToDateOnly } from '../day'
 import { ClientError, errInvalidOperation } from '../error'
 import { unmetMergeCriteria } from '../git/git'
@@ -460,10 +461,16 @@ export const insertComment = async (
 }
 
 /** コメント投稿(メンションの解決を含む) */
-export const addComment = async (actor: Actor, input: AddCommentInput) =>
+export const addComment = async (
+  actor: Actor,
+  input: AddCommentInput,
+  opts?: { resolveDelegate?: ResolveWriteDelegate },
+) =>
   prisma.$transaction(async (tx) => {
     const access = await assertTicketAccess(actor, input.ticketId, 'edit', tx)
-    return insertComment(tx, actor, access, input)
+    const delegate = await opts?.resolveDelegate?.(tx)
+    const comment = await insertComment(tx, actor, access, input)
+    return { ...comment, ...(delegate ? { onBehalfOf: delegate.id } : {}) }
   })
 
 /** コメント更新(投稿者本人のみ) */

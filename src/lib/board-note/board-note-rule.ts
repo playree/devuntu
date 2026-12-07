@@ -5,7 +5,9 @@
  * 件数・版数の上限は環境変数から読むため、ここでは持たず引数で受け取る。
  */
 
+import type { Prisma } from '@/generated/prisma/client'
 import type { BoardNoteKind } from '@/generated/prisma/enums'
+import type { Actor } from '../board/board-access'
 
 /** 区分。画面のタブの並び順を兼ねる */
 export const BOARD_NOTE_KINDS = ['knowledge', 'memory'] as const satisfies readonly BoardNoteKind[]
@@ -37,11 +39,16 @@ export const BOARD_NOTE_KNOWLEDGE_DENIED = 'BOARD_NOTE_KNOWLEDGE_DENIED'
  * 書き込みの経路。ナレッジを変えてよいかの判定に使う。
  * - web: 画面(本人の操作なのでナレッジも可)
  * - mcp: agent はエージェント用トークン(ユーザー不在)、userApproved は AI が申告したユーザーの同意。
- *   delegate はナレッジを委任されたエージェントの代理ユーザー(代理ユーザーもボードに書き込めるときだけ通す)
+ *   resolveDelegate はナレッジの変更時に、書き込みトランザクション内で代理ユーザーを確かめる
  */
 export type BoardNoteWriter =
   | { via: 'web' }
-  | { via: 'mcp'; agent: boolean; userApproved: boolean; delegate?: { id: string; role?: string | null } | null }
+  | {
+      via: 'mcp'
+      agent: boolean
+      userApproved: boolean
+      resolveDelegate?: (tx: Prisma.TransactionClient) => Promise<Actor | null>
+    }
 
 /** ナレッジを変えられない理由。変えられるなら null */
 export const knowledgeDenial = (writer: BoardNoteWriter): 'agent' | 'approval' | null => {
@@ -49,7 +56,7 @@ export const knowledgeDenial = (writer: BoardNoteWriter): 'agent' | 'approval' |
     return null
   }
   if (writer.agent) {
-    return writer.delegate ? null : 'agent'
+    return writer.resolveDelegate ? null : 'agent'
   }
   return writer.userApproved ? null : 'approval'
 }

@@ -144,9 +144,11 @@ describe('createTeamBoard', () => {
     expect(fakeTx.tag.createManyAndReturn).not.toHaveBeenCalled()
   })
 
-  it('coOwnerIds を渡すと作成者と並べて owner にする(重複は 1 人にまとめる)', async () => {
-    await createTeamBoard({ id: 'u1' }, { name: '新ボード', key: 'NEW' }, { coOwnerIds: ['agent-1', 'u1'] })
+  it('代理で作るときは、トランザクション内で代理ユーザーを確かめ、両方を owner にする', async () => {
+    const resolveDelegate = vi.fn(async () => ({ id: 'u1', role: null }))
+    await createTeamBoard({ id: 'agent-1' }, { name: '新ボード', key: 'NEW' }, { resolveDelegate })
 
+    expect(resolveDelegate).toHaveBeenCalledWith(fakeTx)
     expect(fakeTx.board.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
@@ -159,6 +161,19 @@ describe('createTeamBoard', () => {
         }),
       }),
     )
+  })
+
+  it('代理の判定に失敗したら、ボードもキーも作らない', async () => {
+    const error = new Error('delegation revoked')
+    await expect(
+      createTeamBoard(
+        { id: 'agent-1' },
+        { name: '新ボード', key: 'NEW' },
+        { resolveDelegate: vi.fn().mockRejectedValue(error) },
+      ),
+    ).rejects.toThrow(error)
+    expect(fakeTx.board.create).not.toHaveBeenCalled()
+    expect(fakeTx.boardKeyHistory.create).not.toHaveBeenCalled()
   })
 
   it('AI 向けコンテキストとタグも同じトランザクションで作り、タグは入力順に並べて返す', async () => {

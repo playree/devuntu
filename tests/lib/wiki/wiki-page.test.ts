@@ -6,6 +6,7 @@
 
 import { getTicketAccess } from '@/lib/board/board-access'
 import { VALIDATION_ERROR } from '@/lib/error'
+import { logger } from '@/lib/logger'
 import { prisma } from '@/lib/prisma'
 import { assertWikiSpaceAccess } from '@/lib/wiki/wiki-access'
 import { skipScheduledWikiAnnouncementsOf } from '@/lib/wiki/wiki-announcement-notify'
@@ -750,6 +751,32 @@ describe('deleteWikiPage', () => {
     })
     expect(prisma.$executeRaw).not.toHaveBeenCalled()
     expect(writeWikiPageRevision).not.toHaveBeenCalled()
+  })
+
+  it('代理で消すときは削除トランザクション内で判定し、ログに操作時の代理ユーザーを残す', async () => {
+    const resolveDelegate = vi.fn(async () => ({ id: 'proxy-1', role: null }))
+    const info = vi.spyOn(logger, 'info')
+    try {
+      await expect(deleteWikiPage(actor, MCP, 'a', { recursive: true, resolveDelegate })).resolves.toEqual({
+        deleted: 4,
+      })
+      expect(resolveDelegate).toHaveBeenCalledWith(prisma)
+      expect(info).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: actor.id, onBehalfOf: 'proxy-1', deleted: 4 }),
+        'wiki page deleted',
+      )
+    } finally {
+      info.mockRestore()
+    }
+  })
+
+  it('書き込み時に代理の判定が失敗したらページも版も変更しない', async () => {
+    const error = new Error('delegation revoked')
+    await expect(
+      deleteWikiPage(actor, MCP, 'a', { recursive: true, resolveDelegate: vi.fn().mockRejectedValue(error) }),
+    ).rejects.toThrow(error)
+    expect(writeWikiPageRevision).not.toHaveBeenCalled()
+    expect(prisma.$executeRaw).not.toHaveBeenCalled()
   })
 
   it('recursive なら配下ごと、同じ削除日時と削除者を立て(行は残す)、消すページごとに deleted の版を残す', async () => {

@@ -2,7 +2,7 @@ import type { AgentTaskMode, TicketCommentType, TicketPriority, TicketStatus } f
 import { isAgentApprover } from '@/lib/agent/agent-approver'
 import { setTicketAgentMode } from '@/lib/agent/agent-mode'
 import { assertAgentReportAllowed } from '@/lib/agent/agent-plan-guard'
-import { hasDelegation, requireDelegate, resolveDelegate } from '@/lib/agent/agent-proxy'
+import { hasDelegation, requireDelegate, resolveDelegate, resolveDelegateForWrite } from '@/lib/agent/agent-proxy'
 import { findBoardNoteIndex } from '@/lib/board-note/board-note'
 import {
   assertBoardAccess,
@@ -500,8 +500,7 @@ export const addTicketCommentForMcp = async (
 ) => {
   const isAnnouncement = type === 'announcement'
   const agent = auth.kind === 'agent'
-  const delegate = isAnnouncement && agent ? await resolveDelegate(auth.user.id, 'announcement') : null
-  if (isAnnouncement && agent && !delegate) {
+  if (isAnnouncement && agent && !hasDelegation(auth, 'announcement')) {
     throw errAnnouncementDenied('agent')
   }
   if (isAnnouncement && !agent && userApproved !== true) {
@@ -509,16 +508,30 @@ export const addTicketCommentForMcp = async (
   }
 
   const ticketId = await resolveTicketId(auth, ticketIdOrDisplayId)
-  if (delegate && !(await getTicketAccess(delegate, ticketId))?.canEdit) {
-    throw errAnnouncementDenied('proxy')
-  }
   if (type === 'report' && auth.kind === 'agent') {
     await assertAgentReportAllowed(auth.user.id, ticketId)
   }
-  const comment = await addComment(auth.user, { ticketId, content, type, parentId })
+  const comment = await addComment(
+    auth.user,
+    { ticketId, content, type, parentId },
+    isAnnouncement && agent
+      ? {
+          resolveDelegate: async (tx) => {
+            const delegate = await resolveDelegateForWrite(auth.user.id, 'announcement', tx)
+            if (!delegate) {
+              throw errAnnouncementDenied('agent')
+            }
+            if (!(await getTicketAccess(delegate, ticketId, tx))?.canEdit) {
+              throw errAnnouncementDenied('proxy')
+            }
+            return delegate
+          },
+        }
+      : undefined,
+  )
 
   logger.info(
-    { userId: auth.user.id, onBehalfOf: delegate?.id, ticketId, commentId: comment.id },
+    { userId: auth.user.id, onBehalfOf: comment.onBehalfOf, ticketId, commentId: comment.id },
     'mcp ticket comment added',
   )
   return isAnnouncement ? { id: comment.id, announced: comment.announced } : { id: comment.id }

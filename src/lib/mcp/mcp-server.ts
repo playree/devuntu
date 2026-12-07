@@ -44,7 +44,6 @@ import {
   scTicketSearch,
   zChildOrder,
   zCommentContent,
-  zCommentType,
   zCriterionItems,
   zCriterionReports,
   zCriterionText,
@@ -52,6 +51,7 @@ import {
   zRelatedTo,
   zRelationTarget,
   zTagIds,
+  zTicketCommentType,
   zTicketContent,
   zTicketPriority,
   zTicketStatus,
@@ -347,6 +347,7 @@ export const createDevuntuMcpServer = (auth: ResourceAuth) => {
     async ({ ticketId }) => jsonResult(await deleteTicketForMcp(auth, ticketId)),
   )
 
+  const canAnnounce = auth.kind !== 'agent' || hasDelegation(auth, 'announcement')
   server.registerTool(
     'add_ticket_comment',
     {
@@ -362,9 +363,13 @@ export const createDevuntuMcpServer = (auth: ResourceAuth) => {
       inputSchema: z.strictObject({
         ticketId: z.string().min(1),
         content: zCommentContent.describe('Comment body (Markdown)'),
-        type: zCommentType.describe(
-          'plan=work plan, report=work report, announcement=announcement for all board members. Omit for a regular comment',
-        ),
+        type: (canAnnounce ? zTicketCommentType : zTicketCommentType.exclude(['announcement']))
+          .nullish()
+          .describe(
+            'plan=work plan, report=work report' +
+              (canAnnounce ? ', announcement=announcement for all board members' : '') +
+              '. Omit for a regular comment',
+          ),
         parentId: z
           .uuidv7()
           .nullish()

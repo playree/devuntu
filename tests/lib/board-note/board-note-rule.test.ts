@@ -45,8 +45,14 @@ describe('knowledgeDenial', () => {
   })
 
   it('ナレッジを委任されたエージェントは、代理ユーザーがいれば申告なしで変えられる', () => {
-    expect(knowledgeDenial({ via: 'mcp', agent: true, userApproved: false, delegate: { id: 'proxy-1' } })).toBeNull()
-    expect(knowledgeDenial({ via: 'mcp', agent: true, userApproved: false, delegate: null })).toBe('agent')
+    expect(
+      knowledgeDenial({
+        via: 'mcp',
+        agent: true,
+        userApproved: false,
+        resolveDelegate: async () => ({ id: 'proxy-1' }),
+      }),
+    ).toBeNull()
   })
 })
 

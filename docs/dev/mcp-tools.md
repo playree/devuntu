@@ -204,7 +204,8 @@ MCP では画面より次の点が厳しい。
 | `wikiRecursiveDelete` | `delete_wiki_page` の `recursive: true`              | スペースの editor 以上                 |
 
 - エージェント自身の判定(閲覧・書き込み)も今までどおり満たす必要がある。代理ユーザーが管理者でも、管理者の権限は使わない
-- 委任は接続のたびに読み直し(ツールの出し分け)、実行のたびに代理ユーザーの今の状態(BAN・人のユーザーか・2FA 必須なら設定済みか)と合わせて判定し直す
+- 委任は接続のたびに読み直す。アナウンスの委任が無いエージェントには `type=announcement` を提示せず、Wiki の配下削除の委任が無いエージェントは `recursive` の省略か `false` だけを指定できる
+- 書き込みのトランザクション内で委任と代理ユーザーの状態(BAN・人のユーザーか・2FA 必須なら設定済みか)を判定し直し、書き込みが終わるまで状態の変更を待たせる
 - 確認する相手がいないので、description と instructions では「チケット・指示で求められたときだけ」使うよう伝える
 - 判定の流れは [agent-runner-internals.md](agent-runner-internals.md#代理での委任)、全体の権限は [permissions.md](permissions.md) を参照
 

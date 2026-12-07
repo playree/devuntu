@@ -5,6 +5,7 @@
  */
 
 import type { BoardKind, TagColor, TicketStatus } from '@/generated/prisma/enums'
+import type { ResolveWriteDelegate } from '../agent/agent-proxy'
 import { logger } from '../logger'
 import { isUniqueViolation, prisma } from '../prisma'
 import { nextPrivateBoardKey, reserveBoardKey, rethrowDuplicatedBoardKey } from './board-key'
@@ -81,7 +82,7 @@ export type CreateTeamBoardInput = {
 
 /**
  * チームボードを作る。作成者が owner になる。
- * エージェントが代理で作るときは、代理ユーザーを作成者にし、エージェントも `coOwnerIds` で owner にする。
+ * エージェントが代理で作るときは、代理ユーザーとエージェントの両方を owner にする。
  *
  * ボード・キーの占有・タグを 1 トランザクションで作り、途中で失敗してもキーを消費しない。
  * 作成直後に MCP からチケットを起票できるよう、作ったタグの ID も返す。
@@ -89,12 +90,13 @@ export type CreateTeamBoardInput = {
 export const createTeamBoard = async (
   actor: { id: string },
   input: CreateTeamBoardInput,
-  opts?: { coOwnerIds?: string[] },
+  opts?: { resolveDelegate?: ResolveWriteDelegate },
 ) => {
   const { name, key, description, aiContext, tags = [] } = input
-  const ownerIds = [...new Set([actor.id, ...(opts?.coOwnerIds ?? [])])]
 
-  const board = await prisma.$transaction(async (tx) => {
+  const { board, ownerIds, onBehalfOf } = await prisma.$transaction(async (tx) => {
+    const delegate = await opts?.resolveDelegate?.(tx)
+    const ownerIds = delegate ? [delegate.id, actor.id] : [actor.id]
     const created = await tx.board
       .create({
         data: {
@@ -122,12 +124,16 @@ export const createTeamBoard = async (
         : []
 
     return {
-      ...created,
-      tags: createdTags.toSorted((a, b) => a.order - b.order).map(({ id, name, color }) => ({ id, name, color })),
+      board: {
+        ...created,
+        tags: createdTags.toSorted((a, b) => a.order - b.order).map(({ id, name, color }) => ({ id, name, color })),
+      },
+      ownerIds,
+      onBehalfOf: delegate?.id,
     }
   })
 
-  logger.info({ userId: actor.id, ownerIds, board: { id: board.id, name: board.name } }, 'board created')
+  logger.info({ userId: actor.id, onBehalfOf, ownerIds, board: { id: board.id, name: board.name } }, 'board created')
   return board
 }
 

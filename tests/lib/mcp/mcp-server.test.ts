@@ -326,6 +326,28 @@ describe('createDevuntuMcpServer', () => {
     }
   })
 
+  it('add_ticket_comment の type に announcement を出すのは人と委任されたエージェントだけ', async () => {
+    const schemaOf = async (as: typeof auth) => {
+      const client = await connectDevuntuMcp(as)
+      const { tools } = await client.listTools()
+      return JSON.stringify(tools.find((tool) => tool.name === 'add_ticket_comment')?.inputSchema.properties?.type)
+    }
+    expect(await schemaOf(auth)).toContain('"announcement"')
+    expect(await schemaOf({ ...agentAuth, delegations: ['announcement'] })).toContain('"announcement"')
+    const schema = await schemaOf(agentAuth)
+    expect(schema).toContain('"plan"')
+    expect(schema).toContain('"report"')
+    expect(schema).not.toContain('"announcement"')
+
+    const client = await connectDevuntuMcp(agentAuth)
+    const result = await client.callTool({
+      name: 'add_ticket_comment',
+      arguments: { ticketId: 'ABC-1', content: '本文', type: 'announcement' },
+    })
+    expect(result.isError).toBe(true)
+    expect(addTicketCommentForMcp).not.toHaveBeenCalled()
+  })
+
   it('引数を取るツールは inputSchema で未知の引数を許さない', async () => {
     for (const anyAuth of [auth, agentAuth]) {
       const { tools } = await (await connectDevuntuMcp(anyAuth)).listTools()

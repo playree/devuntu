@@ -6,6 +6,7 @@
  * 純粋関数と定数は `board-note-rule.ts` を参照。
  */
 
+import type { Prisma } from '@/generated/prisma/client'
 import type { BoardNoteKind } from '@/generated/prisma/enums'
 import { assertBoardAccess, type Actor } from '../board/board-access'
 import { lockBoardRow } from '../board/row-lock'
@@ -66,12 +67,12 @@ const rethrowDuplicatedName = (e: unknown): never => {
 
 /** 委任されたエージェントは、代理ユーザーもそのボードに書き込めるときだけ通す */
 const assertKnowledgeAllowed = async (
-  tx: Db,
+  tx: Prisma.TransactionClient,
   boardId: string,
   writer: BoardNoteWriter,
   before: BoardNoteKind | null,
   after: BoardNoteKind | null,
-) => {
+): Promise<string | undefined> => {
   if (!touchesKnowledge(before, after)) {
     return
   }
@@ -79,10 +80,15 @@ const assertKnowledgeAllowed = async (
   if (denial) {
     throw errKnowledgeDenied(denial)
   }
-  if (writer.via === 'mcp' && writer.delegate) {
-    await assertBoardAccess(writer.delegate, boardId, 'write', tx).catch((error: unknown) => {
+  if (writer.via === 'mcp' && writer.agent && writer.resolveDelegate) {
+    const delegate = await writer.resolveDelegate(tx)
+    if (!delegate) {
+      throw errKnowledgeDenied('agent')
+    }
+    await assertBoardAccess(delegate, boardId, 'write', tx).catch((error: unknown) => {
       throw error instanceof ClientError ? errKnowledgeDenied('proxy') : error
     })
+    return delegate.id
   }
 }
 
@@ -157,10 +163,10 @@ export const createBoardNote = async (
   opts: WriteOpts = {},
 ): Promise<BoardNoteWriteResult> => {
   assertContentLength(fields)
-  const note = await prisma
+  const { note, onBehalfOf } = await prisma
     .$transaction(async (tx) => {
       await assertBoardAccess(actor, boardId, 'write', tx)
-      await assertKnowledgeAllowed(tx, boardId, writer, null, fields.kind)
+      const onBehalfOf = await assertKnowledgeAllowed(tx, boardId, writer, null, fields.kind)
       await assertCapacity(tx, boardId, fields.kind)
       const ticketId = await resolveRevisionTicketId(tx, boardId, opts.ticketId)
       const created = await tx.boardNote.create({
@@ -176,11 +182,14 @@ export const createBoardNote = async (
         via: writer.via,
         ticketId,
       })
-      return created
+      return { note: created, onBehalfOf }
     })
     .catch(rethrowDuplicatedName)
 
-  logger.info({ userId: actor.id, boardId, id: note.id, kind: fields.kind, via: writer.via }, 'board note created')
+  logger.info(
+    { userId: actor.id, onBehalfOf, boardId, id: note.id, kind: fields.kind, via: writer.via },
+    'board note created',
+  )
   return { result: 'created', ...note }
 }
 
@@ -195,7 +204,7 @@ export const updateBoardNote = async (
   patch: Partial<BoardNoteSnapshot>,
   opts: WriteOpts & { expectedUpdatedAt?: string } = {},
 ): Promise<BoardNoteWriteResult> => {
-  const outcome = await prisma
+  const { onBehalfOf, ...outcome } = await prisma
     .$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "board_note" WHERE "id" = ${id} FOR UPDATE`
       const existing = await tx.boardNote.findUnique({
@@ -217,9 +226,9 @@ export const updateBoardNote = async (
         content: patch.content ?? before.content,
       }
       assertContentLength(next)
-      await assertKnowledgeAllowed(tx, existing.boardId, writer, before.kind, next.kind)
+      const onBehalfOf = await assertKnowledgeAllowed(tx, existing.boardId, writer, before.kind, next.kind)
       if (sameBoardNoteSnapshot(before, next)) {
-        return { result: 'unchanged' as const, id, name: before.name, updatedAt: existing.updatedAt }
+        return { result: 'unchanged' as const, id, name: before.name, updatedAt: existing.updatedAt, onBehalfOf }
       }
       if (next.kind !== before.kind) {
         await assertCapacity(tx, existing.boardId, next.kind)
@@ -239,12 +248,12 @@ export const updateBoardNote = async (
         via: writer.via,
         ticketId,
       })
-      return { result: 'updated' as const, ...updated }
+      return { result: 'updated' as const, ...updated, onBehalfOf }
     })
     .catch(rethrowDuplicatedName)
 
   if (outcome.result === 'updated') {
-    logger.info({ userId: actor.id, id, via: writer.via }, 'board note updated')
+    logger.info({ userId: actor.id, onBehalfOf, id, via: writer.via }, 'board note updated')
   }
   return outcome
 }
@@ -255,14 +264,14 @@ export const deleteBoardNote = async (
   id: string,
   opts: WriteOpts = {},
 ): Promise<void> => {
-  await prisma.$transaction(async (tx) => {
+  const onBehalfOf = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "board_note" WHERE "id" = ${id} FOR UPDATE`
     const existing = await tx.boardNote.findUnique({ where: { id }, select: { ...SNAPSHOT_SELECT, boardId: true } })
     if (!existing) {
       throw errInvalidOperation()
     }
     await assertBoardAccess(actor, existing.boardId, 'write', tx)
-    await assertKnowledgeAllowed(tx, existing.boardId, writer, existing.kind, null)
+    const onBehalfOf = await assertKnowledgeAllowed(tx, existing.boardId, writer, existing.kind, null)
     const ticketId = await resolveRevisionTicketId(tx, existing.boardId, opts.ticketId)
     await tx.boardNote.delete({ where: { id } })
     await writeBoardNoteRevision(tx, {
@@ -274,9 +283,10 @@ export const deleteBoardNote = async (
       via: writer.via,
       ticketId,
     })
+    return onBehalfOf
   })
 
-  logger.info({ userId: actor.id, id, via: writer.via }, 'board note deleted')
+  logger.info({ userId: actor.id, onBehalfOf, id, via: writer.via }, 'board note deleted')
 }
 
 /**

@@ -23,6 +23,7 @@ import {
 } from '@/lib/board-note/board-note-rule'
 import { assertBoardAccess } from '@/lib/board/board-access'
 import { errInvalidOperation, VALIDATION_ERROR } from '@/lib/error'
+import { logger } from '@/lib/logger'
 import { prisma } from '@/lib/prisma'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -138,13 +139,15 @@ describe('createBoardNote', () => {
 
   it('ナレッジを委任されたエージェントは、代理ユーザーもボードに書き込めるときだけナレッジを作れる', async () => {
     const proxy = { id: 'proxy-1', role: null }
-    const delegated: BoardNoteWriter = { via: 'mcp', agent: true, userApproved: false, delegate: proxy }
+    const resolveDelegate = vi.fn(async () => proxy)
+    const delegated: BoardNoteWriter = { via: 'mcp', agent: true, userApproved: false, resolveDelegate }
 
     await expect(createBoardNote(actor, delegated, BOARD_ID, snapshot({ kind: 'knowledge' }))).resolves.toMatchObject({
       result: 'created',
     })
     expect(assertBoardAccess).toHaveBeenCalledWith(actor, BOARD_ID, 'write', expect.anything())
-    expect(assertBoardAccess).toHaveBeenCalledWith(proxy, BOARD_ID, 'write', expect.anything())
+    expect(resolveDelegate).toHaveBeenCalledWith(prisma)
+    expect(assertBoardAccess).toHaveBeenCalledWith(proxy, BOARD_ID, 'write', prisma)
 
     vi.mocked(prisma.boardNote.create).mockClear()
     // 1 回目はエージェント自身、2 回目は代理ユーザーの判定
@@ -155,6 +158,40 @@ describe('createBoardNote', () => {
       BOARD_NOTE_KNOWLEDGE_DENIED,
     )
     expect(prisma.boardNote.create).not.toHaveBeenCalled()
+  })
+
+  it('書き込み時に委任が無効ならナレッジを作らない', async () => {
+    const writer: BoardNoteWriter = {
+      via: 'mcp',
+      agent: true,
+      userApproved: false,
+      resolveDelegate: async () => null,
+    }
+
+    await expect(createBoardNote(actor, writer, BOARD_ID, snapshot({ kind: 'knowledge' }))).rejects.toMatchObject({
+      errorType: BOARD_NOTE_KNOWLEDGE_DENIED,
+    })
+    expect(prisma.boardNote.create).not.toHaveBeenCalled()
+  })
+
+  it('代理でのナレッジ変更と削除をログに同じ代理ユーザーで記録する', async () => {
+    vi.mocked(prisma.boardNote.findUnique).mockResolvedValue(existing({ kind: 'knowledge' }) as never)
+    const writer: BoardNoteWriter = {
+      via: 'mcp',
+      agent: true,
+      userApproved: false,
+      resolveDelegate: async () => ({ id: 'proxy-1', role: null }),
+    }
+    const info = vi.spyOn(logger, 'info')
+    try {
+      await updateBoardNote(actor, writer, NOTE_ID, { content: '更新' })
+      await deleteBoardNote(actor, writer, NOTE_ID)
+      for (const message of ['board note updated', 'board note deleted']) {
+        expect(info).toHaveBeenCalledWith(expect.objectContaining({ userId: actor.id, onBehalfOf: 'proxy-1' }), message)
+      }
+    } finally {
+      info.mockRestore()
+    }
   })
 
   it('MCP の人の経路は同意の申告が無いとナレッジを作れない', async () => {

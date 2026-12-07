@@ -9,6 +9,7 @@
  * 設定画面の読み書きに認可は持ち込まない(呼び出し元の Server Action の責務。`agent-runner-config.ts` と同じ切り分け)。
  */
 
+import type { Prisma } from '@/generated/prisma/client'
 import type { AgentDelegation } from '@/generated/prisma/enums'
 import type { UserWhereInput } from '@/generated/prisma/models'
 import { requiresTwoFaSetup } from '../auth/two-fa'
@@ -105,9 +106,42 @@ export const resolveDelegate = async (
   return row && !requiresTwoFaSetup(row.proxyUser) ? { id: row.proxyUserId, role: null } : null
 }
 
-/** `resolveDelegate` の、委任が無ければエラーにする版。エージェントの接続でだけ呼ぶ */
-export const requireDelegate = async (auth: ResourceAuth, delegation: AgentDelegation, tx: Db = prisma) => {
-  const delegate = auth.kind === 'agent' ? await resolveDelegate(auth.user.id, delegation, tx) : null
+/**
+ * 書き込みが終わるまで、委任の解除・変更と代理ユーザーの BAN・2FA の変更を待たせる。
+ * ユーザー削除時の Cascade と同じ順でユーザーを先にロックし、次にそのユーザーへの委任を確認してロックする。
+ */
+export const resolveDelegateForWrite = async (
+  agentId: string,
+  delegation: AgentDelegation,
+  tx: Prisma.TransactionClient,
+): Promise<Actor | null> => {
+  const [user] = await tx.$queryRaw<{ id: string; twoFactorEnabled: boolean | null }[]>`
+    SELECT "id", "twoFactorEnabled" FROM "user"
+    WHERE "id" = (SELECT "proxyUserId" FROM "agent_proxy" WHERE "agentId" = ${agentId})
+      AND NOT "isAgent" AND "banned" IS NOT TRUE
+    FOR SHARE
+  `
+  if (!user || requiresTwoFaSetup(user)) {
+    return null
+  }
+  const [proxy] = await tx.$queryRaw<{ id: string }[]>`
+    SELECT "id" FROM "agent_proxy"
+    WHERE "agentId" = ${agentId} AND "proxyUserId" = ${user.id}
+      AND ${delegation}::"AgentDelegation" = ANY("delegations")
+    FOR SHARE
+  `
+  return proxy ? { id: user.id, role: null } : null
+}
+
+export type ResolveWriteDelegate = (tx: Prisma.TransactionClient) => Promise<Actor>
+
+/** 委任が無ければ書き込みトランザクションを中断する */
+export const requireDelegate = async (
+  auth: ResourceAuth,
+  delegation: AgentDelegation,
+  tx: Prisma.TransactionClient,
+) => {
+  const delegate = auth.kind === 'agent' ? await resolveDelegateForWrite(auth.user.id, delegation, tx) : null
   if (!delegate) {
     throw errDelegationUnavailable(delegation)
   }

@@ -21,7 +21,6 @@ import { patchBoardSettings } from '../board/board-setting'
 import { MAX_BOARD_KEY, PRIVATE_BOARD_KEY_PREFIX } from '../board/ticket-id'
 import { boardVisibleWhere } from '../board/ticket-permission'
 import { ClientError, errValidation } from '../error'
-import { logger } from '../logger'
 import type { ResourceAuth } from '../oauth/oauth-resource'
 import { prisma } from '../prisma'
 import { zName } from '../schema/schema'
@@ -55,10 +54,8 @@ export type McpCreateBoardInput = {
 }
 
 export const createBoardForMcp = async (auth: ResourceAuth, input: McpCreateBoardInput) => {
-  // エージェントは代理ユーザーを作成者にし、自分も owner に加える(ボードを持つのは人で、作業するのはエージェント)
-  const delegate = auth.kind === 'agent' ? await requireDelegate(auth, 'createBoard') : null
   const board = await createTeamBoard(
-    delegate ?? auth.user,
+    auth.user,
     {
       name: input.name,
       key: input.key,
@@ -66,10 +63,9 @@ export const createBoardForMcp = async (auth: ResourceAuth, input: McpCreateBoar
       aiContext: input.boardContext,
       tags: input.tags,
     },
-    { coOwnerIds: delegate ? [auth.user.id] : [] },
+    auth.kind === 'agent' ? { resolveDelegate: (tx) => requireDelegate(auth, 'createBoard', tx) } : undefined,
   )
 
-  logger.info({ userId: auth.user.id, onBehalfOf: delegate?.id, boardId: board.id }, 'mcp board created')
   return { ...board, url: boardUrl(board.id) }
 }
 
@@ -94,12 +90,19 @@ export const updateBoardForMcp = async (
   }
 
   const id = await resolveBoardId(boardIdOrKey)
-  // エージェントは自分が見られるボードだけを、代理ユーザーの権限(owner)で変える
-  const delegate = auth.kind === 'agent' ? await requireDelegate(auth, 'manageBoard') : null
-  if (delegate) {
-    await assertBoardAccess(auth.user, id, 'view')
-  }
-  await patchBoardSettings(delegate ?? auth.user, id, { name, description, aiContext: boardContext })
+  await patchBoardSettings(
+    auth.user,
+    id,
+    { name, description, aiContext: boardContext },
+    auth.kind === 'agent'
+      ? {
+          resolveDelegate: async (tx) => {
+            await assertBoardAccess(auth.user, id, 'view', tx)
+            return requireDelegate(auth, 'manageBoard', tx)
+          },
+        }
+      : undefined,
+  )
 
   // 管理者の更新権限とメンバーの閲覧権限は別。応答用の取得にも get_board と同じ可視条件を掛ける
   const board = await prisma.board.findUnique({
@@ -107,7 +110,6 @@ export const updateBoardForMcp = async (
     select: { key: true, name: true, description: true, aiContext: true },
   })
 
-  logger.info({ userId: auth.user.id, onBehalfOf: delegate?.id, boardId: id }, 'mcp board updated')
   const result = { id, url: boardUrl(id) }
   if (!board) {
     return result

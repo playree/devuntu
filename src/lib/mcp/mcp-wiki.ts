@@ -12,7 +12,7 @@
 import type { WikiPageType } from '@/generated/prisma/enums'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
-import { hasDelegation, resolveDelegate } from '../agent/agent-proxy'
+import { hasDelegation, resolveDelegateForWrite, type ResolveWriteDelegate } from '../agent/agent-proxy'
 import { MAX_TAG_NAME } from '../board/tag-rule'
 import { MAX_TEMPLATE_NAME } from '../board/ticket-template-rule'
 import { ClientError, errValidation } from '../error'
@@ -417,22 +417,29 @@ export const deleteWikiPageForMcp = async (
   input: { ref: string; recursive?: boolean; ticketId?: string },
 ) => {
   const agent = auth.kind === 'agent'
-  const delegate = agent && input.recursive ? await resolveDelegate(auth.user.id, 'wikiRecursiveDelete') : null
-  if (agent && input.recursive && !delegate) {
+  if (agent && input.recursive && !hasDelegation(auth, 'wikiRecursiveDelete')) {
     throw errAgentRecursiveDeleteDenied('agent')
   }
   const { access, page } = await resolveWikiPageRef(auth.user, input.ref, 'write')
   if (!page) {
     return { deleted: 0 }
   }
-  if (delegate) {
-    await assertWikiSpaceAccess(delegate, access.spaceId, 'write').catch((error: unknown) => {
-      throw error instanceof ClientError ? errAgentRecursiveDeleteDenied('proxy') : error
-    })
-  }
+  const resolveDelegate: ResolveWriteDelegate | undefined =
+    agent && input.recursive
+      ? async (tx) => {
+          const delegate = await resolveDelegateForWrite(auth.user.id, 'wikiRecursiveDelete', tx)
+          if (!delegate) {
+            throw errAgentRecursiveDeleteDenied('agent')
+          }
+          await assertWikiSpaceAccess(delegate, access.spaceId, 'write', tx).catch((error: unknown) => {
+            throw error instanceof ClientError ? errAgentRecursiveDeleteDenied('proxy') : error
+          })
+          return delegate
+        }
+      : undefined
   const ticketId = input.ticketId ? await resolveTicketId(auth, input.ticketId) : null
   try {
-    return await deleteWikiPage(auth.user, WRITER, page.id, { recursive: input.recursive, ticketId })
+    return await deleteWikiPage(auth.user, WRITER, page.id, { recursive: input.recursive, ticketId, resolveDelegate })
   } catch (error) {
     // 共通の文言は recursive=true を勧めるので、使えないエージェントには別の道を示す
     if (
@@ -653,6 +660,7 @@ export const registerWikiTools = (server: McpServer, auth: ResourceAuth) => {
     async (input) => jsonResult(await saveWikiPageForMcp(auth, input)),
   )
 
+  const canDeleteDescendants = auth.kind !== 'agent' || hasDelegation(auth, 'wikiRecursiveDelete')
   server.registerTool(
     'delete_wiki_page',
     {
@@ -664,7 +672,9 @@ export const registerWikiTools = (server: McpServer, auth: ResourceAuth) => {
         'Users can restore deleted pages from the deleted pages list of the space for a limited period',
       inputSchema: z.strictObject({
         ref: zWikiPageRef.describe('Page ref KEY/number'),
-        recursive: z.boolean().optional().describe('Also delete all descendant pages'),
+        recursive: canDeleteDescendants
+          ? z.boolean().optional().describe('Also delete all descendant pages')
+          : z.literal(false).optional(),
         ticketId: zWikiTicketId,
       }),
     },

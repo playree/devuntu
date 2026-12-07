@@ -49,7 +49,8 @@ export const zTicketPriority = z.enum(TICKET_PRIORITIES)
 export const zCommentContent = z.string().trim().min(1, el('@required_field')).max(40000, el('@invalid_content'))
 
 /** コメントの種別。ticket-enum.ts の TICKET_COMMENT_TYPES を単一ソースにする。null/未指定は通常コメント */
-export const zCommentType = z.enum(TICKET_COMMENT_TYPES).nullish()
+export const zTicketCommentType = z.enum(TICKET_COMMENT_TYPES)
+export const zCommentType = zTicketCommentType.nullish()
 
 /**
  * チケットに紐付ける GitHub / GitLab のブランチ / PR(MR) / コミットの URL。種別の判定は parseGitUrl が行う。
