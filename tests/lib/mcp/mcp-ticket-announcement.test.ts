@@ -1,9 +1,11 @@
 /**
  * add_ticket_comment の type=announcement は、ボードメンバー全員へ届くので投稿するかを利用者が決める。
- * 人の経路は利用者の了承(userApproved)が要り、エージェントの経路は投稿できない。
+ * 人の経路は利用者の了承(userApproved)が要り、エージェントの経路は管理者が委任したときだけ投稿できる。
  * 投稿したら、Slack チャンネルへ流す投入をしたか(announced)を返す
  */
 
+import { resolveDelegate } from '@/lib/agent/agent-proxy'
+import { getTicketAccess } from '@/lib/board/board-access'
 import { addComment } from '@/lib/board/ticket-mutation'
 import { ClientError } from '@/lib/error'
 import { addTicketCommentForMcp, ANNOUNCEMENT_DENIED } from '@/lib/mcp/mcp-ticket'
@@ -14,6 +16,14 @@ import { agentAuth, oauthAuth, patAuth } from '../../helpers/resource-auth'
 // エージェントの報告書はプランへの返信待ちかを引く(mcp-ticket-agent-plan.test.ts)。ここでは自動運用の設定が無い
 vi.mock('@/lib/prisma', async () => (await import('../../helpers/prisma')).mockPrisma({ agentRunner: ['findUnique'] }))
 vi.mock('@/lib/board/ticket-mutation', () => ({ addComment: vi.fn() }))
+vi.mock('@/lib/agent/agent-proxy', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/agent/agent-proxy')>()),
+  resolveDelegate: vi.fn(),
+}))
+vi.mock('@/lib/board/board-access', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/board/board-access')>()),
+  getTicketAccess: vi.fn(),
+}))
 
 const TICKET_ID = '0195c1e0-0000-7000-8000-0000000000aa'
 const COMMENT_ID = '0195c1e0-0000-7000-8000-0000000000cc'
@@ -22,6 +32,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(addComment).mockResolvedValue({ id: COMMENT_ID, mentionedUserIds: [], announced: true })
   vi.mocked(prisma.agentRunner.findUnique).mockResolvedValue(null)
+  vi.mocked(resolveDelegate).mockResolvedValue(null)
 })
 
 /** 拒否されたときのエラー種別 */
@@ -80,5 +91,33 @@ describe('addTicketCommentForMcp: アナウンス', () => {
         expect(await addTicketCommentForMcp(auth, TICKET_ID, 'x', type)).toEqual({ id: COMMENT_ID })
       }
     }
+  })
+
+  describe('エージェントの代理', () => {
+    const proxy = { id: 'proxy-1', role: null }
+
+    it('委任されていて代理ユーザーもチケットを編集できれば、了承なしで投稿する', async () => {
+      vi.mocked(resolveDelegate).mockResolvedValue(proxy)
+      vi.mocked(getTicketAccess).mockResolvedValue({ canEdit: true } as never)
+      const agent = agentAuth({ delegations: ['announcement'] })
+
+      expect(await addTicketCommentForMcp(agent, TICKET_ID, 'リリースしました', 'announcement')).toEqual({
+        id: COMMENT_ID,
+        announced: true,
+      })
+      expect(resolveDelegate).toHaveBeenCalledWith(agent.user.id, 'announcement')
+      expect(getTicketAccess).toHaveBeenCalledWith(proxy, TICKET_ID)
+      expect(addComment).toHaveBeenCalledWith(agent.user, expect.objectContaining({ type: 'announcement' }))
+    })
+
+    it('代理ユーザーがチケットを編集できなければ投稿しない', async () => {
+      vi.mocked(resolveDelegate).mockResolvedValue(proxy)
+      vi.mocked(getTicketAccess).mockResolvedValue({ canEdit: false } as never)
+
+      const error = await addTicketCommentForMcp(agentAuth(), TICKET_ID, 'x', 'announcement').catch((e: unknown) => e)
+      expect((error as ClientError).errorType).toBe(ANNOUNCEMENT_DENIED)
+      expect((error as ClientError).message).toMatch(/proxy user cannot edit/)
+      expect(addComment).not.toHaveBeenCalled()
+    })
   })
 })

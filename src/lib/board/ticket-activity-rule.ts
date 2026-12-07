@@ -4,7 +4,7 @@
  * 変更前後の値を比べて記録する行を組み立てる純関数だけを置く。DB への書き込みは `ticket-activity.ts`。
  */
 
-import type { TicketActivityField, TicketPriority } from '@/generated/prisma/enums'
+import type { AgentTaskMode, TicketActivityField, TicketPriority } from '@/generated/prisma/enums'
 import type { LocaleItemBase } from '@/locale'
 import { isSameSet } from '../list-compare'
 
@@ -31,6 +31,7 @@ export const TICKET_ACTIVITY_FIELD_LOCALE = {
   tags: 'tags',
   criteria: 'acceptance_criteria',
   mergeHeld: 'activity_merge_held',
+  agentMode: 'agent_mode',
 } as const satisfies Record<TicketActivityField, LocaleItemBase>
 
 /** 記録する1行ぶん(変更者・日時は書き込み側で付ける) */
@@ -112,4 +113,11 @@ export const mergeHeldActivity = (pullRequest: string, unmet: string[]): TicketA
   field: 'mergeHeld',
   before: pullRequest,
   after: joinLines(unmet),
+})
+
+/** エージェントモードの変更。値は plan / auto のまま残し、未選択は null(表示側でラベルにする) */
+export const agentModeActivity = (before: AgentTaskMode | null, after: AgentTaskMode | null): TicketActivityEntry => ({
+  field: 'agentMode',
+  before,
+  after,
 })

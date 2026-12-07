@@ -172,6 +172,8 @@ export type TicketAccess = TicketPermission & {
   assigneeIsAgent: boolean
   status: TicketStatus
   boardRole: BoardRole | null
+  /** ボードがアーカイブされているか。代理の判定など、権限を別の人で組み立て直すときに使う */
+  archived: boolean
 }
 
 /**
@@ -226,6 +228,7 @@ export const getTicketAccess = async (
     assigneeIsAgent: assignee?.isAgent ?? false,
     boardKind: board.kind,
     boardRole: access?.role ?? null,
+    archived: board.archived,
     ...permission,
   }
 }

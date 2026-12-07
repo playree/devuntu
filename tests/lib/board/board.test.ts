@@ -133,7 +133,7 @@ describe('createTeamBoard', () => {
         key: 'NEW',
         description: '説明',
         aiContext: null,
-        members: { create: { userId: 'u1', role: 'owner' } },
+        members: { create: [{ userId: 'u1', role: 'owner' }] },
       },
       select: { id: true, key: true, name: true },
     })
@@ -142,6 +142,23 @@ describe('createTeamBoard', () => {
       select: { key: true },
     })
     expect(fakeTx.tag.createManyAndReturn).not.toHaveBeenCalled()
+  })
+
+  it('coOwnerIds を渡すと作成者と並べて owner にする(重複は 1 人にまとめる)', async () => {
+    await createTeamBoard({ id: 'u1' }, { name: '新ボード', key: 'NEW' }, { coOwnerIds: ['agent-1', 'u1'] })
+
+    expect(fakeTx.board.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          members: {
+            create: [
+              { userId: 'u1', role: 'owner' },
+              { userId: 'agent-1', role: 'owner' },
+            ],
+          },
+        }),
+      }),
+    )
   })
 
   it('AI 向けコンテキストとタグも同じトランザクションで作り、タグは入力順に並べて返す', async () => {

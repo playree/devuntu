@@ -4,16 +4,22 @@
  * エージェントモードを付けることは、担当エージェントの自動実行を承認する操作を兼ねる。
  * 変えてよいのは担当エージェントの承認者だけで、ボードの権限とは独立している(承認者はボードのメンバーでなくてよい)。
  * 画面の Server Action と MCP の両方からここを通す。
+ *
+ * エージェントが代理で変えるとき(`agent-proxy.ts` の `agentMode` の委任)は、閲覧できるかをエージェント自身で、
+ * 承認者かどうかを代理ユーザーで判定する。変更は変更履歴に残し、代理なら代理ユーザーも残す。
  */
 
+import type { Prisma } from '@/generated/prisma/client'
 import type { AgentTaskMode } from '@/generated/prisma/enums'
 import { getTicketAccess, type Actor } from '../board/board-access'
 import { lockTicketRow } from '../board/row-lock'
+import { recordTicketActivities } from '../board/ticket-activity'
+import { agentModeActivity } from '../board/ticket-activity-rule'
 import { nowDate } from '../day'
 import { ClientError, errInvalidOperation, INVALID_OPERATION } from '../error'
 import { logger } from '../logger'
-import type { Db } from '../prisma'
 import { agentStateData } from './agent'
+import { isAgentApprover } from './agent-approver'
 
 /**
  * 理由を MCP の AI へ伝えるため message に書く。画面は errorType(INVALID_OPERATION)から文言を引くので従来と変わらない
@@ -31,9 +37,16 @@ const errNotApprover = () =>
  * エージェントモードを変える。null は選択待ちへ戻し、処理状態も消す(残すと履歴として誤読される)。
  *
  * 承認者かどうかは担当者ごとに決まるので、判定した担当者を更新条件に含め、確認〜更新の間に担当者が替わったら更新しない。
- * 他の書き込みと同じトランザクションで呼べるよう tx を受ける
+ * 他の書き込みと同じトランザクションで呼べるよう tx を受ける。
+ * onBehalfOf はエージェントが代理で変えるときの代理ユーザー(管理者の権限を持たせないこと)
  */
-export const setTicketAgentMode = async (actor: Actor, ticketId: string, agentMode: AgentTaskMode | null, tx: Db) => {
+export const setTicketAgentMode = async (
+  actor: Actor,
+  ticketId: string,
+  agentMode: AgentTaskMode | null,
+  tx: Prisma.TransactionClient,
+  onBehalfOf?: Actor,
+) => {
   const access = await getTicketAccess(actor, ticketId, tx)
   if (!access?.canView) {
     throw errInvalidOperation()
@@ -42,7 +55,10 @@ export const setTicketAgentMode = async (actor: Actor, ticketId: string, agentMo
   if (!access.assigneeIsAgent) {
     throw errNotAgentAssignee()
   }
-  if (!access.canEditAgentMode) {
+  const canEdit = onBehalfOf
+    ? !access.archived && !!access.assigneeId && (await isAgentApprover(onBehalfOf.id, access.assigneeId, tx))
+    : access.canEditAgentMode
+  if (!canEdit) {
     throw errNotApprover()
   }
 
@@ -67,7 +83,12 @@ export const setTicketAgentMode = async (actor: Actor, ticketId: string, agentMo
       },
       select: { id: true },
     })
-    logger.info({ userId: actor.id, id: ticketId, agentMode }, 'ticket agent mode updated')
+    if (current.agentMode !== agentMode) {
+      await recordTicketActivities(tx, ticketId, { actorId: actor.id, onBehalfOfId: onBehalfOf?.id }, [
+        agentModeActivity(current.agentMode, agentMode),
+      ])
+    }
+    logger.info({ userId: actor.id, onBehalfOf: onBehalfOf?.id, id: ticketId, agentMode }, 'ticket agent mode updated')
   }
   return { id: ticketId, agentMode }
 }

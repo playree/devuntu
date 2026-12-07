@@ -213,6 +213,7 @@ const baseAccess: TicketAccess = {
   status: 'todo',
   // MCP の追加制限(メンバーは他人担当を更新できない)に掛からないよう、既定はオーナーにする
   boardRole: 'owner',
+  archived: false,
 }
 
 const givenAccess = (overrides: Partial<TicketAccess> = {}) => {

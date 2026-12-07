@@ -81,12 +81,18 @@ export type CreateTeamBoardInput = {
 
 /**
  * チームボードを作る。作成者が owner になる。
+ * エージェントが代理で作るときは、代理ユーザーを作成者にし、エージェントも `coOwnerIds` で owner にする。
  *
  * ボード・キーの占有・タグを 1 トランザクションで作り、途中で失敗してもキーを消費しない。
  * 作成直後に MCP からチケットを起票できるよう、作ったタグの ID も返す。
  */
-export const createTeamBoard = async (actor: { id: string }, input: CreateTeamBoardInput) => {
+export const createTeamBoard = async (
+  actor: { id: string },
+  input: CreateTeamBoardInput,
+  opts?: { coOwnerIds?: string[] },
+) => {
   const { name, key, description, aiContext, tags = [] } = input
+  const ownerIds = [...new Set([actor.id, ...(opts?.coOwnerIds ?? [])])]
 
   const board = await prisma.$transaction(async (tx) => {
     const created = await tx.board
@@ -98,7 +104,7 @@ export const createTeamBoard = async (actor: { id: string }, input: CreateTeamBo
           key,
           description,
           aiContext: aiContext?.trim() ? aiContext : null,
-          members: { create: { userId: actor.id, role: 'owner' } },
+          members: { create: ownerIds.map((userId) => ({ userId, role: 'owner' as const })) },
         },
         select: { id: true, key: true, name: true },
       })
@@ -121,7 +127,7 @@ export const createTeamBoard = async (actor: { id: string }, input: CreateTeamBo
     }
   })
 
-  logger.info({ userId: actor.id, board: { id: board.id, name: board.name } }, 'board created')
+  logger.info({ userId: actor.id, ownerIds, board: { id: board.id, name: board.name } }, 'board created')
   return board
 }
 

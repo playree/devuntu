@@ -3,6 +3,8 @@
  * ボードのメンバーにだけ設定時のみ載せる
  */
 
+import { isAgentApprover } from '@/lib/agent/agent-approver'
+import { resolveDelegate } from '@/lib/agent/agent-proxy'
 import { findBoardNoteIndex } from '@/lib/board-note/board-note'
 import { assertTicketAccess, type TicketAccess } from '@/lib/board/board-access'
 import { getTicketForMcp } from '@/lib/mcp/mcp-ticket'
@@ -30,6 +32,11 @@ vi.mock('@/lib/board/ticket-sequence', () => ({ findWaitingTicketIds: vi.fn(asyn
 vi.mock('@/lib/board-note/board-note', () => ({ findBoardNoteIndex: vi.fn(async () => ({})) }))
 vi.mock('@/lib/wiki/wiki-space', () => ({ findBoardWikiSpaceIndex: vi.fn(async () => ({})) }))
 vi.mock('@/lib/notify/notify-board-setting', () => ({ isChannelNotifyEnabled: vi.fn(async () => false) }))
+vi.mock('@/lib/agent/agent-proxy', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/agent/agent-proxy')>()),
+  resolveDelegate: vi.fn(),
+}))
+vi.mock('@/lib/agent/agent-approver', () => ({ isAgentApprover: vi.fn() }))
 
 const auth = oauthAuth()
 const TICKET_ID = '0195c1e0-0000-7000-8000-0000000000aa'
@@ -47,6 +54,7 @@ const access = (override: Partial<TicketAccess> = {}): TicketAccess => ({
   assigneeIsAgent: false,
   status: 'doing',
   boardRole: 'member',
+  archived: false,
   ...override,
 })
 
@@ -239,5 +247,23 @@ describe('getTicketForMcp のエージェントモード', () => {
     const ticket = await getTicketForMcp(agentAuth(), TICKET_ID)
     expect(ticket).toMatchObject({ agentMode: 'auto' })
     expect(ticket).not.toHaveProperty('canSetAgentMode')
+  })
+
+  it('エージェントモードを委任されたエージェントには、代理ユーザーが承認者かを canSetAgentMode で返す', async () => {
+    vi.mocked(assertTicketAccess).mockResolvedValue(
+      access({ assigneeIsAgent: true, assigneeId: 'agent-2', canEditAgentMode: false }),
+    )
+    vi.mocked(prisma.ticket.findUnique).mockResolvedValue({
+      ...ticketRow(null),
+      agentMode: null,
+      agentState: null,
+    } as never)
+    vi.mocked(resolveDelegate).mockResolvedValue({ id: 'proxy-1', role: null })
+    vi.mocked(isAgentApprover).mockResolvedValue(true)
+
+    const ticket = await getTicketForMcp(agentAuth({ delegations: ['agentMode'] }), TICKET_ID)
+
+    expect(ticket).toMatchObject({ canSetAgentMode: true })
+    expect(isAgentApprover).toHaveBeenCalledWith('proxy-1', 'agent-2')
   })
 })

@@ -1,12 +1,16 @@
 import type { AgentTaskMode, TicketCommentType, TicketPriority, TicketStatus } from '@/generated/prisma/enums'
+import { isAgentApprover } from '@/lib/agent/agent-approver'
 import { setTicketAgentMode } from '@/lib/agent/agent-mode'
 import { assertAgentReportAllowed } from '@/lib/agent/agent-plan-guard'
+import { hasDelegation, requireDelegate, resolveDelegate } from '@/lib/agent/agent-proxy'
 import { findBoardNoteIndex } from '@/lib/board-note/board-note'
 import {
   assertBoardAccess,
   assertTicketAccess,
   findTicketIdByDisplayId,
   getAccessibleBoardIds,
+  getTicketAccess,
+  type TicketAccess,
 } from '@/lib/board/board-access'
 import { listTicketActivities } from '@/lib/board/ticket-activity'
 import { TICKET_ACTIVITY_MCP_LIMIT } from '@/lib/board/ticket-activity-rule'
@@ -65,6 +69,22 @@ export const resolveTicketId = async (auth: ResourceAuth, ticketIdOrDisplayId: s
     throw errInvalidOperation()
   }
   return id
+}
+
+/**
+ * `canSetAgentMode` の判定。人は画面と同じ値、委任されたエージェントは代理ユーザーが承認者か、set_agent_mode を持たないエージェントは null
+ */
+const agentModeCheckerFor = (auth: ResourceAuth): ((access: TicketAccess) => Promise<boolean>) | null => {
+  if (auth.kind !== 'agent') {
+    return async (access) => access.canEditAgentMode
+  }
+  if (!hasDelegation(auth, 'agentMode')) {
+    return null
+  }
+  return async (access) => {
+    const delegate = await resolveDelegate(auth.user.id, 'agentMode')
+    return !!delegate && !access.archived && !!access.assigneeId && isAgentApprover(delegate.id, access.assigneeId)
+  }
 }
 
 export const getTicketForMcp = async (auth: ResourceAuth, ticketIdOrDisplayId: string) => {
@@ -126,10 +146,13 @@ export const getTicketForMcp = async (auth: ResourceAuth, ticketIdOrDisplayId: s
       // ボードに割り当てられた Wiki スペースも同じくボード内の情報なので承認者には見せない
       access.boardRole ? findBoardWikiSpaceIndex(auth.user, access.boardId) : {},
       // ボードの通知設定もボード内の情報なので承認者には見せない。アナウンスを投稿できないエージェントにも返さない
-      access.boardRole && auth.kind !== 'agent' ? isChannelNotifyEnabled(access.boardId, 'announcement') : false,
+      access.boardRole && (auth.kind !== 'agent' || hasDelegation(auth, 'announcement'))
+        ? isChannelNotifyEnabled(access.boardId, 'announcement')
+        : false,
       listContentAttachments(attachmentKeys, access.boardId),
     ])
 
+  const canSetAgentModeOf = agentModeCheckerFor(auth)
   return {
     displayId,
     /** 本文・コメントに貼られた画像・ファイルのキー。`get_image` / `get_file` で中身を見られることに気づけるよう返す */
@@ -177,8 +200,13 @@ export const getTicketForMcp = async (auth: ResourceAuth, ticketIdOrDisplayId: s
      * 担当がエージェントのときだけ載せる
      */
     ...(access.assigneeIsAgent ? { agentMode: ticket.agentMode, agentState: ticket.agentState } : {}),
-    /** set_agent_mode を呼べるか(担当エージェントの承認者で、アーカイブ済みでない)。set_agent_mode を持たないエージェントには載せない */
-    ...(auth.kind !== 'agent' && access.assigneeIsAgent ? { canSetAgentMode: access.canEditAgentMode } : {}),
+    /**
+     * set_agent_mode を呼べるか(担当エージェントの承認者で、アーカイブ済みでない。エージェントは代理ユーザーで判定)。
+     * set_agent_mode を持たないエージェントには載せない
+     */
+    ...(access.assigneeIsAgent && canSetAgentModeOf !== null
+      ? { canSetAgentMode: await canSetAgentModeOf(access) }
+      : {}),
     createdAt: ticket.createdAt,
     updatedAt: ticket.updatedAt,
     shortUrl: makeUrl(ticketShortPath(displayId)).toString(),
@@ -231,12 +259,15 @@ export const getTicketForMcp = async (auth: ResourceAuth, ticketIdOrDisplayId: s
     })),
     /**
      * 直近の変更履歴(新しい順)。actorName が空で source=merge なら PR / MR のマージによる自動完了。
-     * before / after は要約で、担当・タグは名前、本文は先頭の抜粋、受け入れ条件は消した / 足した文言(改行区切り)
+     * before / after は要約で、担当・タグは名前、本文は先頭の抜粋、受け入れ条件は消した / 足した文言(改行区切り)、
+     * エージェントモードは plan / auto(未選択は null)
      */
-    activities: activities.map(({ field, source, before, after, actorName, createdAt }) => ({
+    activities: activities.map(({ field, source, before, after, actorName, onBehalfOfName, createdAt }) => ({
       field,
       source,
       actorName,
+      /** エージェントが代理ユーザーの権限で変更したときの代理ユーザー */
+      ...(onBehalfOfName !== null ? { onBehalfOfName } : {}),
       before,
       after,
       createdAt,
@@ -353,7 +384,8 @@ export const createTicketForMcp = async (
       assigneeId: resolveAssigneeId(input.assigneeId, auth.user.id),
     })
     if (agentMode) {
-      await setTicketAgentMode(auth.user, created.id, agentMode, tx)
+      const delegate = auth.kind === 'agent' ? await requireDelegate(auth, 'agentMode', tx) : undefined
+      await setTicketAgentMode(auth.user, created.id, agentMode, tx, delegate)
     }
     return created
   })
@@ -362,14 +394,20 @@ export const createTicketForMcp = async (
   return ticket
 }
 
-/** エージェントモードの変更。画面と同じく担当エージェントの承認者だけ(ボードのメンバーでなくてよい) */
+/**
+ * エージェントモードの変更。画面と同じく担当エージェントの承認者だけ(ボードのメンバーでなくてよい)。
+ * 委任されたエージェントは、自分が見られるチケットを代理ユーザーの承認で変える
+ */
 export const setAgentModeForMcp = async (
   auth: ResourceAuth,
   ticketIdOrDisplayId: string,
   agentMode: AgentTaskMode | null,
 ) => {
   const id = await resolveTicketId(auth, ticketIdOrDisplayId)
-  return await prisma.$transaction((tx) => setTicketAgentMode(auth.user, id, agentMode, tx))
+  return await prisma.$transaction(async (tx) => {
+    const delegate = auth.kind === 'agent' ? await requireDelegate(auth, 'agentMode', tx) : undefined
+    return setTicketAgentMode(auth.user, id, agentMode, tx, delegate)
+  })
 }
 
 export type McpUpdateTicketInput = UpdateTicketInput
@@ -432,13 +470,15 @@ export const deleteTicketForMcp = async (auth: ResourceAuth, ticketIdOrDisplayId
 
 /** アナウンスを弾いた。AI が次の手を選べるよう、メッセージに理由と対処を書く */
 export const ANNOUNCEMENT_DENIED = 'ANNOUNCEMENT_DENIED'
-const errAnnouncementDenied = (reason: 'agent' | 'approval') =>
-  new ClientError(
-    ANNOUNCEMENT_DENIED,
-    reason === 'agent'
-      ? 'Agents cannot post announcements. Propose the announcement text in your report instead'
-      : 'Posting an announcement requires the user to decide. Propose the text to the user, then retry with userApproved=true',
-  )
+const ANNOUNCEMENT_DENIED_MESSAGE = {
+  agent: 'Agents cannot post announcements. Propose the announcement text in your report instead',
+  proxy:
+    'Your proxy user cannot edit this ticket, so you cannot post an announcement on it. Propose the announcement text in your report instead',
+  approval:
+    'Posting an announcement requires the user to decide. Propose the text to the user, then retry with userApproved=true',
+} as const
+const errAnnouncementDenied = (reason: keyof typeof ANNOUNCEMENT_DENIED_MESSAGE) =>
+  new ClientError(ANNOUNCEMENT_DENIED, ANNOUNCEMENT_DENIED_MESSAGE[reason])
 
 /**
  * コメント投稿。Web版の addTicketComment と同じ権限判定を使う。
@@ -446,6 +486,7 @@ const errAnnouncementDenied = (reason: 'agent' | 'approval') =>
  * MCP限定の追加制限はアナウンスと、プランへの返信を待つべきチケットへのエージェントの報告書。
  * アナウンスはボードメンバー全員へ届くので投稿するかは利用者が決める:
  * 人の経路は利用者の了承(userApproved)を申告したときだけ通し、確認する相手のいないエージェント経路は通さない。
+ * ただし管理者がアナウンスを委任したエージェントは、代理ユーザーもチケットを編集できるときだけ通す(委任を了承とみなす)。
  * アナウンスの応答には、チャンネルへ流す投入をしたか(announced)を返す。
  * 届かないのに「告知した」と報告させないため。
  */
@@ -458,20 +499,28 @@ export const addTicketCommentForMcp = async (
   userApproved?: boolean,
 ) => {
   const isAnnouncement = type === 'announcement'
-  if (isAnnouncement && auth.kind === 'agent') {
+  const agent = auth.kind === 'agent'
+  const delegate = isAnnouncement && agent ? await resolveDelegate(auth.user.id, 'announcement') : null
+  if (isAnnouncement && agent && !delegate) {
     throw errAnnouncementDenied('agent')
   }
-  if (isAnnouncement && userApproved !== true) {
+  if (isAnnouncement && !agent && userApproved !== true) {
     throw errAnnouncementDenied('approval')
   }
 
   const ticketId = await resolveTicketId(auth, ticketIdOrDisplayId)
+  if (delegate && !(await getTicketAccess(delegate, ticketId))?.canEdit) {
+    throw errAnnouncementDenied('proxy')
+  }
   if (type === 'report' && auth.kind === 'agent') {
     await assertAgentReportAllowed(auth.user.id, ticketId)
   }
   const comment = await addComment(auth.user, { ticketId, content, type, parentId })
 
-  logger.info({ userId: auth.user.id, ticketId, commentId: comment.id }, 'mcp ticket comment added')
+  logger.info(
+    { userId: auth.user.id, onBehalfOf: delegate?.id, ticketId, commentId: comment.id },
+    'mcp ticket comment added',
+  )
   return isAnnouncement ? { id: comment.id, announced: comment.announced } : { id: comment.id }
 }
 

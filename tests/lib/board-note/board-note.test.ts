@@ -136,6 +136,27 @@ describe('createBoardNote', () => {
     expect(prisma.boardNote.create).not.toHaveBeenCalled()
   })
 
+  it('ナレッジを委任されたエージェントは、代理ユーザーもボードに書き込めるときだけナレッジを作れる', async () => {
+    const proxy = { id: 'proxy-1', role: null }
+    const delegated: BoardNoteWriter = { via: 'mcp', agent: true, userApproved: false, delegate: proxy }
+
+    await expect(createBoardNote(actor, delegated, BOARD_ID, snapshot({ kind: 'knowledge' }))).resolves.toMatchObject({
+      result: 'created',
+    })
+    expect(assertBoardAccess).toHaveBeenCalledWith(actor, BOARD_ID, 'write', expect.anything())
+    expect(assertBoardAccess).toHaveBeenCalledWith(proxy, BOARD_ID, 'write', expect.anything())
+
+    vi.mocked(prisma.boardNote.create).mockClear()
+    // 1 回目はエージェント自身、2 回目は代理ユーザーの判定
+    vi.mocked(assertBoardAccess)
+      .mockResolvedValueOnce({} as never)
+      .mockRejectedValueOnce(errInvalidOperation())
+    expect(await errorTypeOf(createBoardNote(actor, delegated, BOARD_ID, snapshot({ kind: 'knowledge' })))).toBe(
+      BOARD_NOTE_KNOWLEDGE_DENIED,
+    )
+    expect(prisma.boardNote.create).not.toHaveBeenCalled()
+  })
+
   it('MCP の人の経路は同意の申告が無いとナレッジを作れない', async () => {
     expect(await errorTypeOf(createBoardNote(actor, HUMAN, BOARD_ID, snapshot({ kind: 'knowledge' })))).toBe(
       BOARD_NOTE_KNOWLEDGE_DENIED,

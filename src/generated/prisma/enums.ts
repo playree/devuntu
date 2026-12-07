@@ -17,6 +17,18 @@ export const AgentAutoReviseSource = {
 export type AgentAutoReviseSource = (typeof AgentAutoReviseSource)[keyof typeof AgentAutoReviseSource]
 
 
+export const AgentDelegation = {
+  createBoard: 'createBoard',
+  manageBoard: 'manageBoard',
+  agentMode: 'agentMode',
+  boardKnowledge: 'boardKnowledge',
+  announcement: 'announcement',
+  wikiRecursiveDelete: 'wikiRecursiveDelete'
+} as const
+
+export type AgentDelegation = (typeof AgentDelegation)[keyof typeof AgentDelegation]
+
+
 export const AgentTaskMode = {
   plan: 'plan',
   auto: 'auto'
@@ -299,7 +311,8 @@ export const TicketActivityField = {
   assignee: 'assignee',
   tags: 'tags',
   criteria: 'criteria',
-  mergeHeld: 'mergeHeld'
+  mergeHeld: 'mergeHeld',
+  agentMode: 'agentMode'
 } as const
 
 export type TicketActivityField = (typeof TicketActivityField)[keyof typeof TicketActivityField]

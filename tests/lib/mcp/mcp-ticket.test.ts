@@ -46,6 +46,7 @@ const ticketAccess: TicketAccess = {
   assigneeIsAgent: false,
   status: 'todo',
   boardRole: 'member',
+  archived: false,
 }
 
 const fakeTicket = { number: 1, title: 'テストチケット', board: { key: 'TST' } }

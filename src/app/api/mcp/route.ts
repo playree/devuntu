@@ -1,3 +1,4 @@
+import { listAgentDelegations } from '@/lib/agent/agent-proxy'
 import { isAgentToken, verifyAgentToken } from '@/lib/agent/agent-token'
 import { MCP_SCOPE } from '@/lib/auth/mcp-scope'
 import { logger } from '@/lib/logger'
@@ -71,7 +72,12 @@ const handler = async (request: Request) => {
     return methodNotAllowed()
   }
 
-  const server = createDevuntuMcpServer(result.auth)
+  // 委任されたツールだけを出すため、エージェントの接続には今の委任を載せる(実行時にも判定し直す)
+  const auth =
+    result.auth.kind === 'agent'
+      ? { ...result.auth, delegations: await listAgentDelegations(result.auth.user.id) }
+      : result.auth
+  const server = createDevuntuMcpServer(auth)
   // ステートレストランスポートはリクエストごとに新規生成する必要がある
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,

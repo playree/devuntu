@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const fakeTx = vi.hoisted(() => ({
   ticket: { findUniqueOrThrow: vi.fn(), update: vi.fn() },
+  ticketActivity: { createMany: vi.fn() },
 }))
 
 vi.mock('@/lib/prisma', async () => (await import('../../helpers/prisma')).mockPrisma({}, { tx: fakeTx }))
@@ -77,6 +78,13 @@ describe('applyChildProposal', () => {
       where: { id: 'parent' },
       data: { childAdvance: 'reported', agentState: 'done', agentStateAt: expect.any(Date) },
     })
+    // 付けた処理方式は承認した人を変更者として履歴に残す
+    expect(fakeTx.ticketActivity.createMany).toHaveBeenCalledTimes(1)
+    expect(fakeTx.ticketActivity.createMany).toHaveBeenCalledWith({
+      data: [
+        expect.objectContaining({ ticketId: 'id-A', actorId: 'u1', field: 'agentMode', before: null, after: 'auto' }),
+      ],
+    })
   })
 
   it('次へ進む条件の指定が無ければ、親の設定を書き換えない', async () => {
@@ -93,6 +101,7 @@ describe('applyChildProposal', () => {
 
     expect(fakeTx.ticket.update).toHaveBeenCalledTimes(1)
     expect(fakeTx.ticket.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'parent' } }))
+    expect(fakeTx.ticketActivity.createMany).not.toHaveBeenCalled()
   })
 })
 

@@ -47,13 +47,15 @@ const errLimitReached = (kind: BoardNoteKind, max: number) =>
 /** 読んだ後に他の人が更新した・削除した(MCP は削除済みの名前への保存にも使う) */
 export const errBoardNoteConflict = (message = 'The note was updated by someone else after you read it') =>
   new ClientError(BOARD_NOTE_CONFLICT, `${message}. Read it again and retry`)
-const errKnowledgeDenied = (reason: 'agent' | 'approval') =>
-  new ClientError(
-    BOARD_NOTE_KNOWLEDGE_DENIED,
-    reason === 'agent'
-      ? 'Agents cannot change knowledge. Save it as memory, or propose the change to the user in your report'
-      : 'Changing knowledge requires explicit user instruction or consent. Ask the user, then retry with userApproved=true',
-  )
+const KNOWLEDGE_DENIED_MESSAGE = {
+  agent: 'Agents cannot change knowledge. Save it as memory, or propose the change to the user in your report',
+  proxy:
+    'Your proxy user cannot write to this board, so you cannot change its knowledge. Save it as memory, or propose the change in your report',
+  approval:
+    'Changing knowledge requires explicit user instruction or consent. Ask the user, then retry with userApproved=true',
+} as const
+const errKnowledgeDenied = (reason: keyof typeof KNOWLEDGE_DENIED_MESSAGE) =>
+  new ClientError(BOARD_NOTE_KNOWLEDGE_DENIED, KNOWLEDGE_DENIED_MESSAGE[reason])
 
 const rethrowDuplicatedName = (e: unknown): never => {
   if (isUniqueViolation(e)) {
@@ -62,13 +64,25 @@ const rethrowDuplicatedName = (e: unknown): never => {
   throw e
 }
 
-const assertKnowledgeAllowed = (writer: BoardNoteWriter, before: BoardNoteKind | null, after: BoardNoteKind | null) => {
+/** 委任されたエージェントは、代理ユーザーもそのボードに書き込めるときだけ通す */
+const assertKnowledgeAllowed = async (
+  tx: Db,
+  boardId: string,
+  writer: BoardNoteWriter,
+  before: BoardNoteKind | null,
+  after: BoardNoteKind | null,
+) => {
   if (!touchesKnowledge(before, after)) {
     return
   }
   const denial = knowledgeDenial(writer)
   if (denial) {
     throw errKnowledgeDenied(denial)
+  }
+  if (writer.via === 'mcp' && writer.delegate) {
+    await assertBoardAccess(writer.delegate, boardId, 'write', tx).catch(() => {
+      throw errKnowledgeDenied('proxy')
+    })
   }
 }
 
@@ -146,7 +160,7 @@ export const createBoardNote = async (
   const note = await prisma
     .$transaction(async (tx) => {
       await assertBoardAccess(actor, boardId, 'write', tx)
-      assertKnowledgeAllowed(writer, null, fields.kind)
+      await assertKnowledgeAllowed(tx, boardId, writer, null, fields.kind)
       await assertCapacity(tx, boardId, fields.kind)
       const ticketId = await resolveRevisionTicketId(tx, boardId, opts.ticketId)
       const created = await tx.boardNote.create({
@@ -203,7 +217,7 @@ export const updateBoardNote = async (
         content: patch.content ?? before.content,
       }
       assertContentLength(next)
-      assertKnowledgeAllowed(writer, before.kind, next.kind)
+      await assertKnowledgeAllowed(tx, existing.boardId, writer, before.kind, next.kind)
       if (sameBoardNoteSnapshot(before, next)) {
         return { result: 'unchanged' as const, id, name: before.name, updatedAt: existing.updatedAt }
       }
@@ -248,7 +262,7 @@ export const deleteBoardNote = async (
       throw errInvalidOperation()
     }
     await assertBoardAccess(actor, existing.boardId, 'write', tx)
-    assertKnowledgeAllowed(writer, existing.kind, null)
+    await assertKnowledgeAllowed(tx, existing.boardId, writer, existing.kind, null)
     const ticketId = await resolveRevisionTicketId(tx, existing.boardId, opts.ticketId)
     await tx.boardNote.delete({ where: { id } })
     await writeBoardNoteRevision(tx, {

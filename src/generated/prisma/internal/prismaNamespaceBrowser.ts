@@ -59,6 +59,7 @@ export const ModelName = {
   AgentUsage: 'AgentUsage',
   AgentApprover: 'AgentApprover',
   AgentApproverGroup: 'AgentApproverGroup',
+  AgentProxy: 'AgentProxy',
   Session: 'Session',
   Account: 'Account',
   Verification: 'Verification',
@@ -270,6 +271,19 @@ export const AgentApproverGroupScalarFieldEnum = {
 } as const
 
 export type AgentApproverGroupScalarFieldEnum = (typeof AgentApproverGroupScalarFieldEnum)[keyof typeof AgentApproverGroupScalarFieldEnum]
+
+
+export const AgentProxyScalarFieldEnum = {
+  id: 'id',
+  agentId: 'agentId',
+  proxyUserId: 'proxyUserId',
+  delegations: 'delegations',
+  updatedById: 'updatedById',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type AgentProxyScalarFieldEnum = (typeof AgentProxyScalarFieldEnum)[keyof typeof AgentProxyScalarFieldEnum]
 
 
 export const SessionScalarFieldEnum = {
@@ -1021,6 +1035,7 @@ export const TicketActivityScalarFieldEnum = {
   id: 'id',
   ticketId: 'ticketId',
   actorId: 'actorId',
+  onBehalfOfId: 'onBehalfOfId',
   source: 'source',
   field: 'field',
   before: 'before',

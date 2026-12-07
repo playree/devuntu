@@ -1,12 +1,13 @@
 /** create_ticket の agentMode と set_agent_mode: 判定は setTicketAgentMode に任せ、作成と同じトランザクションで付ける */
 
 import { setTicketAgentMode } from '@/lib/agent/agent-mode'
+import { requireDelegate } from '@/lib/agent/agent-proxy'
 import { insertTicket } from '@/lib/board/ticket-mutation'
 import { ClientError } from '@/lib/error'
 import { createTicketForMcp, setAgentModeForMcp } from '@/lib/mcp/mcp-ticket'
 import { prisma } from '@/lib/prisma'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { oauthAuth } from '../../helpers/resource-auth'
+import { agentAuth, oauthAuth } from '../../helpers/resource-auth'
 
 const fakeTx = vi.hoisted(() => ({ marker: 'tx' }))
 
@@ -19,6 +20,10 @@ vi.mock('@/lib/board/board-access', () => ({
 }))
 vi.mock('@/lib/board/ticket-mutation', () => ({ insertTicket: vi.fn(async () => ({ id: TICKET_ID })) }))
 vi.mock('@/lib/agent/agent-mode', () => ({ setTicketAgentMode: vi.fn() }))
+vi.mock('@/lib/agent/agent-proxy', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/agent/agent-proxy')>()),
+  requireDelegate: vi.fn(),
+}))
 vi.mock('@/lib/mcp/mcp-board', () => ({ resolveBoardId: vi.fn(async () => BOARD_ID) }))
 
 const auth = oauthAuth()
@@ -37,7 +42,8 @@ describe('createTicketForMcp: agentMode', () => {
     expect(prisma.$transaction).toHaveBeenCalledTimes(1)
     expect(insertTicket).toHaveBeenCalledWith(fakeTx, auth.user, expect.objectContaining({ assigneeId: AGENT }))
     expect(insertTicket).toHaveBeenCalledWith(fakeTx, auth.user, expect.not.objectContaining({ agentMode: 'auto' }))
-    expect(setTicketAgentMode).toHaveBeenCalledWith(auth.user, TICKET_ID, 'auto', fakeTx)
+    expect(setTicketAgentMode).toHaveBeenCalledWith(auth.user, TICKET_ID, 'auto', fakeTx, undefined)
+    expect(requireDelegate).not.toHaveBeenCalled()
   })
 
   it('指定しなければエージェントモードには触れない', async () => {
@@ -60,6 +66,41 @@ describe('setAgentModeForMcp', () => {
     vi.mocked(setTicketAgentMode).mockResolvedValueOnce({ id: TICKET_ID, agentMode: null })
 
     expect(await setAgentModeForMcp(auth, 'ABC-1', null)).toEqual({ id: TICKET_ID, agentMode: null })
-    expect(setTicketAgentMode).toHaveBeenCalledWith(auth.user, TICKET_ID, null, fakeTx)
+    expect(setTicketAgentMode).toHaveBeenCalledWith(auth.user, TICKET_ID, null, fakeTx, undefined)
+  })
+})
+
+describe('エージェントの代理', () => {
+  const agent = agentAuth({ delegations: ['agentMode'] })
+  const proxy = { id: 'proxy-1', role: null }
+
+  it('set_agent_mode は代理ユーザーを同じトランザクションで引き直して渡す', async () => {
+    vi.mocked(requireDelegate).mockResolvedValue(proxy)
+
+    await setAgentModeForMcp(agent, 'ABC-1', 'plan')
+
+    expect(requireDelegate).toHaveBeenCalledWith(agent, 'agentMode', fakeTx)
+    expect(setTicketAgentMode).toHaveBeenCalledWith(agent.user, TICKET_ID, 'plan', fakeTx, proxy)
+  })
+
+  it('create_ticket の agentMode も代理ユーザーで判定する', async () => {
+    vi.mocked(requireDelegate).mockResolvedValue(proxy)
+
+    await createTicketForMcp(agent, {
+      boardId: 'ABC',
+      title: 'A',
+      status: 'todo',
+      assigneeId: AGENT,
+      agentMode: 'auto',
+    })
+
+    expect(setTicketAgentMode).toHaveBeenCalledWith(agent.user, TICKET_ID, 'auto', fakeTx, proxy)
+  })
+
+  it('委任が使えなければ変えない', async () => {
+    vi.mocked(requireDelegate).mockRejectedValue(new ClientError('INVALID_OPERATION', 'delegation'))
+
+    await expect(setAgentModeForMcp(agent, 'ABC-1', 'plan')).rejects.toThrow('delegation')
+    expect(setTicketAgentMode).not.toHaveBeenCalled()
   })
 })

@@ -5,6 +5,7 @@ import { safeAuthAction } from '@/lib/action/action-server'
 import { agentStateWhere } from '@/lib/agent/agent'
 import { isAgentApprover, listApprovableAgents } from '@/lib/agent/agent-approver'
 import { findPendingAgentDecisions } from '@/lib/agent/agent-decision'
+import { findAgentProxy } from '@/lib/agent/agent-proxy'
 import { createAgentRunnerActions } from '@/lib/agent/agent-runner-action'
 import { getAccessibleBoardIds } from '@/lib/board/board-access'
 import { OPEN_TICKET_STATUSES } from '@/lib/board/ticket-enum'
@@ -12,6 +13,7 @@ import { ticketDisplayId } from '@/lib/board/ticket-id'
 import { ticketListOrderBy } from '@/lib/board/ticket-search'
 import { errInvalidOperation } from '@/lib/error'
 import { prisma } from '@/lib/prisma'
+import { scUUID } from '@/lib/schema/schema'
 import { scAgentTicketListQuery } from '@/lib/schema/schema-agent'
 
 /**
@@ -106,6 +108,16 @@ export const getAgentTickets = safeAuthAction
     },
   )
 export type GetAgentTicketsReturnType = Awaited<ReturnType<typeof getAgentTickets>>['data']
+
+/** 代理ユーザーと委任(表示のみ。設定は管理者のエージェント詳細で行う) */
+export const getApprovableAgentProxy = safeAuthAction
+  .metadata({ actionName: 'getApprovableAgentProxy', role: 'user' })
+  .inputSchema(scUUID)
+  .action(async ({ ctx: { user }, parsedInput: { id } }) => {
+    await assertApprover(user.id, id)
+    const proxy = await findAgentProxy(id)
+    return proxy && { delegations: proxy.delegations, proxyUser: proxy.proxyUser }
+  })
 
 /**
  * 自動運用の設定・カスタム指示・実行履歴。

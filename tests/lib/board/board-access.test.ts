@@ -313,6 +313,7 @@ describe('getTicketAccess', () => {
       assigneeIsAgent: false,
       boardKind: 'team',
       boardRole: 'member',
+      archived: false,
       canView: true,
       canEdit: true,
       canDelete: false,

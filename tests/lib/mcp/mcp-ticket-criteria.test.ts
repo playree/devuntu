@@ -39,6 +39,7 @@ const access = (override: Partial<TicketAccess> = {}): TicketAccess => ({
   assigneeIsAgent: false,
   status: 'doing',
   boardRole: 'member',
+  archived: false,
   ...override,
 })
 

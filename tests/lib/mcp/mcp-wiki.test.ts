@@ -1,5 +1,6 @@
 /** Wiki の MCP ツール(ref の解決・作成と更新の分岐・部分更新・移動・削除・節の取得・木) */
 
+import { resolveDelegate } from '@/lib/agent/agent-proxy'
 import { ClientError, errInvalidOperation, VALIDATION_ERROR } from '@/lib/error'
 import { TOOL_ANNOTATIONS } from '@/lib/mcp/mcp'
 import { resolveTicketId } from '@/lib/mcp/mcp-ticket'
@@ -13,6 +14,7 @@ import {
   searchWikiForMcp,
   WIKI_AGENT_RECURSIVE_DELETE_DENIED,
 } from '@/lib/mcp/mcp-wiki'
+import { assertWikiSpaceAccess } from '@/lib/wiki/wiki-access'
 import { listRecentWikiAnnouncements } from '@/lib/wiki/wiki-announcement'
 import { createWikiPage, deleteWikiPage, findWikiPageByNumber, getWikiPage, saveWikiPage } from '@/lib/wiki/wiki-page'
 import { getWikiTree } from '@/lib/wiki/wiki-page-tree'
@@ -43,6 +45,14 @@ vi.mock('@/lib/wiki/wiki-space', () => ({
 }))
 vi.mock('@/lib/wiki/wiki-tag', () => ({ listWikiTags: vi.fn(), resolveWikiTagIdsByName: vi.fn() }))
 vi.mock('@/lib/wiki/wiki-search', () => ({ searchWikiPages: vi.fn() }))
+vi.mock('@/lib/agent/agent-proxy', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/agent/agent-proxy')>()),
+  resolveDelegate: vi.fn(),
+}))
+vi.mock('@/lib/wiki/wiki-access', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/wiki/wiki-access')>()),
+  assertWikiSpaceAccess: vi.fn(),
+}))
 vi.mock('@/lib/wiki/wiki-announcement', () => ({ listRecentWikiAnnouncements: vi.fn() }))
 vi.mock('@/lib/wiki/wiki-template', async (importOriginal) => ({
   applyWikiTemplateToPage: (await importOriginal<typeof import('@/lib/wiki/wiki-template')>()).applyWikiTemplateToPage,
@@ -91,6 +101,7 @@ beforeEach(() => {
   )
   vi.mocked(resolveWikiTagIdsByName).mockResolvedValue(['tag-1'])
   vi.mocked(resolveTicketId).mockResolvedValue('ticket-1')
+  vi.mocked(resolveDelegate).mockResolvedValue(null)
   vi.mocked(createWikiPage).mockResolvedValue(writeResult('created'))
   vi.mocked(saveWikiPage).mockImplementation(async (_actor, _writer, _pageId, change) => ({
     written: change.move ? writeResult('moved', MOVED_AT) : writeResult('updated'),
@@ -426,6 +437,30 @@ describe('deleteWikiPageForMcp', () => {
 
     expect(error.errorType).toBe(WIKI_AGENT_RECURSIVE_DELETE_DENIED)
     expect(getWikiSpaceByKey).not.toHaveBeenCalled()
+    expect(deleteWikiPage).not.toHaveBeenCalled()
+  })
+
+  it('Wiki 配下ごとの削除を委任されたエージェントは、代理ユーザーもスペースに書き込めれば配下ごと消せる', async () => {
+    const proxy = { id: 'proxy-1', role: null }
+    const agent = agentAuth({ delegations: ['wikiRecursiveDelete'] })
+    vi.mocked(resolveDelegate).mockResolvedValue(proxy)
+    vi.mocked(assertWikiSpaceAccess).mockResolvedValue({} as never)
+
+    expect(await deleteWikiPageForMcp(agent, { ref: 'DOCS/12', recursive: true })).toEqual({ deleted: 1 })
+    expect(resolveDelegate).toHaveBeenCalledWith(agent.user.id, 'wikiRecursiveDelete')
+    expect(assertWikiSpaceAccess).toHaveBeenCalledWith(proxy, SPACE_ID, 'write')
+    expect(vi.mocked(deleteWikiPage).mock.calls[0][3]).toEqual({ recursive: true, ticketId: null })
+  })
+
+  it('代理ユーザーがスペースに書き込めなければ配下ごとは消さない', async () => {
+    vi.mocked(resolveDelegate).mockResolvedValue({ id: 'proxy-1', role: null })
+    vi.mocked(assertWikiSpaceAccess).mockRejectedValue(errInvalidOperation())
+
+    const error = await errorOf(
+      deleteWikiPageForMcp(agentAuth({ delegations: ['wikiRecursiveDelete'] }), { ref: 'DOCS/12', recursive: true }),
+    )
+    expect(error.errorType).toBe(WIKI_AGENT_RECURSIVE_DELETE_DENIED)
+    expect(error.message).toMatch(/proxy user cannot write/)
     expect(deleteWikiPage).not.toHaveBeenCalled()
   })
 

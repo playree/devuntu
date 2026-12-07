@@ -1,6 +1,7 @@
 /** エージェントモードの変更: 担当エージェントの承認者だけが変えられ、理由が分かるエラーを返す */
 
 import type { AgentTaskMode, AgentTaskState } from '@/generated/prisma/enums'
+import { isAgentApprover } from '@/lib/agent/agent-approver'
 import { setTicketAgentMode } from '@/lib/agent/agent-mode'
 import { pickAgentTasks } from '@/lib/agent/agent-task'
 import { getTicketAccess, type TicketAccess } from '@/lib/board/board-access'
@@ -11,13 +12,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/board/board-access', () => ({ getTicketAccess: vi.fn() }))
 vi.mock('@/lib/board/ticket-sequence', () => ({ findWaitingTicketIds: vi.fn() }))
+vi.mock('@/lib/agent/agent-approver', () => ({ isAgentApprover: vi.fn() }))
 vi.mock('@/lib/prisma', async () => (await import('../../helpers/prisma')).mockPrisma({ ticket: ['findMany'] }))
 
 const TICKET_ID = '0195c1e0-0000-7000-8000-0000000000aa'
 const AGENT = '0195c1e0-0000-7000-8000-0000000000a9'
 const actor = { id: 'u1' }
 
-const tx = { $queryRaw: vi.fn(), ticket: { findUnique: vi.fn(), update: vi.fn() } }
+const tx = {
+  $queryRaw: vi.fn(),
+  ticket: { findUnique: vi.fn(), update: vi.fn() },
+  ticketActivity: { createMany: vi.fn() },
+}
 const target = { id: TICKET_ID, assigneeId: AGENT, assignee: { isAgent: true } }
 
 const access = (override: Partial<TicketAccess> = {}): TicketAccess => ({
@@ -33,10 +39,12 @@ const access = (override: Partial<TicketAccess> = {}): TicketAccess => ({
   assigneeIsAgent: true,
   status: 'todo',
   boardRole: null,
+  archived: false,
   ...override,
 })
 
-const call = (mode: 'plan' | 'auto' | null) => setTicketAgentMode(actor, TICKET_ID, mode, tx as never)
+const call = (mode: 'plan' | 'auto' | null, onBehalfOf?: { id: string; role: null }) =>
+  setTicketAgentMode(actor, TICKET_ID, mode, tx as never, onBehalfOf)
 
 const current = (agentMode: AgentTaskMode | null, agentState: AgentTaskState | null) =>
   tx.ticket.findUnique.mockResolvedValue({ agentMode, agentState })
@@ -120,5 +128,67 @@ describe('setTicketAgentMode', () => {
     await expect(call('plan')).rejects.toThrow(ClientError)
     expect(tx.ticket.findUnique).toHaveBeenCalledWith(expect.objectContaining({ where: target }))
     expect(tx.ticket.update).not.toHaveBeenCalled()
+  })
+
+  it('モードを変えたら変更履歴に前後の値を残す。処理状態だけを消したときは残さない', async () => {
+    current('plan', 'running')
+    await call('auto')
+    expect(tx.ticketActivity.createMany).toHaveBeenCalledWith({
+      data: [
+        {
+          ticketId: TICKET_ID,
+          actorId: actor.id,
+          onBehalfOfId: null,
+          source: 'user',
+          field: 'agentMode',
+          before: 'plan',
+          after: 'auto',
+        },
+      ],
+    })
+
+    tx.ticketActivity.createMany.mockClear()
+    current(null, 'done')
+    await call(null)
+    expect(tx.ticketActivity.createMany).not.toHaveBeenCalled()
+  })
+
+  describe('エージェントの代理', () => {
+    const proxy = { id: 'proxy-1', role: null }
+
+    it('閲覧はエージェントで、承認者は代理ユーザーで判定し、履歴に代理ユーザーを残す', async () => {
+      vi.mocked(getTicketAccess).mockResolvedValue(access({ boardRole: 'member', canEditAgentMode: false }))
+      vi.mocked(isAgentApprover).mockResolvedValue(true)
+
+      await call('plan', proxy)
+
+      expect(getTicketAccess).toHaveBeenCalledWith(actor, TICKET_ID, tx)
+      expect(isAgentApprover).toHaveBeenCalledWith(proxy.id, AGENT, tx)
+      expect(tx.ticketActivity.createMany).toHaveBeenCalledWith({
+        data: [
+          expect.objectContaining({ actorId: actor.id, onBehalfOfId: proxy.id, field: 'agentMode', after: 'plan' }),
+        ],
+      })
+    })
+
+    it('代理ユーザーが承認者でなければ変えない', async () => {
+      vi.mocked(isAgentApprover).mockResolvedValue(false)
+      await expect(call('plan', proxy)).rejects.toThrow(/approvers of the assigned agent/)
+      expect(tx.ticket.update).not.toHaveBeenCalled()
+    })
+
+    it('エージェントが閲覧できないチケットは、代理ユーザーが承認者でも変えない', async () => {
+      vi.mocked(getTicketAccess).mockResolvedValue(access({ canView: false }))
+      vi.mocked(isAgentApprover).mockResolvedValue(true)
+      await expect(call('plan', proxy)).rejects.toThrow('Invalid Operation')
+      expect(tx.ticket.update).not.toHaveBeenCalled()
+    })
+
+    it('アーカイブ済みのボードでは変えない', async () => {
+      vi.mocked(getTicketAccess).mockResolvedValue(access({ archived: true }))
+      vi.mocked(isAgentApprover).mockResolvedValue(true)
+      await expect(call('plan', proxy)).rejects.toThrow(/approvers of the assigned agent/)
+      expect(isAgentApprover).not.toHaveBeenCalled()
+    })
   })
 })

@@ -3,11 +3,13 @@
  *
  * 索引(name: description)は get_ticket / get_board / get_agent_task に載せ、本文はここで必要なものだけ読ませる。
  * メモリとナレッジは区分(kind)が違うだけなので、ツールは共通にして定義の量と往復を減らす。
- * ナレッジの変更は人の経路で userApproved を申告したときだけ通す(エージェント経路は不可)。
+ * ナレッジの変更は人の経路で userApproved を申告したときだけ通す。エージェント経路は、管理者が委任したときだけ
+ * 代理ユーザーの権限で通す(`agent-proxy.ts`)。
  */
 
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
+import { hasDelegation, resolveDelegate } from '../agent/agent-proxy'
 import {
   createBoardNote,
   deleteBoardNote,
@@ -31,10 +33,12 @@ import { jsonResult, TOOL_ANNOTATIONS } from './mcp'
 import { resolveBoardId } from './mcp-board'
 import { resolveTicketId } from './mcp-ticket'
 
-const writerOf = (auth: ResourceAuth, userApproved: boolean | undefined): BoardNoteWriter => ({
+/** 委任されたエージェントは、代理ユーザーを今の状態で引き直して載せる(使えなければ委任なしと同じ) */
+const writerOf = async (auth: ResourceAuth, userApproved: boolean | undefined): Promise<BoardNoteWriter> => ({
   via: 'mcp',
   agent: auth.kind === 'agent',
   userApproved: userApproved === true,
+  delegate: hasDelegation(auth, 'boardKnowledge') ? await resolveDelegate(auth.user.id, 'boardKnowledge') : null,
 })
 
 export const getBoardNotesForMcp = async (
@@ -96,7 +100,7 @@ export const saveBoardNoteForMcp = async (
   const boardId = await resolveBoardId(boardIdOrKey)
   // 名前の有無(作成か更新か)で他ボードの中身を探れないよう、先に権限を確かめる
   await assertBoardAccess(auth.user, boardId, 'write')
-  const writer = writerOf(auth, userApproved)
+  const writer = await writerOf(auth, userApproved)
   const ticketId = ticketIdOrDisplayId ? await resolveTicketId(auth, ticketIdOrDisplayId) : null
   const id = await findBoardNoteIdByName(boardId, name)
   const result = id
@@ -140,7 +144,7 @@ export const deleteBoardNoteForMcp = async (
   if (!id) {
     return { deleted: false }
   }
-  await deleteBoardNote(auth.user, writerOf(auth, input.userApproved), id, { ticketId })
+  await deleteBoardNote(auth.user, await writerOf(auth, input.userApproved), id, { ticketId })
   return { deleted: true }
 }
 
@@ -208,7 +212,9 @@ export const registerBoardNoteTools = (server: McpServer, auth: ResourceAuth) =>
         'kind=knowledge is curated by users: create, update or move a note to / from knowledge only when the user explicitly asked or agreed, ' +
         'and pass userApproved=true. When the user asks you to remember a board-wide rule or procedure, save it as knowledge. ' +
         'Propose making confirmed memory, or findings from checks / research worth keeping, knowledge instead of saving it without consent ' +
-        '(agent connections cannot change knowledge; propose it in your report). ' +
+        (hasDelegation(auth, 'boardKnowledge')
+          ? '(you may change knowledge on behalf of your proxy user without userApproved, but only when the ticket or instructions ask for it; otherwise propose it in your report). '
+          : '(agent connections cannot change knowledge; propose it in your report). ') +
         'Check boardKnowledge / boardMemory first and update an existing note instead of creating a duplicate; ' +
         'delete memory that turned out to be wrong. Keep one topic per note, with a one-line description that makes its relevance clear from the index. ' +
         'Do not save ticket-specific progress, temporary state, information already in the repository, or secrets',
@@ -243,7 +249,9 @@ export const registerBoardNoteTools = (server: McpServer, auth: ResourceAuth) =>
       annotations: TOOL_ANNOTATIONS.destructiveIdempotent,
       description:
         'Deletes a note shared on the board (users can restore it from the history). Use it for memory that turned out to be wrong or obsolete. ' +
-        'Deleting knowledge requires userApproved=true after explicit user instruction or consent (agent connections cannot)',
+        (hasDelegation(auth, 'boardKnowledge')
+          ? 'Delete knowledge on behalf of your proxy user only when the ticket or instructions ask for it'
+          : 'Deleting knowledge requires userApproved=true after explicit user instruction or consent (agent connections cannot)'),
       inputSchema: z.strictObject({
         boardId: zBoardIdOrKey,
         name: zBoardNoteName,

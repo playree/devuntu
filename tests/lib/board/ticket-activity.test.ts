@@ -1,11 +1,11 @@
-/** マージによる自動完了の保留済みの判定(hasMergeHeld) */
+/** マージによる自動完了の保留済みの判定(hasMergeHeld)と、履歴の一覧(listTicketActivities) */
 
-import { hasMergeHeld } from '@/lib/board/ticket-activity'
+import { hasMergeHeld, listTicketActivities } from '@/lib/board/ticket-activity'
 import { prisma } from '@/lib/prisma'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/prisma', async () =>
-  (await import('../../helpers/prisma')).mockPrisma({ ticketActivity: ['findFirst'] }),
+  (await import('../../helpers/prisma')).mockPrisma({ ticketActivity: ['findFirst', 'findMany'] }),
 )
 
 const PR = 'owner/repo#12'
@@ -48,5 +48,21 @@ describe('hasMergeHeld', () => {
     mockActivities(false, null)
 
     expect(await hasMergeHeld(prisma as never, 't1', PR)).toBe(false)
+  })
+})
+
+describe('listTicketActivities', () => {
+  it('変更者の名前と、代理での変更なら代理ユーザーの名前を返す', async () => {
+    const createdAt = new Date('2026-12-01T00:00:00.000Z')
+    const base = { field: 'agentMode', source: 'user', before: null, after: 'plan', createdAt }
+    vi.mocked(prisma.ticketActivity.findMany).mockResolvedValue([
+      { ...base, id: 'a2', actor: { name: 'agent' }, onBehalfOf: { name: 'owner' } },
+      { ...base, id: 'a1', actor: null, onBehalfOf: null },
+    ] as never)
+
+    expect(await listTicketActivities('t1', 10)).toEqual([
+      { ...base, id: 'a2', actorName: 'agent', onBehalfOfName: 'owner' },
+      { ...base, id: 'a1', actorName: '', onBehalfOfName: null },
+    ])
   })
 })

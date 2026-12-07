@@ -67,6 +67,12 @@ export type AgentApprover = Prisma.AgentApproverModel
  */
 export type AgentApproverGroup = Prisma.AgentApproverGroupModel
 /**
+ * Model AgentProxy
+ * エージェントの代理ユーザーと、委任する機能グループ。エージェントごとに 1 行で、無ければ委任しない。
+ * 委任した操作は、エージェント自身と代理ユーザーの両方が操作の判定を満たすときだけ通す(判定は使うたびに行う)
+ */
+export type AgentProxy = Prisma.AgentProxyModel
+/**
  * Model Session
  * ログインセッション。better-auth が要求するテーブルで、列の増減はライブラリ側の要求に従う。
  */

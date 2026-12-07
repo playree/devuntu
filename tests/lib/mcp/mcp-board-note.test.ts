@@ -1,5 +1,6 @@
 /** ボードノートの MCP ツール(名前での upsert・経路の受け渡し・索引の形) */
 
+import { resolveDelegate } from '@/lib/agent/agent-proxy'
 import {
   createBoardNote,
   deleteBoardNote,
@@ -17,6 +18,10 @@ import { agentAuth, oauthAuth } from '../../helpers/resource-auth'
 vi.mock('@/lib/prisma', async () => (await import('../../helpers/prisma')).mockPrisma({ board: ['findUnique'] }))
 vi.mock('@/lib/board/board-access', () => ({ assertBoardAccess: vi.fn() }))
 vi.mock('@/lib/mcp/mcp-ticket', () => ({ resolveTicketId: vi.fn() }))
+vi.mock('@/lib/agent/agent-proxy', async (importOriginal) => ({
+  hasDelegation: (await importOriginal<typeof import('@/lib/agent/agent-proxy')>()).hasDelegation,
+  resolveDelegate: vi.fn(),
+}))
 vi.mock('@/lib/board-note/board-note', async (importOriginal) => ({
   errBoardNoteConflict: (await importOriginal<typeof import('@/lib/board-note/board-note')>()).errBoardNoteConflict,
   createBoardNote: vi.fn(),
@@ -58,7 +63,7 @@ describe('saveBoardNoteForMcp', () => {
     expect(assertBoardAccess).toHaveBeenCalledWith(agent.user, BOARD_ID, 'write')
     expect(createBoardNote).toHaveBeenCalledWith(
       agent.user,
-      { via: 'mcp', agent: true, userApproved: false },
+      { via: 'mcp', agent: true, userApproved: false, delegate: null },
       BOARD_ID,
       { kind: 'memory', name: 'migrate-gotcha', description: '説明', content: '本文' },
       { ticketId: 'ticket-1' },
@@ -94,7 +99,7 @@ describe('saveBoardNoteForMcp', () => {
 
     expect(updateBoardNote).toHaveBeenCalledWith(
       human.user,
-      { via: 'mcp', agent: false, userApproved: true },
+      { via: 'mcp', agent: false, userApproved: true, delegate: null },
       'note-1',
       { kind: 'knowledge', name: 'migrate-shadow-db' },
       { expectedUpdatedAt: UPDATED_AT.toISOString(), ticketId: null },
@@ -120,7 +125,7 @@ describe('deleteBoardNoteForMcp', () => {
     expect(await deleteBoardNoteForMcp(agent, { boardId: BOARD_ID, name: 'x' })).toEqual({ deleted: true })
     expect(deleteBoardNote).toHaveBeenCalledWith(
       agent.user,
-      { via: 'mcp', agent: true, userApproved: false },
+      { via: 'mcp', agent: true, userApproved: false, delegate: null },
       'note-1',
       { ticketId: null },
     )
@@ -187,5 +192,36 @@ describe('saveBoardNoteForMcp の競合検出', () => {
       }),
     ).rejects.toMatchObject({ errorType: 'BOARD_NOTE_CONFLICT' })
     expect(createBoardNote).not.toHaveBeenCalled()
+  })
+})
+
+describe('ナレッジの委任', () => {
+  it('委任されたエージェントは、今の代理ユーザーを書き込みの経路に載せる', async () => {
+    const delegated = agentAuth({ delegations: ['boardKnowledge'] })
+    vi.mocked(resolveDelegate).mockResolvedValue({ id: 'proxy-1', role: null })
+    vi.mocked(findBoardNoteIdByName).mockResolvedValue(null)
+
+    await saveBoardNoteForMcp(delegated, {
+      boardId: BOARD_ID,
+      name: 'rule',
+      kind: 'knowledge',
+      description: '説明',
+      content: '本文',
+    })
+
+    expect(resolveDelegate).toHaveBeenCalledWith(delegated.user.id, 'boardKnowledge')
+    expect(createBoardNote).toHaveBeenCalledWith(
+      delegated.user,
+      { via: 'mcp', agent: true, userApproved: false, delegate: { id: 'proxy-1', role: null } },
+      BOARD_ID,
+      expect.objectContaining({ kind: 'knowledge' }),
+      expect.anything(),
+    )
+  })
+
+  it('委任の無いエージェントは代理ユーザーを引かない', async () => {
+    vi.mocked(findBoardNoteIdByName).mockResolvedValue(null)
+    await saveBoardNoteForMcp(agent, { boardId: BOARD_ID, name: 'memo', description: '説明', content: '本文' })
+    expect(resolveDelegate).not.toHaveBeenCalled()
   })
 })

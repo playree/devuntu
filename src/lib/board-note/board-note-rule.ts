@@ -36,9 +36,12 @@ export const BOARD_NOTE_KNOWLEDGE_DENIED = 'BOARD_NOTE_KNOWLEDGE_DENIED'
 /**
  * 書き込みの経路。ナレッジを変えてよいかの判定に使う。
  * - web: 画面(本人の操作なのでナレッジも可)
- * - mcp: agent はエージェント用トークン(ユーザー不在)、userApproved は AI が申告したユーザーの同意
+ * - mcp: agent はエージェント用トークン(ユーザー不在)、userApproved は AI が申告したユーザーの同意。
+ *   delegate はナレッジを委任されたエージェントの代理ユーザー(代理ユーザーもボードに書き込めるときだけ通す)
  */
-export type BoardNoteWriter = { via: 'web' } | { via: 'mcp'; agent: boolean; userApproved: boolean }
+export type BoardNoteWriter =
+  | { via: 'web' }
+  | { via: 'mcp'; agent: boolean; userApproved: boolean; delegate?: { id: string; role?: string | null } | null }
 
 /** ナレッジを変えられない理由。変えられるなら null */
 export const knowledgeDenial = (writer: BoardNoteWriter): 'agent' | 'approval' | null => {
@@ -46,7 +49,7 @@ export const knowledgeDenial = (writer: BoardNoteWriter): 'agent' | 'approval' |
     return null
   }
   if (writer.agent) {
-    return 'agent'
+    return writer.delegate ? null : 'agent'
   }
   return writer.userApproved ? null : 'approval'
 }

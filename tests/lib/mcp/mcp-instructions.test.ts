@@ -77,6 +77,22 @@ describe('mcpInstructions', () => {
     expect(mcpInstructions('agent')).toContain('propose an announcement text in your report')
   })
 
+  it('アナウンス・ナレッジを委任されたエージェントには、求められたときだけ代理で書かせる', () => {
+    const text = mcpInstructions('agent', ['announcement', 'boardKnowledge'])
+    expect(text).not.toContain('Agents cannot post type=announcement')
+    expect(text).not.toContain('Agents cannot change knowledge')
+    expect(text).toContain('Post one on behalf of your proxy user only when the ticket or instructions ask for it')
+    expect(text).toContain(
+      'Change knowledge on behalf of your proxy user only when the ticket or instructions ask for it',
+    )
+    expect(text.length).toBeLessThan(2000)
+  })
+
+  it('委任の無いグループは従来どおり提案させる', () => {
+    const text = mcpInstructions('agent', ['createBoard'])
+    expect(text).toBe(mcpInstructions('agent'))
+  })
+
   it('ドキュメントに載せた全文がコードの文言と一致する', () => {
     const doc = readFileSync(
       fileURLToPath(new URL('../../../docs/dev/mcp-server-internals.md', import.meta.url)),

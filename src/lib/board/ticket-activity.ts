@@ -10,8 +10,13 @@ import type { TicketActivitySource } from '@/generated/prisma/enums'
 import { prisma, type Db } from '../prisma'
 import type { TicketActivityEntry } from './ticket-activity-rule'
 
-/** 変更した主体。人・エージェントの操作は actorId、自動の変更は source で表す */
-export type ActivityBy = { actorId: string; source?: undefined } | { actorId: null; source: TicketActivitySource }
+/**
+ * 変更した主体。人・エージェントの操作は actorId、自動の変更は source で表す。
+ * エージェントが代理ユーザーの権限で変更したときは、代理ユーザーを onBehalfOfId に残す
+ */
+export type ActivityBy =
+  | { actorId: string; source?: undefined; onBehalfOfId?: string | null }
+  | { actorId: null; source: TicketActivitySource; onBehalfOfId?: undefined }
 
 /** 記録する行が無ければ何もしない */
 export const recordTicketActivities = async (
@@ -24,7 +29,13 @@ export const recordTicketActivities = async (
     return
   }
   await tx.ticketActivity.createMany({
-    data: entries.map((entry) => ({ ticketId, actorId: by.actorId, source: by.source ?? 'user', ...entry })),
+    data: entries.map((entry) => ({
+      ticketId,
+      actorId: by.actorId,
+      onBehalfOfId: by.onBehalfOfId ?? null,
+      source: by.source ?? 'user',
+      ...entry,
+    })),
   })
 }
 
@@ -65,10 +76,16 @@ export const listTicketActivities = async (ticketId: string, limit: number, tx: 
       after: true,
       createdAt: true,
       actor: { select: { name: true } },
+      onBehalfOf: { select: { name: true } },
     },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take: limit,
   })
-  return rows.map(({ actor, ...row }) => ({ ...row, actorName: actor?.name ?? '' }))
+  return rows.map(({ actor, onBehalfOf, ...row }) => ({
+    ...row,
+    actorName: actor?.name ?? '',
+    /** 代理での変更なら代理ユーザーの名前。代理でなければ null */
+    onBehalfOfName: onBehalfOf ? onBehalfOf.name : null,
+  }))
 }
 export type TicketActivityRow = Awaited<ReturnType<typeof listTicketActivities>>[number]

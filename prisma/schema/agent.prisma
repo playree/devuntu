@@ -326,6 +326,51 @@ model AgentApproverGroup {
   @@map("agent_approver_group")
 }
 
+/// エージェントの代理ユーザーと、委任する機能グループ。エージェントごとに 1 行で、無ければ委任しない。
+/// 委任した操作は、エージェント自身と代理ユーザーの両方が操作の判定を満たすときだけ通す(判定は使うたびに行う)
+model AgentProxy {
+  id String @id @default(uuid(7))
+
+  /// 委任を受けるAIエージェント用ユーザー
+  agentId String @unique
+  agent   User   @relation("AgentProxyAgent", fields: [agentId], references: [id], onDelete: Cascade)
+
+  /// 代理ユーザー(人のユーザー)。委任した操作は、このユーザーの今の権限で判定する
+  proxyUserId String
+  proxyUser   User   @relation("AgentProxyUser", fields: [proxyUserId], references: [id], onDelete: Cascade)
+
+  /// 委任する機能グループ
+  delegations AgentDelegation[]
+
+  /// 最後に設定した管理者
+  updatedById String?
+  updatedBy   User?   @relation("AgentProxyUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  // メタデータ
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([proxyUserId])
+  @@index([updatedById])
+  @@map("agent_proxy")
+}
+
+/// エージェントに委任できる機能グループ。人の MCP にだけ開いている操作を、グループ単位で開く
+enum AgentDelegation {
+  /// ボードの作成(代理ユーザーとエージェントが owner になる)
+  createBoard
+  /// ボードの名前・説明・AI向けコンテキストの変更
+  manageBoard
+  /// チケットのエージェントモードの変更
+  agentMode
+  /// ボードノートのナレッジの書き込み
+  boardKnowledge
+  /// チケットのアナウンスの投稿
+  announcement
+  /// Wiki ページの配下ごとの削除
+  wikiRecursiveDelete
+}
+
 /// チケットの処理方式。チケット単位で制御する
 enum AgentTaskMode {
   /// パターン1: プランを投稿して一旦終了し、利用者の返信を待つ

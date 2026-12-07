@@ -304,6 +304,7 @@ export type UserWhereInput = {
   ticketLinks?: Prisma.TicketLinkListRelationFilter
   checkedCriteria?: Prisma.TicketCriterionListRelationFilter
   ticketActivities?: Prisma.TicketActivityListRelationFilter
+  onBehalfOfTicketActivities?: Prisma.TicketActivityListRelationFilter
   createdBoardNotes?: Prisma.BoardNoteListRelationFilter
   updatedBoardNotes?: Prisma.BoardNoteListRelationFilter
   boardNoteRevisions?: Prisma.BoardNoteRevisionListRelationFilter
@@ -322,6 +323,9 @@ export type UserWhereInput = {
   agentApprovers?: Prisma.AgentApproverListRelationFilter
   agentApproverGroups?: Prisma.AgentApproverGroupListRelationFilter
   approverOf?: Prisma.AgentApproverListRelationFilter
+  agentProxy?: Prisma.XOR<Prisma.AgentProxyNullableScalarRelationFilter, Prisma.AgentProxyWhereInput> | null
+  proxyFor?: Prisma.AgentProxyListRelationFilter
+  updatedAgentProxies?: Prisma.AgentProxyListRelationFilter
   commandRuns?: Prisma.CommandRunListRelationFilter
   commandTargetMembers?: Prisma.CommandTargetMemberListRelationFilter
 }
@@ -369,6 +373,7 @@ export type UserOrderByWithRelationInput = {
   ticketLinks?: Prisma.TicketLinkOrderByRelationAggregateInput
   checkedCriteria?: Prisma.TicketCriterionOrderByRelationAggregateInput
   ticketActivities?: Prisma.TicketActivityOrderByRelationAggregateInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityOrderByRelationAggregateInput
   createdBoardNotes?: Prisma.BoardNoteOrderByRelationAggregateInput
   updatedBoardNotes?: Prisma.BoardNoteOrderByRelationAggregateInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionOrderByRelationAggregateInput
@@ -387,6 +392,9 @@ export type UserOrderByWithRelationInput = {
   agentApprovers?: Prisma.AgentApproverOrderByRelationAggregateInput
   agentApproverGroups?: Prisma.AgentApproverGroupOrderByRelationAggregateInput
   approverOf?: Prisma.AgentApproverOrderByRelationAggregateInput
+  agentProxy?: Prisma.AgentProxyOrderByWithRelationInput
+  proxyFor?: Prisma.AgentProxyOrderByRelationAggregateInput
+  updatedAgentProxies?: Prisma.AgentProxyOrderByRelationAggregateInput
   commandRuns?: Prisma.CommandRunOrderByRelationAggregateInput
   commandTargetMembers?: Prisma.CommandTargetMemberOrderByRelationAggregateInput
 }
@@ -437,6 +445,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   ticketLinks?: Prisma.TicketLinkListRelationFilter
   checkedCriteria?: Prisma.TicketCriterionListRelationFilter
   ticketActivities?: Prisma.TicketActivityListRelationFilter
+  onBehalfOfTicketActivities?: Prisma.TicketActivityListRelationFilter
   createdBoardNotes?: Prisma.BoardNoteListRelationFilter
   updatedBoardNotes?: Prisma.BoardNoteListRelationFilter
   boardNoteRevisions?: Prisma.BoardNoteRevisionListRelationFilter
@@ -455,6 +464,9 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   agentApprovers?: Prisma.AgentApproverListRelationFilter
   agentApproverGroups?: Prisma.AgentApproverGroupListRelationFilter
   approverOf?: Prisma.AgentApproverListRelationFilter
+  agentProxy?: Prisma.XOR<Prisma.AgentProxyNullableScalarRelationFilter, Prisma.AgentProxyWhereInput> | null
+  proxyFor?: Prisma.AgentProxyListRelationFilter
+  updatedAgentProxies?: Prisma.AgentProxyListRelationFilter
   commandRuns?: Prisma.CommandRunListRelationFilter
   commandTargetMembers?: Prisma.CommandTargetMemberListRelationFilter
 }, "id" | "email">
@@ -548,6 +560,7 @@ export type UserCreateInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -566,6 +579,9 @@ export type UserCreateInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -613,6 +629,7 @@ export type UserUncheckedCreateInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -631,6 +648,9 @@ export type UserUncheckedCreateInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -678,6 +698,7 @@ export type UserUpdateInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -696,6 +717,9 @@ export type UserUpdateInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -743,6 +767,7 @@ export type UserUncheckedUpdateInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -761,6 +786,9 @@ export type UserUncheckedUpdateInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -993,6 +1021,50 @@ export type UserUpdateOneRequiredWithoutAgentApproverGroupsNestedInput = {
   upsert?: Prisma.UserUpsertWithoutAgentApproverGroupsInput
   connect?: Prisma.UserWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutAgentApproverGroupsInput, Prisma.UserUpdateWithoutAgentApproverGroupsInput>, Prisma.UserUncheckedUpdateWithoutAgentApproverGroupsInput>
+}
+
+export type UserCreateNestedOneWithoutAgentProxyInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutAgentProxyInput, Prisma.UserUncheckedCreateWithoutAgentProxyInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutAgentProxyInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserCreateNestedOneWithoutProxyForInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutProxyForInput, Prisma.UserUncheckedCreateWithoutProxyForInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutProxyForInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserCreateNestedOneWithoutUpdatedAgentProxiesInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutUpdatedAgentProxiesInput, Prisma.UserUncheckedCreateWithoutUpdatedAgentProxiesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutUpdatedAgentProxiesInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutAgentProxyNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutAgentProxyInput, Prisma.UserUncheckedCreateWithoutAgentProxyInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutAgentProxyInput
+  upsert?: Prisma.UserUpsertWithoutAgentProxyInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutAgentProxyInput, Prisma.UserUpdateWithoutAgentProxyInput>, Prisma.UserUncheckedUpdateWithoutAgentProxyInput>
+}
+
+export type UserUpdateOneRequiredWithoutProxyForNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutProxyForInput, Prisma.UserUncheckedCreateWithoutProxyForInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutProxyForInput
+  upsert?: Prisma.UserUpsertWithoutProxyForInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutProxyForInput, Prisma.UserUpdateWithoutProxyForInput>, Prisma.UserUncheckedUpdateWithoutProxyForInput>
+}
+
+export type UserUpdateOneWithoutUpdatedAgentProxiesNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutUpdatedAgentProxiesInput, Prisma.UserUncheckedCreateWithoutUpdatedAgentProxiesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutUpdatedAgentProxiesInput
+  upsert?: Prisma.UserUpsertWithoutUpdatedAgentProxiesInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutUpdatedAgentProxiesInput, Prisma.UserUpdateWithoutUpdatedAgentProxiesInput>, Prisma.UserUncheckedUpdateWithoutUpdatedAgentProxiesInput>
 }
 
 export type UserCreateNestedOneWithoutSessionsInput = {
@@ -1425,6 +1497,12 @@ export type UserCreateNestedOneWithoutTicketActivitiesInput = {
   connect?: Prisma.UserWhereUniqueInput
 }
 
+export type UserCreateNestedOneWithoutOnBehalfOfTicketActivitiesInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutOnBehalfOfTicketActivitiesInput, Prisma.UserUncheckedCreateWithoutOnBehalfOfTicketActivitiesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutOnBehalfOfTicketActivitiesInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
 export type UserUpdateOneWithoutTicketActivitiesNestedInput = {
   create?: Prisma.XOR<Prisma.UserCreateWithoutTicketActivitiesInput, Prisma.UserUncheckedCreateWithoutTicketActivitiesInput>
   connectOrCreate?: Prisma.UserCreateOrConnectWithoutTicketActivitiesInput
@@ -1433,6 +1511,16 @@ export type UserUpdateOneWithoutTicketActivitiesNestedInput = {
   delete?: Prisma.UserWhereInput | boolean
   connect?: Prisma.UserWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutTicketActivitiesInput, Prisma.UserUpdateWithoutTicketActivitiesInput>, Prisma.UserUncheckedUpdateWithoutTicketActivitiesInput>
+}
+
+export type UserUpdateOneWithoutOnBehalfOfTicketActivitiesNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutOnBehalfOfTicketActivitiesInput, Prisma.UserUncheckedCreateWithoutOnBehalfOfTicketActivitiesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutOnBehalfOfTicketActivitiesInput
+  upsert?: Prisma.UserUpsertWithoutOnBehalfOfTicketActivitiesInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutOnBehalfOfTicketActivitiesInput, Prisma.UserUpdateWithoutOnBehalfOfTicketActivitiesInput>, Prisma.UserUncheckedUpdateWithoutOnBehalfOfTicketActivitiesInput>
 }
 
 export type UserCreateNestedOneWithoutUserGroupsInput = {
@@ -1618,6 +1706,7 @@ export type UserCreateWithoutAgentTokenInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -1635,6 +1724,9 @@ export type UserCreateWithoutAgentTokenInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -1682,6 +1774,7 @@ export type UserUncheckedCreateWithoutAgentTokenInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -1699,6 +1792,9 @@ export type UserUncheckedCreateWithoutAgentTokenInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -1751,6 +1847,7 @@ export type UserCreateWithoutCreatedAgentTokensInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -1768,6 +1865,9 @@ export type UserCreateWithoutCreatedAgentTokensInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -1815,6 +1915,7 @@ export type UserUncheckedCreateWithoutCreatedAgentTokensInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -1832,6 +1933,9 @@ export type UserUncheckedCreateWithoutCreatedAgentTokensInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -1895,6 +1999,7 @@ export type UserUpdateWithoutAgentTokenInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -1912,6 +2017,9 @@ export type UserUpdateWithoutAgentTokenInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -1959,6 +2067,7 @@ export type UserUncheckedUpdateWithoutAgentTokenInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -1976,6 +2085,9 @@ export type UserUncheckedUpdateWithoutAgentTokenInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -2034,6 +2146,7 @@ export type UserUpdateWithoutCreatedAgentTokensInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -2051,6 +2164,9 @@ export type UserUpdateWithoutCreatedAgentTokensInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -2098,6 +2214,7 @@ export type UserUncheckedUpdateWithoutCreatedAgentTokensInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -2115,6 +2232,9 @@ export type UserUncheckedUpdateWithoutCreatedAgentTokensInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -2162,6 +2282,7 @@ export type UserCreateWithoutMcpTokensInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -2179,6 +2300,9 @@ export type UserCreateWithoutMcpTokensInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -2226,6 +2350,7 @@ export type UserUncheckedCreateWithoutMcpTokensInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -2243,6 +2368,9 @@ export type UserUncheckedCreateWithoutMcpTokensInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -2306,6 +2434,7 @@ export type UserUpdateWithoutMcpTokensInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -2323,6 +2452,9 @@ export type UserUpdateWithoutMcpTokensInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -2370,6 +2502,7 @@ export type UserUncheckedUpdateWithoutMcpTokensInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -2387,6 +2520,9 @@ export type UserUncheckedUpdateWithoutMcpTokensInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -2434,6 +2570,7 @@ export type UserCreateWithoutAgentRunnerInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -2451,6 +2588,9 @@ export type UserCreateWithoutAgentRunnerInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -2498,6 +2638,7 @@ export type UserUncheckedCreateWithoutAgentRunnerInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -2515,6 +2656,9 @@ export type UserUncheckedCreateWithoutAgentRunnerInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -2578,6 +2722,7 @@ export type UserUpdateWithoutAgentRunnerInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -2595,6 +2740,9 @@ export type UserUpdateWithoutAgentRunnerInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -2642,6 +2790,7 @@ export type UserUncheckedUpdateWithoutAgentRunnerInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -2659,6 +2808,9 @@ export type UserUncheckedUpdateWithoutAgentRunnerInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -2706,6 +2858,7 @@ export type UserCreateWithoutAgentApproversInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -2723,6 +2876,9 @@ export type UserCreateWithoutAgentApproversInput = {
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -2770,6 +2926,7 @@ export type UserUncheckedCreateWithoutAgentApproversInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -2787,6 +2944,9 @@ export type UserUncheckedCreateWithoutAgentApproversInput = {
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -2839,6 +2999,7 @@ export type UserCreateWithoutApproverOfInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -2856,6 +3017,9 @@ export type UserCreateWithoutApproverOfInput = {
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -2903,6 +3067,7 @@ export type UserUncheckedCreateWithoutApproverOfInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -2920,6 +3085,9 @@ export type UserUncheckedCreateWithoutApproverOfInput = {
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -2983,6 +3151,7 @@ export type UserUpdateWithoutAgentApproversInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -3000,6 +3169,9 @@ export type UserUpdateWithoutAgentApproversInput = {
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -3047,6 +3219,7 @@ export type UserUncheckedUpdateWithoutAgentApproversInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -3064,6 +3237,9 @@ export type UserUncheckedUpdateWithoutAgentApproversInput = {
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -3122,6 +3298,7 @@ export type UserUpdateWithoutApproverOfInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -3139,6 +3316,9 @@ export type UserUpdateWithoutApproverOfInput = {
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -3186,6 +3366,7 @@ export type UserUncheckedUpdateWithoutApproverOfInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -3203,6 +3384,9 @@ export type UserUncheckedUpdateWithoutApproverOfInput = {
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -3250,6 +3434,7 @@ export type UserCreateWithoutAgentApproverGroupsInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -3267,6 +3452,9 @@ export type UserCreateWithoutAgentApproverGroupsInput = {
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -3314,6 +3502,7 @@ export type UserUncheckedCreateWithoutAgentApproverGroupsInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -3331,6 +3520,9 @@ export type UserUncheckedCreateWithoutAgentApproverGroupsInput = {
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -3394,6 +3586,7 @@ export type UserUpdateWithoutAgentApproverGroupsInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -3411,6 +3604,9 @@ export type UserUpdateWithoutAgentApproverGroupsInput = {
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -3458,6 +3654,7 @@ export type UserUncheckedUpdateWithoutAgentApproverGroupsInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -3475,6 +3672,873 @@ export type UserUncheckedUpdateWithoutAgentApproverGroupsInput = {
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
+  commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
+  commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutAgentProxyInput = {
+  id?: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  role?: string | null
+  banned?: boolean | null
+  banReason?: string | null
+  banExpires?: Date | string | null
+  twoFactorEnabled?: boolean | null
+  nameLocked?: boolean | null
+  locale?: string | null
+  lastLoginAt?: Date | string | null
+  timezone?: string | null
+  isAgent?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
+  twofactors?: Prisma.TwoFactorCreateNestedManyWithoutUserInput
+  passkeys?: Prisma.PasskeyCreateNestedManyWithoutUserInput
+  oauthclients?: Prisma.OauthClientCreateNestedManyWithoutUserInput
+  oauthrefreshtokens?: Prisma.OauthRefreshTokenCreateNestedManyWithoutUserInput
+  oauthaccesstokens?: Prisma.OauthAccessTokenCreateNestedManyWithoutUserInput
+  oauthconsents?: Prisma.OauthConsentCreateNestedManyWithoutUserInput
+  userGroups?: Prisma.UserGroupCreateNestedManyWithoutUserInput
+  dashboard?: Prisma.DashboardCreateNestedOneWithoutUserInput
+  attachments?: Prisma.AttachmentCreateNestedManyWithoutCreatedByInput
+  notifySettings?: Prisma.UserNotifySettingCreateNestedManyWithoutUserInput
+  notifyOutboxes?: Prisma.NotifyOutboxCreateNestedManyWithoutActorInput
+  notifyDeliveries?: Prisma.NotifyDeliveryCreateNestedManyWithoutUserInput
+  webPushSubscriptions?: Prisma.WebPushSubscriptionCreateNestedManyWithoutUserInput
+  calendarShare?: Prisma.CalendarShareCreateNestedOneWithoutUserInput
+  calendarBusyTimes?: Prisma.CalendarBusyTimeCreateNestedManyWithoutUserInput
+  boardMembers?: Prisma.BoardMemberCreateNestedManyWithoutUserInput
+  privateBoard?: Prisma.BoardCreateNestedOneWithoutPrivateOwnerInput
+  createdTickets?: Prisma.TicketCreateNestedManyWithoutCreatedByInput
+  assignedTickets?: Prisma.TicketCreateNestedManyWithoutAssigneeInput
+  ticketComments?: Prisma.TicketCommentCreateNestedManyWithoutAuthorInput
+  ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
+  checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
+  ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
+  createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
+  updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
+  boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
+  wikiSpaceMembers?: Prisma.WikiSpaceMemberCreateNestedManyWithoutUserInput
+  createdWikiPages?: Prisma.WikiPageCreateNestedManyWithoutCreatedByInput
+  updatedWikiPages?: Prisma.WikiPageCreateNestedManyWithoutUpdatedByInput
+  deletedWikiPages?: Prisma.WikiPageCreateNestedManyWithoutDeletedByInput
+  createdWikiTemplates?: Prisma.WikiTemplateCreateNestedManyWithoutCreatedByInput
+  updatedWikiTemplates?: Prisma.WikiTemplateCreateNestedManyWithoutUpdatedByInput
+  wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
+  wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
+  mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
+  createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
+  agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
+  agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
+  agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
+  approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
+  commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
+  commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutAgentProxyInput = {
+  id?: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  role?: string | null
+  banned?: boolean | null
+  banReason?: string | null
+  banExpires?: Date | string | null
+  twoFactorEnabled?: boolean | null
+  nameLocked?: boolean | null
+  locale?: string | null
+  lastLoginAt?: Date | string | null
+  timezone?: string | null
+  isAgent?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
+  twofactors?: Prisma.TwoFactorUncheckedCreateNestedManyWithoutUserInput
+  passkeys?: Prisma.PasskeyUncheckedCreateNestedManyWithoutUserInput
+  oauthclients?: Prisma.OauthClientUncheckedCreateNestedManyWithoutUserInput
+  oauthrefreshtokens?: Prisma.OauthRefreshTokenUncheckedCreateNestedManyWithoutUserInput
+  oauthaccesstokens?: Prisma.OauthAccessTokenUncheckedCreateNestedManyWithoutUserInput
+  oauthconsents?: Prisma.OauthConsentUncheckedCreateNestedManyWithoutUserInput
+  userGroups?: Prisma.UserGroupUncheckedCreateNestedManyWithoutUserInput
+  dashboard?: Prisma.DashboardUncheckedCreateNestedOneWithoutUserInput
+  attachments?: Prisma.AttachmentUncheckedCreateNestedManyWithoutCreatedByInput
+  notifySettings?: Prisma.UserNotifySettingUncheckedCreateNestedManyWithoutUserInput
+  notifyOutboxes?: Prisma.NotifyOutboxUncheckedCreateNestedManyWithoutActorInput
+  notifyDeliveries?: Prisma.NotifyDeliveryUncheckedCreateNestedManyWithoutUserInput
+  webPushSubscriptions?: Prisma.WebPushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  calendarShare?: Prisma.CalendarShareUncheckedCreateNestedOneWithoutUserInput
+  calendarBusyTimes?: Prisma.CalendarBusyTimeUncheckedCreateNestedManyWithoutUserInput
+  boardMembers?: Prisma.BoardMemberUncheckedCreateNestedManyWithoutUserInput
+  privateBoard?: Prisma.BoardUncheckedCreateNestedOneWithoutPrivateOwnerInput
+  createdTickets?: Prisma.TicketUncheckedCreateNestedManyWithoutCreatedByInput
+  assignedTickets?: Prisma.TicketUncheckedCreateNestedManyWithoutAssigneeInput
+  ticketComments?: Prisma.TicketCommentUncheckedCreateNestedManyWithoutAuthorInput
+  ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
+  ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
+  createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
+  updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
+  boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
+  wikiSpaceMembers?: Prisma.WikiSpaceMemberUncheckedCreateNestedManyWithoutUserInput
+  createdWikiPages?: Prisma.WikiPageUncheckedCreateNestedManyWithoutCreatedByInput
+  updatedWikiPages?: Prisma.WikiPageUncheckedCreateNestedManyWithoutUpdatedByInput
+  deletedWikiPages?: Prisma.WikiPageUncheckedCreateNestedManyWithoutDeletedByInput
+  createdWikiTemplates?: Prisma.WikiTemplateUncheckedCreateNestedManyWithoutCreatedByInput
+  updatedWikiTemplates?: Prisma.WikiTemplateUncheckedCreateNestedManyWithoutUpdatedByInput
+  wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
+  wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
+  mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
+  createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
+  agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
+  agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
+  agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
+  approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
+  commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
+  commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutAgentProxyInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutAgentProxyInput, Prisma.UserUncheckedCreateWithoutAgentProxyInput>
+}
+
+export type UserCreateWithoutProxyForInput = {
+  id?: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  role?: string | null
+  banned?: boolean | null
+  banReason?: string | null
+  banExpires?: Date | string | null
+  twoFactorEnabled?: boolean | null
+  nameLocked?: boolean | null
+  locale?: string | null
+  lastLoginAt?: Date | string | null
+  timezone?: string | null
+  isAgent?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
+  twofactors?: Prisma.TwoFactorCreateNestedManyWithoutUserInput
+  passkeys?: Prisma.PasskeyCreateNestedManyWithoutUserInput
+  oauthclients?: Prisma.OauthClientCreateNestedManyWithoutUserInput
+  oauthrefreshtokens?: Prisma.OauthRefreshTokenCreateNestedManyWithoutUserInput
+  oauthaccesstokens?: Prisma.OauthAccessTokenCreateNestedManyWithoutUserInput
+  oauthconsents?: Prisma.OauthConsentCreateNestedManyWithoutUserInput
+  userGroups?: Prisma.UserGroupCreateNestedManyWithoutUserInput
+  dashboard?: Prisma.DashboardCreateNestedOneWithoutUserInput
+  attachments?: Prisma.AttachmentCreateNestedManyWithoutCreatedByInput
+  notifySettings?: Prisma.UserNotifySettingCreateNestedManyWithoutUserInput
+  notifyOutboxes?: Prisma.NotifyOutboxCreateNestedManyWithoutActorInput
+  notifyDeliveries?: Prisma.NotifyDeliveryCreateNestedManyWithoutUserInput
+  webPushSubscriptions?: Prisma.WebPushSubscriptionCreateNestedManyWithoutUserInput
+  calendarShare?: Prisma.CalendarShareCreateNestedOneWithoutUserInput
+  calendarBusyTimes?: Prisma.CalendarBusyTimeCreateNestedManyWithoutUserInput
+  boardMembers?: Prisma.BoardMemberCreateNestedManyWithoutUserInput
+  privateBoard?: Prisma.BoardCreateNestedOneWithoutPrivateOwnerInput
+  createdTickets?: Prisma.TicketCreateNestedManyWithoutCreatedByInput
+  assignedTickets?: Prisma.TicketCreateNestedManyWithoutAssigneeInput
+  ticketComments?: Prisma.TicketCommentCreateNestedManyWithoutAuthorInput
+  ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
+  checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
+  ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
+  createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
+  updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
+  boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
+  wikiSpaceMembers?: Prisma.WikiSpaceMemberCreateNestedManyWithoutUserInput
+  createdWikiPages?: Prisma.WikiPageCreateNestedManyWithoutCreatedByInput
+  updatedWikiPages?: Prisma.WikiPageCreateNestedManyWithoutUpdatedByInput
+  deletedWikiPages?: Prisma.WikiPageCreateNestedManyWithoutDeletedByInput
+  createdWikiTemplates?: Prisma.WikiTemplateCreateNestedManyWithoutCreatedByInput
+  updatedWikiTemplates?: Prisma.WikiTemplateCreateNestedManyWithoutUpdatedByInput
+  wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
+  wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
+  mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
+  createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
+  agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
+  agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
+  agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
+  approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
+  commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
+  commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutProxyForInput = {
+  id?: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  role?: string | null
+  banned?: boolean | null
+  banReason?: string | null
+  banExpires?: Date | string | null
+  twoFactorEnabled?: boolean | null
+  nameLocked?: boolean | null
+  locale?: string | null
+  lastLoginAt?: Date | string | null
+  timezone?: string | null
+  isAgent?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
+  twofactors?: Prisma.TwoFactorUncheckedCreateNestedManyWithoutUserInput
+  passkeys?: Prisma.PasskeyUncheckedCreateNestedManyWithoutUserInput
+  oauthclients?: Prisma.OauthClientUncheckedCreateNestedManyWithoutUserInput
+  oauthrefreshtokens?: Prisma.OauthRefreshTokenUncheckedCreateNestedManyWithoutUserInput
+  oauthaccesstokens?: Prisma.OauthAccessTokenUncheckedCreateNestedManyWithoutUserInput
+  oauthconsents?: Prisma.OauthConsentUncheckedCreateNestedManyWithoutUserInput
+  userGroups?: Prisma.UserGroupUncheckedCreateNestedManyWithoutUserInput
+  dashboard?: Prisma.DashboardUncheckedCreateNestedOneWithoutUserInput
+  attachments?: Prisma.AttachmentUncheckedCreateNestedManyWithoutCreatedByInput
+  notifySettings?: Prisma.UserNotifySettingUncheckedCreateNestedManyWithoutUserInput
+  notifyOutboxes?: Prisma.NotifyOutboxUncheckedCreateNestedManyWithoutActorInput
+  notifyDeliveries?: Prisma.NotifyDeliveryUncheckedCreateNestedManyWithoutUserInput
+  webPushSubscriptions?: Prisma.WebPushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  calendarShare?: Prisma.CalendarShareUncheckedCreateNestedOneWithoutUserInput
+  calendarBusyTimes?: Prisma.CalendarBusyTimeUncheckedCreateNestedManyWithoutUserInput
+  boardMembers?: Prisma.BoardMemberUncheckedCreateNestedManyWithoutUserInput
+  privateBoard?: Prisma.BoardUncheckedCreateNestedOneWithoutPrivateOwnerInput
+  createdTickets?: Prisma.TicketUncheckedCreateNestedManyWithoutCreatedByInput
+  assignedTickets?: Prisma.TicketUncheckedCreateNestedManyWithoutAssigneeInput
+  ticketComments?: Prisma.TicketCommentUncheckedCreateNestedManyWithoutAuthorInput
+  ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
+  ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
+  createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
+  updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
+  boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
+  wikiSpaceMembers?: Prisma.WikiSpaceMemberUncheckedCreateNestedManyWithoutUserInput
+  createdWikiPages?: Prisma.WikiPageUncheckedCreateNestedManyWithoutCreatedByInput
+  updatedWikiPages?: Prisma.WikiPageUncheckedCreateNestedManyWithoutUpdatedByInput
+  deletedWikiPages?: Prisma.WikiPageUncheckedCreateNestedManyWithoutDeletedByInput
+  createdWikiTemplates?: Prisma.WikiTemplateUncheckedCreateNestedManyWithoutCreatedByInput
+  updatedWikiTemplates?: Prisma.WikiTemplateUncheckedCreateNestedManyWithoutUpdatedByInput
+  wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
+  wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
+  mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
+  createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
+  agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
+  agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
+  agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
+  approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
+  commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
+  commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutProxyForInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutProxyForInput, Prisma.UserUncheckedCreateWithoutProxyForInput>
+}
+
+export type UserCreateWithoutUpdatedAgentProxiesInput = {
+  id?: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  role?: string | null
+  banned?: boolean | null
+  banReason?: string | null
+  banExpires?: Date | string | null
+  twoFactorEnabled?: boolean | null
+  nameLocked?: boolean | null
+  locale?: string | null
+  lastLoginAt?: Date | string | null
+  timezone?: string | null
+  isAgent?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
+  twofactors?: Prisma.TwoFactorCreateNestedManyWithoutUserInput
+  passkeys?: Prisma.PasskeyCreateNestedManyWithoutUserInput
+  oauthclients?: Prisma.OauthClientCreateNestedManyWithoutUserInput
+  oauthrefreshtokens?: Prisma.OauthRefreshTokenCreateNestedManyWithoutUserInput
+  oauthaccesstokens?: Prisma.OauthAccessTokenCreateNestedManyWithoutUserInput
+  oauthconsents?: Prisma.OauthConsentCreateNestedManyWithoutUserInput
+  userGroups?: Prisma.UserGroupCreateNestedManyWithoutUserInput
+  dashboard?: Prisma.DashboardCreateNestedOneWithoutUserInput
+  attachments?: Prisma.AttachmentCreateNestedManyWithoutCreatedByInput
+  notifySettings?: Prisma.UserNotifySettingCreateNestedManyWithoutUserInput
+  notifyOutboxes?: Prisma.NotifyOutboxCreateNestedManyWithoutActorInput
+  notifyDeliveries?: Prisma.NotifyDeliveryCreateNestedManyWithoutUserInput
+  webPushSubscriptions?: Prisma.WebPushSubscriptionCreateNestedManyWithoutUserInput
+  calendarShare?: Prisma.CalendarShareCreateNestedOneWithoutUserInput
+  calendarBusyTimes?: Prisma.CalendarBusyTimeCreateNestedManyWithoutUserInput
+  boardMembers?: Prisma.BoardMemberCreateNestedManyWithoutUserInput
+  privateBoard?: Prisma.BoardCreateNestedOneWithoutPrivateOwnerInput
+  createdTickets?: Prisma.TicketCreateNestedManyWithoutCreatedByInput
+  assignedTickets?: Prisma.TicketCreateNestedManyWithoutAssigneeInput
+  ticketComments?: Prisma.TicketCommentCreateNestedManyWithoutAuthorInput
+  ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
+  checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
+  ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
+  createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
+  updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
+  boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
+  wikiSpaceMembers?: Prisma.WikiSpaceMemberCreateNestedManyWithoutUserInput
+  createdWikiPages?: Prisma.WikiPageCreateNestedManyWithoutCreatedByInput
+  updatedWikiPages?: Prisma.WikiPageCreateNestedManyWithoutUpdatedByInput
+  deletedWikiPages?: Prisma.WikiPageCreateNestedManyWithoutDeletedByInput
+  createdWikiTemplates?: Prisma.WikiTemplateCreateNestedManyWithoutCreatedByInput
+  updatedWikiTemplates?: Prisma.WikiTemplateCreateNestedManyWithoutUpdatedByInput
+  wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
+  wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
+  mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
+  createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
+  agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
+  agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
+  agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
+  approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
+  commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutUpdatedAgentProxiesInput = {
+  id?: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  role?: string | null
+  banned?: boolean | null
+  banReason?: string | null
+  banExpires?: Date | string | null
+  twoFactorEnabled?: boolean | null
+  nameLocked?: boolean | null
+  locale?: string | null
+  lastLoginAt?: Date | string | null
+  timezone?: string | null
+  isAgent?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
+  twofactors?: Prisma.TwoFactorUncheckedCreateNestedManyWithoutUserInput
+  passkeys?: Prisma.PasskeyUncheckedCreateNestedManyWithoutUserInput
+  oauthclients?: Prisma.OauthClientUncheckedCreateNestedManyWithoutUserInput
+  oauthrefreshtokens?: Prisma.OauthRefreshTokenUncheckedCreateNestedManyWithoutUserInput
+  oauthaccesstokens?: Prisma.OauthAccessTokenUncheckedCreateNestedManyWithoutUserInput
+  oauthconsents?: Prisma.OauthConsentUncheckedCreateNestedManyWithoutUserInput
+  userGroups?: Prisma.UserGroupUncheckedCreateNestedManyWithoutUserInput
+  dashboard?: Prisma.DashboardUncheckedCreateNestedOneWithoutUserInput
+  attachments?: Prisma.AttachmentUncheckedCreateNestedManyWithoutCreatedByInput
+  notifySettings?: Prisma.UserNotifySettingUncheckedCreateNestedManyWithoutUserInput
+  notifyOutboxes?: Prisma.NotifyOutboxUncheckedCreateNestedManyWithoutActorInput
+  notifyDeliveries?: Prisma.NotifyDeliveryUncheckedCreateNestedManyWithoutUserInput
+  webPushSubscriptions?: Prisma.WebPushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  calendarShare?: Prisma.CalendarShareUncheckedCreateNestedOneWithoutUserInput
+  calendarBusyTimes?: Prisma.CalendarBusyTimeUncheckedCreateNestedManyWithoutUserInput
+  boardMembers?: Prisma.BoardMemberUncheckedCreateNestedManyWithoutUserInput
+  privateBoard?: Prisma.BoardUncheckedCreateNestedOneWithoutPrivateOwnerInput
+  createdTickets?: Prisma.TicketUncheckedCreateNestedManyWithoutCreatedByInput
+  assignedTickets?: Prisma.TicketUncheckedCreateNestedManyWithoutAssigneeInput
+  ticketComments?: Prisma.TicketCommentUncheckedCreateNestedManyWithoutAuthorInput
+  ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
+  ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
+  createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
+  updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
+  boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
+  wikiSpaceMembers?: Prisma.WikiSpaceMemberUncheckedCreateNestedManyWithoutUserInput
+  createdWikiPages?: Prisma.WikiPageUncheckedCreateNestedManyWithoutCreatedByInput
+  updatedWikiPages?: Prisma.WikiPageUncheckedCreateNestedManyWithoutUpdatedByInput
+  deletedWikiPages?: Prisma.WikiPageUncheckedCreateNestedManyWithoutDeletedByInput
+  createdWikiTemplates?: Prisma.WikiTemplateUncheckedCreateNestedManyWithoutCreatedByInput
+  updatedWikiTemplates?: Prisma.WikiTemplateUncheckedCreateNestedManyWithoutUpdatedByInput
+  wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
+  wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
+  mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
+  createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
+  agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
+  agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
+  agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
+  approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
+  commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutUpdatedAgentProxiesInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutUpdatedAgentProxiesInput, Prisma.UserUncheckedCreateWithoutUpdatedAgentProxiesInput>
+}
+
+export type UserUpsertWithoutAgentProxyInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutAgentProxyInput, Prisma.UserUncheckedUpdateWithoutAgentProxyInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutAgentProxyInput, Prisma.UserUncheckedCreateWithoutAgentProxyInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutAgentProxyInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutAgentProxyInput, Prisma.UserUncheckedUpdateWithoutAgentProxyInput>
+}
+
+export type UserUpdateWithoutAgentProxyInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  banned?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  banExpires?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  twoFactorEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  nameLocked?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  locale?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  timezone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isAgent?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
+  twofactors?: Prisma.TwoFactorUpdateManyWithoutUserNestedInput
+  passkeys?: Prisma.PasskeyUpdateManyWithoutUserNestedInput
+  oauthclients?: Prisma.OauthClientUpdateManyWithoutUserNestedInput
+  oauthrefreshtokens?: Prisma.OauthRefreshTokenUpdateManyWithoutUserNestedInput
+  oauthaccesstokens?: Prisma.OauthAccessTokenUpdateManyWithoutUserNestedInput
+  oauthconsents?: Prisma.OauthConsentUpdateManyWithoutUserNestedInput
+  userGroups?: Prisma.UserGroupUpdateManyWithoutUserNestedInput
+  dashboard?: Prisma.DashboardUpdateOneWithoutUserNestedInput
+  attachments?: Prisma.AttachmentUpdateManyWithoutCreatedByNestedInput
+  notifySettings?: Prisma.UserNotifySettingUpdateManyWithoutUserNestedInput
+  notifyOutboxes?: Prisma.NotifyOutboxUpdateManyWithoutActorNestedInput
+  notifyDeliveries?: Prisma.NotifyDeliveryUpdateManyWithoutUserNestedInput
+  webPushSubscriptions?: Prisma.WebPushSubscriptionUpdateManyWithoutUserNestedInput
+  calendarShare?: Prisma.CalendarShareUpdateOneWithoutUserNestedInput
+  calendarBusyTimes?: Prisma.CalendarBusyTimeUpdateManyWithoutUserNestedInput
+  boardMembers?: Prisma.BoardMemberUpdateManyWithoutUserNestedInput
+  privateBoard?: Prisma.BoardUpdateOneWithoutPrivateOwnerNestedInput
+  createdTickets?: Prisma.TicketUpdateManyWithoutCreatedByNestedInput
+  assignedTickets?: Prisma.TicketUpdateManyWithoutAssigneeNestedInput
+  ticketComments?: Prisma.TicketCommentUpdateManyWithoutAuthorNestedInput
+  ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
+  checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
+  ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
+  createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
+  updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
+  boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
+  wikiSpaceMembers?: Prisma.WikiSpaceMemberUpdateManyWithoutUserNestedInput
+  createdWikiPages?: Prisma.WikiPageUpdateManyWithoutCreatedByNestedInput
+  updatedWikiPages?: Prisma.WikiPageUpdateManyWithoutUpdatedByNestedInput
+  deletedWikiPages?: Prisma.WikiPageUpdateManyWithoutDeletedByNestedInput
+  createdWikiTemplates?: Prisma.WikiTemplateUpdateManyWithoutCreatedByNestedInput
+  updatedWikiTemplates?: Prisma.WikiTemplateUpdateManyWithoutUpdatedByNestedInput
+  wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
+  wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
+  mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
+  createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
+  agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
+  agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
+  agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
+  approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
+  commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
+  commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutAgentProxyInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  banned?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  banExpires?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  twoFactorEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  nameLocked?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  locale?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  timezone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isAgent?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
+  twofactors?: Prisma.TwoFactorUncheckedUpdateManyWithoutUserNestedInput
+  passkeys?: Prisma.PasskeyUncheckedUpdateManyWithoutUserNestedInput
+  oauthclients?: Prisma.OauthClientUncheckedUpdateManyWithoutUserNestedInput
+  oauthrefreshtokens?: Prisma.OauthRefreshTokenUncheckedUpdateManyWithoutUserNestedInput
+  oauthaccesstokens?: Prisma.OauthAccessTokenUncheckedUpdateManyWithoutUserNestedInput
+  oauthconsents?: Prisma.OauthConsentUncheckedUpdateManyWithoutUserNestedInput
+  userGroups?: Prisma.UserGroupUncheckedUpdateManyWithoutUserNestedInput
+  dashboard?: Prisma.DashboardUncheckedUpdateOneWithoutUserNestedInput
+  attachments?: Prisma.AttachmentUncheckedUpdateManyWithoutCreatedByNestedInput
+  notifySettings?: Prisma.UserNotifySettingUncheckedUpdateManyWithoutUserNestedInput
+  notifyOutboxes?: Prisma.NotifyOutboxUncheckedUpdateManyWithoutActorNestedInput
+  notifyDeliveries?: Prisma.NotifyDeliveryUncheckedUpdateManyWithoutUserNestedInput
+  webPushSubscriptions?: Prisma.WebPushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  calendarShare?: Prisma.CalendarShareUncheckedUpdateOneWithoutUserNestedInput
+  calendarBusyTimes?: Prisma.CalendarBusyTimeUncheckedUpdateManyWithoutUserNestedInput
+  boardMembers?: Prisma.BoardMemberUncheckedUpdateManyWithoutUserNestedInput
+  privateBoard?: Prisma.BoardUncheckedUpdateOneWithoutPrivateOwnerNestedInput
+  createdTickets?: Prisma.TicketUncheckedUpdateManyWithoutCreatedByNestedInput
+  assignedTickets?: Prisma.TicketUncheckedUpdateManyWithoutAssigneeNestedInput
+  ticketComments?: Prisma.TicketCommentUncheckedUpdateManyWithoutAuthorNestedInput
+  ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
+  ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
+  createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
+  updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
+  boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
+  wikiSpaceMembers?: Prisma.WikiSpaceMemberUncheckedUpdateManyWithoutUserNestedInput
+  createdWikiPages?: Prisma.WikiPageUncheckedUpdateManyWithoutCreatedByNestedInput
+  updatedWikiPages?: Prisma.WikiPageUncheckedUpdateManyWithoutUpdatedByNestedInput
+  deletedWikiPages?: Prisma.WikiPageUncheckedUpdateManyWithoutDeletedByNestedInput
+  createdWikiTemplates?: Prisma.WikiTemplateUncheckedUpdateManyWithoutCreatedByNestedInput
+  updatedWikiTemplates?: Prisma.WikiTemplateUncheckedUpdateManyWithoutUpdatedByNestedInput
+  wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
+  wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
+  mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
+  createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
+  agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
+  agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
+  agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
+  approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
+  commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
+  commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserUpsertWithoutProxyForInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutProxyForInput, Prisma.UserUncheckedUpdateWithoutProxyForInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutProxyForInput, Prisma.UserUncheckedCreateWithoutProxyForInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutProxyForInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutProxyForInput, Prisma.UserUncheckedUpdateWithoutProxyForInput>
+}
+
+export type UserUpdateWithoutProxyForInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  banned?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  banExpires?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  twoFactorEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  nameLocked?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  locale?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  timezone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isAgent?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
+  twofactors?: Prisma.TwoFactorUpdateManyWithoutUserNestedInput
+  passkeys?: Prisma.PasskeyUpdateManyWithoutUserNestedInput
+  oauthclients?: Prisma.OauthClientUpdateManyWithoutUserNestedInput
+  oauthrefreshtokens?: Prisma.OauthRefreshTokenUpdateManyWithoutUserNestedInput
+  oauthaccesstokens?: Prisma.OauthAccessTokenUpdateManyWithoutUserNestedInput
+  oauthconsents?: Prisma.OauthConsentUpdateManyWithoutUserNestedInput
+  userGroups?: Prisma.UserGroupUpdateManyWithoutUserNestedInput
+  dashboard?: Prisma.DashboardUpdateOneWithoutUserNestedInput
+  attachments?: Prisma.AttachmentUpdateManyWithoutCreatedByNestedInput
+  notifySettings?: Prisma.UserNotifySettingUpdateManyWithoutUserNestedInput
+  notifyOutboxes?: Prisma.NotifyOutboxUpdateManyWithoutActorNestedInput
+  notifyDeliveries?: Prisma.NotifyDeliveryUpdateManyWithoutUserNestedInput
+  webPushSubscriptions?: Prisma.WebPushSubscriptionUpdateManyWithoutUserNestedInput
+  calendarShare?: Prisma.CalendarShareUpdateOneWithoutUserNestedInput
+  calendarBusyTimes?: Prisma.CalendarBusyTimeUpdateManyWithoutUserNestedInput
+  boardMembers?: Prisma.BoardMemberUpdateManyWithoutUserNestedInput
+  privateBoard?: Prisma.BoardUpdateOneWithoutPrivateOwnerNestedInput
+  createdTickets?: Prisma.TicketUpdateManyWithoutCreatedByNestedInput
+  assignedTickets?: Prisma.TicketUpdateManyWithoutAssigneeNestedInput
+  ticketComments?: Prisma.TicketCommentUpdateManyWithoutAuthorNestedInput
+  ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
+  checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
+  ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
+  createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
+  updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
+  boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
+  wikiSpaceMembers?: Prisma.WikiSpaceMemberUpdateManyWithoutUserNestedInput
+  createdWikiPages?: Prisma.WikiPageUpdateManyWithoutCreatedByNestedInput
+  updatedWikiPages?: Prisma.WikiPageUpdateManyWithoutUpdatedByNestedInput
+  deletedWikiPages?: Prisma.WikiPageUpdateManyWithoutDeletedByNestedInput
+  createdWikiTemplates?: Prisma.WikiTemplateUpdateManyWithoutCreatedByNestedInput
+  updatedWikiTemplates?: Prisma.WikiTemplateUpdateManyWithoutUpdatedByNestedInput
+  wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
+  wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
+  mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
+  createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
+  agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
+  agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
+  agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
+  approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
+  commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
+  commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutProxyForInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  banned?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  banExpires?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  twoFactorEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  nameLocked?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  locale?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  timezone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isAgent?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
+  twofactors?: Prisma.TwoFactorUncheckedUpdateManyWithoutUserNestedInput
+  passkeys?: Prisma.PasskeyUncheckedUpdateManyWithoutUserNestedInput
+  oauthclients?: Prisma.OauthClientUncheckedUpdateManyWithoutUserNestedInput
+  oauthrefreshtokens?: Prisma.OauthRefreshTokenUncheckedUpdateManyWithoutUserNestedInput
+  oauthaccesstokens?: Prisma.OauthAccessTokenUncheckedUpdateManyWithoutUserNestedInput
+  oauthconsents?: Prisma.OauthConsentUncheckedUpdateManyWithoutUserNestedInput
+  userGroups?: Prisma.UserGroupUncheckedUpdateManyWithoutUserNestedInput
+  dashboard?: Prisma.DashboardUncheckedUpdateOneWithoutUserNestedInput
+  attachments?: Prisma.AttachmentUncheckedUpdateManyWithoutCreatedByNestedInput
+  notifySettings?: Prisma.UserNotifySettingUncheckedUpdateManyWithoutUserNestedInput
+  notifyOutboxes?: Prisma.NotifyOutboxUncheckedUpdateManyWithoutActorNestedInput
+  notifyDeliveries?: Prisma.NotifyDeliveryUncheckedUpdateManyWithoutUserNestedInput
+  webPushSubscriptions?: Prisma.WebPushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  calendarShare?: Prisma.CalendarShareUncheckedUpdateOneWithoutUserNestedInput
+  calendarBusyTimes?: Prisma.CalendarBusyTimeUncheckedUpdateManyWithoutUserNestedInput
+  boardMembers?: Prisma.BoardMemberUncheckedUpdateManyWithoutUserNestedInput
+  privateBoard?: Prisma.BoardUncheckedUpdateOneWithoutPrivateOwnerNestedInput
+  createdTickets?: Prisma.TicketUncheckedUpdateManyWithoutCreatedByNestedInput
+  assignedTickets?: Prisma.TicketUncheckedUpdateManyWithoutAssigneeNestedInput
+  ticketComments?: Prisma.TicketCommentUncheckedUpdateManyWithoutAuthorNestedInput
+  ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
+  ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
+  createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
+  updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
+  boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
+  wikiSpaceMembers?: Prisma.WikiSpaceMemberUncheckedUpdateManyWithoutUserNestedInput
+  createdWikiPages?: Prisma.WikiPageUncheckedUpdateManyWithoutCreatedByNestedInput
+  updatedWikiPages?: Prisma.WikiPageUncheckedUpdateManyWithoutUpdatedByNestedInput
+  deletedWikiPages?: Prisma.WikiPageUncheckedUpdateManyWithoutDeletedByNestedInput
+  createdWikiTemplates?: Prisma.WikiTemplateUncheckedUpdateManyWithoutCreatedByNestedInput
+  updatedWikiTemplates?: Prisma.WikiTemplateUncheckedUpdateManyWithoutUpdatedByNestedInput
+  wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
+  wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
+  mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
+  createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
+  agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
+  agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
+  agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
+  approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
+  commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
+  commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserUpsertWithoutUpdatedAgentProxiesInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutUpdatedAgentProxiesInput, Prisma.UserUncheckedUpdateWithoutUpdatedAgentProxiesInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutUpdatedAgentProxiesInput, Prisma.UserUncheckedCreateWithoutUpdatedAgentProxiesInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutUpdatedAgentProxiesInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutUpdatedAgentProxiesInput, Prisma.UserUncheckedUpdateWithoutUpdatedAgentProxiesInput>
+}
+
+export type UserUpdateWithoutUpdatedAgentProxiesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  banned?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  banExpires?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  twoFactorEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  nameLocked?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  locale?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  timezone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isAgent?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
+  twofactors?: Prisma.TwoFactorUpdateManyWithoutUserNestedInput
+  passkeys?: Prisma.PasskeyUpdateManyWithoutUserNestedInput
+  oauthclients?: Prisma.OauthClientUpdateManyWithoutUserNestedInput
+  oauthrefreshtokens?: Prisma.OauthRefreshTokenUpdateManyWithoutUserNestedInput
+  oauthaccesstokens?: Prisma.OauthAccessTokenUpdateManyWithoutUserNestedInput
+  oauthconsents?: Prisma.OauthConsentUpdateManyWithoutUserNestedInput
+  userGroups?: Prisma.UserGroupUpdateManyWithoutUserNestedInput
+  dashboard?: Prisma.DashboardUpdateOneWithoutUserNestedInput
+  attachments?: Prisma.AttachmentUpdateManyWithoutCreatedByNestedInput
+  notifySettings?: Prisma.UserNotifySettingUpdateManyWithoutUserNestedInput
+  notifyOutboxes?: Prisma.NotifyOutboxUpdateManyWithoutActorNestedInput
+  notifyDeliveries?: Prisma.NotifyDeliveryUpdateManyWithoutUserNestedInput
+  webPushSubscriptions?: Prisma.WebPushSubscriptionUpdateManyWithoutUserNestedInput
+  calendarShare?: Prisma.CalendarShareUpdateOneWithoutUserNestedInput
+  calendarBusyTimes?: Prisma.CalendarBusyTimeUpdateManyWithoutUserNestedInput
+  boardMembers?: Prisma.BoardMemberUpdateManyWithoutUserNestedInput
+  privateBoard?: Prisma.BoardUpdateOneWithoutPrivateOwnerNestedInput
+  createdTickets?: Prisma.TicketUpdateManyWithoutCreatedByNestedInput
+  assignedTickets?: Prisma.TicketUpdateManyWithoutAssigneeNestedInput
+  ticketComments?: Prisma.TicketCommentUpdateManyWithoutAuthorNestedInput
+  ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
+  checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
+  ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
+  createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
+  updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
+  boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
+  wikiSpaceMembers?: Prisma.WikiSpaceMemberUpdateManyWithoutUserNestedInput
+  createdWikiPages?: Prisma.WikiPageUpdateManyWithoutCreatedByNestedInput
+  updatedWikiPages?: Prisma.WikiPageUpdateManyWithoutUpdatedByNestedInput
+  deletedWikiPages?: Prisma.WikiPageUpdateManyWithoutDeletedByNestedInput
+  createdWikiTemplates?: Prisma.WikiTemplateUpdateManyWithoutCreatedByNestedInput
+  updatedWikiTemplates?: Prisma.WikiTemplateUpdateManyWithoutUpdatedByNestedInput
+  wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
+  wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
+  mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
+  createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
+  agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
+  agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
+  agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
+  approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
+  commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutUpdatedAgentProxiesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  banned?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  banExpires?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  twoFactorEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  nameLocked?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  locale?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  timezone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isAgent?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
+  twofactors?: Prisma.TwoFactorUncheckedUpdateManyWithoutUserNestedInput
+  passkeys?: Prisma.PasskeyUncheckedUpdateManyWithoutUserNestedInput
+  oauthclients?: Prisma.OauthClientUncheckedUpdateManyWithoutUserNestedInput
+  oauthrefreshtokens?: Prisma.OauthRefreshTokenUncheckedUpdateManyWithoutUserNestedInput
+  oauthaccesstokens?: Prisma.OauthAccessTokenUncheckedUpdateManyWithoutUserNestedInput
+  oauthconsents?: Prisma.OauthConsentUncheckedUpdateManyWithoutUserNestedInput
+  userGroups?: Prisma.UserGroupUncheckedUpdateManyWithoutUserNestedInput
+  dashboard?: Prisma.DashboardUncheckedUpdateOneWithoutUserNestedInput
+  attachments?: Prisma.AttachmentUncheckedUpdateManyWithoutCreatedByNestedInput
+  notifySettings?: Prisma.UserNotifySettingUncheckedUpdateManyWithoutUserNestedInput
+  notifyOutboxes?: Prisma.NotifyOutboxUncheckedUpdateManyWithoutActorNestedInput
+  notifyDeliveries?: Prisma.NotifyDeliveryUncheckedUpdateManyWithoutUserNestedInput
+  webPushSubscriptions?: Prisma.WebPushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  calendarShare?: Prisma.CalendarShareUncheckedUpdateOneWithoutUserNestedInput
+  calendarBusyTimes?: Prisma.CalendarBusyTimeUncheckedUpdateManyWithoutUserNestedInput
+  boardMembers?: Prisma.BoardMemberUncheckedUpdateManyWithoutUserNestedInput
+  privateBoard?: Prisma.BoardUncheckedUpdateOneWithoutPrivateOwnerNestedInput
+  createdTickets?: Prisma.TicketUncheckedUpdateManyWithoutCreatedByNestedInput
+  assignedTickets?: Prisma.TicketUncheckedUpdateManyWithoutAssigneeNestedInput
+  ticketComments?: Prisma.TicketCommentUncheckedUpdateManyWithoutAuthorNestedInput
+  ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
+  ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
+  createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
+  updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
+  boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
+  wikiSpaceMembers?: Prisma.WikiSpaceMemberUncheckedUpdateManyWithoutUserNestedInput
+  createdWikiPages?: Prisma.WikiPageUncheckedUpdateManyWithoutCreatedByNestedInput
+  updatedWikiPages?: Prisma.WikiPageUncheckedUpdateManyWithoutUpdatedByNestedInput
+  deletedWikiPages?: Prisma.WikiPageUncheckedUpdateManyWithoutDeletedByNestedInput
+  createdWikiTemplates?: Prisma.WikiTemplateUncheckedUpdateManyWithoutCreatedByNestedInput
+  updatedWikiTemplates?: Prisma.WikiTemplateUncheckedUpdateManyWithoutUpdatedByNestedInput
+  wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
+  wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
+  mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
+  createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
+  agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
+  agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
+  agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
+  approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -3521,6 +4585,7 @@ export type UserCreateWithoutSessionsInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -3539,6 +4604,9 @@ export type UserCreateWithoutSessionsInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -3585,6 +4653,7 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -3603,6 +4672,9 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -3665,6 +4737,7 @@ export type UserUpdateWithoutSessionsInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -3683,6 +4756,9 @@ export type UserUpdateWithoutSessionsInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -3729,6 +4805,7 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -3747,6 +4824,9 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -3793,6 +4873,7 @@ export type UserCreateWithoutAccountsInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -3811,6 +4892,9 @@ export type UserCreateWithoutAccountsInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -3857,6 +4941,7 @@ export type UserUncheckedCreateWithoutAccountsInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -3875,6 +4960,9 @@ export type UserUncheckedCreateWithoutAccountsInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -3937,6 +5025,7 @@ export type UserUpdateWithoutAccountsInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -3955,6 +5044,9 @@ export type UserUpdateWithoutAccountsInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -4001,6 +5093,7 @@ export type UserUncheckedUpdateWithoutAccountsInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -4019,6 +5112,9 @@ export type UserUncheckedUpdateWithoutAccountsInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -4065,6 +5161,7 @@ export type UserCreateWithoutTwofactorsInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -4083,6 +5180,9 @@ export type UserCreateWithoutTwofactorsInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -4129,6 +5229,7 @@ export type UserUncheckedCreateWithoutTwofactorsInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -4147,6 +5248,9 @@ export type UserUncheckedCreateWithoutTwofactorsInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -4209,6 +5313,7 @@ export type UserUpdateWithoutTwofactorsInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -4227,6 +5332,9 @@ export type UserUpdateWithoutTwofactorsInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -4273,6 +5381,7 @@ export type UserUncheckedUpdateWithoutTwofactorsInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -4291,6 +5400,9 @@ export type UserUncheckedUpdateWithoutTwofactorsInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -4337,6 +5449,7 @@ export type UserCreateWithoutPasskeysInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -4355,6 +5468,9 @@ export type UserCreateWithoutPasskeysInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -4401,6 +5517,7 @@ export type UserUncheckedCreateWithoutPasskeysInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -4419,6 +5536,9 @@ export type UserUncheckedCreateWithoutPasskeysInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -4481,6 +5601,7 @@ export type UserUpdateWithoutPasskeysInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -4499,6 +5620,9 @@ export type UserUpdateWithoutPasskeysInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -4545,6 +5669,7 @@ export type UserUncheckedUpdateWithoutPasskeysInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -4563,6 +5688,9 @@ export type UserUncheckedUpdateWithoutPasskeysInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -4610,6 +5738,7 @@ export type UserCreateWithoutCreatedBoardNotesInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
   wikiSpaceMembers?: Prisma.WikiSpaceMemberCreateNestedManyWithoutUserInput
@@ -4627,6 +5756,9 @@ export type UserCreateWithoutCreatedBoardNotesInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -4674,6 +5806,7 @@ export type UserUncheckedCreateWithoutCreatedBoardNotesInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiSpaceMembers?: Prisma.WikiSpaceMemberUncheckedCreateNestedManyWithoutUserInput
@@ -4691,6 +5824,9 @@ export type UserUncheckedCreateWithoutCreatedBoardNotesInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -4743,6 +5879,7 @@ export type UserCreateWithoutUpdatedBoardNotesInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
   wikiSpaceMembers?: Prisma.WikiSpaceMemberCreateNestedManyWithoutUserInput
@@ -4760,6 +5897,9 @@ export type UserCreateWithoutUpdatedBoardNotesInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -4807,6 +5947,7 @@ export type UserUncheckedCreateWithoutUpdatedBoardNotesInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiSpaceMembers?: Prisma.WikiSpaceMemberUncheckedCreateNestedManyWithoutUserInput
@@ -4824,6 +5965,9 @@ export type UserUncheckedCreateWithoutUpdatedBoardNotesInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -4887,6 +6031,7 @@ export type UserUpdateWithoutCreatedBoardNotesInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
   wikiSpaceMembers?: Prisma.WikiSpaceMemberUpdateManyWithoutUserNestedInput
@@ -4904,6 +6049,9 @@ export type UserUpdateWithoutCreatedBoardNotesInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -4951,6 +6099,7 @@ export type UserUncheckedUpdateWithoutCreatedBoardNotesInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiSpaceMembers?: Prisma.WikiSpaceMemberUncheckedUpdateManyWithoutUserNestedInput
@@ -4968,6 +6117,9 @@ export type UserUncheckedUpdateWithoutCreatedBoardNotesInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -5026,6 +6178,7 @@ export type UserUpdateWithoutUpdatedBoardNotesInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
   wikiSpaceMembers?: Prisma.WikiSpaceMemberUpdateManyWithoutUserNestedInput
@@ -5043,6 +6196,9 @@ export type UserUpdateWithoutUpdatedBoardNotesInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -5090,6 +6246,7 @@ export type UserUncheckedUpdateWithoutUpdatedBoardNotesInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiSpaceMembers?: Prisma.WikiSpaceMemberUncheckedUpdateManyWithoutUserNestedInput
@@ -5107,6 +6264,9 @@ export type UserUncheckedUpdateWithoutUpdatedBoardNotesInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -5154,6 +6314,7 @@ export type UserCreateWithoutBoardNoteRevisionsInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   wikiSpaceMembers?: Prisma.WikiSpaceMemberCreateNestedManyWithoutUserInput
@@ -5171,6 +6332,9 @@ export type UserCreateWithoutBoardNoteRevisionsInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -5218,6 +6382,7 @@ export type UserUncheckedCreateWithoutBoardNoteRevisionsInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   wikiSpaceMembers?: Prisma.WikiSpaceMemberUncheckedCreateNestedManyWithoutUserInput
@@ -5235,6 +6400,9 @@ export type UserUncheckedCreateWithoutBoardNoteRevisionsInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -5298,6 +6466,7 @@ export type UserUpdateWithoutBoardNoteRevisionsInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   wikiSpaceMembers?: Prisma.WikiSpaceMemberUpdateManyWithoutUserNestedInput
@@ -5315,6 +6484,9 @@ export type UserUpdateWithoutBoardNoteRevisionsInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -5362,6 +6534,7 @@ export type UserUncheckedUpdateWithoutBoardNoteRevisionsInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   wikiSpaceMembers?: Prisma.WikiSpaceMemberUncheckedUpdateManyWithoutUserNestedInput
@@ -5379,6 +6552,9 @@ export type UserUncheckedUpdateWithoutBoardNoteRevisionsInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -5425,6 +6601,7 @@ export type UserCreateWithoutPrivateBoardInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -5443,6 +6620,9 @@ export type UserCreateWithoutPrivateBoardInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -5489,6 +6669,7 @@ export type UserUncheckedCreateWithoutPrivateBoardInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -5507,6 +6688,9 @@ export type UserUncheckedCreateWithoutPrivateBoardInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -5569,6 +6753,7 @@ export type UserUpdateWithoutPrivateBoardInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -5587,6 +6772,9 @@ export type UserUpdateWithoutPrivateBoardInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -5633,6 +6821,7 @@ export type UserUncheckedUpdateWithoutPrivateBoardInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -5651,6 +6840,9 @@ export type UserUncheckedUpdateWithoutPrivateBoardInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -5697,6 +6889,7 @@ export type UserCreateWithoutBoardMembersInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -5715,6 +6908,9 @@ export type UserCreateWithoutBoardMembersInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -5761,6 +6957,7 @@ export type UserUncheckedCreateWithoutBoardMembersInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -5779,6 +6976,9 @@ export type UserUncheckedCreateWithoutBoardMembersInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -5841,6 +7041,7 @@ export type UserUpdateWithoutBoardMembersInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -5859,6 +7060,9 @@ export type UserUpdateWithoutBoardMembersInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -5905,6 +7109,7 @@ export type UserUncheckedUpdateWithoutBoardMembersInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -5923,6 +7128,9 @@ export type UserUncheckedUpdateWithoutBoardMembersInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -5969,6 +7177,7 @@ export type UserCreateWithoutCalendarShareInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -5987,6 +7196,9 @@ export type UserCreateWithoutCalendarShareInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -6033,6 +7245,7 @@ export type UserUncheckedCreateWithoutCalendarShareInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -6051,6 +7264,9 @@ export type UserUncheckedCreateWithoutCalendarShareInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -6113,6 +7329,7 @@ export type UserUpdateWithoutCalendarShareInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -6131,6 +7348,9 @@ export type UserUpdateWithoutCalendarShareInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -6177,6 +7397,7 @@ export type UserUncheckedUpdateWithoutCalendarShareInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -6195,6 +7416,9 @@ export type UserUncheckedUpdateWithoutCalendarShareInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -6241,6 +7465,7 @@ export type UserCreateWithoutCalendarBusyTimesInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -6259,6 +7484,9 @@ export type UserCreateWithoutCalendarBusyTimesInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -6305,6 +7533,7 @@ export type UserUncheckedCreateWithoutCalendarBusyTimesInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -6323,6 +7552,9 @@ export type UserUncheckedCreateWithoutCalendarBusyTimesInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -6385,6 +7617,7 @@ export type UserUpdateWithoutCalendarBusyTimesInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -6403,6 +7636,9 @@ export type UserUpdateWithoutCalendarBusyTimesInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -6449,6 +7685,7 @@ export type UserUncheckedUpdateWithoutCalendarBusyTimesInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -6467,6 +7704,9 @@ export type UserUncheckedUpdateWithoutCalendarBusyTimesInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -6514,6 +7754,7 @@ export type UserCreateWithoutCommandTargetMembersInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -6532,6 +7773,9 @@ export type UserCreateWithoutCommandTargetMembersInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
 }
 
@@ -6578,6 +7822,7 @@ export type UserUncheckedCreateWithoutCommandTargetMembersInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -6596,6 +7841,9 @@ export type UserUncheckedCreateWithoutCommandTargetMembersInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
 }
 
@@ -6658,6 +7906,7 @@ export type UserUpdateWithoutCommandTargetMembersInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -6676,6 +7925,9 @@ export type UserUpdateWithoutCommandTargetMembersInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
 }
 
@@ -6722,6 +7974,7 @@ export type UserUncheckedUpdateWithoutCommandTargetMembersInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -6740,6 +7993,9 @@ export type UserUncheckedUpdateWithoutCommandTargetMembersInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
 }
 
@@ -6786,6 +8042,7 @@ export type UserCreateWithoutCommandRunsInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -6804,6 +8061,9 @@ export type UserCreateWithoutCommandRunsInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
 
@@ -6850,6 +8110,7 @@ export type UserUncheckedCreateWithoutCommandRunsInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -6868,6 +8129,9 @@ export type UserUncheckedCreateWithoutCommandRunsInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
 
@@ -6930,6 +8194,7 @@ export type UserUpdateWithoutCommandRunsInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -6948,6 +8213,9 @@ export type UserUpdateWithoutCommandRunsInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
 
@@ -6994,6 +8262,7 @@ export type UserUncheckedUpdateWithoutCommandRunsInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -7012,6 +8281,9 @@ export type UserUncheckedUpdateWithoutCommandRunsInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
 
@@ -7057,6 +8329,7 @@ export type UserCreateWithoutTicketLinksInput = {
   ticketComments?: Prisma.TicketCommentCreateNestedManyWithoutAuthorInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -7075,6 +8348,9 @@ export type UserCreateWithoutTicketLinksInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -7121,6 +8397,7 @@ export type UserUncheckedCreateWithoutTicketLinksInput = {
   ticketComments?: Prisma.TicketCommentUncheckedCreateNestedManyWithoutAuthorInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -7139,6 +8416,9 @@ export type UserUncheckedCreateWithoutTicketLinksInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -7201,6 +8481,7 @@ export type UserUpdateWithoutTicketLinksInput = {
   ticketComments?: Prisma.TicketCommentUpdateManyWithoutAuthorNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -7219,6 +8500,9 @@ export type UserUpdateWithoutTicketLinksInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -7265,6 +8549,7 @@ export type UserUncheckedUpdateWithoutTicketLinksInput = {
   ticketComments?: Prisma.TicketCommentUncheckedUpdateManyWithoutAuthorNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -7283,6 +8568,9 @@ export type UserUncheckedUpdateWithoutTicketLinksInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -7329,6 +8617,7 @@ export type UserCreateWithoutNotifySettingsInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -7347,6 +8636,9 @@ export type UserCreateWithoutNotifySettingsInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -7393,6 +8685,7 @@ export type UserUncheckedCreateWithoutNotifySettingsInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -7411,6 +8704,9 @@ export type UserUncheckedCreateWithoutNotifySettingsInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -7473,6 +8769,7 @@ export type UserUpdateWithoutNotifySettingsInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -7491,6 +8788,9 @@ export type UserUpdateWithoutNotifySettingsInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -7537,6 +8837,7 @@ export type UserUncheckedUpdateWithoutNotifySettingsInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -7555,6 +8856,9 @@ export type UserUncheckedUpdateWithoutNotifySettingsInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -7601,6 +8905,7 @@ export type UserCreateWithoutWebPushSubscriptionsInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -7619,6 +8924,9 @@ export type UserCreateWithoutWebPushSubscriptionsInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -7665,6 +8973,7 @@ export type UserUncheckedCreateWithoutWebPushSubscriptionsInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -7683,6 +8992,9 @@ export type UserUncheckedCreateWithoutWebPushSubscriptionsInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -7745,6 +9057,7 @@ export type UserUpdateWithoutWebPushSubscriptionsInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -7763,6 +9076,9 @@ export type UserUpdateWithoutWebPushSubscriptionsInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -7809,6 +9125,7 @@ export type UserUncheckedUpdateWithoutWebPushSubscriptionsInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -7827,6 +9144,9 @@ export type UserUncheckedUpdateWithoutWebPushSubscriptionsInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -7873,6 +9193,7 @@ export type UserCreateWithoutNotifyOutboxesInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -7891,6 +9212,9 @@ export type UserCreateWithoutNotifyOutboxesInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -7937,6 +9261,7 @@ export type UserUncheckedCreateWithoutNotifyOutboxesInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -7955,6 +9280,9 @@ export type UserUncheckedCreateWithoutNotifyOutboxesInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -8017,6 +9345,7 @@ export type UserUpdateWithoutNotifyOutboxesInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -8035,6 +9364,9 @@ export type UserUpdateWithoutNotifyOutboxesInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -8081,6 +9413,7 @@ export type UserUncheckedUpdateWithoutNotifyOutboxesInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -8099,6 +9432,9 @@ export type UserUncheckedUpdateWithoutNotifyOutboxesInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -8145,6 +9481,7 @@ export type UserCreateWithoutNotifyDeliveriesInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -8163,6 +9500,9 @@ export type UserCreateWithoutNotifyDeliveriesInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -8209,6 +9549,7 @@ export type UserUncheckedCreateWithoutNotifyDeliveriesInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -8227,6 +9568,9 @@ export type UserUncheckedCreateWithoutNotifyDeliveriesInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -8289,6 +9633,7 @@ export type UserUpdateWithoutNotifyDeliveriesInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -8307,6 +9652,9 @@ export type UserUpdateWithoutNotifyDeliveriesInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -8353,6 +9701,7 @@ export type UserUncheckedUpdateWithoutNotifyDeliveriesInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -8371,6 +9720,9 @@ export type UserUncheckedUpdateWithoutNotifyDeliveriesInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -8417,6 +9769,7 @@ export type UserCreateWithoutOauthclientsInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -8435,6 +9788,9 @@ export type UserCreateWithoutOauthclientsInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -8481,6 +9837,7 @@ export type UserUncheckedCreateWithoutOauthclientsInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -8499,6 +9856,9 @@ export type UserUncheckedCreateWithoutOauthclientsInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -8561,6 +9921,7 @@ export type UserUpdateWithoutOauthclientsInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -8579,6 +9940,9 @@ export type UserUpdateWithoutOauthclientsInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -8625,6 +9989,7 @@ export type UserUncheckedUpdateWithoutOauthclientsInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -8643,6 +10008,9 @@ export type UserUncheckedUpdateWithoutOauthclientsInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -8689,6 +10057,7 @@ export type UserCreateWithoutOauthrefreshtokensInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -8707,6 +10076,9 @@ export type UserCreateWithoutOauthrefreshtokensInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -8753,6 +10125,7 @@ export type UserUncheckedCreateWithoutOauthrefreshtokensInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -8771,6 +10144,9 @@ export type UserUncheckedCreateWithoutOauthrefreshtokensInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -8833,6 +10209,7 @@ export type UserUpdateWithoutOauthrefreshtokensInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -8851,6 +10228,9 @@ export type UserUpdateWithoutOauthrefreshtokensInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -8897,6 +10277,7 @@ export type UserUncheckedUpdateWithoutOauthrefreshtokensInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -8915,6 +10296,9 @@ export type UserUncheckedUpdateWithoutOauthrefreshtokensInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -8961,6 +10345,7 @@ export type UserCreateWithoutOauthaccesstokensInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -8979,6 +10364,9 @@ export type UserCreateWithoutOauthaccesstokensInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -9025,6 +10413,7 @@ export type UserUncheckedCreateWithoutOauthaccesstokensInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -9043,6 +10432,9 @@ export type UserUncheckedCreateWithoutOauthaccesstokensInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -9105,6 +10497,7 @@ export type UserUpdateWithoutOauthaccesstokensInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -9123,6 +10516,9 @@ export type UserUpdateWithoutOauthaccesstokensInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -9169,6 +10565,7 @@ export type UserUncheckedUpdateWithoutOauthaccesstokensInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -9187,6 +10584,9 @@ export type UserUncheckedUpdateWithoutOauthaccesstokensInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -9233,6 +10633,7 @@ export type UserCreateWithoutOauthconsentsInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -9251,6 +10652,9 @@ export type UserCreateWithoutOauthconsentsInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -9297,6 +10701,7 @@ export type UserUncheckedCreateWithoutOauthconsentsInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -9315,6 +10720,9 @@ export type UserUncheckedCreateWithoutOauthconsentsInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -9377,6 +10785,7 @@ export type UserUpdateWithoutOauthconsentsInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -9395,6 +10804,9 @@ export type UserUpdateWithoutOauthconsentsInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -9441,6 +10853,7 @@ export type UserUncheckedUpdateWithoutOauthconsentsInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -9459,6 +10872,9 @@ export type UserUncheckedUpdateWithoutOauthconsentsInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -9505,6 +10921,7 @@ export type UserCreateWithoutDashboardInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -9523,6 +10940,9 @@ export type UserCreateWithoutDashboardInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -9569,6 +10989,7 @@ export type UserUncheckedCreateWithoutDashboardInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -9587,6 +11008,9 @@ export type UserUncheckedCreateWithoutDashboardInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -9649,6 +11073,7 @@ export type UserUpdateWithoutDashboardInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -9667,6 +11092,9 @@ export type UserUpdateWithoutDashboardInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -9713,6 +11141,7 @@ export type UserUncheckedUpdateWithoutDashboardInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -9731,6 +11160,9 @@ export type UserUncheckedUpdateWithoutDashboardInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -9777,6 +11209,7 @@ export type UserCreateWithoutAttachmentsInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -9795,6 +11228,9 @@ export type UserCreateWithoutAttachmentsInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -9841,6 +11277,7 @@ export type UserUncheckedCreateWithoutAttachmentsInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -9859,6 +11296,9 @@ export type UserUncheckedCreateWithoutAttachmentsInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -9921,6 +11361,7 @@ export type UserUpdateWithoutAttachmentsInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -9939,6 +11380,9 @@ export type UserUpdateWithoutAttachmentsInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -9985,6 +11429,7 @@ export type UserUncheckedUpdateWithoutAttachmentsInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -10003,6 +11448,9 @@ export type UserUncheckedUpdateWithoutAttachmentsInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -10049,6 +11497,7 @@ export type UserCreateWithoutCreatedTicketsInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -10067,6 +11516,9 @@ export type UserCreateWithoutCreatedTicketsInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -10113,6 +11565,7 @@ export type UserUncheckedCreateWithoutCreatedTicketsInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -10131,6 +11584,9 @@ export type UserUncheckedCreateWithoutCreatedTicketsInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -10182,6 +11638,7 @@ export type UserCreateWithoutAssignedTicketsInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -10200,6 +11657,9 @@ export type UserCreateWithoutAssignedTicketsInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -10246,6 +11706,7 @@ export type UserUncheckedCreateWithoutAssignedTicketsInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -10264,6 +11725,9 @@ export type UserUncheckedCreateWithoutAssignedTicketsInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -10326,6 +11790,7 @@ export type UserUpdateWithoutCreatedTicketsInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -10344,6 +11809,9 @@ export type UserUpdateWithoutCreatedTicketsInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -10390,6 +11858,7 @@ export type UserUncheckedUpdateWithoutCreatedTicketsInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -10408,6 +11877,9 @@ export type UserUncheckedUpdateWithoutCreatedTicketsInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -10465,6 +11937,7 @@ export type UserUpdateWithoutAssignedTicketsInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -10483,6 +11956,9 @@ export type UserUpdateWithoutAssignedTicketsInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -10529,6 +12005,7 @@ export type UserUncheckedUpdateWithoutAssignedTicketsInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -10547,6 +12024,9 @@ export type UserUncheckedUpdateWithoutAssignedTicketsInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -10593,6 +12073,7 @@ export type UserCreateWithoutTicketCommentsInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -10611,6 +12092,9 @@ export type UserCreateWithoutTicketCommentsInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -10657,6 +12141,7 @@ export type UserUncheckedCreateWithoutTicketCommentsInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -10675,6 +12160,9 @@ export type UserUncheckedCreateWithoutTicketCommentsInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -10737,6 +12225,7 @@ export type UserUpdateWithoutTicketCommentsInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -10755,6 +12244,9 @@ export type UserUpdateWithoutTicketCommentsInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -10801,6 +12293,7 @@ export type UserUncheckedUpdateWithoutTicketCommentsInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -10819,6 +12312,9 @@ export type UserUncheckedUpdateWithoutTicketCommentsInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -10865,6 +12361,7 @@ export type UserCreateWithoutCheckedCriteriaInput = {
   ticketComments?: Prisma.TicketCommentCreateNestedManyWithoutAuthorInput
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -10883,6 +12380,9 @@ export type UserCreateWithoutCheckedCriteriaInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -10929,6 +12429,7 @@ export type UserUncheckedCreateWithoutCheckedCriteriaInput = {
   ticketComments?: Prisma.TicketCommentUncheckedCreateNestedManyWithoutAuthorInput
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -10947,6 +12448,9 @@ export type UserUncheckedCreateWithoutCheckedCriteriaInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -11009,6 +12513,7 @@ export type UserUpdateWithoutCheckedCriteriaInput = {
   ticketComments?: Prisma.TicketCommentUpdateManyWithoutAuthorNestedInput
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -11027,6 +12532,9 @@ export type UserUpdateWithoutCheckedCriteriaInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -11073,6 +12581,7 @@ export type UserUncheckedUpdateWithoutCheckedCriteriaInput = {
   ticketComments?: Prisma.TicketCommentUncheckedUpdateManyWithoutAuthorNestedInput
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -11091,6 +12600,9 @@ export type UserUncheckedUpdateWithoutCheckedCriteriaInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -11137,6 +12649,7 @@ export type UserCreateWithoutTicketActivitiesInput = {
   ticketComments?: Prisma.TicketCommentCreateNestedManyWithoutAuthorInput
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -11155,6 +12668,9 @@ export type UserCreateWithoutTicketActivitiesInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -11201,6 +12717,7 @@ export type UserUncheckedCreateWithoutTicketActivitiesInput = {
   ticketComments?: Prisma.TicketCommentUncheckedCreateNestedManyWithoutAuthorInput
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -11219,6 +12736,9 @@ export type UserUncheckedCreateWithoutTicketActivitiesInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -11226,6 +12746,147 @@ export type UserUncheckedCreateWithoutTicketActivitiesInput = {
 export type UserCreateOrConnectWithoutTicketActivitiesInput = {
   where: Prisma.UserWhereUniqueInput
   create: Prisma.XOR<Prisma.UserCreateWithoutTicketActivitiesInput, Prisma.UserUncheckedCreateWithoutTicketActivitiesInput>
+}
+
+export type UserCreateWithoutOnBehalfOfTicketActivitiesInput = {
+  id?: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  role?: string | null
+  banned?: boolean | null
+  banReason?: string | null
+  banExpires?: Date | string | null
+  twoFactorEnabled?: boolean | null
+  nameLocked?: boolean | null
+  locale?: string | null
+  lastLoginAt?: Date | string | null
+  timezone?: string | null
+  isAgent?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
+  twofactors?: Prisma.TwoFactorCreateNestedManyWithoutUserInput
+  passkeys?: Prisma.PasskeyCreateNestedManyWithoutUserInput
+  oauthclients?: Prisma.OauthClientCreateNestedManyWithoutUserInput
+  oauthrefreshtokens?: Prisma.OauthRefreshTokenCreateNestedManyWithoutUserInput
+  oauthaccesstokens?: Prisma.OauthAccessTokenCreateNestedManyWithoutUserInput
+  oauthconsents?: Prisma.OauthConsentCreateNestedManyWithoutUserInput
+  userGroups?: Prisma.UserGroupCreateNestedManyWithoutUserInput
+  dashboard?: Prisma.DashboardCreateNestedOneWithoutUserInput
+  attachments?: Prisma.AttachmentCreateNestedManyWithoutCreatedByInput
+  notifySettings?: Prisma.UserNotifySettingCreateNestedManyWithoutUserInput
+  notifyOutboxes?: Prisma.NotifyOutboxCreateNestedManyWithoutActorInput
+  notifyDeliveries?: Prisma.NotifyDeliveryCreateNestedManyWithoutUserInput
+  webPushSubscriptions?: Prisma.WebPushSubscriptionCreateNestedManyWithoutUserInput
+  calendarShare?: Prisma.CalendarShareCreateNestedOneWithoutUserInput
+  calendarBusyTimes?: Prisma.CalendarBusyTimeCreateNestedManyWithoutUserInput
+  boardMembers?: Prisma.BoardMemberCreateNestedManyWithoutUserInput
+  privateBoard?: Prisma.BoardCreateNestedOneWithoutPrivateOwnerInput
+  createdTickets?: Prisma.TicketCreateNestedManyWithoutCreatedByInput
+  assignedTickets?: Prisma.TicketCreateNestedManyWithoutAssigneeInput
+  ticketComments?: Prisma.TicketCommentCreateNestedManyWithoutAuthorInput
+  ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
+  checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
+  ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
+  updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
+  boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
+  wikiSpaceMembers?: Prisma.WikiSpaceMemberCreateNestedManyWithoutUserInput
+  createdWikiPages?: Prisma.WikiPageCreateNestedManyWithoutCreatedByInput
+  updatedWikiPages?: Prisma.WikiPageCreateNestedManyWithoutUpdatedByInput
+  deletedWikiPages?: Prisma.WikiPageCreateNestedManyWithoutDeletedByInput
+  createdWikiTemplates?: Prisma.WikiTemplateCreateNestedManyWithoutCreatedByInput
+  updatedWikiTemplates?: Prisma.WikiTemplateCreateNestedManyWithoutUpdatedByInput
+  wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
+  wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
+  mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
+  createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
+  agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
+  agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
+  agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
+  approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
+  commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
+  commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutOnBehalfOfTicketActivitiesInput = {
+  id?: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  role?: string | null
+  banned?: boolean | null
+  banReason?: string | null
+  banExpires?: Date | string | null
+  twoFactorEnabled?: boolean | null
+  nameLocked?: boolean | null
+  locale?: string | null
+  lastLoginAt?: Date | string | null
+  timezone?: string | null
+  isAgent?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
+  twofactors?: Prisma.TwoFactorUncheckedCreateNestedManyWithoutUserInput
+  passkeys?: Prisma.PasskeyUncheckedCreateNestedManyWithoutUserInput
+  oauthclients?: Prisma.OauthClientUncheckedCreateNestedManyWithoutUserInput
+  oauthrefreshtokens?: Prisma.OauthRefreshTokenUncheckedCreateNestedManyWithoutUserInput
+  oauthaccesstokens?: Prisma.OauthAccessTokenUncheckedCreateNestedManyWithoutUserInput
+  oauthconsents?: Prisma.OauthConsentUncheckedCreateNestedManyWithoutUserInput
+  userGroups?: Prisma.UserGroupUncheckedCreateNestedManyWithoutUserInput
+  dashboard?: Prisma.DashboardUncheckedCreateNestedOneWithoutUserInput
+  attachments?: Prisma.AttachmentUncheckedCreateNestedManyWithoutCreatedByInput
+  notifySettings?: Prisma.UserNotifySettingUncheckedCreateNestedManyWithoutUserInput
+  notifyOutboxes?: Prisma.NotifyOutboxUncheckedCreateNestedManyWithoutActorInput
+  notifyDeliveries?: Prisma.NotifyDeliveryUncheckedCreateNestedManyWithoutUserInput
+  webPushSubscriptions?: Prisma.WebPushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  calendarShare?: Prisma.CalendarShareUncheckedCreateNestedOneWithoutUserInput
+  calendarBusyTimes?: Prisma.CalendarBusyTimeUncheckedCreateNestedManyWithoutUserInput
+  boardMembers?: Prisma.BoardMemberUncheckedCreateNestedManyWithoutUserInput
+  privateBoard?: Prisma.BoardUncheckedCreateNestedOneWithoutPrivateOwnerInput
+  createdTickets?: Prisma.TicketUncheckedCreateNestedManyWithoutCreatedByInput
+  assignedTickets?: Prisma.TicketUncheckedCreateNestedManyWithoutAssigneeInput
+  ticketComments?: Prisma.TicketCommentUncheckedCreateNestedManyWithoutAuthorInput
+  ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
+  ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
+  updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
+  boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
+  wikiSpaceMembers?: Prisma.WikiSpaceMemberUncheckedCreateNestedManyWithoutUserInput
+  createdWikiPages?: Prisma.WikiPageUncheckedCreateNestedManyWithoutCreatedByInput
+  updatedWikiPages?: Prisma.WikiPageUncheckedCreateNestedManyWithoutUpdatedByInput
+  deletedWikiPages?: Prisma.WikiPageUncheckedCreateNestedManyWithoutDeletedByInput
+  createdWikiTemplates?: Prisma.WikiTemplateUncheckedCreateNestedManyWithoutCreatedByInput
+  updatedWikiTemplates?: Prisma.WikiTemplateUncheckedCreateNestedManyWithoutUpdatedByInput
+  wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
+  wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
+  mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
+  createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
+  agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
+  agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
+  agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
+  approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
+  commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
+  commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutOnBehalfOfTicketActivitiesInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutOnBehalfOfTicketActivitiesInput, Prisma.UserUncheckedCreateWithoutOnBehalfOfTicketActivitiesInput>
 }
 
 export type UserUpsertWithoutTicketActivitiesInput = {
@@ -11281,6 +12942,7 @@ export type UserUpdateWithoutTicketActivitiesInput = {
   ticketComments?: Prisma.TicketCommentUpdateManyWithoutAuthorNestedInput
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -11299,6 +12961,9 @@ export type UserUpdateWithoutTicketActivitiesInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -11345,6 +13010,7 @@ export type UserUncheckedUpdateWithoutTicketActivitiesInput = {
   ticketComments?: Prisma.TicketCommentUncheckedUpdateManyWithoutAuthorNestedInput
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -11363,6 +13029,156 @@ export type UserUncheckedUpdateWithoutTicketActivitiesInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
+  commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
+  commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserUpsertWithoutOnBehalfOfTicketActivitiesInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutOnBehalfOfTicketActivitiesInput, Prisma.UserUncheckedUpdateWithoutOnBehalfOfTicketActivitiesInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutOnBehalfOfTicketActivitiesInput, Prisma.UserUncheckedCreateWithoutOnBehalfOfTicketActivitiesInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutOnBehalfOfTicketActivitiesInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutOnBehalfOfTicketActivitiesInput, Prisma.UserUncheckedUpdateWithoutOnBehalfOfTicketActivitiesInput>
+}
+
+export type UserUpdateWithoutOnBehalfOfTicketActivitiesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  banned?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  banExpires?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  twoFactorEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  nameLocked?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  locale?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  timezone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isAgent?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
+  twofactors?: Prisma.TwoFactorUpdateManyWithoutUserNestedInput
+  passkeys?: Prisma.PasskeyUpdateManyWithoutUserNestedInput
+  oauthclients?: Prisma.OauthClientUpdateManyWithoutUserNestedInput
+  oauthrefreshtokens?: Prisma.OauthRefreshTokenUpdateManyWithoutUserNestedInput
+  oauthaccesstokens?: Prisma.OauthAccessTokenUpdateManyWithoutUserNestedInput
+  oauthconsents?: Prisma.OauthConsentUpdateManyWithoutUserNestedInput
+  userGroups?: Prisma.UserGroupUpdateManyWithoutUserNestedInput
+  dashboard?: Prisma.DashboardUpdateOneWithoutUserNestedInput
+  attachments?: Prisma.AttachmentUpdateManyWithoutCreatedByNestedInput
+  notifySettings?: Prisma.UserNotifySettingUpdateManyWithoutUserNestedInput
+  notifyOutboxes?: Prisma.NotifyOutboxUpdateManyWithoutActorNestedInput
+  notifyDeliveries?: Prisma.NotifyDeliveryUpdateManyWithoutUserNestedInput
+  webPushSubscriptions?: Prisma.WebPushSubscriptionUpdateManyWithoutUserNestedInput
+  calendarShare?: Prisma.CalendarShareUpdateOneWithoutUserNestedInput
+  calendarBusyTimes?: Prisma.CalendarBusyTimeUpdateManyWithoutUserNestedInput
+  boardMembers?: Prisma.BoardMemberUpdateManyWithoutUserNestedInput
+  privateBoard?: Prisma.BoardUpdateOneWithoutPrivateOwnerNestedInput
+  createdTickets?: Prisma.TicketUpdateManyWithoutCreatedByNestedInput
+  assignedTickets?: Prisma.TicketUpdateManyWithoutAssigneeNestedInput
+  ticketComments?: Prisma.TicketCommentUpdateManyWithoutAuthorNestedInput
+  ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
+  checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
+  ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
+  updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
+  boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
+  wikiSpaceMembers?: Prisma.WikiSpaceMemberUpdateManyWithoutUserNestedInput
+  createdWikiPages?: Prisma.WikiPageUpdateManyWithoutCreatedByNestedInput
+  updatedWikiPages?: Prisma.WikiPageUpdateManyWithoutUpdatedByNestedInput
+  deletedWikiPages?: Prisma.WikiPageUpdateManyWithoutDeletedByNestedInput
+  createdWikiTemplates?: Prisma.WikiTemplateUpdateManyWithoutCreatedByNestedInput
+  updatedWikiTemplates?: Prisma.WikiTemplateUpdateManyWithoutUpdatedByNestedInput
+  wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
+  wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
+  mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
+  createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
+  agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
+  agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
+  agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
+  approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
+  commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
+  commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutOnBehalfOfTicketActivitiesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  banned?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  banExpires?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  twoFactorEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  nameLocked?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  locale?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  timezone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isAgent?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
+  twofactors?: Prisma.TwoFactorUncheckedUpdateManyWithoutUserNestedInput
+  passkeys?: Prisma.PasskeyUncheckedUpdateManyWithoutUserNestedInput
+  oauthclients?: Prisma.OauthClientUncheckedUpdateManyWithoutUserNestedInput
+  oauthrefreshtokens?: Prisma.OauthRefreshTokenUncheckedUpdateManyWithoutUserNestedInput
+  oauthaccesstokens?: Prisma.OauthAccessTokenUncheckedUpdateManyWithoutUserNestedInput
+  oauthconsents?: Prisma.OauthConsentUncheckedUpdateManyWithoutUserNestedInput
+  userGroups?: Prisma.UserGroupUncheckedUpdateManyWithoutUserNestedInput
+  dashboard?: Prisma.DashboardUncheckedUpdateOneWithoutUserNestedInput
+  attachments?: Prisma.AttachmentUncheckedUpdateManyWithoutCreatedByNestedInput
+  notifySettings?: Prisma.UserNotifySettingUncheckedUpdateManyWithoutUserNestedInput
+  notifyOutboxes?: Prisma.NotifyOutboxUncheckedUpdateManyWithoutActorNestedInput
+  notifyDeliveries?: Prisma.NotifyDeliveryUncheckedUpdateManyWithoutUserNestedInput
+  webPushSubscriptions?: Prisma.WebPushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  calendarShare?: Prisma.CalendarShareUncheckedUpdateOneWithoutUserNestedInput
+  calendarBusyTimes?: Prisma.CalendarBusyTimeUncheckedUpdateManyWithoutUserNestedInput
+  boardMembers?: Prisma.BoardMemberUncheckedUpdateManyWithoutUserNestedInput
+  privateBoard?: Prisma.BoardUncheckedUpdateOneWithoutPrivateOwnerNestedInput
+  createdTickets?: Prisma.TicketUncheckedUpdateManyWithoutCreatedByNestedInput
+  assignedTickets?: Prisma.TicketUncheckedUpdateManyWithoutAssigneeNestedInput
+  ticketComments?: Prisma.TicketCommentUncheckedUpdateManyWithoutAuthorNestedInput
+  ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
+  ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
+  updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
+  boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
+  wikiSpaceMembers?: Prisma.WikiSpaceMemberUncheckedUpdateManyWithoutUserNestedInput
+  createdWikiPages?: Prisma.WikiPageUncheckedUpdateManyWithoutCreatedByNestedInput
+  updatedWikiPages?: Prisma.WikiPageUncheckedUpdateManyWithoutUpdatedByNestedInput
+  deletedWikiPages?: Prisma.WikiPageUncheckedUpdateManyWithoutDeletedByNestedInput
+  createdWikiTemplates?: Prisma.WikiTemplateUncheckedUpdateManyWithoutCreatedByNestedInput
+  updatedWikiTemplates?: Prisma.WikiTemplateUncheckedUpdateManyWithoutUpdatedByNestedInput
+  wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
+  wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
+  mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
+  createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
+  agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
+  agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
+  agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
+  approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -11409,6 +13225,7 @@ export type UserCreateWithoutUserGroupsInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -11427,6 +13244,9 @@ export type UserCreateWithoutUserGroupsInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -11473,6 +13293,7 @@ export type UserUncheckedCreateWithoutUserGroupsInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -11491,6 +13312,9 @@ export type UserUncheckedCreateWithoutUserGroupsInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -11553,6 +13377,7 @@ export type UserUpdateWithoutUserGroupsInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -11571,6 +13396,9 @@ export type UserUpdateWithoutUserGroupsInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -11617,6 +13445,7 @@ export type UserUncheckedUpdateWithoutUserGroupsInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -11635,6 +13464,9 @@ export type UserUncheckedUpdateWithoutUserGroupsInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -11682,6 +13514,7 @@ export type UserCreateWithoutWikiSpaceMembersInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -11699,6 +13532,9 @@ export type UserCreateWithoutWikiSpaceMembersInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -11746,6 +13582,7 @@ export type UserUncheckedCreateWithoutWikiSpaceMembersInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -11763,6 +13600,9 @@ export type UserUncheckedCreateWithoutWikiSpaceMembersInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -11826,6 +13666,7 @@ export type UserUpdateWithoutWikiSpaceMembersInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -11843,6 +13684,9 @@ export type UserUpdateWithoutWikiSpaceMembersInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -11890,6 +13734,7 @@ export type UserUncheckedUpdateWithoutWikiSpaceMembersInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -11907,6 +13752,9 @@ export type UserUncheckedUpdateWithoutWikiSpaceMembersInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -11954,6 +13802,7 @@ export type UserCreateWithoutCreatedWikiPagesInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -11971,6 +13820,9 @@ export type UserCreateWithoutCreatedWikiPagesInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -12018,6 +13870,7 @@ export type UserUncheckedCreateWithoutCreatedWikiPagesInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -12035,6 +13888,9 @@ export type UserUncheckedCreateWithoutCreatedWikiPagesInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -12087,6 +13943,7 @@ export type UserCreateWithoutUpdatedWikiPagesInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -12104,6 +13961,9 @@ export type UserCreateWithoutUpdatedWikiPagesInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -12151,6 +14011,7 @@ export type UserUncheckedCreateWithoutUpdatedWikiPagesInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -12168,6 +14029,9 @@ export type UserUncheckedCreateWithoutUpdatedWikiPagesInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -12220,6 +14084,7 @@ export type UserCreateWithoutDeletedWikiPagesInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -12237,6 +14102,9 @@ export type UserCreateWithoutDeletedWikiPagesInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -12284,6 +14152,7 @@ export type UserUncheckedCreateWithoutDeletedWikiPagesInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -12301,6 +14170,9 @@ export type UserUncheckedCreateWithoutDeletedWikiPagesInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -12364,6 +14236,7 @@ export type UserUpdateWithoutCreatedWikiPagesInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -12381,6 +14254,9 @@ export type UserUpdateWithoutCreatedWikiPagesInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -12428,6 +14304,7 @@ export type UserUncheckedUpdateWithoutCreatedWikiPagesInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -12445,6 +14322,9 @@ export type UserUncheckedUpdateWithoutCreatedWikiPagesInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -12503,6 +14383,7 @@ export type UserUpdateWithoutUpdatedWikiPagesInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -12520,6 +14401,9 @@ export type UserUpdateWithoutUpdatedWikiPagesInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -12567,6 +14451,7 @@ export type UserUncheckedUpdateWithoutUpdatedWikiPagesInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -12584,6 +14469,9 @@ export type UserUncheckedUpdateWithoutUpdatedWikiPagesInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -12642,6 +14530,7 @@ export type UserUpdateWithoutDeletedWikiPagesInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -12659,6 +14548,9 @@ export type UserUpdateWithoutDeletedWikiPagesInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -12706,6 +14598,7 @@ export type UserUncheckedUpdateWithoutDeletedWikiPagesInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -12723,6 +14616,9 @@ export type UserUncheckedUpdateWithoutDeletedWikiPagesInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -12770,6 +14666,7 @@ export type UserCreateWithoutWikiPageRevisionsInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -12787,6 +14684,9 @@ export type UserCreateWithoutWikiPageRevisionsInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -12834,6 +14734,7 @@ export type UserUncheckedCreateWithoutWikiPageRevisionsInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -12851,6 +14752,9 @@ export type UserUncheckedCreateWithoutWikiPageRevisionsInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -12914,6 +14818,7 @@ export type UserUpdateWithoutWikiPageRevisionsInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -12931,6 +14836,9 @@ export type UserUpdateWithoutWikiPageRevisionsInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -12978,6 +14886,7 @@ export type UserUncheckedUpdateWithoutWikiPageRevisionsInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -12995,6 +14904,9 @@ export type UserUncheckedUpdateWithoutWikiPageRevisionsInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -13042,6 +14954,7 @@ export type UserCreateWithoutCreatedWikiTemplatesInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -13059,6 +14972,9 @@ export type UserCreateWithoutCreatedWikiTemplatesInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -13106,6 +15022,7 @@ export type UserUncheckedCreateWithoutCreatedWikiTemplatesInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -13123,6 +15040,9 @@ export type UserUncheckedCreateWithoutCreatedWikiTemplatesInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -13175,6 +15095,7 @@ export type UserCreateWithoutUpdatedWikiTemplatesInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -13192,6 +15113,9 @@ export type UserCreateWithoutUpdatedWikiTemplatesInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -13239,6 +15163,7 @@ export type UserUncheckedCreateWithoutUpdatedWikiTemplatesInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -13256,6 +15181,9 @@ export type UserUncheckedCreateWithoutUpdatedWikiTemplatesInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -13319,6 +15247,7 @@ export type UserUpdateWithoutCreatedWikiTemplatesInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -13336,6 +15265,9 @@ export type UserUpdateWithoutCreatedWikiTemplatesInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -13383,6 +15315,7 @@ export type UserUncheckedUpdateWithoutCreatedWikiTemplatesInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -13400,6 +15333,9 @@ export type UserUncheckedUpdateWithoutCreatedWikiTemplatesInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -13458,6 +15394,7 @@ export type UserUpdateWithoutUpdatedWikiTemplatesInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -13475,6 +15412,9 @@ export type UserUpdateWithoutUpdatedWikiTemplatesInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -13522,6 +15462,7 @@ export type UserUncheckedUpdateWithoutUpdatedWikiTemplatesInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -13539,6 +15480,9 @@ export type UserUncheckedUpdateWithoutUpdatedWikiTemplatesInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -13586,6 +15530,7 @@ export type UserCreateWithoutWikiAnnouncementNotifiesInput = {
   ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
@@ -13603,6 +15548,9 @@ export type UserCreateWithoutWikiAnnouncementNotifiesInput = {
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
 }
@@ -13650,6 +15598,7 @@ export type UserUncheckedCreateWithoutWikiAnnouncementNotifiesInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
   ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
@@ -13667,6 +15616,9 @@ export type UserUncheckedCreateWithoutWikiAnnouncementNotifiesInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
   approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
   commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
 }
@@ -13730,6 +15682,7 @@ export type UserUpdateWithoutWikiAnnouncementNotifiesInput = {
   ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
@@ -13747,6 +15700,9 @@ export type UserUpdateWithoutWikiAnnouncementNotifiesInput = {
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
 }
@@ -13794,6 +15750,7 @@ export type UserUncheckedUpdateWithoutWikiAnnouncementNotifiesInput = {
   ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
   createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
   updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
@@ -13811,6 +15768,9 @@ export type UserUncheckedUpdateWithoutWikiAnnouncementNotifiesInput = {
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
   agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
   approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
   commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
   commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -13843,6 +15803,7 @@ export type UserCountOutputType = {
   ticketLinks: number
   checkedCriteria: number
   ticketActivities: number
+  onBehalfOfTicketActivities: number
   createdBoardNotes: number
   updatedBoardNotes: number
   boardNoteRevisions: number
@@ -13859,6 +15820,8 @@ export type UserCountOutputType = {
   agentApprovers: number
   agentApproverGroups: number
   approverOf: number
+  proxyFor: number
+  updatedAgentProxies: number
   commandRuns: number
   commandTargetMembers: number
 }
@@ -13886,6 +15849,7 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   ticketLinks?: boolean | UserCountOutputTypeCountTicketLinksArgs
   checkedCriteria?: boolean | UserCountOutputTypeCountCheckedCriteriaArgs
   ticketActivities?: boolean | UserCountOutputTypeCountTicketActivitiesArgs
+  onBehalfOfTicketActivities?: boolean | UserCountOutputTypeCountOnBehalfOfTicketActivitiesArgs
   createdBoardNotes?: boolean | UserCountOutputTypeCountCreatedBoardNotesArgs
   updatedBoardNotes?: boolean | UserCountOutputTypeCountUpdatedBoardNotesArgs
   boardNoteRevisions?: boolean | UserCountOutputTypeCountBoardNoteRevisionsArgs
@@ -13902,6 +15866,8 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   agentApprovers?: boolean | UserCountOutputTypeCountAgentApproversArgs
   agentApproverGroups?: boolean | UserCountOutputTypeCountAgentApproverGroupsArgs
   approverOf?: boolean | UserCountOutputTypeCountApproverOfArgs
+  proxyFor?: boolean | UserCountOutputTypeCountProxyForArgs
+  updatedAgentProxies?: boolean | UserCountOutputTypeCountUpdatedAgentProxiesArgs
   commandRuns?: boolean | UserCountOutputTypeCountCommandRunsArgs
   commandTargetMembers?: boolean | UserCountOutputTypeCountCommandTargetMembersArgs
 }
@@ -14073,6 +16039,13 @@ export type UserCountOutputTypeCountTicketActivitiesArgs<ExtArgs extends runtime
 /**
  * UserCountOutputType without action
  */
+export type UserCountOutputTypeCountOnBehalfOfTicketActivitiesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.TicketActivityWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
 export type UserCountOutputTypeCountCreatedBoardNotesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.BoardNoteWhereInput
 }
@@ -14185,6 +16158,20 @@ export type UserCountOutputTypeCountApproverOfArgs<ExtArgs extends runtime.Types
 /**
  * UserCountOutputType without action
  */
+export type UserCountOutputTypeCountProxyForArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.AgentProxyWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountUpdatedAgentProxiesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.AgentProxyWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
 export type UserCountOutputTypeCountCommandRunsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.CommandRunWhereInput
 }
@@ -14240,6 +16227,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   ticketLinks?: boolean | Prisma.User$ticketLinksArgs<ExtArgs>
   checkedCriteria?: boolean | Prisma.User$checkedCriteriaArgs<ExtArgs>
   ticketActivities?: boolean | Prisma.User$ticketActivitiesArgs<ExtArgs>
+  onBehalfOfTicketActivities?: boolean | Prisma.User$onBehalfOfTicketActivitiesArgs<ExtArgs>
   createdBoardNotes?: boolean | Prisma.User$createdBoardNotesArgs<ExtArgs>
   updatedBoardNotes?: boolean | Prisma.User$updatedBoardNotesArgs<ExtArgs>
   boardNoteRevisions?: boolean | Prisma.User$boardNoteRevisionsArgs<ExtArgs>
@@ -14258,6 +16246,9 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   agentApprovers?: boolean | Prisma.User$agentApproversArgs<ExtArgs>
   agentApproverGroups?: boolean | Prisma.User$agentApproverGroupsArgs<ExtArgs>
   approverOf?: boolean | Prisma.User$approverOfArgs<ExtArgs>
+  agentProxy?: boolean | Prisma.User$agentProxyArgs<ExtArgs>
+  proxyFor?: boolean | Prisma.User$proxyForArgs<ExtArgs>
+  updatedAgentProxies?: boolean | Prisma.User$updatedAgentProxiesArgs<ExtArgs>
   commandRuns?: boolean | Prisma.User$commandRunsArgs<ExtArgs>
   commandTargetMembers?: boolean | Prisma.User$commandTargetMembersArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
@@ -14350,6 +16341,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   ticketLinks?: boolean | Prisma.User$ticketLinksArgs<ExtArgs>
   checkedCriteria?: boolean | Prisma.User$checkedCriteriaArgs<ExtArgs>
   ticketActivities?: boolean | Prisma.User$ticketActivitiesArgs<ExtArgs>
+  onBehalfOfTicketActivities?: boolean | Prisma.User$onBehalfOfTicketActivitiesArgs<ExtArgs>
   createdBoardNotes?: boolean | Prisma.User$createdBoardNotesArgs<ExtArgs>
   updatedBoardNotes?: boolean | Prisma.User$updatedBoardNotesArgs<ExtArgs>
   boardNoteRevisions?: boolean | Prisma.User$boardNoteRevisionsArgs<ExtArgs>
@@ -14368,6 +16360,9 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   agentApprovers?: boolean | Prisma.User$agentApproversArgs<ExtArgs>
   agentApproverGroups?: boolean | Prisma.User$agentApproverGroupsArgs<ExtArgs>
   approverOf?: boolean | Prisma.User$approverOfArgs<ExtArgs>
+  agentProxy?: boolean | Prisma.User$agentProxyArgs<ExtArgs>
+  proxyFor?: boolean | Prisma.User$proxyForArgs<ExtArgs>
+  updatedAgentProxies?: boolean | Prisma.User$updatedAgentProxiesArgs<ExtArgs>
   commandRuns?: boolean | Prisma.User$commandRunsArgs<ExtArgs>
   commandTargetMembers?: boolean | Prisma.User$commandTargetMembersArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
@@ -14403,6 +16398,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     ticketLinks: Prisma.$TicketLinkPayload<ExtArgs>[]
     checkedCriteria: Prisma.$TicketCriterionPayload<ExtArgs>[]
     ticketActivities: Prisma.$TicketActivityPayload<ExtArgs>[]
+    onBehalfOfTicketActivities: Prisma.$TicketActivityPayload<ExtArgs>[]
     createdBoardNotes: Prisma.$BoardNotePayload<ExtArgs>[]
     updatedBoardNotes: Prisma.$BoardNotePayload<ExtArgs>[]
     boardNoteRevisions: Prisma.$BoardNoteRevisionPayload<ExtArgs>[]
@@ -14421,6 +16417,9 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     agentApprovers: Prisma.$AgentApproverPayload<ExtArgs>[]
     agentApproverGroups: Prisma.$AgentApproverGroupPayload<ExtArgs>[]
     approverOf: Prisma.$AgentApproverPayload<ExtArgs>[]
+    agentProxy: Prisma.$AgentProxyPayload<ExtArgs> | null
+    proxyFor: Prisma.$AgentProxyPayload<ExtArgs>[]
+    updatedAgentProxies: Prisma.$AgentProxyPayload<ExtArgs>[]
     commandRuns: Prisma.$CommandRunPayload<ExtArgs>[]
     commandTargetMembers: Prisma.$CommandTargetMemberPayload<ExtArgs>[]
   }
@@ -14903,6 +16902,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   ticketLinks<T extends Prisma.User$ticketLinksArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$ticketLinksArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TicketLinkPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   checkedCriteria<T extends Prisma.User$checkedCriteriaArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$checkedCriteriaArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TicketCriterionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   ticketActivities<T extends Prisma.User$ticketActivitiesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$ticketActivitiesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TicketActivityPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  onBehalfOfTicketActivities<T extends Prisma.User$onBehalfOfTicketActivitiesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$onBehalfOfTicketActivitiesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TicketActivityPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   createdBoardNotes<T extends Prisma.User$createdBoardNotesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$createdBoardNotesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BoardNotePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   updatedBoardNotes<T extends Prisma.User$updatedBoardNotesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$updatedBoardNotesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BoardNotePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   boardNoteRevisions<T extends Prisma.User$boardNoteRevisionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$boardNoteRevisionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BoardNoteRevisionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -14921,6 +16921,9 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   agentApprovers<T extends Prisma.User$agentApproversArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$agentApproversArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AgentApproverPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   agentApproverGroups<T extends Prisma.User$agentApproverGroupsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$agentApproverGroupsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AgentApproverGroupPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   approverOf<T extends Prisma.User$approverOfArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$approverOfArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AgentApproverPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  agentProxy<T extends Prisma.User$agentProxyArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$agentProxyArgs<ExtArgs>>): Prisma.Prisma__AgentProxyClient<runtime.Types.Result.GetResult<Prisma.$AgentProxyPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  proxyFor<T extends Prisma.User$proxyForArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$proxyForArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AgentProxyPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  updatedAgentProxies<T extends Prisma.User$updatedAgentProxiesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$updatedAgentProxiesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AgentProxyPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   commandRuns<T extends Prisma.User$commandRunsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$commandRunsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CommandRunPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   commandTargetMembers<T extends Prisma.User$commandTargetMembersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$commandTargetMembersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CommandTargetMemberPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
@@ -15947,6 +17950,30 @@ export type User$ticketActivitiesArgs<ExtArgs extends runtime.Types.Extensions.I
 }
 
 /**
+ * User.onBehalfOfTicketActivities
+ */
+export type User$onBehalfOfTicketActivitiesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the TicketActivity
+   */
+  select?: Prisma.TicketActivitySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the TicketActivity
+   */
+  omit?: Prisma.TicketActivityOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TicketActivityInclude<ExtArgs> | null
+  where?: Prisma.TicketActivityWhereInput
+  orderBy?: Prisma.TicketActivityOrderByWithRelationInput | Prisma.TicketActivityOrderByWithRelationInput[]
+  cursor?: Prisma.TicketActivityWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.TicketActivityScalarFieldEnum | Prisma.TicketActivityScalarFieldEnum[]
+}
+
+/**
  * User.createdBoardNotes
  */
 export type User$createdBoardNotesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -16366,6 +18393,73 @@ export type User$approverOfArgs<ExtArgs extends runtime.Types.Extensions.Interna
   take?: number
   skip?: number
   distinct?: Prisma.AgentApproverScalarFieldEnum | Prisma.AgentApproverScalarFieldEnum[]
+}
+
+/**
+ * User.agentProxy
+ */
+export type User$agentProxyArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the AgentProxy
+   */
+  select?: Prisma.AgentProxySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the AgentProxy
+   */
+  omit?: Prisma.AgentProxyOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.AgentProxyInclude<ExtArgs> | null
+  where?: Prisma.AgentProxyWhereInput
+}
+
+/**
+ * User.proxyFor
+ */
+export type User$proxyForArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the AgentProxy
+   */
+  select?: Prisma.AgentProxySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the AgentProxy
+   */
+  omit?: Prisma.AgentProxyOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.AgentProxyInclude<ExtArgs> | null
+  where?: Prisma.AgentProxyWhereInput
+  orderBy?: Prisma.AgentProxyOrderByWithRelationInput | Prisma.AgentProxyOrderByWithRelationInput[]
+  cursor?: Prisma.AgentProxyWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.AgentProxyScalarFieldEnum | Prisma.AgentProxyScalarFieldEnum[]
+}
+
+/**
+ * User.updatedAgentProxies
+ */
+export type User$updatedAgentProxiesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the AgentProxy
+   */
+  select?: Prisma.AgentProxySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the AgentProxy
+   */
+  omit?: Prisma.AgentProxyOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.AgentProxyInclude<ExtArgs> | null
+  where?: Prisma.AgentProxyWhereInput
+  orderBy?: Prisma.AgentProxyOrderByWithRelationInput | Prisma.AgentProxyOrderByWithRelationInput[]
+  cursor?: Prisma.AgentProxyWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.AgentProxyScalarFieldEnum | Prisma.AgentProxyScalarFieldEnum[]
 }
 
 /**

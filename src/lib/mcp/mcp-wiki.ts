@@ -12,6 +12,7 @@
 import type { WikiPageType } from '@/generated/prisma/enums'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
+import { hasDelegation, resolveDelegate } from '../agent/agent-proxy'
 import { MAX_TAG_NAME } from '../board/tag-rule'
 import { MAX_TEMPLATE_NAME } from '../board/ticket-template-rule'
 import { ClientError, errValidation } from '../error'
@@ -19,7 +20,7 @@ import type { ResourceAuth } from '../oauth/oauth-resource'
 import { zWikiPageType } from '../schema/schema-wiki'
 import { makeUrl } from '../server-utils'
 import { extractUploadKeys } from '../storage/upload'
-import { type WikiSpaceAccess } from '../wiki/wiki-access'
+import { assertWikiSpaceAccess, type WikiSpaceAccess } from '../wiki/wiki-access'
 import { listRecentWikiAnnouncements } from '../wiki/wiki-announcement'
 import { MAX_WIKI_ANNOUNCEMENT_TREE } from '../wiki/wiki-announcement-rule'
 import { applyTextEdits, extractMarkdownSection, listMarkdownHeadings, type TextEdit } from '../wiki/wiki-markdown'
@@ -395,34 +396,51 @@ export const saveWikiPageForMcp = async (auth: ResourceAuth, input: McpSaveWikiP
 
 /** エージェントのトークンからの配下ごとの削除。MCP だけの制限なので画面のエラー文言(action-error)には載せない */
 export const WIKI_AGENT_RECURSIVE_DELETE_DENIED = 'WIKI_AGENT_RECURSIVE_DELETE_DENIED'
+const errAgentRecursiveDeleteDenied = (reason: 'agent' | 'proxy') =>
+  new ClientError(
+    WIKI_AGENT_RECURSIVE_DELETE_DENIED,
+    reason === 'agent'
+      ? 'Agents cannot delete a page together with its descendants. Propose the deletion to the user in your report'
+      : 'Your proxy user cannot write to this space, so you cannot delete the page together with its descendants. Propose the deletion in your report',
+  )
 
 /**
  * 同じ入力で繰り返しても結果が変わらないよう、無いページは deleted: 0 で返す。
  *
  * エージェントには配下ごとの削除をさせない。プロンプトインジェクションを受けうるうえ、確認する相手がいないので
  * description の「消す前に利用者に確かめる」が効かず、利用者が気づいて画面から戻すまで失われたままになるため
- * (ボードのナレッジをエージェントに変えさせないのと同じ考え)
+ * (ボードのナレッジをエージェントに変えさせないのと同じ考え)。
+ * 管理者が `wikiRecursiveDelete` を委任したときだけ、代理ユーザーもそのスペースに書き込めるなら通す(`agent-proxy.ts`)
  */
 export const deleteWikiPageForMcp = async (
   auth: ResourceAuth,
   input: { ref: string; recursive?: boolean; ticketId?: string },
 ) => {
-  if (auth.kind === 'agent' && input.recursive) {
-    throw new ClientError(
-      WIKI_AGENT_RECURSIVE_DELETE_DENIED,
-      'Agents cannot delete a page together with its descendants. Propose the deletion to the user in your report',
-    )
+  const agent = auth.kind === 'agent'
+  const delegate = agent && input.recursive ? await resolveDelegate(auth.user.id, 'wikiRecursiveDelete') : null
+  if (agent && input.recursive && !delegate) {
+    throw errAgentRecursiveDeleteDenied('agent')
   }
-  const { page } = await resolveWikiPageRef(auth.user, input.ref, 'write')
+  const { access, page } = await resolveWikiPageRef(auth.user, input.ref, 'write')
   if (!page) {
     return { deleted: 0 }
+  }
+  if (delegate) {
+    await assertWikiSpaceAccess(delegate, access.spaceId, 'write').catch(() => {
+      throw errAgentRecursiveDeleteDenied('proxy')
+    })
   }
   const ticketId = input.ticketId ? await resolveTicketId(auth, input.ticketId) : null
   try {
     return await deleteWikiPage(auth.user, WRITER, page.id, { recursive: input.recursive, ticketId })
   } catch (error) {
     // 共通の文言は recursive=true を勧めるので、使えないエージェントには別の道を示す
-    if (auth.kind === 'agent' && error instanceof ClientError && error.errorType === WIKI_PAGE_HAS_CHILDREN) {
+    if (
+      agent &&
+      !hasDelegation(auth, 'wikiRecursiveDelete') &&
+      error instanceof ClientError &&
+      error.errorType === WIKI_PAGE_HAS_CHILDREN
+    ) {
       throw new ClientError(
         WIKI_PAGE_HAS_CHILDREN,
         'The page has descendant pages, and agents cannot delete them together. Propose the deletion to the user in your report',
@@ -442,11 +460,18 @@ const zWikiTicketId = z
   .optional()
   .describe('Ticket you are working on (display ID allowed). Recorded in the page history')
 
-const deleteDescendantsNote = (auth: ResourceAuth) =>
-  auth.kind === 'agent'
-    ? 'Agent connections cannot use recursive=true: propose deleting pages with descendants in your report. '
-    : 'A page with child pages is deleted only with recursive=true, together with all its descendants; ' +
+const deleteDescendantsNote = (auth: ResourceAuth) => {
+  if (auth.kind !== 'agent') {
+    return (
+      'A page with child pages is deleted only with recursive=true, together with all its descendants; ' +
       'confirm with the user before deleting descendants. '
+    )
+  }
+  return hasDelegation(auth, 'wikiRecursiveDelete')
+    ? 'A page with child pages is deleted only with recursive=true, together with all its descendants, on behalf of your proxy user; ' +
+        'use it only when the ticket or instructions ask for deleting the descendants. '
+    : 'Agent connections cannot use recursive=true: propose deleting pages with descendants in your report. '
+}
 
 /**
  * 設計書を書くスキルの案内。スキルを入れるのは利用者のマシンへの変更なので、人の経路でだけ入れ方のツールを勧める

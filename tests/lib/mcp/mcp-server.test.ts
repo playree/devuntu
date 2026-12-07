@@ -26,6 +26,7 @@ import {
   updateTicketForMcp,
 } from '@/lib/mcp/mcp-ticket'
 import { MCP_INTERNAL_ERROR_MESSAGE } from '@/lib/mcp/mcp-tool-error'
+import type { ResourceAuth } from '@/lib/oauth/oauth-resource'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { connectDevuntuMcp } from '../../helpers/mcp-client'
 import * as fakeAuth from '../../helpers/resource-auth'
@@ -232,6 +233,29 @@ describe('createDevuntuMcpServer', () => {
     for (const name of names) {
       expect(tools.map((tool) => tool.name)).not.toContain(name)
     }
+  })
+
+  it('エージェントには、管理者が委任した機能グループのツールだけを出す', async () => {
+    const namesOf = async (delegations: ResourceAuth['delegations']) => {
+      const { tools } = await (await connectDevuntuMcp({ ...agentAuth, delegations })).listTools()
+      return tools.map((tool) => tool.name)
+    }
+
+    expect(await namesOf(['createBoard'])).toEqual(expect.arrayContaining(['create_board']))
+    expect(await namesOf(['createBoard'])).not.toEqual(expect.arrayContaining(['update_board']))
+    expect(await namesOf(['manageBoard'])).toEqual(expect.arrayContaining(['update_board']))
+    expect(await namesOf(['manageBoard'])).not.toContain('create_board')
+    expect(await namesOf(['agentMode'])).toContain('set_agent_mode')
+    expect(await namesOf(['boardKnowledge', 'announcement', 'wikiRecursiveDelete'])).not.toEqual(
+      expect.arrayContaining(['create_board', 'update_board', 'set_agent_mode']),
+    )
+  })
+
+  it('エージェントモードを委任されたエージェントには create_ticket の agentMode も出す', async () => {
+    const { tools } = await (await connectDevuntuMcp({ ...agentAuth, delegations: ['agentMode'] })).listTools()
+    expect(Object.keys(tools.find((tool) => tool.name === 'create_ticket')?.inputSchema.properties ?? {})).toContain(
+      'agentMode',
+    )
   })
 
   it('create_ticket の agentMode は人の経路にだけ出す(エージェントは承認者になれない)', async () => {

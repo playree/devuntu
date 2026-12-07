@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: AIエージェントの自動運用の仕組み(開発者向け)
-updated: 2026-11-26
+updated: 2026-12-07
 ---
 
 # AIエージェントの自動運用の仕組み(開発者向け)
@@ -101,7 +101,8 @@ revise の実行中(`task.decision` を引くとき)や再実行で、返答待�
 ランナーの指示では、索引から関係するものを `get_board_notes` で読んでから作業し、他のチケットでも役立つ知見を
 `save_board_note` でメモリとして保存させる。保存するのはボードのメンバー全員がどの環境でも使えるものだけで、
 実行マシン固有の事情(パス・ポート・インストール状況など)や個人の好みは保存させない。
-エージェント経路はナレッジを変更できないので、確かめられたメモリや、確認・調査で得た残しておくべき情報は、ナレッジにするよう報告で提案させる。
+エージェント経路はナレッジを変更できないので、確かめられたメモリや、確認・調査で得た残しておくべき情報は、ナレッジにするよう報告で提案させる
+(管理者がナレッジを委任したエージェントは、チケット・指示で求められたときだけ代理で変更できる。[代理での委任](#代理での委任))。
 
 ランナーが渡す指示には「GitHub / GitLab にブランチやプルリクエスト(マージリクエスト)を作ったら `link_ticket_artifact` でチケットに紐付ける」が
 含まれる。紐付けた PR の状態と CI の結果はチケット詳細に表示され、ボードの設定次第でマージ時にチケットが完了になる
@@ -338,6 +339,34 @@ CodeRabbit は push のたびに再レビューするので、指摘が続くと
 
 エージェント専用の MCP ツール(`get_agent_task` / `finish_agent_task` / `propose_child_tickets`)も、
 エージェント用トークンで接続した場合だけ登録する。人間の一覧には出ない。
+
+## 代理での委任
+
+エージェントは既定では、人の MCP にだけ開いている操作を使えない。管理者がエージェントごとに代理ユーザー(人)と
+機能グループ(`AgentDelegation`)を `AgentProxy` に設定すると、そのグループの操作だけを使える。DB の入出力と判定は
+`src/lib/agent/agent-proxy.ts`、設定画面は `/admin/agents/[id]`(`saveAgentProxy`)、承認者には `/agents` で表示だけ出す。
+
+判定の流れ:
+
+1. `/api/mcp` がエージェントの接続ごとに `listAgentDelegations` で今の委任を読み、`ResourceAuth.delegations` に載せる。
+   代理ユーザーが人のユーザーでない・BAN されている行は読まない(委任なしと同じ)
+2. `createDevuntuMcpServer` は `hasDelegation` で、委任されたグループのツール・入力・説明文だけを出す
+3. 実行時は `requireDelegate` / `resolveDelegate` で代理ユーザーを引き直し、`{ id, role: null }`(管理者の権限を持たない Actor)として返す
+4. エージェント自身の判定(閲覧・書き込み)に加えて、その Actor で人と同じ判定を通す
+
+| 機能グループ          | 実装                                                                                                     |
+| --------------------- | -------------------------------------------------------------------------------------------------------- |
+| `createBoard`         | `createBoardForMcp` が `createTeamBoard(代理ユーザー, input, { coOwnerIds: [エージェント] })` を呼ぶ     |
+| `manageBoard`         | `updateBoardForMcp` がエージェントの `assertBoardAccess(view)` の後、代理ユーザーで `patchBoardSettings` |
+| `agentMode`           | `setTicketAgentMode(..., onBehalfOf)`。閲覧はエージェント、承認者は `isAgentApprover(代理ユーザー)`      |
+| `boardKnowledge`      | `BoardNoteWriter.delegate` に代理ユーザーを載せ、`assertKnowledgeAllowed` で代理ユーザーの write も確認  |
+| `announcement`        | `addTicketCommentForMcp` が代理ユーザーの `getTicketAccess().canEdit` を確認                             |
+| `wikiRecursiveDelete` | `deleteWikiPageForMcp` が代理ユーザーの `assertWikiSpaceAccess(write)` を確認                            |
+
+- 保存するデータの作成者・更新者はエージェントのまま。代理での操作はログに `onBehalfOf` を出す
+- エージェントモードの変更は `TicketActivity`(`field=agentMode`)に記録し、代理なら `onBehalfOfId` に代理ユーザーを残す。
+  画面・MCP・起票案の承認(`applyChildProposal`)のどの経路の変更も記録する
+- 画面のみの操作(キー・メンバー・アーカイブなど)の MCP 化と、プラン・報告の承認・差戻は委任の対象にしない
 
 ## エージェント専用の MCP ツール
 
