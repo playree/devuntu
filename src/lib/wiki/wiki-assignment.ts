@@ -138,6 +138,7 @@ export const upsertWikiSpaceGroup = async (
   { spaceId, groupId, role }: { spaceId: string; groupId: string; role: WikiAssignRole },
 ) => {
   await prisma.$transaction(async (tx) => {
+    await lockWikiSpace(tx, spaceId)
     await assertWikiSpaceAccess(actor, spaceId, 'manage', tx)
     const group = await tx.group.findUnique({ where: { id: groupId }, select: { id: true } })
     if (!group) {
@@ -158,6 +159,7 @@ export const removeWikiSpaceGroup = async (
   { spaceId, groupId }: { spaceId: string; groupId: string },
 ) => {
   await prisma.$transaction(async (tx) => {
+    await lockWikiSpace(tx, spaceId)
     await assertWikiSpaceAccess(actor, spaceId, 'manage', tx)
     const { count } = await tx.wikiSpaceGroup.deleteMany({ where: { spaceId, groupId } })
     if (count === 0) {
@@ -177,6 +179,7 @@ export const upsertWikiSpaceBoard = async (
   { spaceId, boardId, role }: { spaceId: string; boardId: string; role: WikiAssignRole },
 ) => {
   await prisma.$transaction(async (tx) => {
+    await lockWikiSpace(tx, spaceId)
     await assertWikiSpaceAccess(actor, spaceId, 'manage', tx)
     const [assigned, board] = await Promise.all([
       tx.wikiSpaceBoard.findUnique({ where: { spaceId_boardId: { spaceId, boardId } }, select: { id: true } }),
@@ -200,6 +203,7 @@ export const removeWikiSpaceBoard = async (
   { spaceId, boardId }: { spaceId: string; boardId: string },
 ) => {
   await prisma.$transaction(async (tx) => {
+    await lockWikiSpace(tx, spaceId)
     await assertWikiSpaceAccess(actor, spaceId, 'manage', tx)
     const { count } = await tx.wikiSpaceBoard.deleteMany({ where: { spaceId, boardId } })
     if (count === 0) {

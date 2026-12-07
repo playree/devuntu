@@ -8,7 +8,7 @@ import { AccordionSection } from '@/components/general/accordion'
 import { MultiButton } from '@/components/general/button'
 import { FlexCol } from '@/components/general/flex'
 import { usePagingList } from '@/components/general/paging'
-import { PanelSkeleton } from '@/components/general/panel'
+import { NoticePanel, PanelSkeleton } from '@/components/general/panel'
 import { ContentHeader } from '@/components/header'
 import {
   ArrowLeftCircleIcon,
@@ -21,6 +21,7 @@ import {
   KeyIcon,
   RocketLaunchIcon,
   ShieldCheckIcon,
+  UserCircleIcon,
 } from '@/components/icon'
 import { NoAccessView } from '@/components/no-access-view'
 import { ReloadButton } from '@/components/reload-button'
@@ -32,11 +33,13 @@ import { FC } from 'react'
 import { getAgentGroupOptions, getApproverUserOptions } from '../server'
 import { AgentApprover } from './agent-approver'
 import { AgentProfile } from './agent-profile'
+import { AgentProxy } from './agent-proxy'
 import { AgentToken } from './agent-token'
 import { DangerZone } from './danger-zone'
 import {
   getAgent,
   getAgentApprovers,
+  getAgentProxy,
   getAgentRunner,
   getAgentRuns,
   getAgentToken,
@@ -71,6 +74,12 @@ export const AdminAgentDetailClient: FC<{ agentId: string; baseUrl: string }> = 
     refresh: refreshApprovers,
     isLoading: isApproversLoading,
   } = useActionData(() => getAgentApprovers({ id: agentId }))
+  const {
+    data: proxy,
+    reload: reloadProxy,
+    refresh: refreshProxy,
+    isLoading: isProxyLoading,
+  } = useActionData(() => getAgentProxy({ id: agentId }))
   const { data: groupOptions } = useActionData(getAgentGroupOptions)
   const { data: approverUserOptions } = useActionData(getApproverUserOptions)
   const {
@@ -105,6 +114,7 @@ export const AdminAgentDetailClient: FC<{ agentId: string; baseUrl: string }> = 
           onReload={() => {
             reload()
             reloadApprovers()
+            reloadProxy()
             reloadRunner()
             reloadToken()
             reloadUsage()
@@ -128,6 +138,23 @@ export const AdminAgentDetailClient: FC<{ agentId: string; baseUrl: string }> = 
               userOptions={approverUserOptions ?? []}
               groupOptions={groupOptions ?? {}}
               refresh={refreshApprovers}
+            />
+          )}
+        </AccordionSection>
+
+        <AccordionSection id='agent_proxy' icon={<UserCircleIcon />} title={t('agent_proxy')}>
+          {isProxyLoading ? (
+            <PanelSkeleton />
+          ) : proxy === undefined ? (
+            <NoticePanel status='danger'>{t('msg_agent_proxy_load_failed')}</NoticePanel>
+          ) : (
+            <AgentProxy
+              // 保存後の取り直しで既定値を入れ直す
+              key={proxy?.updatedAt.toISOString() ?? 'none'}
+              agentId={agentId}
+              current={proxy}
+              userOptions={approverUserOptions ?? []}
+              refresh={refreshProxy}
             />
           )}
         </AccordionSection>

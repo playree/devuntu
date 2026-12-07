@@ -8,7 +8,13 @@
  * ここはフォームのバリデーションや一覧表示からも読むので、純粋な値と関数だけを置くこと。
  */
 
-import type { AgentRunAction, AgentRunStatus, AgentTaskMode, AgentTaskState } from '@/generated/prisma/enums'
+import type {
+  AgentDelegation,
+  AgentRunAction,
+  AgentRunStatus,
+  AgentTaskMode,
+  AgentTaskState,
+} from '@/generated/prisma/enums'
 import type { TicketWhereInput } from '@/generated/prisma/models'
 import type { LocaleItemBase } from '@/locale'
 
@@ -61,12 +67,37 @@ export const AGENT_CLI_LABEL = {
   opencode: 'OpenCode',
 } as const satisfies Record<AgentCliKind, string>
 
+/**
+ * 代理ユーザーに委任できる機能グループ。定義順は設定画面の表示順になる。
+ * 判定の仕組みは `agent-proxy.ts` を参照
+ */
+export const AGENT_DELEGATIONS = [
+  'createBoard',
+  'manageBoard',
+  'agentMode',
+  'boardKnowledge',
+  'announcement',
+  'wikiRecursiveDelete',
+] as const satisfies readonly AgentDelegation[]
+
+export const AGENT_DELEGATION_LOCALE = {
+  createBoard: 'agent_delegation_create_board',
+  manageBoard: 'agent_delegation_manage_board',
+  agentMode: 'agent_delegation_agent_mode',
+  boardKnowledge: 'agent_delegation_board_knowledge',
+  announcement: 'agent_delegation_announcement',
+  wikiRecursiveDelete: 'agent_delegation_wiki_recursive_delete',
+} as const satisfies Record<AgentDelegation, LocaleItemBase>
+
 /* -------------------------------------------------------------------------------------------------
  * 自動運用(Devuntu Agent)
  * ---------------------------------------------------------------------------------------------- */
 
 /** チケットの処理方式。定義順は選択肢の表示順になる */
 export const AGENT_TASK_MODES = ['plan', 'auto'] as const satisfies readonly AgentTaskMode[]
+
+export const isAgentTaskMode = (value: string): value is AgentTaskMode =>
+  (AGENT_TASK_MODES as readonly string[]).includes(value)
 
 export const AGENT_TASK_MODE_LOCALE = {
   plan: 'agent_mode_plan',

@@ -3,6 +3,7 @@ import {
   isAgentApprover,
   listAgentApproverUsers,
   listApprovableAgents,
+  lockAgentApprover,
   removeAgentApprover,
   syncAgentApproverGroups,
 } from '@/lib/agent/agent-approver'
@@ -53,6 +54,36 @@ describe('isAgentApprover', () => {
     expect(where.id, '対象はエージェントユーザー自身').toBe('agent-1')
     expect(where.isAgent, '人間のユーザーを承認対象にしない').toBe(true)
     expect(where.OR, '直接指定とグループ経由の 2 条件').toHaveLength(2)
+  })
+})
+
+describe('lockAgentApprover', () => {
+  it('直接の割り当てをロックできればグループを調べない', async () => {
+    vi.mocked(prisma.$queryRaw).mockResolvedValueOnce([{ id: 'direct' }])
+    await expect(lockAgentApprover(prisma, 'u1', 'agent-1')).resolves.toBe(true)
+    expect(prisma.$queryRaw).toHaveBeenCalledExactlyOnceWith(
+      expect.arrayContaining([expect.stringContaining('FOR SHARE')]),
+      'u1',
+      'agent-1',
+    )
+  })
+
+  it('グループ経由では割り当てと所属の両方をロックする', async () => {
+    vi.mocked(prisma.$queryRaw)
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ id: 'assignment' }])
+    await expect(lockAgentApprover(prisma, 'u1', 'agent-1')).resolves.toBe(true)
+    expect(prisma.$queryRaw).toHaveBeenNthCalledWith(
+      2,
+      expect.arrayContaining([expect.stringContaining('FOR SHARE OF assignment, membership')]),
+      'agent-1',
+      'u1',
+    )
+  })
+
+  it('割り当てを確認できなければ拒否する', async () => {
+    vi.mocked(prisma.$queryRaw).mockResolvedValueOnce([]).mockResolvedValueOnce([])
+    await expect(lockAgentApprover(prisma, 'u1', 'agent-1')).resolves.toBe(false)
   })
 })
 

@@ -292,7 +292,17 @@ describe('moveTicketToLane', () => {
     const tx = laneTx([])
     await moveTicketToLane(tx as never, { access: access('todo'), status: 'doing', by })
     expect(tx.ticketActivity.createMany).toHaveBeenCalledWith({
-      data: [{ ticketId: 't', actorId: 'user-1', source: 'user', field: 'status', before: 'todo', after: 'doing' }],
+      data: [
+        {
+          ticketId: 't',
+          actorId: 'user-1',
+          onBehalfOfId: null,
+          source: 'user',
+          field: 'status',
+          before: 'todo',
+          after: 'doing',
+        },
+      ],
     })
   })
 
@@ -304,7 +314,17 @@ describe('moveTicketToLane', () => {
       by: { actorId: null, source: 'merge' },
     })
     expect(tx.ticketActivity.createMany).toHaveBeenCalledWith({
-      data: [{ ticketId: 't', actorId: null, source: 'merge', field: 'status', before: 'doing', after: 'done' }],
+      data: [
+        {
+          ticketId: 't',
+          actorId: null,
+          onBehalfOfId: null,
+          source: 'merge',
+          field: 'status',
+          before: 'doing',
+          after: 'done',
+        },
+      ],
     })
   })
 

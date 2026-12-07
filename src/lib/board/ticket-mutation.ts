@@ -16,6 +16,7 @@ import type {
 } from '@/generated/prisma/enums'
 import { agentStateData } from '../agent/agent'
 import { discardAutoReviseTriggers } from '../agent/agent-auto-revise'
+import type { ResolveWriteDelegate } from '../agent/agent-proxy'
 import { dateOnlyToUtc, nowDate, utcToDateOnly } from '../day'
 import { ClientError, errInvalidOperation } from '../error'
 import { unmetMergeCriteria } from '../git/git'
@@ -32,11 +33,11 @@ import type { ChildProposal, CriterionItem } from '../schema/schema-ticket'
 import { type Actor, assertBoardAccess, assertTicketAccess, type TicketAccess } from './board-access'
 import { assertBoardAssignee, getBoardMentionCandidates, getTicketMentionCandidates } from './board-member'
 import { extractMentionEmails, resolveMentionUserIds } from './mention'
-import { lockTicketCommentRow, lockTicketRow } from './row-lock'
+import { lockTicketBoardRow, lockTicketCommentRow, lockTicketRow } from './row-lock'
 import { assertTagIdsInBoard, syncTicketTags } from './tag'
 import { nextOrder } from './tag-rule'
 import { hasMergeHeld, recordTicketActivities } from './ticket-activity'
-import { criteriaActivity, diffTicketSnapshot, mergeHeldActivity } from './ticket-activity-rule'
+import { agentModeActivity, criteriaActivity, diffTicketSnapshot, mergeHeldActivity } from './ticket-activity-rule'
 import { syncTicketCriteria } from './ticket-criterion'
 import { ticketDisplayId } from './ticket-id'
 import { COMMENT_HAS_OTHERS_REPLIES } from './ticket-permission'
@@ -220,6 +221,7 @@ export const updateTicket = async (
         priority: true,
         dueDate: true,
         mentionedUserIds: true,
+        agentMode: true,
         assignee: { select: { name: true } },
         tags: { select: { tag: { select: { name: true } } }, orderBy: { tag: { order: 'asc' } } },
       },
@@ -285,6 +287,10 @@ export const updateTicket = async (
         },
       ),
       ...(criteriaDiff ? [criteriaDiff] : []),
+      // 担当の付け替えで消えたエージェントモードも、変更の事実として残す
+      ...(nextAssigneeId !== before.assigneeId && current.agentMode !== null
+        ? [agentModeActivity(current.agentMode, null)]
+        : []),
     ])
     if (parentId !== undefined) {
       await assignTicketParent(tx, { id, boardId: access.boardId }, parentId, childOrder)
@@ -455,10 +461,19 @@ export const insertComment = async (
 }
 
 /** コメント投稿(メンションの解決を含む) */
-export const addComment = async (actor: Actor, input: AddCommentInput) =>
+export const addComment = async (
+  actor: Actor,
+  input: AddCommentInput,
+  opts?: { resolveDelegate?: ResolveWriteDelegate },
+) =>
   prisma.$transaction(async (tx) => {
+    if (opts?.resolveDelegate) {
+      await lockTicketBoardRow(tx, input.ticketId)
+    }
     const access = await assertTicketAccess(actor, input.ticketId, 'edit', tx)
-    return insertComment(tx, actor, access, input)
+    const delegate = await opts?.resolveDelegate?.(tx)
+    const comment = await insertComment(tx, actor, access, input)
+    return { ...comment, ...(delegate ? { onBehalfOf: delegate.id } : {}) }
   })
 
 /** コメント更新(投稿者本人のみ) */

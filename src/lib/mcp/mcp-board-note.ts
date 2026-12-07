@@ -3,11 +3,13 @@
  *
  * 索引(name: description)は get_ticket / get_board / get_agent_task に載せ、本文はここで必要なものだけ読ませる。
  * メモリとナレッジは区分(kind)が違うだけなので、ツールは共通にして定義の量と往復を減らす。
- * ナレッジの変更は人の経路で userApproved を申告したときだけ通す(エージェント経路は不可)。
+ * ナレッジの変更は人の経路で userApproved を申告したときだけ通す。エージェント経路は、管理者が委任したときだけ
+ * 代理ユーザーの権限で通す(`agent-proxy.ts`)。
  */
 
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
+import { hasDelegation, resolveDelegateForWrite } from '../agent/agent-proxy'
 import {
   createBoardNote,
   deleteBoardNote,
@@ -35,6 +37,9 @@ const writerOf = (auth: ResourceAuth, userApproved: boolean | undefined): BoardN
   via: 'mcp',
   agent: auth.kind === 'agent',
   userApproved: userApproved === true,
+  resolveDelegate: hasDelegation(auth, 'boardKnowledge')
+    ? (tx) => resolveDelegateForWrite(auth.user.id, 'boardKnowledge', tx)
+    : undefined,
 })
 
 export const getBoardNotesForMcp = async (
@@ -208,7 +213,9 @@ export const registerBoardNoteTools = (server: McpServer, auth: ResourceAuth) =>
         'kind=knowledge is curated by users: create, update or move a note to / from knowledge only when the user explicitly asked or agreed, ' +
         'and pass userApproved=true. When the user asks you to remember a board-wide rule or procedure, save it as knowledge. ' +
         'Propose making confirmed memory, or findings from checks / research worth keeping, knowledge instead of saving it without consent ' +
-        '(agent connections cannot change knowledge; propose it in your report). ' +
+        (hasDelegation(auth, 'boardKnowledge')
+          ? '(you may change knowledge on behalf of your proxy user without userApproved, but only when the ticket or instructions ask for it; otherwise propose it in your report). '
+          : '(agent connections cannot change knowledge; propose it in your report). ') +
         'Check boardKnowledge / boardMemory first and update an existing note instead of creating a duplicate; ' +
         'delete memory that turned out to be wrong. Keep one topic per note, with a one-line description that makes its relevance clear from the index. ' +
         'Do not save ticket-specific progress, temporary state, information already in the repository, or secrets',
@@ -243,7 +250,9 @@ export const registerBoardNoteTools = (server: McpServer, auth: ResourceAuth) =>
       annotations: TOOL_ANNOTATIONS.destructiveIdempotent,
       description:
         'Deletes a note shared on the board (users can restore it from the history). Use it for memory that turned out to be wrong or obsolete. ' +
-        'Deleting knowledge requires userApproved=true after explicit user instruction or consent (agent connections cannot)',
+        (hasDelegation(auth, 'boardKnowledge')
+          ? 'Delete knowledge on behalf of your proxy user only when the ticket or instructions ask for it'
+          : 'Deleting knowledge requires userApproved=true after explicit user instruction or consent (agent connections cannot)'),
       inputSchema: z.strictObject({
         boardId: zBoardIdOrKey,
         name: zBoardNoteName,

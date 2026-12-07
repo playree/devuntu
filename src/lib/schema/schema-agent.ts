@@ -5,6 +5,7 @@
 import { el } from '@/locale'
 import { z } from 'zod'
 import {
+  AGENT_DELEGATIONS,
   AGENT_HANDLE_PATTERN,
   AGENT_TASK_MODES,
   AGENT_TASK_STATES,
@@ -54,6 +55,14 @@ export const scSetAgentApproverGroups = z.object({
   groupIds: z.array(z.uuidv7()),
 })
 export type SetAgentApproverGroups = z.infer<typeof scSetAgentApproverGroups>
+
+/** 代理ユーザーと委任する機能グループの保存。proxyUserId が null なら代理を外す(委任も消える) */
+export const scSaveAgentProxy = z.object({
+  id: z.uuidv7(),
+  proxyUserId: z.uuidv7().nullable(),
+  delegations: z.array(z.enum(AGENT_DELEGATIONS)).max(AGENT_DELEGATIONS.length),
+})
+export type SaveAgentProxy = z.infer<typeof scSaveAgentProxy>
 
 export const scIssueAgentToken = z.object({
   userId: z.uuidv7(),

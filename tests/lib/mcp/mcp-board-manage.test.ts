@@ -1,21 +1,30 @@
 /** ボードの作成・設定の MCP ツール(入力の正規化・同意の確認・権限関数への委譲) */
 
+import { requireDelegate } from '@/lib/agent/agent-proxy'
 import { createTeamBoard } from '@/lib/board/board'
+import { assertBoardAccess } from '@/lib/board/board-access'
 import { patchBoardSettings } from '@/lib/board/board-setting'
 import { boardVisibleWhere } from '@/lib/board/ticket-permission'
 import { ClientError } from '@/lib/error'
 import { resolveBoardId } from '@/lib/mcp/mcp-board'
-import { createBoardForMcp, registerBoardManageTools, updateBoardForMcp } from '@/lib/mcp/mcp-board-manage'
+import {
+  createBoardForMcp,
+  registerCreateBoardTool,
+  registerUpdateBoardTool,
+  updateBoardForMcp,
+} from '@/lib/mcp/mcp-board-manage'
 import { prisma } from '@/lib/prisma'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { connectMcpServer, jsonOf } from '../../helpers/mcp-client'
-import { oauthAuth } from '../../helpers/resource-auth'
+import { agentAuth, oauthAuth } from '../../helpers/resource-auth'
 
 vi.mock('@/lib/prisma', async () => (await import('../../helpers/prisma')).mockPrisma({ board: ['findUnique'] }))
 vi.mock('@/lib/board/board', () => ({ createTeamBoard: vi.fn() }))
 vi.mock('@/lib/board/board-setting', () => ({ patchBoardSettings: vi.fn() }))
 vi.mock('@/lib/mcp/mcp-board', () => ({ resolveBoardId: vi.fn() }))
+vi.mock('@/lib/agent/agent-proxy', () => ({ requireDelegate: vi.fn() }))
+vi.mock('@/lib/board/board-access', () => ({ assertBoardAccess: vi.fn() }))
 
 const BOARD_ID = '0195c1e0-0000-7000-8000-0000000000bb'
 const auth = oauthAuth()
@@ -27,15 +36,24 @@ const CREATED = {
   tags: [{ id: 'tag-1', name: '不具合', color: 'orange' as const }],
 }
 
-const connect = async () => {
+const PROXY = { id: 'proxy-1', role: null }
+
+const connect = async (as = auth) => {
   const server = new McpServer({ name: 'test', version: '1.0.0' })
-  registerBoardManageTools(server, auth)
+  registerCreateBoardTool(server, as)
+  registerUpdateBoardTool(server, as)
   return connectMcpServer(server)
 }
 
 beforeEach(() => {
   vi.clearAllMocks()
-  vi.mocked(createTeamBoard).mockResolvedValue(CREATED)
+  vi.mocked(createTeamBoard).mockImplementation(async (_actor, _input, opts) => {
+    await opts?.resolveDelegate?.(prisma)
+    return CREATED
+  })
+  vi.mocked(patchBoardSettings).mockImplementation(async (_actor, _id, _input, opts) => {
+    await opts?.resolveDelegate?.(prisma)
+  })
   vi.mocked(resolveBoardId).mockResolvedValue(BOARD_ID)
   vi.mocked(prisma.board.findUnique).mockResolvedValue({
     name: '旧名',
@@ -59,16 +77,21 @@ describe('create_board', () => {
       },
     })
 
-    expect(createTeamBoard).toHaveBeenCalledWith(auth.user, {
-      name: '新ボード',
-      key: 'NEW',
-      description: undefined,
-      aiContext: '## 前提',
-      tags: [
-        { name: '不具合', color: 'orange' },
-        { name: '改善', color: 'gray' },
-      ],
-    })
+    expect(createTeamBoard).toHaveBeenCalledWith(
+      auth.user,
+      {
+        name: '新ボード',
+        key: 'NEW',
+        description: undefined,
+        aiContext: '## 前提',
+        tags: [
+          { name: '不具合', color: 'orange' },
+          { name: '改善', color: 'gray' },
+        ],
+      },
+      undefined,
+    )
+    expect(requireDelegate).not.toHaveBeenCalled()
     expect(jsonOf(result)).toEqual({ ...CREATED, url: expect.stringContaining(`/boards/${BOARD_ID}`) })
   })
 
@@ -106,17 +129,23 @@ describe('updateBoardForMcp', () => {
     await updateBoardForMcp(auth, { boardId: 'ABC', name: '新名' })
 
     expect(resolveBoardId).toHaveBeenCalledWith('ABC')
-    expect(patchBoardSettings).toHaveBeenCalledWith(auth.user, BOARD_ID, {
-      name: '新名',
-      description: undefined,
-      aiContext: undefined,
-    })
+    expect(patchBoardSettings).toHaveBeenCalledWith(
+      auth.user,
+      BOARD_ID,
+      { name: '新名', description: undefined, aiContext: undefined },
+      undefined,
+    )
   })
 
   it('説明は空文字で消せる', async () => {
     await updateBoardForMcp(auth, { boardId: 'ABC', description: '' })
 
-    expect(patchBoardSettings).toHaveBeenCalledWith(auth.user, BOARD_ID, expect.objectContaining({ description: '' }))
+    expect(patchBoardSettings).toHaveBeenCalledWith(
+      auth.user,
+      BOARD_ID,
+      expect.objectContaining({ description: '' }),
+      undefined,
+    )
   })
 
   it('boardContext は userApproved が無ければ、他の項目も書かずにエラーにする', async () => {
@@ -137,11 +166,12 @@ describe('updateBoardForMcp', () => {
 
     const result = await updateBoardForMcp(auth, { boardId: 'ABC', boardContext: '## 前提', userApproved: true })
 
-    expect(patchBoardSettings).toHaveBeenCalledWith(auth.user, BOARD_ID, {
-      name: undefined,
-      description: undefined,
-      aiContext: '## 前提',
-    })
+    expect(patchBoardSettings).toHaveBeenCalledWith(
+      auth.user,
+      BOARD_ID,
+      { name: undefined, description: undefined, aiContext: '## 前提' },
+      undefined,
+    )
     expect(result).toEqual({
       id: BOARD_ID,
       key: 'ABC',
@@ -160,7 +190,12 @@ describe('updateBoardForMcp', () => {
       id: BOARD_ID,
       url: expect.stringContaining(`/boards/${BOARD_ID}`),
     })
-    expect(patchBoardSettings).toHaveBeenCalledWith(admin.user, BOARD_ID, expect.objectContaining({ name: '新名' }))
+    expect(patchBoardSettings).toHaveBeenCalledWith(
+      admin.user,
+      BOARD_ID,
+      expect.objectContaining({ name: '新名' }),
+      undefined,
+    )
     expect(prisma.board.findUnique).toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: BOARD_ID, AND: boardVisibleWhere(admin.user.id) } }),
     )
@@ -175,5 +210,60 @@ describe('updateBoardForMcp', () => {
     vi.mocked(patchBoardSettings).mockRejectedValueOnce(new ClientError('INVALID_OPERATION'))
 
     await expect(updateBoardForMcp(auth, { boardId: 'ABC', name: '新名' })).rejects.toThrow(ClientError)
+  })
+})
+
+describe('エージェントの代理', () => {
+  const agent = agentAuth({ delegations: ['createBoard', 'manageBoard'] })
+
+  it('create_board は代理ユーザーの確認を作成処理に渡す', async () => {
+    vi.mocked(requireDelegate).mockResolvedValue(PROXY)
+
+    await createBoardForMcp(agent, { name: '新ボード', key: 'NEW', boardContext: '## 前提' })
+
+    expect(requireDelegate).toHaveBeenCalledWith(agent, 'createBoard', prisma)
+    expect(createTeamBoard).toHaveBeenCalledWith(agent.user, expect.objectContaining({ aiContext: '## 前提' }), {
+      resolveDelegate: expect.any(Function),
+    })
+  })
+
+  it('委任が使えなければ作らない', async () => {
+    vi.mocked(requireDelegate).mockRejectedValue(new ClientError('INVALID_OPERATION', 'delegation'))
+
+    await expect(createBoardForMcp(agent, { name: '新ボード', key: 'NEW' })).rejects.toThrow(ClientError)
+    expect(requireDelegate).toHaveBeenCalledWith(agent, 'createBoard', prisma)
+  })
+
+  it('update_board はエージェントの閲覧を確かめ、代理ユーザーの権限で更新する(userApproved は不要)', async () => {
+    vi.mocked(requireDelegate).mockResolvedValue(PROXY)
+
+    await updateBoardForMcp(agent, { boardId: 'ABC', boardContext: '## 前提' })
+
+    expect(requireDelegate).toHaveBeenCalledWith(agent, 'manageBoard', prisma)
+    expect(assertBoardAccess).toHaveBeenCalledWith(agent.user, BOARD_ID, 'view', prisma)
+    expect(patchBoardSettings).toHaveBeenCalledWith(
+      agent.user,
+      BOARD_ID,
+      expect.objectContaining({ aiContext: '## 前提' }),
+      { resolveDelegate: expect.any(Function) },
+    )
+  })
+
+  it('エージェントが閲覧できないボードは、代理ユーザーが owner でも更新しない', async () => {
+    vi.mocked(requireDelegate).mockResolvedValue(PROXY)
+    vi.mocked(assertBoardAccess).mockRejectedValueOnce(new ClientError('INVALID_OPERATION'))
+
+    await expect(updateBoardForMcp(agent, { boardId: 'ABC', name: '新名' })).rejects.toThrow(ClientError)
+    expect(requireDelegate).not.toHaveBeenCalled()
+    expect(prisma.board.findUnique).not.toHaveBeenCalled()
+  })
+
+  it('エージェント向けの update_board は userApproved を受け付けない', async () => {
+    const client = await connect(agent)
+    const { tools } = await client.listTools()
+    const update = tools.find((tool) => tool.name === 'update_board')
+
+    expect(update?.inputSchema.properties).not.toHaveProperty('userApproved')
+    expect(update?.description).toContain('on behalf of your proxy user')
   })
 })

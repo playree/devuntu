@@ -43,6 +43,17 @@ describe('knowledgeDenial', () => {
   it('エージェント経路は申告があっても変えられない(ユーザーが不在のため)', () => {
     expect(knowledgeDenial({ via: 'mcp', agent: true, userApproved: true })).toBe('agent')
   })
+
+  it('ナレッジを委任されたエージェントは、代理ユーザーがいれば申告なしで変えられる', () => {
+    expect(
+      knowledgeDenial({
+        via: 'mcp',
+        agent: true,
+        userApproved: false,
+        resolveDelegate: async () => ({ id: 'proxy-1' }),
+      }),
+    ).toBeNull()
+  })
 })
 
 describe('touchesKnowledge', () => {

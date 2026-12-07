@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: 通知の仕組み(開発者向け)
-updated: 2026-12-01
+updated: 2026-12-07
 ---
 
 # 通知の仕組み(開発者向け)
@@ -378,7 +378,7 @@ Proxy が `isProxyAuthBypassPath()` で素通しにし、認証をかけずに�
 - `enqueueTicketCommented()` は、アナウンスをチャンネルへ流す投入をしたかを返す(流れる先が無い・流量制限で捨てた・本文が空なら `false`)。
   流れる先の判定は `isChannelNotifyEnabled()`(ボードの設定 + Slack 連携の有効状態。展開時と同じ条件)。
   `insertComment()` の `announced` として、Web の送信結果の表示と MCP の応答に使う
-- MCP は投稿するかを利用者に決めさせる(人の経路は `userApproved=true` が要り、エージェントの経路は投稿できない)。
+- MCP は投稿するかを利用者に決めさせる(人の経路は `userApproved=true` が要り、エージェントの経路は管理者がアナウンスを委任したときだけ投稿できる)。
   詳細は [mcp-server-internals.md](mcp-server-internals.md#アナウンス)
 - アナウンスはエージェントへの返信に数えない(plan / report の承認・差し戻しボタンを消さず、revise も走らせない)。
   詳細は [承認 / 差し戻し](agent-runner-internals.md#承認--差し戻し) を参照

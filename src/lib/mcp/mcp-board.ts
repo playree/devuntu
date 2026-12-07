@@ -9,6 +9,7 @@
  */
 
 import { listApprovableAgents } from '@/lib/agent/agent-approver'
+import { hasDelegation, resolveDelegate } from '@/lib/agent/agent-proxy'
 import { findBoardNoteIndex } from '@/lib/board-note/board-note'
 import { countTicketsByBoard, listAccessibleBoards } from '@/lib/board/board'
 import { assertBoardAccess } from '@/lib/board/board-access'
@@ -62,6 +63,15 @@ export const listBoardsForMcp = async (auth: ResourceAuth, opts?: { includeArchi
   }))
 }
 
+/** agentMode を付けられる担当エージェント。人は自分が承認者のもの、委任されたエージェントは代理ユーザーが承認者のもの */
+const approvableAgentsFor = async (auth: ResourceAuth) => {
+  if (auth.kind !== 'agent') {
+    return listApprovableAgents(auth.user.id)
+  }
+  const delegate = hasDelegation(auth, 'agentMode') ? await resolveDelegate(auth.user.id, 'agentMode') : null
+  return delegate ? listApprovableAgents(delegate.id) : []
+}
+
 export const getBoardForMcp = async (auth: ResourceAuth, boardIdOrKey: string) => {
   const id = await resolveBoardId(boardIdOrKey)
   const access = await assertBoardAccess(auth.user, id, 'view')
@@ -88,10 +98,11 @@ export const getBoardForMcp = async (auth: ResourceAuth, boardIdOrKey: string) =
     findBoardNoteIndex(id),
     findBoardWikiSpaceIndex(auth.user, id),
     // アナウンスを投稿できないエージェントには返さない
-    auth.kind === 'agent' ? false : isChannelNotifyEnabled(id, 'announcement'),
-    // エージェントモードを付けられるのは承認者(人)だけなので、エージェントの接続では引かない
-    auth.kind === 'agent' ? [] : listApprovableAgents(auth.user.id),
+    auth.kind === 'agent' && !hasDelegation(auth, 'announcement') ? false : isChannelNotifyEnabled(id, 'announcement'),
+    // エージェントモードを付けられるのは承認者(人)だけ。委任されたエージェントは代理ユーザーで引く
+    approvableAgentsFor(auth),
   ])
+  const showCanSetAgentMode = auth.kind !== 'agent' || hasDelegation(auth, 'agentMode')
   const approvableIds = new Set(approvable.map((agent) => agent.id))
 
   const mergeCompletion = mergeCompletionOf(board.gitSettings)
@@ -123,7 +134,7 @@ export const getBoardForMcp = async (auth: ResourceAuth, boardIdOrKey: string) =
       name,
       email,
       isAgent,
-      ...(isAgent && auth.kind !== 'agent' ? { canSetAgentMode: approvableIds.has(id) && !access.archived } : {}),
+      ...(isAgent && showCanSetAgentMode ? { canSetAgentMode: approvableIds.has(id) && !access.archived } : {}),
       role,
       via,
     })),

@@ -1,3 +1,4 @@
+import type { AgentDelegation } from '@/generated/prisma/enums'
 import { MCP_RESOURCE, MCP_SCOPE } from '@/lib/auth/mcp-scope'
 import { requiresTwoFaSetup } from '@/lib/auth/two-fa'
 import { logger } from '@/lib/logger'
@@ -38,6 +39,11 @@ export type ResourceAuth = {
   kind: 'oauth' | 'pat' | 'agent'
   /** oauth: トークンを発行したクライアント(`azp`) / pat: McpToken の id / agent: AgentToken の id */
   clientId: string
+  /**
+   * agent だけ: 接続時点で管理者から委任されている機能グループ(ツールの出し分けに使う)。
+   * 実行時は `requireDelegate`(`agent-proxy.ts`)で判定し直す
+   */
+  delegations?: AgentDelegation[]
 }
 
 export type ResourceAuthError = 'invalid_token' | 'insufficient_scope'

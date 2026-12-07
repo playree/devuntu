@@ -10,6 +10,7 @@
  * instructions は「ボードの前提 / 情報の残し先 / 手順 / 優先順位」の節に分け、同じ案内を2か所に書かない。
  */
 
+import type { AgentDelegation } from '@/generated/prisma/enums'
 import type { ResourceAuth } from '../oauth/oauth-resource'
 
 /** チケットに対応するときの手順(人の経路の既定)。instructions の文字数の上限(2000字未満)に余裕が少ないので短く保つ */
@@ -43,13 +44,22 @@ export const ANNOUNCE_STEP =
  * 人の経路は提案して了承を得てから投稿させ、確認する相手のいないエージェントには報告で提案させる
  */
 export const ANNOUNCEMENT_GUIDE =
-  "type=announcement posts an announcement for all board members, also sent to the board's Slack channel when get_ticket / get_board has announcementEnabled. " +
+  "type=announcement posts to all board members (and the board's Slack channel when announcementEnabled). " +
   "Posting it is the user's decision: propose the text and post it only after the user agrees, with userApproved=true. " +
   'The response has announced=true when it was sent to Slack; otherwise tell the user it was only recorded on the ticket'
 
 /** エージェントの経路はアナウンスを投稿できない(add_ticket_comment で拒否する)ので、報告で提案させる */
 export const AGENT_ANNOUNCEMENT_GUIDE =
   'Agents cannot post type=announcement: if the result is worth telling all board members (e.g. a release), propose an announcement text in your report'
+
+/** 管理者がアナウンスを委任したエージェント。確認する相手がいないので、チケット・指示で求められたときだけ投稿させる */
+const DELEGATED_ANNOUNCEMENT_GUIDE =
+  "type=announcement posts to all board members (and the board's Slack channel when announcementEnabled). " +
+  'Post one on behalf of your proxy user only when the ticket or instructions ask for it; otherwise propose the text in your report'
+
+/** エージェントの経路のアナウンスの案内。委任の有無で変える */
+export const agentAnnouncementGuide = (delegations: readonly AgentDelegation[] = []): string =>
+  delegations.includes('announcement') ? DELEGATED_ANNOUNCEMENT_GUIDE : AGENT_ANNOUNCEMENT_GUIDE
 
 /** 完了条件を本文に書かれると受け入れ条件が使われないため、置き場所を伝える(create_ticket / update_ticket の description) */
 export const ACCEPTANCE_CRITERIA_GUIDE =
@@ -90,6 +100,10 @@ const KNOWLEDGE_PLACEMENT = [
 const AGENT_KNOWLEDGE_PLACEMENT =
   '- Agents cannot change knowledge: propose confirmed memory or findings worth keeping as knowledge in your report.'
 
+/** 管理者がナレッジを委任したエージェント。アナウンスと同じく、求められたときだけ書かせる */
+const DELEGATED_KNOWLEDGE_PLACEMENT =
+  '- Change knowledge on behalf of your proxy user only when the ticket or instructions ask for it; otherwise propose it in your report.'
+
 /** 指示の優先順位。手順が既定値であることを必ず添える */
 const PRECEDENCE =
   'Precedence: user instructions > the ticket > project rules (CLAUDE.md / AGENTS.md) and boardContext > boardKnowledge > boardMemory > these default steps. ' +
@@ -99,10 +113,10 @@ const PRECEDENCE =
  * エージェントの経路の優先順位とプラン・報告書の書式。人の経路は PRECEDENCE と手順(TICKET_WORKFLOW)で伝わるが、
  * エージェントには手順を載せないので、ここで補う。plan / report が通常コメントと分けて表示されることは add_ticket_comment の description で伝える
  */
-const AGENT_PRECEDENCE =
+const agentPrecedence = (delegations: readonly AgentDelegation[]) =>
   'Precedence: the ticket > boardContext > boardKnowledge > boardMemory. ' +
   `${PLAN_REPORT_FORMAT_GUIDE} ` +
-  `${AGENT_ANNOUNCEMENT_GUIDE}.`
+  `${agentAnnouncementGuide(delegations)}.`
 
 /**
  * `get_ticket` の応答に載せる手順。実行できる人(チケットを編集できる人の経路)にだけ返す。
@@ -111,8 +125,8 @@ const AGENT_PRECEDENCE =
 export const ticketWorkflowFor = (kind: ResourceAuth['kind'], canEdit: boolean): readonly string[] | undefined =>
   kind !== 'agent' && canEdit ? [...TICKET_WORKFLOW, ANNOUNCE_STEP, PRECEDENCE] : undefined
 
-/** 初期化応答に載せる instructions */
-export const mcpInstructions = (kind: ResourceAuth['kind']): string => {
+/** 初期化応答に載せる instructions。エージェントは管理者から委任された機能グループで案内を変える */
+export const mcpInstructions = (kind: ResourceAuth['kind'], delegations: readonly AgentDelegation[] = []): string => {
   const intro = [
     'devuntu is a kanban-style ticket management tool. ticketId accepts a display ID (e.g. ABC-42).',
     TICKET_GUIDE,
@@ -124,11 +138,11 @@ export const mcpInstructions = (kind: ResourceAuth['kind']): string => {
   if (kind === 'agent') {
     return [
       ...intro,
-      AGENT_KNOWLEDGE_PLACEMENT,
+      delegations.includes('boardKnowledge') ? DELEGATED_KNOWLEDGE_PLACEMENT : AGENT_KNOWLEDGE_PLACEMENT,
       '',
       'In automated operation, follow the rule returned by get_agent_task and the runner instructions, and finally report the result with finish_agent_task.',
       'Link GitHub / GitLab branches, PRs (MRs) and commits with link_ticket_artifact to show their state and CI results on the ticket.',
-      AGENT_PRECEDENCE,
+      agentPrecedence(delegations),
     ].join('\n')
   }
   return [

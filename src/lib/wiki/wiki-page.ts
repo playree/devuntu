@@ -9,6 +9,7 @@
 
 import { Prisma } from '@/generated/prisma/client'
 import type { WikiPageType } from '@/generated/prisma/enums'
+import type { ResolveWriteDelegate } from '../agent/agent-proxy'
 import type { Actor } from '../board/board-access'
 import { ClientError, errInvalidOperation } from '../error'
 import { isSameSet } from '../list-compare'
@@ -354,12 +355,17 @@ export const deleteWikiPage = async (
   actor: Actor,
   writer: WikiWriter,
   pageId: string,
-  opts: WriteOpts & { recursive?: boolean; expectedDescendantIds?: readonly string[] } = {},
+  opts: WriteOpts & {
+    recursive?: boolean
+    expectedDescendantIds?: readonly string[]
+    resolveDelegate?: ResolveWriteDelegate
+  } = {},
 ): Promise<{ deleted: number }> => {
   const spaceId = await findPageSpace(pageId)
-  const deleted = await prisma.$transaction(async (tx) => {
+  const { deleted, onBehalfOf } = await prisma.$transaction(async (tx) => {
     await lockWikiSpace(tx, spaceId)
     const access = await assertWikiSpaceAccess(actor, spaceId, 'write', tx)
+    const delegate = await opts.resolveDelegate?.(tx)
     // アナウンス用スペースは平らで子を持たないので、増え続ける全件の木は読まずにページの有無だけを見る
     const index = isFlatWikiSpace(access.type) ? null : indexWikiTree(await loadWikiTree(tx, access))
     const exists = index
@@ -402,10 +408,10 @@ export const deleteWikiPage = async (
       UPDATE "wiki_page" SET "deletedAt" = ${new Date()}, "deletedById" = ${actor.id}
       WHERE "id" IN (${Prisma.join(targetIds)})
     `
-    return targets.length
+    return { deleted: targets.length, onBehalfOf: delegate?.id }
   })
 
-  logger.info({ userId: actor.id, id: pageId, deleted, via: writer.via }, 'wiki page deleted')
+  logger.info({ userId: actor.id, onBehalfOf, id: pageId, deleted, via: writer.via }, 'wiki page deleted')
   return { deleted }
 }
 

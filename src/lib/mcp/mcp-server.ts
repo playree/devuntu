@@ -1,15 +1,16 @@
+import { hasDelegation } from '@/lib/agent/agent-proxy'
 import { TICKET_CHILD_ADVANCES, TICKET_RELATION_FILTERS } from '@/lib/board/ticket-relation-rule'
 import { ASSIGNEE_NONE } from '@/lib/board/ticket-search'
 import { AGENT_MCP_SERVER_NAME, MCP_SERVER_NAME } from '@/lib/mcp/mcp'
 import { registerAgentSetupTool, registerAgentTools } from '@/lib/mcp/mcp-agent'
 import { getBoardForMcp, listBoardsForMcp } from '@/lib/mcp/mcp-board'
-import { registerBoardManageTools } from '@/lib/mcp/mcp-board-manage'
+import { registerCreateBoardTool, registerUpdateBoardTool } from '@/lib/mcp/mcp-board-manage'
 import { registerBoardNoteTools } from '@/lib/mcp/mcp-board-note'
 import { registerFileTools } from '@/lib/mcp/mcp-file'
 import { registerImageTools } from '@/lib/mcp/mcp-image'
 import {
   ACCEPTANCE_CRITERIA_GUIDE,
-  AGENT_ANNOUNCEMENT_GUIDE,
+  agentAnnouncementGuide,
   ANNOUNCEMENT_GUIDE,
   mcpInstructions,
   PLAN_REPORT_FORMAT_GUIDE,
@@ -43,7 +44,6 @@ import {
   scTicketSearch,
   zChildOrder,
   zCommentContent,
-  zCommentType,
   zCriterionItems,
   zCriterionReports,
   zCriterionText,
@@ -51,6 +51,7 @@ import {
   zRelatedTo,
   zRelationTarget,
   zTagIds,
+  zTicketCommentType,
   zTicketContent,
   zTicketPriority,
   zTicketStatus,
@@ -183,10 +184,37 @@ const mcpTicketSearchSchema = scTicketSearch.extend({
   limit: z.number().int().min(1).max(50).optional(),
 })
 
+/** エージェントモードを変えるツールを出すか。承認者は人なので、エージェントは委任されたときだけ */
+const canSetAgentModeTool = (auth: ResourceAuth) => auth.kind !== 'agent' || hasDelegation(auth, 'agentMode')
+
+/** エージェントモードの変更は自動実行の承認を兼ねるので、承認者(人)の経路と、委任されたエージェントにだけ出す */
+const registerSetAgentModeTool = (server: McpServer, auth: ResourceAuth) => {
+  server.registerTool(
+    'set_agent_mode',
+    {
+      title: 'Set agent mode',
+      annotations: TOOL_ANNOTATIONS.destructiveIdempotent,
+      description:
+        `Sets the agent mode of a ticket assigned to an agent. ${AGENT_MODE_DESCRIPTION}. ` +
+        (auth.kind === 'agent'
+          ? 'You set it on behalf of your proxy user: allowed only on tickets you can view whose assigned agent the proxy user approves. '
+          : '') +
+        'Switching from plan to auto while waiting for a reply queues the ticket for execution without a reply. ' +
+        'Pass null to clear the mode and remove the ticket from the agent queue. An active run can report with its runId; ' +
+        'pass null again after it ends to clear the state it left',
+      inputSchema: z.strictObject({
+        ticketId: z.string().min(1),
+        mode: zAgentMode.nullable().describe('plan / auto, or null to clear'),
+      }),
+    },
+    async ({ ticketId, mode }) => jsonResult(await setAgentModeForMcp(auth, ticketId, mode)),
+  )
+}
+
 export const createDevuntuMcpServer = (auth: ResourceAuth) => {
   const server = new McpServer(
     { name: SERVER_NAME[auth.kind], version: '1.0.0' },
-    { instructions: mcpInstructions(auth.kind) },
+    { instructions: mcpInstructions(auth.kind, auth.delegations) },
   )
   guardMcpToolErrors(server)
 
@@ -282,9 +310,9 @@ export const createDevuntuMcpServer = (auth: ResourceAuth) => {
       title: 'Create ticket',
       annotations: TOOL_ANNOTATIONS.additive,
       description: `Creates a new ticket on a board. Specify parentId to create it as a child ticket. ${ACCEPTANCE_CRITERIA_GUIDE}`,
-      // エージェントは承認者になれないので、付けられない agentMode は見せない
+      // エージェントは承認者になれないので、委任が無ければ付けられない agentMode は見せない
       inputSchema: z.strictObject(
-        auth.kind === 'agent' ? mcpCreateTicketSchema.omit({ agentMode: true }).shape : mcpCreateTicketSchema.shape,
+        canSetAgentModeTool(auth) ? mcpCreateTicketSchema.shape : mcpCreateTicketSchema.omit({ agentMode: true }).shape,
       ),
     },
     async ({ acceptanceCriteria, ...input }) =>
@@ -319,6 +347,7 @@ export const createDevuntuMcpServer = (auth: ResourceAuth) => {
     async ({ ticketId }) => jsonResult(await deleteTicketForMcp(auth, ticketId)),
   )
 
+  const canAnnounce = auth.kind !== 'agent' || hasDelegation(auth, 'announcement')
   server.registerTool(
     'add_ticket_comment',
     {
@@ -329,14 +358,18 @@ export const createDevuntuMcpServer = (auth: ResourceAuth) => {
         '(record acceptance criteria results with report_acceptance_criteria, not in the report); ' +
         'these are shown collapsed on the detail screen, distinct from regular comments. ' +
         `${PLAN_REPORT_FORMAT_GUIDE} ` +
-        (auth.kind === 'agent' ? AGENT_ANNOUNCEMENT_GUIDE : ANNOUNCEMENT_GUIDE) +
+        (auth.kind === 'agent' ? agentAnnouncementGuide(auth.delegations) : ANNOUNCEMENT_GUIDE) +
         '. Reply to an existing comment with parentId (one level only)',
       inputSchema: z.strictObject({
         ticketId: z.string().min(1),
         content: zCommentContent.describe('Comment body (Markdown)'),
-        type: zCommentType.describe(
-          'plan=work plan, report=work report, announcement=announcement for all board members. Omit for a regular comment',
-        ),
+        type: (canAnnounce ? zTicketCommentType : zTicketCommentType.exclude(['announcement']))
+          .nullish()
+          .describe(
+            'plan=work plan, report=work report' +
+              (canAnnounce ? ', announcement=announcement for all board members' : '') +
+              '. Omit for a regular comment',
+          ),
         parentId: z
           .uuidv7()
           .nullish()
@@ -456,31 +489,24 @@ export const createDevuntuMcpServer = (auth: ResourceAuth) => {
 
   if (auth.kind === 'agent') {
     registerAgentTools(server, auth)
+
+    // ボードの作成・設定とエージェントモードは人の経路の操作。管理者が委任したエージェントにだけ出す(agent-proxy.ts)
+    if (hasDelegation(auth, 'createBoard')) {
+      registerCreateBoardTool(server, auth)
+    }
+    if (hasDelegation(auth, 'manageBoard')) {
+      registerUpdateBoardTool(server, auth)
+    }
+    if (canSetAgentModeTool(auth)) {
+      registerSetAgentModeTool(server, auth)
+    }
   } else {
     // スキルを入れる場所は利用者に確かめさせるので、利用者のいないエージェントには出さない
     registerSkillTools(server)
 
-    // ボードを持つのは人なので、作成・設定は人の経路だけ
-    registerBoardManageTools(server, auth)
-
-    // エージェントモードの変更は自動実行の承認を兼ねるので、承認者(人)の経路だけ
-    server.registerTool(
-      'set_agent_mode',
-      {
-        title: 'Set agent mode',
-        annotations: TOOL_ANNOTATIONS.destructiveIdempotent,
-        description:
-          `Sets the agent mode of a ticket assigned to an agent. ${AGENT_MODE_DESCRIPTION}. ` +
-          'Switching from plan to auto while waiting for a reply queues the ticket for execution without a reply. ' +
-          'Pass null to clear the mode and remove the ticket from the agent queue. An active run can report with its runId; ' +
-          'pass null again after it ends to clear the state it left',
-        inputSchema: z.strictObject({
-          ticketId: z.string().min(1),
-          mode: zAgentMode.nullable().describe('plan / auto, or null to clear'),
-        }),
-      },
-      async ({ ticketId, mode }) => jsonResult(await setAgentModeForMcp(auth, ticketId, mode)),
-    )
+    registerCreateBoardTool(server, auth)
+    registerUpdateBoardTool(server, auth)
+    registerSetAgentModeTool(server, auth)
 
     // エージェントは finish_agent_task の criteria で申告するので、人の経路にだけ出す
     server.registerTool(

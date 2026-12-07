@@ -405,6 +405,7 @@ export const ModelName = {
   AgentUsage: 'AgentUsage',
   AgentApprover: 'AgentApprover',
   AgentApproverGroup: 'AgentApproverGroup',
+  AgentProxy: 'AgentProxy',
   Session: 'Session',
   Account: 'Account',
   Verification: 'Verification',
@@ -483,7 +484,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "agentToken" | "mcpToken" | "agentRunner" | "agentRun" | "agentAutoReviseTrigger" | "agentUsage" | "agentApprover" | "agentApproverGroup" | "session" | "account" | "verification" | "twoFactor" | "passkey" | "jwks" | "boardNote" | "boardNoteRevision" | "board" | "boardKeyHistory" | "ticketTemplate" | "tag" | "ticketTag" | "boardMember" | "boardGroup" | "calendarShare" | "calendarBusyTime" | "commandTargetMember" | "commandTargetGroup" | "commandRun" | "commandRunChunk" | "ticketLink" | "boardRepository" | "boardGitSetting" | "gitCheckSuite" | "userNotifySetting" | "webPushSubscription" | "boardNotifySetting" | "notifyOutbox" | "notifyDelivery" | "ticketDueReminder" | "oauthClient" | "oauthRefreshToken" | "oauthAccessToken" | "oauthConsent" | "oauthResource" | "oauthClientResource" | "oauthClientAssertion" | "dashboard" | "linkWidget" | "attachment" | "uploadNonce" | "keyValueStore" | "appVersion" | "ticket" | "ticketComment" | "ticketCriterion" | "ticketRelation" | "ticketActivity" | "user" | "group" | "userGroup" | "wikiSpace" | "wikiSpaceKeyHistory" | "wikiSpaceMember" | "wikiSpaceGroup" | "wikiSpaceBoard" | "wikiPage" | "wikiTag" | "wikiPageTag" | "wikiPageRevision" | "wikiTemplate" | "wikiAnnouncementNotify"
+    modelProps: "agentToken" | "mcpToken" | "agentRunner" | "agentRun" | "agentAutoReviseTrigger" | "agentUsage" | "agentApprover" | "agentApproverGroup" | "agentProxy" | "session" | "account" | "verification" | "twoFactor" | "passkey" | "jwks" | "boardNote" | "boardNoteRevision" | "board" | "boardKeyHistory" | "ticketTemplate" | "tag" | "ticketTag" | "boardMember" | "boardGroup" | "calendarShare" | "calendarBusyTime" | "commandTargetMember" | "commandTargetGroup" | "commandRun" | "commandRunChunk" | "ticketLink" | "boardRepository" | "boardGitSetting" | "gitCheckSuite" | "userNotifySetting" | "webPushSubscription" | "boardNotifySetting" | "notifyOutbox" | "notifyDelivery" | "ticketDueReminder" | "oauthClient" | "oauthRefreshToken" | "oauthAccessToken" | "oauthConsent" | "oauthResource" | "oauthClientResource" | "oauthClientAssertion" | "dashboard" | "linkWidget" | "attachment" | "uploadNonce" | "keyValueStore" | "appVersion" | "ticket" | "ticketComment" | "ticketCriterion" | "ticketRelation" | "ticketActivity" | "user" | "group" | "userGroup" | "wikiSpace" | "wikiSpaceKeyHistory" | "wikiSpaceMember" | "wikiSpaceGroup" | "wikiSpaceBoard" | "wikiPage" | "wikiTag" | "wikiPageTag" | "wikiPageRevision" | "wikiTemplate" | "wikiAnnouncementNotify"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1076,6 +1077,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.AgentApproverGroupCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.AgentApproverGroupCountAggregateOutputType> | number
+        }
+      }
+    }
+    AgentProxy: {
+      payload: Prisma.$AgentProxyPayload<ExtArgs>
+      fields: Prisma.AgentProxyFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.AgentProxyFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentProxyPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.AgentProxyFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentProxyPayload>
+        }
+        findFirst: {
+          args: Prisma.AgentProxyFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentProxyPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.AgentProxyFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentProxyPayload>
+        }
+        findMany: {
+          args: Prisma.AgentProxyFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentProxyPayload>[]
+        }
+        create: {
+          args: Prisma.AgentProxyCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentProxyPayload>
+        }
+        createMany: {
+          args: Prisma.AgentProxyCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.AgentProxyCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentProxyPayload>[]
+        }
+        delete: {
+          args: Prisma.AgentProxyDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentProxyPayload>
+        }
+        update: {
+          args: Prisma.AgentProxyUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentProxyPayload>
+        }
+        deleteMany: {
+          args: Prisma.AgentProxyDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.AgentProxyUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.AgentProxyUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentProxyPayload>[]
+        }
+        upsert: {
+          args: Prisma.AgentProxyUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentProxyPayload>
+        }
+        aggregate: {
+          args: Prisma.AgentProxyAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateAgentProxy>
+        }
+        groupBy: {
+          args: Prisma.AgentProxyGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AgentProxyGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.AgentProxyCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AgentProxyCountAggregateOutputType> | number
         }
       }
     }
@@ -5912,6 +5987,19 @@ export const AgentApproverGroupScalarFieldEnum = {
 export type AgentApproverGroupScalarFieldEnum = (typeof AgentApproverGroupScalarFieldEnum)[keyof typeof AgentApproverGroupScalarFieldEnum]
 
 
+export const AgentProxyScalarFieldEnum = {
+  id: 'id',
+  agentId: 'agentId',
+  proxyUserId: 'proxyUserId',
+  delegations: 'delegations',
+  updatedById: 'updatedById',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type AgentProxyScalarFieldEnum = (typeof AgentProxyScalarFieldEnum)[keyof typeof AgentProxyScalarFieldEnum]
+
+
 export const SessionScalarFieldEnum = {
   id: 'id',
   expiresAt: 'expiresAt',
@@ -6661,6 +6749,7 @@ export const TicketActivityScalarFieldEnum = {
   id: 'id',
   ticketId: 'ticketId',
   actorId: 'actorId',
+  onBehalfOfId: 'onBehalfOfId',
   source: 'source',
   field: 'field',
   before: 'before',
@@ -7060,6 +7149,20 @@ export type BigIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 
  * Reference to a field of type 'BigInt[]'
  */
 export type ListBigIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BigInt[]'>
+    
+
+
+/**
+ * Reference to a field of type 'AgentDelegation[]'
+ */
+export type ListEnumAgentDelegationFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AgentDelegation[]'>
+    
+
+
+/**
+ * Reference to a field of type 'AgentDelegation'
+ */
+export type EnumAgentDelegationFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AgentDelegation'>
     
 
 
@@ -7781,6 +7884,7 @@ export type GlobalOmitConfig = {
   agentUsage?: Prisma.AgentUsageOmit
   agentApprover?: Prisma.AgentApproverOmit
   agentApproverGroup?: Prisma.AgentApproverGroupOmit
+  agentProxy?: Prisma.AgentProxyOmit
   session?: Prisma.SessionOmit
   account?: Prisma.AccountOmit
   verification?: Prisma.VerificationOmit

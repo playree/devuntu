@@ -8,6 +8,8 @@
 
 import type { Prisma } from '@/generated/prisma/client'
 import { assertTicketAccess, type Actor, type TicketAccess } from '../board/board-access'
+import { recordTicketActivities } from '../board/ticket-activity'
+import { agentModeActivity } from '../board/ticket-activity-rule'
 import { insertComment, insertTicket } from '../board/ticket-mutation'
 import { nowDate } from '../day'
 import { prisma } from '../prisma'
@@ -63,6 +65,7 @@ export const applyChildProposal = async (
         where: { id: ticket.id },
         data: { agentMode: child.mode, ...agentStateData(null, now) },
       })
+      await recordTicketActivities(tx, ticket.id, { actorId: actor.id }, [agentModeActivity(null, child.mode)])
     }
     created.push(ticket)
   }

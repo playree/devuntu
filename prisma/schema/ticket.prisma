@@ -275,6 +275,8 @@ enum TicketActivityField {
   criteria
   /// マージによる自動完了の保留(before: PR / MR、after: 未達の受け入れ条件)
   mergeHeld
+  /// エージェントモード(before / after: plan / auto、未選択は null)
+  agentMode
 }
 
 /// 変更の経路。人・エージェントの操作は user、変更者のいない自動の変更はそれぞれの値
@@ -285,7 +287,8 @@ enum TicketActivitySource {
   merge
 }
 
-/// チケットの変更履歴。変更の経路に関わらず `ticket-mutation.ts` / `ticket-write.ts` の共通経路で記録する。
+/// チケットの変更履歴。変更の経路(画面 / MCP / エージェント)に関わらず `ticket-mutation.ts` / `ticket-write.ts` の共通経路で記録する。
+/// エージェントモードの変更だけは、承認者の判定と同じ `agent-mode.ts`(起票案の承認は `agent-proposal.ts`)で記録する。
 /// 保持期間(TICKET_ACTIVITY_RETENTION_DAYS)を過ぎたものは自動メンテナンスで消す
 model TicketActivity {
   id String @id @default(uuid(7))
@@ -295,7 +298,11 @@ model TicketActivity {
 
   /// 変更者。source が user 以外のときは null。退会しても変更の事実は残すので SetNull
   actorId String?
-  actor   User?   @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  actor   User?   @relation("TicketActivityActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  /// エージェントが代理で変更したときの代理ユーザー。退会しても変更の事実は残すので SetNull
+  onBehalfOfId String?
+  onBehalfOf   User?   @relation("TicketActivityOnBehalfOf", fields: [onBehalfOfId], references: [id], onDelete: SetNull)
 
   source TicketActivitySource @default(user)
 

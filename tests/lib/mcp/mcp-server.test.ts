@@ -26,6 +26,7 @@ import {
   updateTicketForMcp,
 } from '@/lib/mcp/mcp-ticket'
 import { MCP_INTERNAL_ERROR_MESSAGE } from '@/lib/mcp/mcp-tool-error'
+import type { ResourceAuth } from '@/lib/oauth/oauth-resource'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { connectDevuntuMcp } from '../../helpers/mcp-client'
 import * as fakeAuth from '../../helpers/resource-auth'
@@ -234,6 +235,30 @@ describe('createDevuntuMcpServer', () => {
     }
   })
 
+  it('エージェントには、管理者が委任した機能グループのツールだけを出す', async () => {
+    const namesOf = async (delegations: ResourceAuth['delegations']) => {
+      const { tools } = await (await connectDevuntuMcp({ ...agentAuth, delegations })).listTools()
+      return tools.map((tool) => tool.name)
+    }
+
+    expect(await namesOf(['createBoard'])).toEqual(expect.arrayContaining(['create_board']))
+    expect(await namesOf(['createBoard'])).not.toEqual(expect.arrayContaining(['update_board']))
+    expect(await namesOf(['manageBoard'])).toEqual(expect.arrayContaining(['update_board']))
+    expect(await namesOf(['manageBoard'])).not.toContain('create_board')
+    expect(await namesOf(['agentMode'])).toContain('set_agent_mode')
+    const otherDelegations = await namesOf(['boardKnowledge', 'announcement', 'wikiRecursiveDelete'])
+    for (const name of ['create_board', 'update_board', 'set_agent_mode']) {
+      expect(otherDelegations).not.toContain(name)
+    }
+  })
+
+  it('エージェントモードを委任されたエージェントには create_ticket の agentMode も出す', async () => {
+    const { tools } = await (await connectDevuntuMcp({ ...agentAuth, delegations: ['agentMode'] })).listTools()
+    expect(Object.keys(tools.find((tool) => tool.name === 'create_ticket')?.inputSchema.properties ?? {})).toContain(
+      'agentMode',
+    )
+  })
+
   it('create_ticket の agentMode は人の経路にだけ出す(エージェントは承認者になれない)', async () => {
     const propertiesOf = async (authKind: typeof auth) => {
       const { tools } = await (await connectDevuntuMcp(authKind)).listTools()
@@ -300,6 +325,28 @@ describe('createDevuntuMcpServer', () => {
       expect(description).toContain('blank lines between sections')
       expect(description).toContain('headings and bullets for changes, verification, and open issues')
     }
+  })
+
+  it('add_ticket_comment の type に announcement を出すのは人と委任されたエージェントだけ', async () => {
+    const schemaOf = async (as: typeof auth) => {
+      const client = await connectDevuntuMcp(as)
+      const { tools } = await client.listTools()
+      return JSON.stringify(tools.find((tool) => tool.name === 'add_ticket_comment')?.inputSchema.properties?.type)
+    }
+    expect(await schemaOf(auth)).toContain('"announcement"')
+    expect(await schemaOf({ ...agentAuth, delegations: ['announcement'] })).toContain('"announcement"')
+    const schema = await schemaOf(agentAuth)
+    expect(schema).toContain('"plan"')
+    expect(schema).toContain('"report"')
+    expect(schema).not.toContain('"announcement"')
+
+    const client = await connectDevuntuMcp(agentAuth)
+    const result = await client.callTool({
+      name: 'add_ticket_comment',
+      arguments: { ticketId: 'ABC-1', content: '本文', type: 'announcement' },
+    })
+    expect(result.isError).toBe(true)
+    expect(addTicketCommentForMcp).not.toHaveBeenCalled()
   })
 
   it('引数を取るツールは inputSchema で未知の引数を許さない', async () => {

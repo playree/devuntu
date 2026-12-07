@@ -130,6 +130,7 @@ export const setBoardGroups = async (actor: Actor, { boardId, groupIds }: { boar
   }
 
   await prisma.$transaction(async (tx) => {
+    await lockBoardRow(tx, boardId)
     await assertBoardAccess(actor, boardId, 'manage', tx)
     await assertTeamBoard(tx, boardId)
     await assertBoardAssignmentTargets(tx, { userIds: [], groupIds })

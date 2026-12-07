@@ -75,14 +75,15 @@ model User {
   calendarBusyTimes CalendarBusyTime[]
 
   // Board / Ticket
-  boardMembers     BoardMember[]
-  privateBoard     Board?
-  createdTickets   Ticket[]          @relation("TicketCreator")
-  assignedTickets  Ticket[]          @relation("TicketAssignee")
-  ticketComments   TicketComment[]
-  ticketLinks      TicketLink[]
-  checkedCriteria  TicketCriterion[]
-  ticketActivities TicketActivity[]
+  boardMembers               BoardMember[]
+  privateBoard               Board?
+  createdTickets             Ticket[]          @relation("TicketCreator")
+  assignedTickets            Ticket[]          @relation("TicketAssignee")
+  ticketComments             TicketComment[]
+  ticketLinks                TicketLink[]
+  checkedCriteria            TicketCriterion[]
+  ticketActivities           TicketActivity[]  @relation("TicketActivityActor")
+  onBehalfOfTicketActivities TicketActivity[]  @relation("TicketActivityOnBehalfOf")
 
   // Board note
   createdBoardNotes  BoardNote[]         @relation("BoardNoteCreatedBy")
@@ -109,6 +110,9 @@ model User {
   agentApprovers      AgentApprover[]      @relation("AgentApproverAgent")
   agentApproverGroups AgentApproverGroup[]
   approverOf          AgentApprover[]      @relation("AgentApproverUser")
+  agentProxy          AgentProxy?          @relation("AgentProxyAgent")
+  proxyFor            AgentProxy[]         @relation("AgentProxyUser")
+  updatedAgentProxies AgentProxy[]         @relation("AgentProxyUpdatedBy")
 
   // Command
   commandRuns          CommandRun[]

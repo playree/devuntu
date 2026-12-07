@@ -140,6 +140,7 @@ const currentTicket = (overrides: Record<string, unknown> = {}) => ({
   priority: 'medium',
   dueDate: null,
   mentionedUserIds: [],
+  agentMode: null,
   assignee: null,
   tags: [],
   ...overrides,
@@ -213,6 +214,7 @@ const baseAccess: TicketAccess = {
   status: 'todo',
   // MCP の追加制限(メンバーは他人担当を更新できない)に掛からないよう、既定はオーナーにする
   boardRole: 'owner',
+  archived: false,
 }
 
 const givenAccess = (overrides: Partial<TicketAccess> = {}) => {
@@ -428,6 +430,25 @@ describe.each(routes)('updateTicket: %s', (_label, route) => {
     expect(ticketUpdateData()).toMatchObject({ assigneeId, agentMode: null, agentState: null, agentAutoReviseCount: 0 })
     // 前の担当へ届いていた自動差し戻しのきっかけは捨てる
     expect(discardAutoReviseTriggers).toHaveBeenCalledWith(fakeTx, TICKET_ID)
+  })
+
+  it('担当の付け替えで消えたエージェントモードは変更履歴に残す(付いていなければ残さない)', async () => {
+    fakeTx.ticket.findUniqueOrThrow.mockResolvedValue(currentTicket({ agentMode: 'auto' }))
+    await route.update(TICKET_ID, { assigneeId: HUMAN })
+
+    expect(recordTicketActivities).toHaveBeenCalledWith(
+      fakeTx,
+      TICKET_ID,
+      { actorId: route.actor.id },
+      expect.arrayContaining([{ field: 'agentMode', before: 'auto', after: null }]),
+    )
+
+    vi.mocked(recordTicketActivities).mockClear()
+    fakeTx.ticket.findUniqueOrThrow.mockResolvedValue(currentTicket())
+    await route.update(TICKET_ID, { assigneeId: HUMAN })
+    expect(vi.mocked(recordTicketActivities).mock.calls[0][3]).not.toContainEqual(
+      expect.objectContaining({ field: 'agentMode' }),
+    )
   })
 
   it('同じ担当を指定し直しただけなら agentMode / agentState は触らない', async () => {

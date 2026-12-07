@@ -8,6 +8,7 @@ import {
   removeAgentApprover,
   syncAgentApproverGroups,
 } from '@/lib/agent/agent-approver'
+import { findAgentProxy, saveAgentProxy as writeAgentProxy } from '@/lib/agent/agent-proxy'
 import { createAgentRunnerActions } from '@/lib/agent/agent-runner-action'
 import { generateAgentToken, hashAgentToken } from '@/lib/agent/agent-token'
 import { assertAgent } from '@/lib/agent/agent-user'
@@ -21,6 +22,7 @@ import { scUUID } from '@/lib/schema/schema'
 import {
   scAgentApproverUser,
   scIssueAgentToken,
+  scSaveAgentProxy,
   scSetAgentApproverGroups,
   scUpdateAgent,
 } from '@/lib/schema/schema-agent'
@@ -158,6 +160,26 @@ export const saveAgentApproverGroups = safeAuthAction
 
     logger.info({ id, groups: uniqueGroupIds.length }, 'agent approver groups saved')
     return { id }
+  })
+
+/** 代理ユーザーと委任する機能グループ。未設定なら null */
+export const getAgentProxy = safeAuthAction
+  .metadata({ actionName: 'getAgentProxy', role: 'admin' })
+  .inputSchema(scUUID)
+  .action(async ({ parsedInput: { id } }) => {
+    await assertAgent(id)
+    return await findAgentProxy(id)
+  })
+export type GetAgentProxyReturnType = Awaited<ReturnType<typeof getAgentProxy>>['data']
+
+/** 代理ユーザーと委任の保存。代理ユーザーを外すと委任も消える */
+export const saveAgentProxy = safeAuthAction
+  .metadata({ actionName: 'saveAgentProxy', role: 'admin' })
+  .inputSchema(scSaveAgentProxy)
+  .action(async ({ ctx: { user }, parsedInput }) => {
+    await assertAgent(parsedInput.id)
+    await writeAgentProxy(parsedInput, user.id)
+    return { id: parsedInput.id }
   })
 
 /** 現在のトークン取得。平文は保持していないので、見分け用の末尾数文字だけを返す */

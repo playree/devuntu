@@ -6,6 +6,7 @@
  */
 
 import type { NotifyEvent } from '@/generated/prisma/enums'
+import type { ResolveWriteDelegate } from '../agent/agent-proxy'
 import { errInvalidOperation } from '../error'
 import { logger } from '../logger'
 import { getBoardNotifySetting, setBoardNotifySetting } from '../notify/notify-board-setting'
@@ -17,6 +18,7 @@ import { countTicketsByBoard } from './board'
 import { assertBoardAccess, assertTeamBoard, isAdminActor, type Actor } from './board-access'
 import { reserveBoardKey, rethrowDuplicatedBoardKey } from './board-key'
 import { isGitlabVisible } from './board-repository'
+import { lockBoardRow } from './row-lock'
 import { TICKET_STATUSES } from './ticket-enum'
 
 /**
@@ -135,15 +137,21 @@ export const patchBoardSettings = async (
   actor: Actor,
   id: string,
   { name, description, aiContext }: { name?: string; description?: string; aiContext?: string },
+  opts?: { resolveDelegate?: ResolveWriteDelegate },
 ) => {
   const profileChanged = name !== undefined || description !== undefined
-  await prisma.$transaction(async (tx) => {
-    await assertBoardAccess(actor, id, 'manage', tx)
+  const onBehalfOf = await prisma.$transaction(async (tx) => {
+    if (opts?.resolveDelegate) {
+      await lockBoardRow(tx, id)
+    }
+    const delegate = await opts?.resolveDelegate?.(tx)
+    const manager = delegate ?? actor
+    await assertBoardAccess(manager, id, 'manage', tx)
     if (profileChanged) {
       await assertTeamBoard(tx, id)
     }
     if (aiContext !== undefined) {
-      await assertBoardContentManageable(actor, id, tx)
+      await assertBoardContentManageable(manager, id, tx)
     }
     await tx.board.update({
       where: { id },
@@ -155,10 +163,11 @@ export const patchBoardSettings = async (
       },
       select: { id: true },
     })
+    return delegate?.id
   })
 
   logger.info(
-    { userId: actor.id, id, profileChanged, aiContextChanged: aiContext !== undefined },
+    { userId: actor.id, onBehalfOf, id, profileChanged, aiContextChanged: aiContext !== undefined },
     'board settings patched',
   )
 }

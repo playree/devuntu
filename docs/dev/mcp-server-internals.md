@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: MCP サーバーの仕組み(開発者向け)
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # MCP サーバーの仕組み(開発者向け)
@@ -45,10 +45,15 @@ MCP サーバーの認証の振り分け・ツールの入力仕様・実装上�
   申告するので、一覧に出すと誤用のもとになる
 - `get_skill_install_guide`(`registerSkillTools`)も人間の経路だけ。スキルを入れる場所を利用者に確かめさせる手順なので、
   利用者のいないエージェントには出さない
-- `create_board` / `update_board`(`registerBoardManageTools`、`src/lib/mcp/mcp-board-manage.ts`)と `set_agent_mode` も人間の経路だけ。
-  ボードを持つのも、エージェントモードを付けて自動実行を承認するのも人なので、エージェントには出さない。
-  エージェントの `create_ticket` には `agentMode` を出さず、`get_ticket` / `get_board` にも `canSetAgentMode` を載せない。
-  仕様と権限の一覧は [mcp-tools.md](mcp-tools.md#ボードの作成設定) を参照
+- `create_board` / `update_board`(`registerCreateBoardTool` / `registerUpdateBoardTool`、`src/lib/mcp/mcp-board-manage.ts`)と `set_agent_mode` は人間の経路の操作。
+  ボードを持つのも、エージェントモードを付けて自動実行を承認するのも人なので、エージェントには既定では出さない。
+  エージェントの `create_ticket` には `agentMode` を出さず、`get_ticket` / `get_board` にも `canSetAgentMode` を載せない
+- 管理者がエージェントに代理ユーザーと機能グループを委任したときだけ、その機能グループのツール・入力をエージェントにも出す。
+  `/api/mcp` がエージェントの接続に今の委任(`listAgentDelegations`)を `ResourceAuth.delegations` として載せ、`hasDelegation` で出し分ける。
+  実行時は `requireDelegate` / `resolveDelegate`(`src/lib/agent/agent-proxy.ts`)で判定し直す。
+  仕様は [mcp-tools.md](mcp-tools.md#ボードの作成設定) と [permissions.md](permissions.md#エージェントの代理での委任) を参照
+- instructions(`mcpInstructions(kind, delegations)`)は、アナウンス・ナレッジを委任されたエージェントにだけ
+  「チケット・指示で求められたときだけ代理で書く」案内に変える(委任が無ければ下の全文のまま)
 - `get_agent_task` / `finish_agent_task` / `propose_child_tickets` はエージェント用トークンの接続だけ(`src/lib/mcp/mcp-agent.ts`)。
   人間の MCP クライアントには関係が無く、一覧に出しても誤用のもとにしかならない
 - 新しいツールには `TOOL_ANNOTATIONS`(`src/lib/mcp/mcp.ts`)のどれかを `annotations` に必ず付ける。
@@ -208,19 +213,19 @@ Announce: if the result is worth telling all board members (e.g. a release), pro
 
 `add_ticket_comment` の `type=announcement` はボードメンバー全員へのアナウンスで、ボードのチャネル通知で
 `announcement` を ON にしていれば Slack チャンネルへも投稿される([notifications-internals.md](notifications-internals.md))。
-全員へ届くので、**投稿するかは利用者が決める**。AI は告知の機会に気づいて文面を提案するところまでを担う。
+全員へ届くため、人の MCP では利用者の了承を得て投稿する。エージェントの MCP では管理者の委任を了承として扱う。
 
-| 経路                         | 扱い                                                                                                                            |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| 人(OAuth / ユーザートークン) | 文面を提案し、利用者が了承したら `userApproved=true` を付けて投稿する。付けないと `ANNOUNCEMENT_DENIED`                         |
-| エージェント用トークン       | 確認する相手がいないので投稿できない(`ANNOUNCEMENT_DENIED`)。告知すべき結果なら report に告知文の案を載せ、人が画面から投稿する |
+| 経路                         | 扱い                                                                                                                                                     |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 人(OAuth / ユーザートークン) | 文面を提案し、利用者が了承したら `userApproved=true` を付けて投稿する。付けないと `ANNOUNCEMENT_DENIED`                                                  |
+| エージェント用トークン       | アナウンスを委任され、エージェントと代理ユーザーの両方がチケットを編集できる場合に `userApproved` なしで投稿できる。委任が無い場合は報告に文面を提案する |
 
 ナレッジの変更(`userApproved` / `knowledgeDenial`)と同じ考え方で、エラーのメッセージには理由と対処を書く。
 
 **届くかどうかを AI に返す**。設定が無いボードで投稿しても記録はチケットに残るが Slack へは流れないので、
 「告知した」と報告させないために次を返す。流れる先の判定はボードの設定と Slack 連携の有効状態(`isChannelNotifyEnabled()`、展開時と同じ条件)。
 
-- `get_board` / `get_ticket` の `announcementEnabled`: 今投稿すれば Slack へ流れるときだけ `true` を載せる(`get_ticket` は boardContext と同じくボードのメンバーにだけ。投稿できないエージェントの経路には返さない)
+- `get_board` / `get_ticket` の `announcementEnabled`: 今投稿すれば Slack へ流れるときだけ `true` を載せる(`get_ticket` は boardContext と同じくボードのメンバーにだけ。アナウンスを委任されていないエージェントの経路には返さない)
 - `add_ticket_comment` の応答の `announced`: `type=announcement` のときだけ付く。投稿と同じトランザクションで Slack へ流す投入をしたか(流れる先が無い・流量制限で捨てた・記法を落とすと空になる本文は `false`)。判定に失敗したら投稿ごと巻き戻るので、投稿済みなのにエラーを返すことはない
 
 ## 入力の約束ごと
@@ -311,6 +316,7 @@ Announce: if the result is worth telling all board members (e.g. a release), pro
 - `get_ticket` は `get_board_notes` / `save_board_note` の `boardId` に渡せるよう `boardKey` も返す
 - 書き込みの経路は `BoardNoteWriter`(`web` / `mcp` + エージェントか + `userApproved`)で渡し、`knowledgeDenial` が
   ナレッジに関わる変更(`touchesKnowledge`)を判定する。エージェント経路は不可、人の経路は `userApproved` が要る。
+  ナレッジを委任されたエージェントには `writerOf` が `BoardNoteWriter.resolveDelegate` を渡す。書き込みトランザクション内で `resolveDelegateForWrite` を呼び、代理ユーザーもボードに書き込めるときだけ通す
   エラーメッセージには AI が次の手を選べるよう理由と対処を書く
 - 書き込みはメンバーかつ未アーカイブ(`assertBoardAccess(..., 'write')`)。MCP では名前の有無を引く前に権限を確かめ、
   作成か更新かの違いで他ボードの中身を探れないようにする

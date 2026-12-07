@@ -3,6 +3,7 @@
 import { AccordionSection } from '@/components/general/accordion'
 import { ClockIcon } from '@/components/icon'
 import { PriorityChip, StatusChip } from '@/components/ticket/ticket-chip'
+import { AGENT_TASK_MODE_LOCALE, isAgentTaskMode } from '@/lib/agent/agent'
 import { useUserTimezone } from '@/lib/auth/use-timezone'
 import { TICKET_ACTIVITY_FIELD_LOCALE } from '@/lib/board/ticket-activity-rule'
 import { isTicketPriority, isTicketStatus } from '@/lib/board/ticket-enum'
@@ -14,8 +15,9 @@ import { GetTicketReturnType } from './server'
 type Ticket = NonNullable<GetTicketReturnType>
 type Activity = Ticket['activities'][number]
 
-/** 変更前 / 変更後の1つぶん。ステータス・優先度はチップで出し、それ以外は文字列のまま出す */
+/** 変更前 / 変更後の1つぶん。ステータス・優先度はチップで出し、エージェントモードは表示名、それ以外は文字列のまま出す */
 const ActivityValue: FC<{ field: Activity['field']; value: string | null }> = ({ field, value }) => {
+  const { t } = useLocale()
   if (value === null) {
     return <span className='text-muted'>-</span>
   }
@@ -24,6 +26,9 @@ const ActivityValue: FC<{ field: Activity['field']; value: string | null }> = ({
   }
   if (field === 'priority' && isTicketPriority(value)) {
     return <PriorityChip value={value} />
+  }
+  if (field === 'agentMode' && isAgentTaskMode(value)) {
+    return <span>{t(AGENT_TASK_MODE_LOCALE[value])}</span>
   }
   return <span className='line-clamp-3 break-all'>{value}</span>
 }
@@ -88,6 +93,11 @@ const ActivityItem: FC<{ activity: Activity }> = ({ activity }) => {
     <li className='border-border space-y-1 border-b pb-2 text-sm last:border-b-0'>
       <div className='flex flex-wrap items-center gap-x-2'>
         <span className='font-medium'>{actor}</span>
+        {activity.onBehalfOfName !== null && (
+          <span className='text-muted text-xs'>
+            ({t('activity_on_behalf_of', { name: activity.onBehalfOfName || t('no_name') })})
+          </span>
+        )}
         <span className='text-muted'>{t(TICKET_ACTIVITY_FIELD_LOCALE[activity.field])}</span>
         <span className='text-muted ml-auto font-mono text-xs'>{dayformat(activity.createdAt, 'tz-minute', tz)}</span>
       </div>

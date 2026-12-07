@@ -12,6 +12,14 @@ export const lockBoardRow = async (tx: Prisma.TransactionClient, boardId: string
   await tx.$queryRaw`SELECT "id" FROM "board" WHERE "id" = ${boardId} FOR UPDATE`
 }
 
+/** チケットの編集権限を判定する前に、ボードのメンバー変更と直列化する */
+export const lockTicketBoardRow = async (tx: Prisma.TransactionClient, ticketId: string): Promise<void> => {
+  await tx.$queryRaw`
+    SELECT board."id" FROM "board" board JOIN "ticket" ticket ON ticket."boardId" = board."id"
+    WHERE ticket."id" = ${ticketId} FOR UPDATE OF board
+  `
+}
+
 /**
  * チケット行のロック。同じチケットへの同時更新を直列にする。
  * 変更前の値(変更履歴・通知の before)を読む場合はその前に取る。取らないと、先行の更新がコミットする前の値を読んで
