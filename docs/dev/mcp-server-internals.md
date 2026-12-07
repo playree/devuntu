@@ -254,8 +254,8 @@ Announce: if the result is worth telling all board members (e.g. a release), pro
   `childOrder` は親の下での順番(1〜999)で、同じ値の子は番号順に並ぶ。省略すると兄弟の末尾に入る。
   画面で子を並べ替えると、兄弟全体が1から振り直される(同じ順番のまとまりは保ち、動かした子だけが単独の順番になる)。
   親が無い(外す)のに `childOrder` だけを渡すとエラーになる
-- `get_ticket` の `attachmentKeys` は本文・コメントに貼られた画像・ファイルのキーで、画像は `get_image`、それ以外は `get_file` で中身を見られる。名前・サイズ・形式は `attachments` に入る(添付が無ければ項目ごと省く)。
-  `canEdit` / `canDelete` は画面での編集・削除の可否(MCP 経由の追加の制限は含まない)
+- `get_ticket` の `attachmentKeys` は本文・コメントに貼られた画像・ファイルのキーで、画像は `get_image`、それ以外は `get_file` で中身を見られる。名前・サイズ・形式は `attachments` に入る(添付が無ければ項目ごと省く)
+- `get_ticket` の `canEdit` は画面での編集権限、`canDelete` は `delete_ticket` の削除権限を返す。`canDelete` は画面の削除権限があり、接続ユーザーが作成者本人の場合に `true` となる
 - `get_ticket` の `parent` / `children` / `related` は直下の1階層だけを返す(親の親や孫は含めない)。
   `children` は順番(`order`)の昇順で、`childProgress` に完了した子の数と子の数が入る。外すときは各要素の `relationId` を使う
 - `get_ticket` の `childAdvance` は親として持つ「子が次の順番へ進む条件」(`done` / `reported`)で、`update_ticket` で変えられる。

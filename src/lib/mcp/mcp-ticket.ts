@@ -194,7 +194,7 @@ export const getTicketForMcp = async (auth: ResourceAuth, ticketIdOrDisplayId: s
     assigneeName: ticket.assignee?.name ?? '',
     createdByName: ticket.createdBy?.name ?? '',
     canEdit: access.canEdit,
-    canDelete: access.canDelete,
+    canDelete: access.canDelete && canMcpDeleteTicket({ userId: auth.user.id, createdById: access.createdById }),
     /**
      * 担当エージェントの処理方式。plan=プランを投稿して返信を待つ / auto=プランなしで実行して報告する / null=未選択(エージェントは処理しない)。
      * 担当がエージェントのときだけ載せる

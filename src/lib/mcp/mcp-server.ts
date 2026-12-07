@@ -281,6 +281,7 @@ export const createDevuntuMcpServer = (auth: ResourceAuth) => {
       description:
         'Gets ticket details by display ID (e.g. ABC-42) or ticket ID, including content, status, assignee, tags, comments, linked artifacts, ' +
         'parent/children, related tickets, and recent change history (activities, newest first). ' +
+        'canDelete indicates whether you have permission to call delete_ticket on this ticket. ' +
         'boardContext (only when set) holds premises shared by every ticket on the board, such as the target repository and conventions: read it before working. ' +
         'boardKnowledge / boardMemory (only when set) index shared notes: read the relevant ones with get_board_notes. ' +
         "wikiSpaces (only when set) lists the board's Wiki spaces: find related documents with search_wiki. " +
@@ -406,8 +407,8 @@ export const createDevuntuMcpServer = (auth: ResourceAuth) => {
       title: 'Delete comment',
       annotations: TOOL_ANNOTATIONS.destructiveIdempotent,
       description:
-        'Deletes a comment you posted, or any comment on a ticket you are allowed to delete. ' +
-        'Replies are deleted with it, so a comment with replies from others can only be deleted by users who can delete the ticket',
+        'Deletes your own comment on an editable ticket if it has no replies from other users. ' +
+        'The board owner or ticket creator can delete any comment on an editable ticket. Replies are deleted with the parent comment',
       inputSchema: z.strictObject({ commentId: z.uuidv7() }),
     },
     async ({ commentId }) => jsonResult(await deleteTicketCommentForMcp(auth, commentId)),
