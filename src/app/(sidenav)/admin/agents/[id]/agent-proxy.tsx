@@ -25,9 +25,9 @@ import { saveAgentProxy, type GetAgentProxyReturnType } from './server'
  */
 export const AgentProxy: FC<{
   agentId: string
-  current: GetAgentProxyReturnType
+  current: Exclude<GetAgentProxyReturnType, undefined>
   userOptions: UserSelectOption[]
-  refresh: () => void
+  refresh: () => Promise<void>
 }> = ({ agentId, current, userOptions, refresh }) => {
   const { t } = useLocale()
   const tz = useUserTimezone()
@@ -53,9 +53,9 @@ export const AgentProxy: FC<{
         // 代理ユーザーの無い委任は意味を持たないので、外したときは委任も空にして保存する
         const data = req.proxyUserId ? req : { ...req, delegations: [] }
         await parseAction(saveAgentProxy(data))
-        notify.success(t('msg_saved'))
+        await refresh()
         reset(data)
-        refresh()
+        notify.success(t('msg_saved'))
       })}
     >
       <GridBox isSmart>
@@ -75,6 +75,7 @@ export const AgentProxy: FC<{
             name='proxyUserId'
             options={userOptions}
             label={t('agent_proxy_user')}
+            isDisabled={isSubmitting}
             showEmail
             isClearable
           />
@@ -92,7 +93,7 @@ export const AgentProxy: FC<{
               }))}
               value={value}
               onChange={onChange}
-              isDisabled={!proxyUserId}
+              isDisabled={isSubmitting || !proxyUserId}
             />
           )}
         />

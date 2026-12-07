@@ -794,6 +794,7 @@ export type LocaleItemBase =
   | 'msg_agent_no_approver'
   | 'msg_agent_proxy_banned'
   | 'msg_agent_proxy_desc'
+  | 'msg_agent_proxy_load_failed'
   | 'msg_agent_proxy_none'
   | 'msg_agent_rule_none'
   | 'msg_agent_runner_desc'

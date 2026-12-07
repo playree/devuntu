@@ -213,12 +213,12 @@ Announce: if the result is worth telling all board members (e.g. a release), pro
 
 `add_ticket_comment` の `type=announcement` はボードメンバー全員へのアナウンスで、ボードのチャネル通知で
 `announcement` を ON にしていれば Slack チャンネルへも投稿される([notifications-internals.md](notifications-internals.md))。
-全員へ届くので、**投稿するかは利用者が決める**。AI は告知の機会に気づいて文面を提案するところまでを担う。
+全員へ届くため、人の MCP では利用者の了承を得て投稿する。エージェントの MCP では管理者の委任を了承として扱う。
 
-| 経路                         | 扱い                                                                                                                            |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| 人(OAuth / ユーザートークン) | 文面を提案し、利用者が了承したら `userApproved=true` を付けて投稿する。付けないと `ANNOUNCEMENT_DENIED`                         |
-| エージェント用トークン       | 確認する相手がいないので投稿できない(`ANNOUNCEMENT_DENIED`)。告知すべき結果なら report に告知文の案を載せ、人が画面から投稿する |
+| 経路                         | 扱い                                                                                                                                                     |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 人(OAuth / ユーザートークン) | 文面を提案し、利用者が了承したら `userApproved=true` を付けて投稿する。付けないと `ANNOUNCEMENT_DENIED`                                                  |
+| エージェント用トークン       | アナウンスを委任され、エージェントと代理ユーザーの両方がチケットを編集できる場合に `userApproved` なしで投稿できる。委任が無い場合は報告に文面を提案する |
 
 ナレッジの変更(`userApproved` / `knowledgeDenial`)と同じ考え方で、エラーのメッセージには理由と対処を書く。
 
@@ -316,7 +316,7 @@ Announce: if the result is worth telling all board members (e.g. a release), pro
 - `get_ticket` は `get_board_notes` / `save_board_note` の `boardId` に渡せるよう `boardKey` も返す
 - 書き込みの経路は `BoardNoteWriter`(`web` / `mcp` + エージェントか + `userApproved`)で渡し、`knowledgeDenial` が
   ナレッジに関わる変更(`touchesKnowledge`)を判定する。エージェント経路は不可、人の経路は `userApproved` が要る。
-  ナレッジを委任されたエージェントは、`BoardNoteWriter.delegate` に代理ユーザーを載せ、代理ユーザーもボードに書き込めるときだけ通す
+  ナレッジを委任されたエージェントには `writerOf` が `BoardNoteWriter.resolveDelegate` を渡す。書き込みトランザクション内で `resolveDelegateForWrite` を呼び、代理ユーザーもボードに書き込めるときだけ通す
   エラーメッセージには AI が次の手を選べるよう理由と対処を書く
 - 書き込みはメンバーかつ未アーカイブ(`assertBoardAccess(..., 'write')`)。MCP では名前の有無を引く前に権限を確かめ、
   作成か更新かの違いで他ボードの中身を探れないようにする

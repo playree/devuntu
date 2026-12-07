@@ -8,7 +8,7 @@ import { AccordionSection } from '@/components/general/accordion'
 import { MultiButton } from '@/components/general/button'
 import { FlexCol } from '@/components/general/flex'
 import { usePagingList } from '@/components/general/paging'
-import { PanelSkeleton } from '@/components/general/panel'
+import { NoticePanel, PanelSkeleton } from '@/components/general/panel'
 import { ContentHeader } from '@/components/header'
 import {
   ArrowLeftCircleIcon,
@@ -145,10 +145,12 @@ export const AdminAgentDetailClient: FC<{ agentId: string; baseUrl: string }> = 
         <AccordionSection id='agent_proxy' icon={<UserCircleIcon />} title={t('agent_proxy')}>
           {isProxyLoading ? (
             <PanelSkeleton />
+          ) : proxy === undefined ? (
+            <NoticePanel status='danger'>{t('msg_agent_proxy_load_failed')}</NoticePanel>
           ) : (
             <AgentProxy
               // 保存後の取り直しで既定値を入れ直す
-              key={proxy?.updatedAt.toString() ?? 'none'}
+              key={proxy?.updatedAt.toISOString() ?? 'none'}
               agentId={agentId}
               current={proxy}
               userOptions={approverUserOptions ?? []}

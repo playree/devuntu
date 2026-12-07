@@ -19,7 +19,7 @@ import { nowDate } from '../day'
 import { ClientError, errInvalidOperation, INVALID_OPERATION } from '../error'
 import { logger } from '../logger'
 import { agentStateData } from './agent'
-import { isAgentApprover } from './agent-approver'
+import { lockAgentApprover } from './agent-approver'
 
 /**
  * 理由を MCP の AI へ伝えるため message に書く。画面は errorType(INVALID_OPERATION)から文言を引くので従来と変わらない
@@ -56,7 +56,7 @@ export const setTicketAgentMode = async (
     throw errNotAgentAssignee()
   }
   const canEdit = onBehalfOf
-    ? !access.archived && !!access.assigneeId && (await isAgentApprover(onBehalfOf.id, access.assigneeId, tx))
+    ? !access.archived && !!access.assigneeId && (await lockAgentApprover(tx, onBehalfOf.id, access.assigneeId))
     : access.canEditAgentMode
   if (!canEdit) {
     throw errNotApprover()

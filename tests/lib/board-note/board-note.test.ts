@@ -148,6 +148,7 @@ describe('createBoardNote', () => {
     expect(assertBoardAccess).toHaveBeenCalledWith(actor, BOARD_ID, 'write', expect.anything())
     expect(resolveDelegate).toHaveBeenCalledWith(prisma)
     expect(assertBoardAccess).toHaveBeenCalledWith(proxy, BOARD_ID, 'write', prisma)
+    expect(prisma.$queryRaw).toHaveBeenCalledBefore(vi.mocked(assertBoardAccess))
 
     vi.mocked(prisma.boardNote.create).mockClear()
     // 1 回目はエージェント自身、2 回目は代理ユーザーの判定

@@ -98,13 +98,20 @@ const assertContentLength = ({ kind, content }: Pick<BoardNoteSnapshot, 'kind' |
   }
 }
 
-/** ボード行をロックしてから件数を数え、同時作成で上限を超えないようにする */
+/** 呼び出し側でボード行をロックしてから件数を数える */
 const assertCapacity = async (tx: Db, boardId: string, kind: BoardNoteKind) => {
-  await lockBoardRow(tx, boardId)
   const max = boardNoteLimits()[kind]
   if ((await tx.boardNote.count({ where: { boardId, kind } })) >= max) {
     throw errLimitReached(kind, max)
   }
+}
+
+/** ボードの割り当て変更と直列化する。上限の確認と同じ順序で、ノート行より先に取る */
+const lockNoteBoard = async (tx: Prisma.TransactionClient, noteId: string) => {
+  await tx.$queryRaw`
+    SELECT board."id" FROM "board" board JOIN "board_note" note ON note."boardId" = board."id"
+    WHERE note."id" = ${noteId} FOR UPDATE OF board
+  `
 }
 
 /** 版に紐づけるチケット。別ボードのチケットは紐づけない */
@@ -165,6 +172,7 @@ export const createBoardNote = async (
   assertContentLength(fields)
   const { note, onBehalfOf } = await prisma
     .$transaction(async (tx) => {
+      await lockBoardRow(tx, boardId)
       await assertBoardAccess(actor, boardId, 'write', tx)
       const onBehalfOf = await assertKnowledgeAllowed(tx, boardId, writer, null, fields.kind)
       await assertCapacity(tx, boardId, fields.kind)
@@ -206,6 +214,7 @@ export const updateBoardNote = async (
 ): Promise<BoardNoteWriteResult> => {
   const { onBehalfOf, ...outcome } = await prisma
     .$transaction(async (tx) => {
+      await lockNoteBoard(tx, id)
       await tx.$queryRaw`SELECT "id" FROM "board_note" WHERE "id" = ${id} FOR UPDATE`
       const existing = await tx.boardNote.findUnique({
         where: { id },
@@ -265,6 +274,7 @@ export const deleteBoardNote = async (
   opts: WriteOpts = {},
 ): Promise<void> => {
   const onBehalfOf = await prisma.$transaction(async (tx) => {
+    await lockNoteBoard(tx, id)
     await tx.$queryRaw`SELECT "id" FROM "board_note" WHERE "id" = ${id} FOR UPDATE`
     const existing = await tx.boardNote.findUnique({ where: { id }, select: { ...SNAPSHOT_SELECT, boardId: true } })
     if (!existing) {
@@ -303,10 +313,11 @@ export const restoreBoardNoteRevision = async (actor: Actor, revisionId: string)
       if (!revision) {
         throw errInvalidOperation()
       }
-      await assertBoardAccess(actor, revision.boardId, 'write', tx)
       const { noteId, boardId } = revision
       const snapshot = snapshotOf(revision)
 
+      await lockBoardRow(tx, boardId)
+      await assertBoardAccess(actor, boardId, 'write', tx)
       await tx.$queryRaw`SELECT "id" FROM "board_note" WHERE "id" = ${noteId} FOR UPDATE`
       const existing = await tx.boardNote.findUnique({ where: { id: noteId }, select: SNAPSHOT_SELECT })
       if (existing && sameBoardNoteSnapshot(snapshotOf(existing), snapshot)) {

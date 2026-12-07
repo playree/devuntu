@@ -800,6 +800,7 @@ Please copy and use the connection information above.
   msg_agent_proxy_banned: 'The proxy user is banned, so the delegated permissions cannot be used',
   msg_agent_proxy_desc:
     'With a proxy user and permissions, the agent can perform those operations via MCP. Each operation is checked against both the agent and the proxy user (administrator privileges of the proxy user are not used).',
+  msg_agent_proxy_load_failed: 'Could not load the proxy settings. Reload to try again.',
   msg_agent_proxy_none: 'No proxy user is set',
   msg_agent_token_env:
     "The registration command does not contain the token. Set the token in the runner config.json; it is passed to the CLI as the DEVUNTU_AGENT_TOKEN environment variable. To start the CLI by hand, run export DEVUNTU_AGENT_TOKEN='<issued token>' first. See the setup guide for keeping the configuration per working directory.",

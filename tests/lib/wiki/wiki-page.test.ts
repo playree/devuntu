@@ -4,6 +4,7 @@
  * 深さの上限・循環・配下ごとの削除・競合の検出と、兄弟の並び・版の記録を、prisma を差し替えて確かめる。
  */
 
+import type { ResolveWriteDelegate } from '@/lib/agent/agent-proxy'
 import { getTicketAccess } from '@/lib/board/board-access'
 import { VALIDATION_ERROR } from '@/lib/error'
 import { logger } from '@/lib/logger'
@@ -754,13 +755,15 @@ describe('deleteWikiPage', () => {
   })
 
   it('代理で消すときは削除トランザクション内で判定し、ログに操作時の代理ユーザーを残す', async () => {
-    const resolveDelegate = vi.fn(async () => ({ id: 'proxy-1', role: null }))
+    const tx = { ...prisma }
+    vi.mocked(prisma.$transaction).mockImplementationOnce((async (cb: (client: unknown) => unknown) => cb(tx)) as never)
+    const resolveDelegate = vi.fn<ResolveWriteDelegate>().mockResolvedValue({ id: 'proxy-1', role: null })
     const info = vi.spyOn(logger, 'info')
     try {
       await expect(deleteWikiPage(actor, MCP, 'a', { recursive: true, resolveDelegate })).resolves.toEqual({
         deleted: 4,
       })
-      expect(resolveDelegate).toHaveBeenCalledWith(prisma)
+      expect(resolveDelegate.mock.calls[0][0]).toBe(tx)
       expect(info).toHaveBeenCalledWith(
         expect.objectContaining({ userId: actor.id, onBehalfOf: 'proxy-1', deleted: 4 }),
         'wiki page deleted',

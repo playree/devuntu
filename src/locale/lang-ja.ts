@@ -799,6 +799,7 @@ export const ja: DefaultLocaleItems = {
   msg_agent_proxy_banned: '代理ユーザーが利用停止中のため、委任した権限は使えません',
   msg_agent_proxy_desc:
     '代理ユーザーを設定して権限を付けると、エージェントが MCP からその操作を行えるようになります。操作のたびに、エージェント自身と代理ユーザーの両方の権限で判定します(代理ユーザーが管理者でも、管理者の権限は使いません)。',
+  msg_agent_proxy_load_failed: '代理設定を取得できませんでした。再読み込みしてください。',
   msg_agent_proxy_none: '代理ユーザーは設定されていません',
   msg_agent_token_env:
     "登録コマンドにトークンは含まれません。トークンはランナーの config.json に設定し、環境変数 DEVUNTU_AGENT_TOKEN として CLI へ渡されます。手動で CLI を起動して確認する場合は、先に export DEVUNTU_AGENT_TOKEN='<発行したトークン>' を実行してください。作業ディレクトリごとに設定を分ける手順はセットアップ手順を参照してください。",

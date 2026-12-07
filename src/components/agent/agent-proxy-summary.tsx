@@ -23,7 +23,10 @@ export const AgentProxySummary: FC<{ current: AgentProxySummaryValue | undefined
   if (isLoading) {
     return <PanelSkeleton />
   }
-  if (!current) {
+  if (current === undefined) {
+    return <NoticePanel status='danger'>{t('msg_agent_proxy_load_failed')}</NoticePanel>
+  }
+  if (current === null) {
     return <p className='text-muted text-sm'>{t('msg_agent_proxy_none')}</p>
   }
 

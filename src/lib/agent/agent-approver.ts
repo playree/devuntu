@@ -30,6 +30,27 @@ export const isAgentApprover = async (userId: string, agentId: string, tx: Db = 
   return count > 0
 }
 
+/** 代理操作の保存まで、承認者資格の根拠となる直接割り当て、またはグループ割り当てと所属を保護する */
+export const lockAgentApprover = async (
+  tx: Prisma.TransactionClient,
+  userId: string,
+  agentId: string,
+): Promise<boolean> => {
+  const [direct] = await tx.$queryRaw<{ id: string }[]>`
+    SELECT "id" FROM "agent_approver" WHERE "userId" = ${userId} AND "agentId" = ${agentId} FOR SHARE
+  `
+  if (direct) {
+    return true
+  }
+  const [assignedGroup] = await tx.$queryRaw<{ id: string }[]>`
+    SELECT assignment."id" FROM "agent_approver_group" assignment
+    JOIN "user_group" membership ON membership."groupId" = assignment."groupId"
+    WHERE assignment."agentId" = ${agentId} AND membership."userId" = ${userId}
+    LIMIT 1 FOR SHARE OF assignment, membership
+  `
+  return !!assignedGroup
+}
+
 export type ApprovableAgent = { id: string; name: string }
 
 /** `userId` が承認者になっているエージェントの一覧。承認画面のエージェント選択に使う */

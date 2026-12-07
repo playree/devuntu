@@ -1,7 +1,7 @@
 /** エージェントモードの変更: 担当エージェントの承認者だけが変えられ、理由が分かるエラーを返す */
 
 import type { AgentTaskMode, AgentTaskState } from '@/generated/prisma/enums'
-import { isAgentApprover } from '@/lib/agent/agent-approver'
+import { lockAgentApprover } from '@/lib/agent/agent-approver'
 import { setTicketAgentMode } from '@/lib/agent/agent-mode'
 import { pickAgentTasks } from '@/lib/agent/agent-task'
 import { getTicketAccess, type TicketAccess } from '@/lib/board/board-access'
@@ -12,7 +12,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/board/board-access', () => ({ getTicketAccess: vi.fn() }))
 vi.mock('@/lib/board/ticket-sequence', () => ({ findWaitingTicketIds: vi.fn() }))
-vi.mock('@/lib/agent/agent-approver', () => ({ isAgentApprover: vi.fn() }))
+vi.mock('@/lib/agent/agent-approver', () => ({ lockAgentApprover: vi.fn() }))
 vi.mock('@/lib/prisma', async () => (await import('../../helpers/prisma')).mockPrisma({ ticket: ['findMany'] }))
 
 const TICKET_ID = '0195c1e0-0000-7000-8000-0000000000aa'
@@ -158,12 +158,12 @@ describe('setTicketAgentMode', () => {
 
     it('閲覧はエージェントで、承認者は代理ユーザーで判定し、履歴に代理ユーザーを残す', async () => {
       vi.mocked(getTicketAccess).mockResolvedValue(access({ boardRole: 'member', canEditAgentMode: false }))
-      vi.mocked(isAgentApprover).mockResolvedValue(true)
+      vi.mocked(lockAgentApprover).mockResolvedValue(true)
 
       await call('plan', proxy)
 
       expect(getTicketAccess).toHaveBeenCalledWith(actor, TICKET_ID, tx)
-      expect(isAgentApprover).toHaveBeenCalledWith(proxy.id, AGENT, tx)
+      expect(lockAgentApprover).toHaveBeenCalledWith(tx, proxy.id, AGENT)
       expect(tx.ticketActivity.createMany).toHaveBeenCalledWith({
         data: [
           expect.objectContaining({ actorId: actor.id, onBehalfOfId: proxy.id, field: 'agentMode', after: 'plan' }),
@@ -172,23 +172,23 @@ describe('setTicketAgentMode', () => {
     })
 
     it('代理ユーザーが承認者でなければ変えない', async () => {
-      vi.mocked(isAgentApprover).mockResolvedValue(false)
+      vi.mocked(lockAgentApprover).mockResolvedValue(false)
       await expect(call('plan', proxy)).rejects.toThrow(/approvers of the assigned agent/)
       expect(tx.ticket.update).not.toHaveBeenCalled()
     })
 
     it('エージェントが閲覧できないチケットは、代理ユーザーが承認者でも変えない', async () => {
       vi.mocked(getTicketAccess).mockResolvedValue(access({ canView: false }))
-      vi.mocked(isAgentApprover).mockResolvedValue(true)
+      vi.mocked(lockAgentApprover).mockResolvedValue(true)
       await expect(call('plan', proxy)).rejects.toThrow('Invalid Operation')
       expect(tx.ticket.update).not.toHaveBeenCalled()
     })
 
     it('アーカイブ済みのボードでは変えない', async () => {
       vi.mocked(getTicketAccess).mockResolvedValue(access({ archived: true }))
-      vi.mocked(isAgentApprover).mockResolvedValue(true)
+      vi.mocked(lockAgentApprover).mockResolvedValue(true)
       await expect(call('plan', proxy)).rejects.toThrow(/approvers of the assigned agent/)
-      expect(isAgentApprover).not.toHaveBeenCalled()
+      expect(lockAgentApprover).not.toHaveBeenCalled()
     })
   })
 })

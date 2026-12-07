@@ -33,7 +33,7 @@ import type { ChildProposal, CriterionItem } from '../schema/schema-ticket'
 import { type Actor, assertBoardAccess, assertTicketAccess, type TicketAccess } from './board-access'
 import { assertBoardAssignee, getBoardMentionCandidates, getTicketMentionCandidates } from './board-member'
 import { extractMentionEmails, resolveMentionUserIds } from './mention'
-import { lockTicketCommentRow, lockTicketRow } from './row-lock'
+import { lockTicketBoardRow, lockTicketCommentRow, lockTicketRow } from './row-lock'
 import { assertTagIdsInBoard, syncTicketTags } from './tag'
 import { nextOrder } from './tag-rule'
 import { hasMergeHeld, recordTicketActivities } from './ticket-activity'
@@ -467,6 +467,9 @@ export const addComment = async (
   opts?: { resolveDelegate?: ResolveWriteDelegate },
 ) =>
   prisma.$transaction(async (tx) => {
+    if (opts?.resolveDelegate) {
+      await lockTicketBoardRow(tx, input.ticketId)
+    }
     const access = await assertTicketAccess(actor, input.ticketId, 'edit', tx)
     const delegate = await opts?.resolveDelegate?.(tx)
     const comment = await insertComment(tx, actor, access, input)

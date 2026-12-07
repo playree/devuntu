@@ -246,9 +246,10 @@ describe('createDevuntuMcpServer', () => {
     expect(await namesOf(['manageBoard'])).toEqual(expect.arrayContaining(['update_board']))
     expect(await namesOf(['manageBoard'])).not.toContain('create_board')
     expect(await namesOf(['agentMode'])).toContain('set_agent_mode')
-    expect(await namesOf(['boardKnowledge', 'announcement', 'wikiRecursiveDelete'])).not.toEqual(
-      expect.arrayContaining(['create_board', 'update_board', 'set_agent_mode']),
-    )
+    const otherDelegations = await namesOf(['boardKnowledge', 'announcement', 'wikiRecursiveDelete'])
+    for (const name of ['create_board', 'update_board', 'set_agent_mode']) {
+      expect(otherDelegations).not.toContain(name)
+    }
   })
 
   it('エージェントモードを委任されたエージェントには create_ticket の agentMode も出す', async () => {
