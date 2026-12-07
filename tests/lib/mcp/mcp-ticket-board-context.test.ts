@@ -7,6 +7,7 @@ import { isAgentApprover } from '@/lib/agent/agent-approver'
 import { resolveDelegate } from '@/lib/agent/agent-proxy'
 import { findBoardNoteIndex } from '@/lib/board-note/board-note'
 import { assertTicketAccess, type TicketAccess } from '@/lib/board/board-access'
+import { evaluateTicketAccess } from '@/lib/board/ticket-permission'
 import { getTicketForMcp } from '@/lib/mcp/mcp-ticket'
 import { isChannelNotifyEnabled } from '@/lib/notify/notify-board-setting'
 import { prisma } from '@/lib/prisma'
@@ -81,6 +82,40 @@ const ticketRow = (aiContext: string | null, gitSettings: unknown[] = []) => ({
 beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(assertTicketAccess).mockResolvedValue(access())
+})
+
+describe('getTicketForMcp の canDelete', () => {
+  it.each<{
+    label: string
+    boardRole: TicketAccess['boardRole']
+    createdById: string | null
+    archived?: boolean
+    expected: boolean
+  }>([
+    { label: '他人が作成したチケットのオーナー', boardRole: 'owner', createdById: 'other', expected: false },
+    { label: '作成者が退会したチケットのオーナー', boardRole: 'owner', createdById: null, expected: false },
+    { label: '自分が作成したチケットのオーナー', boardRole: 'owner', createdById: auth.user.id, expected: true },
+    { label: '自分が作成したチケットのメンバー', boardRole: 'member', createdById: auth.user.id, expected: true },
+    {
+      label: 'アーカイブ済みボードの作成者',
+      boardRole: 'owner',
+      createdById: auth.user.id,
+      archived: true,
+      expected: false,
+    },
+  ])('$label に $expected を返す', async ({ boardRole, createdById, archived = false, expected }) => {
+    const permission = evaluateTicketAccess({
+      userId: auth.user.id,
+      boardRole,
+      createdById,
+      archived,
+      isAgentApprover: false,
+    })
+    vi.mocked(assertTicketAccess).mockResolvedValue(access({ boardRole, createdById, archived, ...permission }))
+    vi.mocked(prisma.ticket.findUnique).mockResolvedValue(ticketRow(null) as never)
+
+    expect(await getTicketForMcp(auth, TICKET_ID)).toMatchObject({ canDelete: expected })
+  })
 })
 
 describe('getTicketForMcp の boardContext', () => {
