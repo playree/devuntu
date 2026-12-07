@@ -45,6 +45,7 @@ docs are split by audience: `guide/` (users), `admin/` (operators), `dev/` (deve
 | [docs/dev/README.md](docs/dev/README.md)                                   | List of developer docs                                                                    |
 | [docs/dev/development.md](docs/dev/development.md)                         | Dev environment, build, packages, image build and release, product site                   |
 | [docs/dev/screens.md](docs/dev/screens.md)                                 | Screens / APIs and access control                                                         |
+| [docs/dev/permissions.md](docs/dev/permissions.md)                         | Permission matrix per operation (screen / human MCP / agent / agent on behalf of a user)  |
 | [docs/dev/mcp-tools.md](docs/dev/mcp-tools.md)                             | MCP tools, permissions, Wiki tools, image / file attachment API                           |
 | [docs/dev/operations-internals.md](docs/dev/operations-internals.md)       | How backup and maintenance work                                                           |
 | [docs/dev/notifications-internals.md](docs/dev/notifications-internals.md) | How notifications work (queue, triggers, channels, Wiki announcements)                    |
