@@ -36,7 +36,7 @@ import { lockTicketCommentRow, lockTicketRow } from './row-lock'
 import { assertTagIdsInBoard, syncTicketTags } from './tag'
 import { nextOrder } from './tag-rule'
 import { hasMergeHeld, recordTicketActivities } from './ticket-activity'
-import { criteriaActivity, diffTicketSnapshot, mergeHeldActivity } from './ticket-activity-rule'
+import { agentModeActivity, criteriaActivity, diffTicketSnapshot, mergeHeldActivity } from './ticket-activity-rule'
 import { syncTicketCriteria } from './ticket-criterion'
 import { ticketDisplayId } from './ticket-id'
 import { COMMENT_HAS_OTHERS_REPLIES } from './ticket-permission'
@@ -220,6 +220,7 @@ export const updateTicket = async (
         priority: true,
         dueDate: true,
         mentionedUserIds: true,
+        agentMode: true,
         assignee: { select: { name: true } },
         tags: { select: { tag: { select: { name: true } } }, orderBy: { tag: { order: 'asc' } } },
       },
@@ -285,6 +286,10 @@ export const updateTicket = async (
         },
       ),
       ...(criteriaDiff ? [criteriaDiff] : []),
+      // 担当の付け替えで消えたエージェントモードも、変更の事実として残す
+      ...(nextAssigneeId !== before.assigneeId && current.agentMode !== null
+        ? [agentModeActivity(current.agentMode, null)]
+        : []),
     ])
     if (parentId !== undefined) {
       await assignTicketParent(tx, { id, boardId: access.boardId }, parentId, childOrder)

@@ -80,8 +80,8 @@ const assertKnowledgeAllowed = async (
     throw errKnowledgeDenied(denial)
   }
   if (writer.via === 'mcp' && writer.delegate) {
-    await assertBoardAccess(writer.delegate, boardId, 'write', tx).catch(() => {
-      throw errKnowledgeDenied('proxy')
+    await assertBoardAccess(writer.delegate, boardId, 'write', tx).catch((error: unknown) => {
+      throw error instanceof ClientError ? errKnowledgeDenied('proxy') : error
     })
   }
 }

@@ -426,8 +426,8 @@ export const deleteWikiPageForMcp = async (
     return { deleted: 0 }
   }
   if (delegate) {
-    await assertWikiSpaceAccess(delegate, access.spaceId, 'write').catch(() => {
-      throw errAgentRecursiveDeleteDenied('proxy')
+    await assertWikiSpaceAccess(delegate, access.spaceId, 'write').catch((error: unknown) => {
+      throw error instanceof ClientError ? errAgentRecursiveDeleteDenied('proxy') : error
     })
   }
   const ticketId = input.ticketId ? await resolveTicketId(auth, input.ticketId) : null

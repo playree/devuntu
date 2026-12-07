@@ -287,7 +287,8 @@ enum TicketActivitySource {
   merge
 }
 
-/// チケットの変更履歴。変更の経路に関わらず `ticket-mutation.ts` / `ticket-write.ts` の共通経路で記録する。
+/// チケットの変更履歴。変更の経路(画面 / MCP / エージェント)に関わらず `ticket-mutation.ts` / `ticket-write.ts` の共通経路で記録する。
+/// エージェントモードの変更だけは、承認者の判定と同じ `agent-mode.ts`(起票案の承認は `agent-proposal.ts`)で記録する。
 /// 保持期間(TICKET_ACTIVITY_RETENTION_DAYS)を過ぎたものは自動メンテナンスで消す
 model TicketActivity {
   id String @id @default(uuid(7))

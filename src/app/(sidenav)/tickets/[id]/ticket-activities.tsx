@@ -3,7 +3,7 @@
 import { AccordionSection } from '@/components/general/accordion'
 import { ClockIcon } from '@/components/icon'
 import { PriorityChip, StatusChip } from '@/components/ticket/ticket-chip'
-import { AGENT_TASK_MODE_LOCALE, AGENT_TASK_MODES } from '@/lib/agent/agent'
+import { AGENT_TASK_MODE_LOCALE, isAgentTaskMode } from '@/lib/agent/agent'
 import { useUserTimezone } from '@/lib/auth/use-timezone'
 import { TICKET_ACTIVITY_FIELD_LOCALE } from '@/lib/board/ticket-activity-rule'
 import { isTicketPriority, isTicketStatus } from '@/lib/board/ticket-enum'
@@ -14,9 +14,6 @@ import { GetTicketReturnType } from './server'
 
 type Ticket = NonNullable<GetTicketReturnType>
 type Activity = Ticket['activities'][number]
-
-const isAgentTaskMode = (value: string): value is (typeof AGENT_TASK_MODES)[number] =>
-  (AGENT_TASK_MODES as readonly string[]).includes(value)
 
 /** 変更前 / 変更後の1つぶん。ステータス・優先度はチップで出し、エージェントモードは表示名、それ以外は文字列のまま出す */
 const ActivityValue: FC<{ field: Activity['field']; value: string | null }> = ({ field, value }) => {

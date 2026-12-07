@@ -96,6 +96,9 @@ export const AGENT_DELEGATION_LOCALE = {
 /** チケットの処理方式。定義順は選択肢の表示順になる */
 export const AGENT_TASK_MODES = ['plan', 'auto'] as const satisfies readonly AgentTaskMode[]
 
+export const isAgentTaskMode = (value: string): value is AgentTaskMode =>
+  (AGENT_TASK_MODES as readonly string[]).includes(value)
+
 export const AGENT_TASK_MODE_LOCALE = {
   plan: 'agent_mode_plan',
   auto: 'agent_mode_auto',

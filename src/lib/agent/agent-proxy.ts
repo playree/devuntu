@@ -5,12 +5,13 @@
  * 管理者が機能グループ単位でエージェントへ委任する。委任した操作は、エージェント自身の判定に加えて
  * 代理ユーザーの判定も満たすときだけ通す。代理ユーザーは管理者でも一般ユーザーとして判定する(`role: null`)。
  *
- * 代理ユーザーの状態(BAN・人のユーザーか)と委任の有無は、使うたびに DB で確かめる。
+ * 代理ユーザーの状態(BAN・人のユーザーか・2FA 必須なら設定済みか)と委任の有無は、使うたびに DB で確かめる。
  * 設定画面の読み書きに認可は持ち込まない(呼び出し元の Server Action の責務。`agent-runner-config.ts` と同じ切り分け)。
  */
 
 import type { AgentDelegation } from '@/generated/prisma/enums'
 import type { UserWhereInput } from '@/generated/prisma/models'
+import { requiresTwoFaSetup } from '../auth/two-fa'
 import type { Actor } from '../board/board-access'
 import { ClientError, errValidation, INVALID_OPERATION } from '../error'
 import { logger } from '../logger'
@@ -21,12 +22,18 @@ import type { SaveAgentProxy } from '../schema/schema-agent'
 /** 代理ユーザーとして使える状態か。退会は Cascade で行ごと消えるので、ここでは種別と BAN を見る */
 const activeProxyUserWhere: UserWhereInput = { isAgent: false, OR: [{ banned: false }, { banned: null }] }
 
+/**
+ * 2FA 必須の運用で 2FA を設定していない人は、自分のトークンも使えない(oauth-resource.ts / bearer-token.ts)。
+ * エージェントを通してその人の権限を使わせないよう、代理ユーザーにも同じ条件を課す
+ */
+const proxyUserSelect = { proxyUser: { select: { twoFactorEnabled: true } } } as const
+
 /** 理由を MCP の AI へ伝えるため message に書く */
 const errDelegationUnavailable = (delegation: AgentDelegation) =>
   new ClientError(
     INVALID_OPERATION,
     `This operation requires the "${delegation}" delegation from an administrator, ` +
-      'and the proxy user must be an active (not banned) human user',
+      'and the proxy user must be an active human user (not banned, with two-factor authentication set up when required)',
   )
 
 /** 設定画面に出す代理の設定。行が無ければ null */
@@ -73,9 +80,9 @@ export const saveAgentProxy = async (
 export const listAgentDelegations = async (agentId: string, tx: Db = prisma): Promise<AgentDelegation[]> => {
   const row = await tx.agentProxy.findFirst({
     where: { agentId, proxyUser: activeProxyUserWhere },
-    select: { delegations: true },
+    select: { delegations: true, ...proxyUserSelect },
   })
-  return row?.delegations ?? []
+  return row && !requiresTwoFaSetup(row.proxyUser) ? row.delegations : []
 }
 
 /** 接続時点で委任されているか(ツールの出し分け用)。実行時の判定は `requireDelegate` で行い直す */
@@ -93,9 +100,9 @@ export const resolveDelegate = async (
 ): Promise<Actor | null> => {
   const row = await tx.agentProxy.findFirst({
     where: { agentId, delegations: { has: delegation }, proxyUser: activeProxyUserWhere },
-    select: { proxyUserId: true },
+    select: { proxyUserId: true, ...proxyUserSelect },
   })
-  return row ? { id: row.proxyUserId, role: null } : null
+  return row && !requiresTwoFaSetup(row.proxyUser) ? { id: row.proxyUserId, role: null } : null
 }
 
 /** `resolveDelegate` の、委任が無ければエラーにする版。エージェントの接続でだけ呼ぶ */

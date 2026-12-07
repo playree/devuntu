@@ -349,7 +349,7 @@ CodeRabbit は push のたびに再レビューするので、指摘が続くと
 判定の流れ:
 
 1. `/api/mcp` がエージェントの接続ごとに `listAgentDelegations` で今の委任を読み、`ResourceAuth.delegations` に載せる。
-   代理ユーザーが人のユーザーでない・BAN されている行は読まない(委任なしと同じ)
+   代理ユーザーが人のユーザーでない・BAN されている・2FA 必須なのに未設定(`requiresTwoFaSetup`)なら委任なしと同じ
 2. `createDevuntuMcpServer` は `hasDelegation` で、委任されたグループのツール・入力・説明文だけを出す
 3. 実行時は `requireDelegate` / `resolveDelegate` で代理ユーザーを引き直し、`{ id, role: null }`(管理者の権限を持たない Actor)として返す
 4. エージェント自身の判定(閲覧・書き込み)に加えて、その Actor で人と同じ判定を通す

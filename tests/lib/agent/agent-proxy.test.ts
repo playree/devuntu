@@ -10,11 +10,13 @@ import {
   resolveDelegate,
   saveAgentProxy,
 } from '@/lib/agent/agent-proxy'
+import { requiresTwoFaSetup } from '@/lib/auth/two-fa'
 import { ClientError, INVALID_OPERATION } from '@/lib/error'
 import { prisma } from '@/lib/prisma'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { agentAuth, oauthAuth } from '../../helpers/resource-auth'
 
+vi.mock('@/lib/auth/two-fa', () => ({ requiresTwoFaSetup: vi.fn(() => false) }))
 vi.mock('@/lib/prisma', async () =>
   (await import('../../helpers/prisma')).mockPrisma({
     agentProxy: ['findFirst', 'upsert', 'deleteMany'],
@@ -36,13 +38,21 @@ beforeEach(() => {
 
 describe('resolveDelegate', () => {
   it('委任があり代理ユーザーが使えるときだけ、管理者の権限を持たない Actor を返す', async () => {
-    agentProxy.findFirst.mockResolvedValue({ proxyUserId: PROXY } as never)
+    agentProxy.findFirst.mockResolvedValue({ proxyUserId: PROXY, proxyUser: { twoFactorEnabled: false } } as never)
 
     expect(await resolveDelegate(AGENT, 'createBoard')).toEqual({ id: PROXY, role: null })
     expect(agentProxy.findFirst).toHaveBeenCalledWith({
       where: { agentId: AGENT, delegations: { has: 'createBoard' }, proxyUser: activeProxyUser },
-      select: { proxyUserId: true },
+      select: { proxyUserId: true, proxyUser: { select: { twoFactorEnabled: true } } },
     })
+  })
+
+  it('2FA 必須の運用で代理ユーザーが 2FA を設定していなければ null(本人のトークンと同じ扱い)', async () => {
+    agentProxy.findFirst.mockResolvedValue({ proxyUserId: PROXY, proxyUser: { twoFactorEnabled: false } } as never)
+    vi.mocked(requiresTwoFaSetup).mockReturnValueOnce(true)
+
+    expect(await resolveDelegate(AGENT, 'createBoard')).toBeNull()
+    expect(requiresTwoFaSetup).toHaveBeenCalledWith({ twoFactorEnabled: false })
   })
 
   it('委任が無い・代理ユーザーが BAN されている・人でない(行が引けない)なら null', async () => {
@@ -69,11 +79,14 @@ describe('requireDelegate', () => {
 
 describe('listAgentDelegations', () => {
   it('代理ユーザーが使える状態のときの委任を返し、使えなければ空にする', async () => {
-    agentProxy.findFirst.mockResolvedValueOnce({ delegations: ['createBoard', 'announcement'] } as never)
+    agentProxy.findFirst.mockResolvedValueOnce({
+      delegations: ['createBoard', 'announcement'],
+      proxyUser: { twoFactorEnabled: true },
+    } as never)
     expect(await listAgentDelegations(AGENT)).toEqual(['createBoard', 'announcement'])
     expect(agentProxy.findFirst).toHaveBeenCalledWith({
       where: { agentId: AGENT, proxyUser: activeProxyUser },
-      select: { delegations: true },
+      select: { delegations: true, proxyUser: { select: { twoFactorEnabled: true } } },
     })
 
     agentProxy.findFirst.mockResolvedValueOnce(null)
