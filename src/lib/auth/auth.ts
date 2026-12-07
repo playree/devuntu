@@ -25,6 +25,7 @@ import { authConfig } from './auth-config'
 import { MCP_RESOURCE, MCP_SCOPES } from './mcp-scope'
 import { sendEmailOtpAfterResponse } from './otp-mail'
 import { requiresTwoFaSetup } from './two-fa'
+import { isUserBanned, type UserBanStatus } from './user-access'
 import { resolveSyncedProfile } from './user-sync'
 
 /**
@@ -71,20 +72,28 @@ const dcrPolicy = {
 } satisfies BetterAuthPlugin
 
 /**
- * 2FA の設定が済んでいない利用者に OAuth の認可コードを出さない。
- * 同意済みのクライアントは同意画面(Proxy の 2FA 誘導を通る)を経ずにコードが出るため、ここで止める。
+ * OAuth の認可コードを発行する前に、利用停止と 2FA の設定を確かめる。
+ * 同意済みのクライアントは同意画面を経由せずにコードが出るため、認可の入口で判定する。
  */
-const twoFaAuthorizePolicy = {
-  id: 'two-fa-authorize-policy',
+const authorizeSessionPolicy = {
+  id: 'authorize-session-policy',
   hooks: {
     before: [
       {
         matcher: (ctx) => ctx.path === '/oauth2/authorize',
         handler: createAuthMiddleware(async (ctx) => {
           const session = await getSessionFromCtx(ctx)
+          if (!session) {
+            return
+          }
           // フック内のセッションはプラグインの追加フィールドが型に乗らない
-          if (session && requiresTwoFaSetup(session.user as { twoFactorEnabled?: boolean | null })) {
-            logger.info({ userId: session.user.id }, 'oauth authorize rejected: 2fa not enabled')
+          const user = session.user as typeof session.user &
+            UserBanStatus & { isAgent?: boolean; twoFactorEnabled?: boolean | null }
+          if (user.isAgent || isUserBanned(user)) {
+            throw new APIError('FORBIDDEN', { code: 'INVALID_SESSION', message: 'user unavailable' })
+          }
+          if (requiresTwoFaSetup(user)) {
+            logger.info({ userId: user.id }, 'oauth authorize rejected: 2fa not enabled')
             throw new APIError('FORBIDDEN', {
               code: 'TWO_FACTOR_REQUIRED',
               message: 'two-factor authentication required',
@@ -229,6 +238,10 @@ const emailOtpDisabledPaths = envu.server.PASSWORDLESS_AUTH_ENABLED
   ? []
   : Object.values(emailOtpPlugin.endpoints).flatMap((endpoint) => (endpoint.path ? [endpoint.path] : []))
 
+// 管理操作はアプリ側の認可を通す。disabledPaths は HTTP にだけ適用され、auth.api は引き続き使える。
+const adminPlugin = admin()
+const adminDisabledPaths = Object.values(adminPlugin.endpoints).map((endpoint) => endpoint.path)
+
 export const auth = betterAuth({
   appName: envu.server.NEXT_PUBLIC_APP_NAME,
   /**
@@ -236,7 +249,7 @@ export const auth = betterAuth({
    * `image` は公開アバター配信の判定と削除対象に使うため、他人の添付を公開・削除できてしまう。
    * プロフィールの変更は Server Action 経由に限る。
    */
-  disabledPaths: ['/update-user', ...emailOtpDisabledPaths],
+  disabledPaths: ['/update-user', ...emailOtpDisabledPaths, ...adminDisabledPaths],
   session: {
     expiresIn: envu.server.SESSION_EXPIRES_IN,
     freshAge: envu.server.SESSION_FRESH_AGE,
@@ -273,6 +286,11 @@ export const auth = betterAuth({
       nameLocked: {
         type: 'boolean',
         required: false,
+        input: false,
+      },
+      isAgent: {
+        type: 'boolean',
+        defaultValue: false,
         input: false,
       },
     },
@@ -382,7 +400,7 @@ export const auth = betterAuth({
       : {}),
   },
   plugins: [
-    admin(),
+    adminPlugin,
     emailOtpPlugin,
     twoFactorPlugin,
     passkey({
@@ -431,7 +449,7 @@ export const auth = betterAuth({
       clientRegistrationDefaultResources: [MCP_RESOURCE],
     }),
     dcrPolicy,
-    twoFaAuthorizePolicy,
+    authorizeSessionPolicy,
     freshAuthorizePolicy,
     genericOAuth({
       config: oauthConfigs,
@@ -440,10 +458,12 @@ export const auth = betterAuth({
   ],
 })
 
-export const getServerSession = async () =>
-  auth.api.getSession({
+export const getServerSession = async () => {
+  const session = await auth.api.getSession({
     headers: await headers(),
   })
+  return session && !session.user.isAgent && !isUserBanned(session.user) ? session : null
+}
 
 /** ルートハンドラ用のセッション取得。2FA の設定が済んでいないセッションは無いものとして扱う */
 export const getActiveSession = async () => {

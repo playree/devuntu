@@ -13,6 +13,7 @@
 
 import { jwtVerify, SignJWT, type JWTPayload } from 'jose'
 import { uuidv7 } from 'uuidv7'
+import { getUserRole, isUserBanned } from '../auth/user-access'
 import { getBoardAccess, type Actor } from '../board/board-access'
 import { nowDate, withinMinutes } from '../day'
 import { envu } from '../env-util'
@@ -37,6 +38,14 @@ const ALGORITHM = 'HS256'
 const secret = () => new TextEncoder().encode(envu.server.BETTER_AUTH_SECRET)
 const issuer = () => envu.server.BETTER_AUTH_URL
 const audience = () => makeUrl(UPLOAD_URL_PREFIX).toString()
+
+const findTokenActor = async (id: string): Promise<{ id: string; role: string | null } | null> => {
+  const user = await prisma.user.findUnique({
+    where: { id },
+    select: { id: true, role: true, banned: true, banExpires: true, isAgent: true },
+  })
+  return user && !isUserBanned(user) ? { id: user.id, role: getUserRole(user) } : null
+}
 
 /** 戻り値の平文は発行時にしか取得できない(保存もしない) */
 export const signUploadToken = async ({
@@ -139,8 +148,8 @@ export const verifyUploadToken = async (token: string): Promise<AttachmentUpload
     return null
   }
 
-  const user = await prisma.user.findUnique({ where: { id: sub }, select: { id: true, role: true, banned: true } })
-  if (!user || user.banned) {
+  const user = await findTokenActor(sub)
+  if (!user) {
     return null
   }
   if (!(await canWriteTarget(user, target))) {
@@ -201,11 +210,7 @@ export const verifyDownloadToken = async (
   if (!sub) {
     return null
   }
-  const user = await prisma.user.findUnique({ where: { id: sub }, select: { id: true, role: true, banned: true } })
-  if (!user || user.banned) {
-    return null
-  }
-  return { id: user.id, role: user.role }
+  return await findTokenActor(sub)
 }
 
 /** リクエストに Bearer があればダウンロード用トークンとして扱う。無ければセッション経路にフォールバックさせる */

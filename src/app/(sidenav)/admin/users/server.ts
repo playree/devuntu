@@ -4,13 +4,25 @@ import { safeAuthAction } from '@/lib/action/action-server'
 import { ADVISORY_LOCK_KEYS, withAdvisoryLock } from '@/lib/advisory-lock'
 import { assertNotAgent } from '@/lib/agent/agent-user'
 import { auth } from '@/lib/auth/auth'
+import { isUserBanned } from '@/lib/auth/user-access'
 import { errCannotDeleteLastAdmin, errInvalidOperation, errSystemError } from '@/lib/error'
 import { assertGroupsExist, listGroupOptions, syncUserGroups } from '@/lib/group'
 import { logger } from '@/lib/logger'
-import { prisma } from '@/lib/prisma'
+import { prisma, type Db } from '@/lib/prisma'
 import { scUUID } from '@/lib/schema/schema'
 import { scCreateUser, scUpdateUser } from '@/lib/schema/schema-admin'
 import { headers } from 'next/headers'
+
+const assertOtherActiveAdmin = async (tx: Db, id: string) => {
+  const admins = await tx.user.findMany({
+    where: { role: 'admin', isAgent: false, id: { not: id } },
+    select: { banned: true, banExpires: true },
+  })
+  const now = new Date()
+  if (!admins.some((admin) => !isUserBanned(admin, now))) {
+    throw errCannotDeleteLastAdmin()
+  }
+}
 
 /**
  * ユーザー一覧取得(AIエージェントは除く)
@@ -102,10 +114,7 @@ export const deleteUser = safeAuthAction
       }
 
       if (user.role === 'admin') {
-        if ((await tx.user.count({ where: { role: 'admin', id: { not: id } } })) === 0) {
-          // 最後の管理者ユーザーは削除不可
-          throw errCannotDeleteLastAdmin()
-        }
+        await assertOtherActiveAdmin(tx, id)
       }
 
       await auth.api.removeUser({
@@ -143,10 +152,7 @@ export const updateUser = safeAuthAction
       }
 
       if (user.role === 'admin' && !isAdmin) {
-        if ((await tx.user.count({ where: { role: 'admin', id: { not: id } } })) === 0) {
-          // 最後の管理者ユーザーは不可
-          throw errCannotDeleteLastAdmin()
-        }
+        await assertOtherActiveAdmin(tx, id)
       }
 
       await auth.api.adminUpdateUser({

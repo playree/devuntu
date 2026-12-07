@@ -1,6 +1,7 @@
 import type { AgentDelegation } from '@/generated/prisma/enums'
 import { MCP_RESOURCE, MCP_SCOPE } from '@/lib/auth/mcp-scope'
 import { requiresTwoFaSetup } from '@/lib/auth/two-fa'
+import { isUserBanned } from '@/lib/auth/user-access'
 import { logger } from '@/lib/logger'
 import { prisma } from '@/lib/prisma'
 import { makeUrl } from '@/lib/server-utils'
@@ -108,7 +109,16 @@ export const verifyMcpAccessToken = async (token: string): Promise<ResourceAuthR
     }),
     prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, name: true, email: true, role: true, banned: true, twoFactorEnabled: true },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        banned: true,
+        banExpires: true,
+        isAgent: true,
+        twoFactorEnabled: true,
+      },
     }),
   ])
   if (!client || client.disabled) {
@@ -119,7 +129,7 @@ export const verifyMcpAccessToken = async (token: string): Promise<ResourceAuthR
     logger.info({ clientId, userId }, 'mcp token consent revoked')
     return { ok: false, error: 'invalid_token' }
   }
-  if (!user || user.banned) {
+  if (!user || user.isAgent || isUserBanned(user)) {
     logger.info({ userId }, 'mcp token user unavailable')
     return { ok: false, error: 'invalid_token' }
   }

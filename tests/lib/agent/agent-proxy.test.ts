@@ -30,8 +30,8 @@ const AGENT = 'agent-1'
 const PROXY = 'proxy-1'
 const ADMIN = 'admin-1'
 
-/** 代理ユーザーとして使える状態の条件(人のユーザーで BAN されていない) */
-const activeProxyUser = { isAgent: false, OR: [{ banned: false }, { banned: null }] }
+const proxyUserSelect = { select: { twoFactorEnabled: true, banned: true, banExpires: true } }
+const proxyUser = { twoFactorEnabled: true, banned: false, banExpires: null }
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -39,24 +39,25 @@ beforeEach(() => {
 
 describe('resolveDelegate', () => {
   it('委任があり代理ユーザーが使えるときだけ、管理者の権限を持たない Actor を返す', async () => {
-    agentProxy.findFirst.mockResolvedValue({ proxyUserId: PROXY, proxyUser: { twoFactorEnabled: false } } as never)
+    agentProxy.findFirst.mockResolvedValue({ proxyUserId: PROXY, proxyUser } as never)
 
     expect(await resolveDelegate(AGENT, 'createBoard')).toEqual({ id: PROXY, role: null })
     expect(agentProxy.findFirst).toHaveBeenCalledWith({
-      where: { agentId: AGENT, delegations: { has: 'createBoard' }, proxyUser: activeProxyUser },
-      select: { proxyUserId: true, proxyUser: { select: { twoFactorEnabled: true } } },
+      where: { agentId: AGENT, delegations: { has: 'createBoard' }, proxyUser: { isAgent: false } },
+      select: { proxyUserId: true, proxyUser: proxyUserSelect },
     })
   })
 
   it('2FA 必須の運用で代理ユーザーが 2FA を設定していなければ null(本人のトークンと同じ扱い)', async () => {
-    agentProxy.findFirst.mockResolvedValue({ proxyUserId: PROXY, proxyUser: { twoFactorEnabled: false } } as never)
+    const withoutTwoFa = { ...proxyUser, twoFactorEnabled: false }
+    agentProxy.findFirst.mockResolvedValue({ proxyUserId: PROXY, proxyUser: withoutTwoFa } as never)
     vi.mocked(requiresTwoFaSetup).mockReturnValueOnce(true)
 
     expect(await resolveDelegate(AGENT, 'createBoard')).toBeNull()
-    expect(requiresTwoFaSetup).toHaveBeenCalledWith({ twoFactorEnabled: false })
+    expect(requiresTwoFaSetup).toHaveBeenCalledWith(withoutTwoFa)
   })
 
-  it('委任が無い・代理ユーザーが BAN されている・人でない(行が引けない)なら null', async () => {
+  it('委任が無いか代理ユーザーが人でないなら null', async () => {
     agentProxy.findFirst.mockResolvedValue(null)
     expect(await resolveDelegate(AGENT, 'agentMode')).toBeNull()
   })
@@ -81,7 +82,7 @@ describe('requireDelegate', () => {
 describe('resolveDelegateForWrite', () => {
   it('有効な代理ユーザーと、そのユーザーへの対象の委任を順にロックする', async () => {
     vi.mocked(prisma.$queryRaw)
-      .mockResolvedValueOnce([{ id: PROXY, twoFactorEnabled: true }])
+      .mockResolvedValueOnce([{ id: PROXY, ...proxyUser }])
       .mockResolvedValueOnce([{ id: 'setting-1' }])
 
     await expect(resolveDelegateForWrite(AGENT, 'createBoard', prisma)).resolves.toEqual({ id: PROXY, role: null })
@@ -101,18 +102,30 @@ describe('resolveDelegateForWrite', () => {
 
   it('代理ユーザーを確認できても、そのユーザーへの委任がなくなっていれば拒否する', async () => {
     vi.mocked(prisma.$queryRaw)
-      .mockResolvedValueOnce([{ id: PROXY, twoFactorEnabled: true }])
+      .mockResolvedValueOnce([{ id: PROXY, ...proxyUser }])
       .mockResolvedValueOnce([])
 
     await expect(resolveDelegateForWrite(AGENT, 'createBoard', prisma)).resolves.toBeNull()
   })
 
   it('2FA が必須で未設定なら、委任をロックする前に拒否する', async () => {
-    vi.mocked(prisma.$queryRaw).mockResolvedValueOnce([{ id: PROXY, twoFactorEnabled: false }])
+    vi.mocked(prisma.$queryRaw).mockResolvedValueOnce([{ id: PROXY, ...proxyUser, twoFactorEnabled: false }])
     vi.mocked(requiresTwoFaSetup).mockReturnValueOnce(true)
 
     await expect(resolveDelegateForWrite(AGENT, 'createBoard', prisma)).resolves.toBeNull()
     expect(prisma.$queryRaw).toHaveBeenCalledTimes(1)
+  })
+
+  it('期限付き BAN が有効なら委任を拒否し、期限経過後は許可する', async () => {
+    const restrictedUser = { id: PROXY, ...proxyUser, banned: true }
+    vi.mocked(prisma.$queryRaw)
+      .mockResolvedValueOnce([{ ...restrictedUser, banExpires: new Date(Date.now() + 60_000) }])
+      .mockResolvedValueOnce([{ ...restrictedUser, banExpires: new Date(Date.now() - 60_000) }])
+      .mockResolvedValueOnce([{ id: 'setting-1' }])
+
+    await expect(resolveDelegateForWrite(AGENT, 'createBoard', prisma)).resolves.toBeNull()
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1)
+    await expect(resolveDelegateForWrite(AGENT, 'createBoard', prisma)).resolves.toEqual({ id: PROXY, role: null })
   })
 })
 
@@ -120,12 +133,12 @@ describe('listAgentDelegations', () => {
   it('代理ユーザーが使える状態のときの委任を返し、使えなければ空にする', async () => {
     agentProxy.findFirst.mockResolvedValueOnce({
       delegations: ['createBoard', 'announcement'],
-      proxyUser: { twoFactorEnabled: true },
+      proxyUser,
     } as never)
     expect(await listAgentDelegations(AGENT)).toEqual(['createBoard', 'announcement'])
     expect(agentProxy.findFirst).toHaveBeenCalledWith({
-      where: { agentId: AGENT, proxyUser: activeProxyUser },
-      select: { delegations: true, proxyUser: { select: { twoFactorEnabled: true } } },
+      where: { agentId: AGENT, proxyUser: { isAgent: false } },
+      select: { delegations: true, proxyUser: proxyUserSelect },
     })
 
     agentProxy.findFirst.mockResolvedValueOnce(null)

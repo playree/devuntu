@@ -1,12 +1,11 @@
 /** 認証あり Action の入口の判定。Proxy を通らない Server Action でもサインインと 2FA を確かめる */
 
 import { safeAuthAction } from '@/lib/action/action-server'
-import { auth } from '@/lib/auth/auth'
+import { getServerSession } from '@/lib/auth/auth'
 import { requiresTwoFaSetup } from '@/lib/auth/two-fa'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('next/headers', () => ({ headers: vi.fn(async () => new Headers()) }))
-vi.mock('@/lib/auth/auth', () => ({ auth: { api: { getSession: vi.fn() } } }))
+vi.mock('@/lib/auth/auth', () => ({ getServerSession: vi.fn() }))
 vi.mock('@/lib/auth/two-fa', () => ({ requiresTwoFaSetup: vi.fn() }))
 vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
@@ -22,13 +21,13 @@ const adminAction = safeAuthAction.metadata({ actionName: 'test', role: 'admin' 
 
 beforeEach(() => {
   vi.clearAllMocks()
-  vi.mocked(auth.api.getSession).mockResolvedValue(session() as never)
+  vi.mocked(getServerSession).mockResolvedValue(session() as never)
   vi.mocked(requiresTwoFaSetup).mockReturnValue(false)
 })
 
 describe('safeAuthAction', () => {
   it('セッションが無ければ INVALID_SESSION', async () => {
-    vi.mocked(auth.api.getSession).mockResolvedValue(null as never)
+    vi.mocked(getServerSession).mockResolvedValue(null)
     expect((await userAction()).serverError?.errorType).toBe('INVALID_SESSION')
   })
 
@@ -50,7 +49,7 @@ describe('safeAuthAction', () => {
 
   it('管理者の Action は一般ユーザーを拒否する', async () => {
     expect((await adminAction()).serverError?.errorType).toBe('PERMISSION_DENIED')
-    vi.mocked(auth.api.getSession).mockResolvedValue(session('admin') as never)
+    vi.mocked(getServerSession).mockResolvedValue(session('admin') as never)
     expect((await adminAction()).data).toBe('done')
   })
 })

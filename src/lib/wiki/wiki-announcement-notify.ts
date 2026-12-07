@@ -8,6 +8,7 @@
  */
 
 import type { WikiAnnouncementNotifyKind, WikiAnnouncementNotifySkipReason } from '@/generated/prisma/enums'
+import { getUserRole, isUserBanned } from '../auth/user-access'
 import { getUserNameAndTimezone } from '../auth/user-profile'
 import type { Actor } from '../board/board-access'
 import { nowDate } from '../day'
@@ -372,7 +373,7 @@ const sendScheduled = async (
       pageId: true,
       kind: true,
       message: true,
-      sender: { select: { id: true, role: true, name: true, banned: true } },
+      sender: { select: { id: true, role: true, name: true, banned: true, banExpires: true, isAgent: true } },
     },
   })
   const skip = async (skipReason: WikiAnnouncementNotifySkipReason): Promise<ScheduledOutcome> => {
@@ -399,7 +400,11 @@ const sendScheduled = async (
     return skip(readiness.reason)
   }
   const sender = row.sender
-  if (!sender || sender.banned || !(await getWikiSpaceAccess(sender, row.spaceId, tx))?.canWrite) {
+  if (!sender || isUserBanned(sender, now)) {
+    return skip('no_permission')
+  }
+  const actor = { id: sender.id, role: getUserRole(sender) }
+  if (!(await getWikiSpaceAccess(actor, row.spaceId, tx))?.canWrite) {
     return skip('no_permission')
   }
 

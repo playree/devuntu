@@ -1,8 +1,7 @@
 import { isAPIError } from 'better-auth/api'
 import { createMiddleware, createSafeActionClient } from 'next-safe-action'
-import { headers } from 'next/headers'
 import z from 'zod'
-import { auth } from '../auth/auth'
+import { getServerSession } from '../auth/auth'
 import { requiresTwoFaSetup } from '../auth/two-fa'
 import { ClientError, errInvalidSession, errPermissionDenied, SYSTEM_ERROR } from '../error'
 import { logger } from '../logger'
@@ -86,9 +85,7 @@ const authMiddleware = createMiddleware<{
 }>().define(async ({ next, metadata }) => {
   const { role, allowWithoutTwoFa } = metadata
 
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  })
+  const session = await getServerSession()
 
   // サインイン状態チェック
   if (!session?.user) {

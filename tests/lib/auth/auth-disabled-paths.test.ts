@@ -8,8 +8,14 @@
  * パスワード + 2FA をメールボックスだけで迂回する経路になる。
  */
 
-import { emailOTP } from 'better-auth/plugins'
+import { prisma } from '@/lib/prisma'
+import { admin, emailOTP } from 'better-auth/plugins'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+
+vi.mock('@/lib/prisma', async () =>
+  (await import('../../helpers/prisma')).mockPrisma({ user: ['findFirst', 'create'] }, { stubOthers: true }),
+)
+vi.mock('next/headers', () => ({ headers: async () => new Headers() }))
 
 type Auth = (typeof import('@/lib/auth/auth'))['auth']
 
@@ -34,6 +40,7 @@ const otpBody = { email: 'user@example.com', otp: '000000', password: 'password1
 const emailOtpPaths = Object.values(emailOTP({ sendVerificationOTP: async () => {} }).endpoints).flatMap((endpoint) =>
   endpoint.path ? [endpoint.path] : [],
 )
+const adminEndpoints = Object.values(admin().endpoints)
 
 afterAll(() => {
   vi.unstubAllEnvs()
@@ -44,6 +51,47 @@ describe('塞いだエンドポイント', () => {
     expect(emailOtpPaths).toEqual(
       expect.arrayContaining(['/sign-in/email-otp', '/email-otp/request-password-reset', '/email-otp/reset-password']),
     )
+  })
+
+  describe('管理プラグイン', () => {
+    let auth: Auth
+    beforeAll(async () => {
+      auth = await loadAuth(true)
+    })
+
+    it.each(adminEndpoints)('$path は HTTP で 404 を返す', async ({ path, options }) => {
+      const method = Array.isArray(options.method) ? options.method[0] : options.method
+      const url = new URL(`/api/auth${path}`, process.env.BETTER_AUTH_URL)
+      const res = await auth.handler(new Request(url, { method }))
+      expect(auth.options.disabledPaths).toContain(path)
+      expect(res.status).toBe(404)
+    })
+
+    it('内部 API からはユーザーを作成できる', async () => {
+      vi.mocked(prisma.user.findFirst).mockResolvedValue(null)
+      vi.mocked(prisma.user.create).mockImplementation(({ data }) => Promise.resolve(data) as never)
+      const { user } = await auth.api.createUser({ body: { name: 'テスト', email: 'test@example.com', role: 'admin' } })
+      expect(user).toMatchObject({ name: 'テスト', email: 'test@example.com', role: 'admin' })
+    })
+
+    it('既存セッションには利用停止とユーザー種別の判定を適用する', async () => {
+      const { getServerSession } = await import('@/lib/auth/auth')
+      const user = { id: 'user-1', banned: true, isAgent: false }
+      const activeBan = { user: { ...user, banExpires: null } }
+      const expiredBan = { user: { ...user, banExpires: new Date(Date.now() - 60_000) } }
+      const agent = { user: { ...user, banned: false, isAgent: true } }
+      const getSession = vi.spyOn(auth.api, 'getSession')
+      try {
+        getSession.mockResolvedValueOnce(activeBan as never)
+        await expect(getServerSession()).resolves.toBeNull()
+        getSession.mockResolvedValueOnce(expiredBan as never)
+        await expect(getServerSession()).resolves.toBe(expiredBan)
+        getSession.mockResolvedValueOnce(agent as never)
+        await expect(getServerSession()).resolves.toBeNull()
+      } finally {
+        getSession.mockRestore()
+      }
+    })
   })
 
   describe('パスワード認証が有効', () => {

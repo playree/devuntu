@@ -65,7 +65,7 @@ describe.each(routes)('$kind トークン', (route) => {
     expiresAt: null,
     lastUsedAt: null,
     // エージェントは 2FA を持てない
-    user: { ...route.user, banned: false, isAgent: route.isAgent, twoFactorEnabled: !route.isAgent },
+    user: { ...route.user, banned: false, banExpires: null, isAgent: route.isAgent, twoFactorEnabled: !route.isAgent },
     ...override,
   })
 
@@ -157,12 +157,20 @@ describe.each(routes)('$kind トークン', (route) => {
       expect(await route.verify(plain)).toEqual({ ok: false, error: 'invalid_token' })
     })
 
-    it('BAN された持ち主のトークンは通さない', async () => {
-      findUnique().mockResolvedValue(
-        fakeRow({ user: { ...route.user, banned: true, isAgent: route.isAgent } }) as never,
-      )
+    it.each([
+      ['無期限', null, false],
+      ['期限内', new Date(Date.now() + 60_000), false],
+      ['期限切れ', new Date(Date.now() - 60_000), true],
+    ])('%s の BAN をトークンの持ち主に適用する', async (_name, banExpires, ok) => {
+      findUnique().mockResolvedValue(fakeRow({ user: { ...fakeRow().user, banned: true, banExpires } }) as never)
 
-      expect(await route.verify(plain)).toEqual({ ok: false, error: 'invalid_token' })
+      expect((await route.verify(plain)).ok).toBe(ok)
+    })
+
+    it('保存された管理者ロールは人のユーザーの接続だけに適用する', async () => {
+      findUnique().mockResolvedValue(fakeRow({ user: { ...fakeRow().user, role: 'admin' } }) as never)
+
+      expect(await route.verify(plain)).toMatchObject({ auth: { user: { role: route.isAgent ? null : 'admin' } } })
     })
 
     it('2FA 必須の運用で、2FA を設定していない人のトークンは通さない(エージェントは対象外)', async () => {

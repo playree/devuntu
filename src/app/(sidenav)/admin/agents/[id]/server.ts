@@ -13,6 +13,7 @@ import { createAgentRunnerActions } from '@/lib/agent/agent-runner-action'
 import { generateAgentToken, hashAgentToken } from '@/lib/agent/agent-token'
 import { assertAgent } from '@/lib/agent/agent-user'
 import { auth } from '@/lib/auth/auth'
+import { assertFreshSession } from '@/lib/auth/session-fresh'
 import { nowDate } from '@/lib/day'
 import { errInvalidOperation } from '@/lib/error'
 import { assertGroupsExist, syncUserGroups } from '@/lib/group'
@@ -203,7 +204,8 @@ export type GetAgentTokenReturnType = Awaited<ReturnType<typeof getAgentToken>>[
 export const issueAgentToken = safeAuthAction
   .metadata({ actionName: 'issueAgentToken', role: 'admin' })
   .inputSchema(scIssueAgentToken)
-  .action(async ({ ctx: { user }, parsedInput: { userId, expires } }) => {
+  .action(async ({ ctx: { user, session }, parsedInput: { userId, expires } }) => {
+    assertFreshSession(session)
     await assertAgent(userId)
 
     const { token, hint } = generateAgentToken()

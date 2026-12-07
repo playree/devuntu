@@ -10,7 +10,7 @@ import { FC } from 'react'
 
 export type AgentProxySummaryValue = {
   delegations: AgentDelegation[]
-  proxyUser: { name: string; email: string; banned: boolean | null }
+  proxyUser: { name: string; email: string; isBanned: boolean }
 } | null
 
 /** 代理ユーザーと委任の表示(読み取り専用)。設定は管理者のエージェント詳細で行う */
@@ -34,7 +34,7 @@ export const AgentProxySummary: FC<{ current: AgentProxySummaryValue | undefined
   const delegations = AGENT_DELEGATIONS.filter((delegation) => current.delegations.includes(delegation))
   return (
     <FlexCol className='gap-2'>
-      {current.proxyUser.banned && (
+      {current.proxyUser.isBanned && (
         <NoticePanel status='danger' className='text-xs'>
           {t('msg_agent_proxy_banned')}
         </NoticePanel>
