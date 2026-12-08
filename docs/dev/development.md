@@ -286,6 +286,8 @@ pnpm up -i -L
 
 依存の更新は手動で行う。脆弱性のある依存は GitHub の Dependabot alerts で通知されるが、Dependabot による更新の Pull Request は作らない設定にしている(`dependabot.yml` は置かない)。通知が来たら上記の手順で該当パッケージを上げる。
 
+間接依存の修正版が依存元の許容範囲に入る場合は、`pnpm update <パッケージ名> --depth 100 --lockfile-only` で解決し直せる。差分が対象パッケージの解決に収まっていることを確認し、`pnpm install --frozen-lockfile` で更新後の依存をインストールする。その後、`pnpm audit` を再実行し、新しい依存でテストとビルドを確認する。
+
 pnpm v12 の `pnpm-lock.yaml` は YAML の2ドキュメント構成(1つ目が pnpm 本体、2つ目がアプリの依存)で、GitHub の Dependency graph は1つ目しか読まない。そのため `main` のロックファイルが変わるたびに、`.github/workflows/dependency-submission.yml` が `scripts/submit-dependencies.mjs` で2つ目の依存を Dependency submission API へ送っている。送る内容は `node scripts/submit-dependencies.mjs --dry-run` で件数を確認できる。
 
 ### `pnpm outdated`に出るが上げないもの
