@@ -400,7 +400,7 @@ const sendScheduled = async (
     return skip(readiness.reason)
   }
   const sender = row.sender
-  if (!sender || isUserBanned(sender, now)) {
+  if (!sender || isUserBanned(sender)) {
     return skip('no_permission')
   }
   const actor = { id: sender.id, role: getUserRole(sender) }
