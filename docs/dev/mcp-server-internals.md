@@ -355,14 +355,16 @@ Announce: if the result is worth telling all board members (e.g. a release), pro
 - 平文は発行時の応答にしか現れず、DB には SHA-256 のハッシュと末尾6文字(見分け用)だけを保存する
 - 最終利用日時を持つが、リクエストごとの書き込みを避けるため 5 分間隔でしか更新しない
 - ユーザー(エージェント)を削除するとトークンも一緒に消える(外部キーの Cascade)
-- ユーザーの BAN で、そのユーザーのトークンはまとめて無効になる
+- 利用停止中は、そのユーザーのトークンをまとめて拒否する。Devuntu の共通判定は `src/lib/auth/user-access.ts` にあり、
+  Better Auth のログイン時と同様、`banned` が true で `banExpires` が未設定か期限を過ぎていなければ利用停止とする。
+  期限を過ぎた場合、個々のトークンが有効なら再び使える
+- 発行・再発行は、ユーザー用とエージェント用のいずれも `src/lib/auth/session-fresh.ts` でセッションの新しさ
+  (`SESSION_FRESH_AGE`)を判定する。セッションより長生きする資格情報なので、パスキーの登録と同じ扱いにしている
 
 ユーザーの MCP トークン固有の点。
 
 - 名前の一意は `McpToken` の `@@unique([userId, name])` で担保する。1ユーザー最大10本
 - 失効は行の削除なので即時
-- 発行時のセッションの新しさ(`SESSION_FRESH_AGE`)の判定は `src/lib/auth/session-fresh.ts`。
-  セッションより長生きする資格情報なので、パスキーの登録と同じ扱いにしている
 
 エージェントトークン固有の点。
 

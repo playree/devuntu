@@ -62,7 +62,7 @@ export const AgentProxy: FC<{
         <div className='col-span-12'>
           <NoticePanel className='text-xs'>{t('msg_agent_proxy_desc')}</NoticePanel>
         </div>
-        {current?.proxyUser.banned && (
+        {current?.proxyUser.isBanned && (
           <div className='col-span-12'>
             <NoticePanel status='danger' className='text-xs'>
               {t('msg_agent_proxy_banned')}

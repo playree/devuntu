@@ -11,8 +11,8 @@
 
 import type { Prisma } from '@/generated/prisma/client'
 import type { AgentDelegation } from '@/generated/prisma/enums'
-import type { UserWhereInput } from '@/generated/prisma/models'
 import { requiresTwoFaSetup } from '../auth/two-fa'
+import { isUserBanned, type UserBanStatus } from '../auth/user-access'
 import type { Actor } from '../board/board-access'
 import { ClientError, errValidation, INVALID_OPERATION } from '../error'
 import { logger } from '../logger'
@@ -20,14 +20,15 @@ import type { ResourceAuth } from '../oauth/oauth-resource'
 import { prisma, type Db } from '../prisma'
 import type { SaveAgentProxy } from '../schema/schema-agent'
 
-/** 代理ユーザーとして使える状態か。退会は Cascade で行ごと消えるので、ここでは種別と BAN を見る */
-const activeProxyUserWhere: UserWhereInput = { isAgent: false, OR: [{ banned: false }, { banned: null }] }
-
 /**
  * 2FA 必須の運用で 2FA を設定していない人は、自分のトークンも使えない(oauth-resource.ts / bearer-token.ts)。
  * エージェントを通してその人の権限を使わせないよう、代理ユーザーにも同じ条件を課す
  */
-const proxyUserSelect = { proxyUser: { select: { twoFactorEnabled: true } } } as const
+const proxyUserSelect = { proxyUser: { select: { twoFactorEnabled: true, banned: true, banExpires: true } } } as const
+
+type ProxyUserStatus = UserBanStatus & { twoFactorEnabled: boolean | null }
+
+const isProxyUserAvailable = (user: ProxyUserStatus): boolean => !isUserBanned(user) && !requiresTwoFaSetup(user)
 
 /** 理由を MCP の AI へ伝えるため message に書く */
 const errDelegationUnavailable = (delegation: AgentDelegation) =>
@@ -38,16 +39,22 @@ const errDelegationUnavailable = (delegation: AgentDelegation) =>
   )
 
 /** 設定画面に出す代理の設定。行が無ければ null */
-export const findAgentProxy = async (agentId: string) =>
-  prisma.agentProxy.findUnique({
+export const findAgentProxy = async (agentId: string) => {
+  const proxy = await prisma.agentProxy.findUnique({
     where: { agentId },
     select: {
       delegations: true,
       updatedAt: true,
-      proxyUser: { select: { id: true, name: true, email: true, image: true, banned: true } },
+      proxyUser: { select: { id: true, name: true, email: true, image: true, banned: true, banExpires: true } },
       updatedBy: { select: { name: true } },
     },
   })
+  if (!proxy) {
+    return null
+  }
+  const { banned, banExpires, ...proxyUser } = proxy.proxyUser
+  return { ...proxy, proxyUser: { ...proxyUser, isBanned: isUserBanned({ banned, banExpires }) } }
+}
 export type AgentProxySetting = NonNullable<Awaited<ReturnType<typeof findAgentProxy>>>
 
 /** 保存する。代理ユーザーを外すと委任も消す(代理ユーザーの無い委任は意味を持たない) */
@@ -80,10 +87,10 @@ export const saveAgentProxy = async (
 /** 今使える委任の一覧。代理ユーザーが使えない状態なら空にする */
 export const listAgentDelegations = async (agentId: string, tx: Db = prisma): Promise<AgentDelegation[]> => {
   const row = await tx.agentProxy.findFirst({
-    where: { agentId, proxyUser: activeProxyUserWhere },
+    where: { agentId, proxyUser: { isAgent: false } },
     select: { delegations: true, ...proxyUserSelect },
   })
-  return row && !requiresTwoFaSetup(row.proxyUser) ? row.delegations : []
+  return row && isProxyUserAvailable(row.proxyUser) ? row.delegations : []
 }
 
 /** 接続時点で委任されているか(ツールの出し分け用)。実行時の判定は `requireDelegate` で行い直す */
@@ -100,10 +107,10 @@ export const resolveDelegate = async (
   tx: Db = prisma,
 ): Promise<Actor | null> => {
   const row = await tx.agentProxy.findFirst({
-    where: { agentId, delegations: { has: delegation }, proxyUser: activeProxyUserWhere },
+    where: { agentId, delegations: { has: delegation }, proxyUser: { isAgent: false } },
     select: { proxyUserId: true, ...proxyUserSelect },
   })
-  return row && !requiresTwoFaSetup(row.proxyUser) ? { id: row.proxyUserId, role: null } : null
+  return row && isProxyUserAvailable(row.proxyUser) ? { id: row.proxyUserId, role: null } : null
 }
 
 /**
@@ -115,13 +122,13 @@ export const resolveDelegateForWrite = async (
   delegation: AgentDelegation,
   tx: Prisma.TransactionClient,
 ): Promise<Actor | null> => {
-  const [user] = await tx.$queryRaw<{ id: string; twoFactorEnabled: boolean | null }[]>`
-    SELECT "id", "twoFactorEnabled" FROM "user"
+  const [user] = await tx.$queryRaw<(ProxyUserStatus & { id: string })[]>`
+    SELECT "id", "twoFactorEnabled", "banned", "banExpires" FROM "user"
     WHERE "id" = (SELECT "proxyUserId" FROM "agent_proxy" WHERE "agentId" = ${agentId})
-      AND NOT "isAgent" AND "banned" IS NOT TRUE
+      AND NOT "isAgent"
     FOR SHARE
   `
-  if (!user || requiresTwoFaSetup(user)) {
+  if (!user || !isProxyUserAvailable(user)) {
     return null
   }
   const [proxy] = await tx.$queryRaw<{ id: string }[]>`

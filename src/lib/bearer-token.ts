@@ -12,6 +12,7 @@ import { nanoid } from 'nanoid'
 import { createHash } from 'node:crypto'
 import { MCP_SCOPE } from './auth/mcp-scope'
 import { requiresTwoFaSetup } from './auth/two-fa'
+import { getUserRole, isUserBanned, type UserBanStatus } from './auth/user-access'
 import { nowDate, withinMinutes } from './day'
 import { logger } from './logger'
 import type { ResourceAuthResult } from './oauth/oauth-resource'
@@ -44,7 +45,16 @@ export const BEARER_TOKEN_ROW_SELECT = {
   expiresAt: true,
   lastUsedAt: true,
   user: {
-    select: { id: true, name: true, email: true, role: true, banned: true, isAgent: true, twoFactorEnabled: true },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      banned: true,
+      banExpires: true,
+      isAgent: true,
+      twoFactorEnabled: true,
+    },
   },
 } as const
 
@@ -52,12 +62,11 @@ type BearerTokenRow = {
   id: string
   expiresAt: Date | null
   lastUsedAt: Date | null
-  user: {
+  user: UserBanStatus & {
     id: string
     name: string
     email: string
     role: string | null
-    banned: boolean | null
     isAgent: boolean
     twoFactorEnabled: boolean | null
   }
@@ -92,7 +101,7 @@ export const verifyBearerTokenRow = async (
   }
 
   const { user } = row
-  if (user.isAgent !== opts.agentUser || user.banned) {
+  if (user.isAgent !== opts.agentUser || isUserBanned(user, now)) {
     logger.info({ [idKey]: row.id, userId: user.id }, `${label} user unavailable`)
     return { ok: false, error: 'invalid_token' }
   }
@@ -111,7 +120,7 @@ export const verifyBearerTokenRow = async (
   return {
     ok: true,
     auth: {
-      user: { id: user.id, name: user.name, email: user.email, role: user.role },
+      user: { id: user.id, name: user.name, email: user.email, role: getUserRole(user) },
       scopes: [MCP_SCOPE],
       kind: opts.kind,
       clientId: row.id,

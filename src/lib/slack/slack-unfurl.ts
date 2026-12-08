@@ -10,6 +10,7 @@
  */
 
 import { t } from '@/locale/server'
+import { isUserBanned } from '../auth/user-access'
 import { findTicketIdByDisplayId, getTicketAccess } from '../board/board-access'
 import { TICKET_PRIORITY_LOCALE, TICKET_STATUS_LOCALE } from '../board/ticket-enum'
 import { parseTicketUrl, ticketDisplayId, ticketShortPath, type TicketUrlRef } from '../board/ticket-id'
@@ -71,10 +72,10 @@ const resolveSharedBy = async (slackUserId: string) => {
 
   const user = await prisma.user.findUnique({
     where: { id: account.userId },
-    select: { id: true, role: true, locale: true, banned: true },
+    select: { id: true, role: true, locale: true, banned: true, banExpires: true, isAgent: true },
   })
   // 利用停止中の人は Web からは読めないので、Slack 経由でも中身を出さない
-  if (!user || user.banned) {
+  if (!user || user.isAgent || isUserBanned(user)) {
     return null
   }
   return { id: user.id, role: user.role, locale: user.locale }

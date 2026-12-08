@@ -403,6 +403,21 @@ describe('runWikiAnnouncementSchedule', () => {
     expect(updated()).toEqual([{ status: 'sent', sentAt: NOW }])
   })
 
+  it('周回中に BAN の期限を過ぎた送信者の通知は送る', async () => {
+    const banExpires = new Date(NOW.getTime() + 1000)
+    vi.mocked(prisma.wikiAnnouncementNotify.findUniqueOrThrow).mockResolvedValue(
+      scheduledRow({ sender: { ...sender, banned: true, banExpires } }) as never,
+    )
+    vi.mocked(isSlackChannelPostEnabled).mockImplementationOnce(async () => {
+      vi.setSystemTime(new Date(banExpires.getTime() + 1000))
+      return true
+    })
+
+    expect(await runWikiAnnouncementSchedule({ resumeFrom: null })).toBe(1)
+    expect(enqueueNotify).toHaveBeenCalledTimes(1)
+    expect(updated()).toEqual([{ status: 'sent', sentAt: NOW }])
+  })
+
   it('上限を下げる前に予約された長い一言は、送る時点の上限に丸める', async () => {
     vi.mocked(prisma.wikiAnnouncementNotify.findUniqueOrThrow).mockResolvedValue(
       scheduledRow({ message: 'あ'.repeat(1500) }) as never,
