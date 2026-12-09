@@ -98,24 +98,31 @@ Prismaスキーマは `prisma/schema/` 配下にドメインごとのファイ�
 
 #### 未リリースのマイグレーションの統合
 
-1つの版で複数の差分マイグレーションを足した場合は、`Release` で edge をビルドする前に 1 つへまとめてよい。
-まとめてよいのは、最新の `v*` タグより後に追加し、まだどの edge にも含めていないものだけ(edge は公開済みのイメージなので、取得した環境に適用済みの可能性がある)。
-edge に含めていないことは、最後の `Release` のビルド元 commit に、対象を追加した commit が含まれていないことで確かめる。
+最新の `v*` タグより後に追加し、公開済みの edge に一度も含まれていない差分マイグレーションは、edge のビルド前に 1 つへまとめてよい。公開済みの edge を取得した環境では、マイグレーションが適用済みの可能性がある。
+`Release` の手動実行をすべて列挙し、ビルド元コミットで統合対象のディレクトリが存在した実行を調べる。
 
 ```sh
-gh run list --workflow release.yml --limit 1 --json headSha,createdAt
-git merge-base --is-ancestor <対象を追加した commit> <headSha> && echo 'edge に含まれている(まとめない)'
+gh api --paginate 'repos/{owner}/{repo}/actions/workflows/release.yml/runs?per_page=100' \
+  --jq '.workflow_runs[] | select(.event == "workflow_dispatch") | [.id, .head_sha, .status] | @tsv'
+git ls-tree --name-only '<ビルド元SHA>' -- 'prisma/migrations/<統合対象のディレクトリ名>'
+
+# 対象ディレクトリが見つかった実行では、再実行前の試行も含めて公開ステップを確認する
+gh api --paginate 'repos/{owner}/{repo}/actions/runs/<実行ID>/jobs?filter=all&per_page=100' \
+  --jq '.jobs[] | select(.name == "edge") | .steps[] | select(.name == "Create manifest list") | [.status, .conclusion] | @tsv'
 ```
 
-まとめたマイグレーションは手で連結せず、前の版の時点まで適用した DB とスキーマの差分から Prisma に生成させる。
-enum に足した値を、別のマイグレーションでその値の既定値などに使っている場合は、1 つにまとめると PostgreSQL がエラーにするのでまとめない(下の検証の `migrate deploy` で失敗して分かる)。
+`Create manifest list` が一度でも成功した実行に対象が含まれていれば、統合対象から外す。公開ステップはタグを更新した後に検査も行うため、失敗やキャンセルで終わったときもログでタグの更新有無を確認する。ビルド元コミットや公開状況を確認できない場合は、判断を保留する。
+
+統合前に元の `migration.sql` を読み、Prisma のスキーマ差分で再現できる変更だけを対象にする。既存行のバックフィル、列名変更でのデータ引き継ぎ、トリガーなど、この差分で保持できない処理があれば、元のマイグレーションを残す。空の DB への適用とスキーマ差分の確認では、こうした処理の欠落は検出できない。
+enum に足した値を別のマイグレーションで既定値などに使っている場合も、PostgreSQL では追加をコミットしてから利用する必要があるため、別々に適用する。
+統合版は、統合対象を除いたマイグレーションを適用した DB と Prisma スキーマの差分から生成する。
 
 ```sh
 # 作業用の DB(.env の DATABASE_URL の DB 名だけ変えたもの)
 docker exec devuntu-postgres createdb -U devuser devuntu-squash
 export SQUASH_URL='postgresql://devuser:<パスワード>@localhost:5432/devuntu-squash?schema=public'
 
-# まとめる対象のディレクトリを prisma/migrations の外へ退避してから、前の版の時点まで適用
+# まとめる対象のディレクトリを prisma/migrations の外へ退避してから、残りを適用
 DATABASE_URL="$SQUASH_URL" pnpm exec prisma migrate deploy
 
 # スキーマとの差分を、まとめたマイグレーションにする(名前は対象のうち最も古いタイムスタンプ + 内容)
@@ -132,21 +139,34 @@ DATABASE_URL="$SQUASH_URL" pnpm exec prisma migrate diff --from-config-datasourc
 docker exec devuntu-postgres dropdb -U devuser devuntu-squash
 ```
 
-まとめる前のマイグレーションを適用済みの開発 DB(並行 clone の `devuntu-agent` なども)は、DB ごとに履歴だけ付け替える(作業前に `pnpm full:backup`)。
-スキーマは同じなので DDL は流さない。付け替えないと、次の `pnpm migrate` で履歴の不一致によりリセットを求められる。
+まとめる前のマイグレーションを適用済みの開発 DB(並行 clone の `devuntu-agent` なども)は、DB ごとに履歴だけを付け替える。
+バックアップから最終確認まで、対象 clone の `.env` にある `DATABASE_URL` を同じ接続先として明示する。`pnpm full:backup` はその clone で実行し、先に DB と S3 のバックアップを取得する。
 
-1. まとめる前のブランチのまま `pnpm exec prisma migrate status` を実行し、まとめる対象が全部適用済みであることを確かめる。
-   未適用が残っていれば先に `pnpm migrate` で適用する(一部だけ適用済みのまま付け替えると、流していない変更まで適用済みとして記録される)
-2. まとめた後のブランチで、まとめる前の名前の行を消し、まとめたマイグレーションを適用済みとして記録する
+1. まとめる前のブランチのまま、対象の DB をバックアップし、旧マイグレーションがすべて適用済みか確認する。未適用が残っていれば、同じ接続先を指定して `pnpm migrate` で適用してから再確認する。
 
-```sh
-docker exec devuntu-postgres psql -U devuser -d <DB名> \
-  -c "DELETE FROM _prisma_migrations WHERE migration_name IN ('<まとめる前の名前>', ...)"
-pnpm exec prisma migrate resolve --applied <タイムスタンプ>_<名前>   # .env の DATABASE_URL の DB が対象
-pnpm exec prisma migrate status   # Database schema is up to date! になること
-```
+   ```sh
+   HISTORY_DB_URL='<対象 clone の .env の DATABASE_URL>'
+   DATABASE_URL="$HISTORY_DB_URL" pnpm full:backup &&
+     DATABASE_URL="$HISTORY_DB_URL" pnpm exec prisma migrate status
+   ```
 
-付け替えより前に取ったバックアップを `pnpm full:restore` で戻した場合は、履歴がまとめる前の名前に戻るので、もう一度付け替える。
+2. 同じシェルでまとめた後のブランチに切り替える。統合版を適用済みとして記録し、成功したら旧マイグレーションの履歴を削除する。付け替えが終わるまで対象 DB への他のマイグレーション操作を止めておく。
+
+   ```sh
+   (
+     set -e
+     export DATABASE_URL="$HISTORY_DB_URL"
+     pnpm exec prisma migrate diff --from-config-datasource --to-schema prisma/schema --exit-code
+     pnpm exec prisma migrate resolve --applied '<統合後のマイグレーション名>'
+     pnpm exec prisma db execute --stdin <<'SQL'
+   DELETE FROM _prisma_migrations WHERE migration_name IN ('<旧マイグレーション名1>', '<旧マイグレーション名2>');
+   SQL
+     pnpm exec prisma migrate status
+   )
+   ```
+
+旧マイグレーション名は統合した件数分を列挙する。完了時は `Database schema is up to date!` と表示される。
+統合版の登録に成功してから中断した場合は、同じ DB で旧履歴の削除から再開する。付け替え前のバックアップを `pnpm full:restore` で戻すと旧履歴に戻るので、もう一度付け替える。
 
 ## 同一PCでの並行clone(エージェント開発用など)
 
