@@ -1,4 +1,4 @@
-import { hasDelegation } from '@/lib/agent/agent-proxy'
+import { hasDelegation, isHumanOrDelegated } from '@/lib/agent/agent-proxy'
 import { TICKET_CHILD_ADVANCES, TICKET_RELATION_FILTERS } from '@/lib/board/ticket-relation-rule'
 import { ASSIGNEE_NONE } from '@/lib/board/ticket-search'
 import { AGENT_MCP_SERVER_NAME, MCP_SERVER_NAME } from '@/lib/mcp/mcp'
@@ -185,9 +185,6 @@ const mcpTicketSearchSchema = scTicketSearch.extend({
   limit: z.number().int().min(1).max(50).optional(),
 })
 
-/** エージェントモードを変えるツールを出すか。承認者は人なので、エージェントは委任されたときだけ */
-const canSetAgentModeTool = (auth: ResourceAuth) => auth.kind !== 'agent' || hasDelegation(auth, 'agentMode')
-
 /** エージェントモードの変更は自動実行の承認を兼ねるので、承認者(人)の経路と、委任されたエージェントにだけ出す */
 const registerSetAgentModeTool = (server: McpServer, auth: ResourceAuth) => {
   server.registerTool(
@@ -326,7 +323,9 @@ export const createDevuntuMcpServer = (auth: ResourceAuth, opts?: { events?: Mcp
       description: `Creates a new ticket on a board. Specify parentId to create it as a child ticket. ${ACCEPTANCE_CRITERIA_GUIDE}`,
       // エージェントは承認者になれないので、委任が無ければ付けられない agentMode は見せない
       inputSchema: z.strictObject(
-        canSetAgentModeTool(auth) ? mcpCreateTicketSchema.shape : mcpCreateTicketSchema.omit({ agentMode: true }).shape,
+        isHumanOrDelegated(auth, 'agentMode')
+          ? mcpCreateTicketSchema.shape
+          : mcpCreateTicketSchema.omit({ agentMode: true }).shape,
       ),
     },
     async ({ acceptanceCriteria, ...input }) =>
@@ -361,7 +360,7 @@ export const createDevuntuMcpServer = (auth: ResourceAuth, opts?: { events?: Mcp
     async ({ ticketId }) => jsonResult(await deleteTicketForMcp(auth, ticketId)),
   )
 
-  const canAnnounce = auth.kind !== 'agent' || hasDelegation(auth, 'announcement')
+  const canAnnounce = isHumanOrDelegated(auth, 'announcement')
   server.registerTool(
     'add_ticket_comment',
     {
@@ -511,7 +510,7 @@ export const createDevuntuMcpServer = (auth: ResourceAuth, opts?: { events?: Mcp
     if (hasDelegation(auth, 'manageBoard')) {
       registerUpdateBoardTool(server, auth)
     }
-    if (canSetAgentModeTool(auth)) {
+    if (isHumanOrDelegated(auth, 'agentMode')) {
       registerSetAgentModeTool(server, auth)
     }
   } else {

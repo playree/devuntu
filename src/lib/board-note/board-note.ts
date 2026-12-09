@@ -8,6 +8,7 @@
 
 import type { Prisma } from '@/generated/prisma/client'
 import type { BoardNoteKind } from '@/generated/prisma/enums'
+import { assertDelegateAccess } from '../agent/agent-proxy'
 import { assertBoardAccess, type Actor } from '../board/board-access'
 import { lockBoardRow } from '../board/row-lock'
 import { splitKeywords } from '../board/ticket-search'
@@ -81,13 +82,11 @@ const assertKnowledgeAllowed = async (
     throw errKnowledgeDenied(denial)
   }
   if (writer.via === 'mcp' && writer.agent && writer.resolveDelegate) {
-    const delegate = await writer.resolveDelegate(tx)
-    if (!delegate) {
-      throw errKnowledgeDenied('agent')
-    }
-    await assertBoardAccess(delegate, boardId, 'write', tx).catch((error: unknown) => {
-      throw error instanceof ClientError ? errKnowledgeDenied('proxy') : error
-    })
+    const delegate = await assertDelegateAccess(
+      await writer.resolveDelegate(tx),
+      (actor) => assertBoardAccess(actor, boardId, 'write', tx),
+      errKnowledgeDenied,
+    )
     return delegate.id
   }
 }

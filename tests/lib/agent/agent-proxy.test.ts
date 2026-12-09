@@ -4,11 +4,15 @@
  */
 
 import {
+  assertDelegateAccess,
   hasDelegation,
+  isHumanOrDelegated,
   listAgentDelegations,
   requireDelegate,
+  requireDelegateIfAgent,
   resolveDelegate,
   resolveDelegateForWrite,
+  resolveHumanActor,
   saveAgentProxy,
 } from '@/lib/agent/agent-proxy'
 import { requiresTwoFaSetup } from '@/lib/auth/two-fa'
@@ -43,8 +47,8 @@ describe('resolveDelegate', () => {
 
     expect(await resolveDelegate(AGENT, 'createBoard')).toEqual({ id: PROXY, role: null })
     expect(agentProxy.findFirst).toHaveBeenCalledWith({
-      where: { agentId: AGENT, delegations: { has: 'createBoard' }, proxyUser: { isAgent: false } },
-      select: { proxyUserId: true, proxyUser: proxyUserSelect },
+      where: { agentId: AGENT, proxyUser: { isAgent: false }, delegations: { has: 'createBoard' } },
+      select: { proxyUserId: true, delegations: true, proxyUser: proxyUserSelect },
     })
   })
 
@@ -138,7 +142,7 @@ describe('listAgentDelegations', () => {
     expect(await listAgentDelegations(AGENT)).toEqual(['createBoard', 'announcement'])
     expect(agentProxy.findFirst).toHaveBeenCalledWith({
       where: { agentId: AGENT, proxyUser: { isAgent: false } },
-      select: { delegations: true, proxyUser: proxyUserSelect },
+      select: { proxyUserId: true, delegations: true, proxyUser: proxyUserSelect },
     })
 
     agentProxy.findFirst.mockResolvedValueOnce(null)
@@ -152,6 +156,88 @@ describe('hasDelegation', () => {
     expect(hasDelegation(agentAuth({ delegations: ['agentMode'] }), 'createBoard')).toBe(false)
     expect(hasDelegation(agentAuth(), 'agentMode')).toBe(false)
     expect(hasDelegation(oauthAuth({ delegations: ['agentMode'] }), 'agentMode')).toBe(false)
+  })
+})
+
+describe('isHumanOrDelegated', () => {
+  it('人は委任に関係なく通し、エージェントは接続に載った委任があるときだけ通す', () => {
+    expect(isHumanOrDelegated(oauthAuth(), 'agentMode')).toBe(true)
+    expect(isHumanOrDelegated(agentAuth({ delegations: ['agentMode'] }), 'agentMode')).toBe(true)
+    expect(isHumanOrDelegated(agentAuth({ delegations: ['announcement'] }), 'agentMode')).toBe(false)
+  })
+})
+
+describe('resolveHumanActor', () => {
+  it('人は本人を返し、問い合わせない', async () => {
+    const auth = oauthAuth()
+    expect(await resolveHumanActor(auth, 'agentMode')).toBe(auth.user)
+    expect(agentProxy.findFirst).not.toHaveBeenCalled()
+  })
+
+  it('委任されたエージェントは代理ユーザーを返す', async () => {
+    agentProxy.findFirst.mockResolvedValue({ proxyUserId: PROXY, delegations: ['agentMode'], proxyUser } as never)
+    expect(await resolveHumanActor(agentAuth({ delegations: ['agentMode'] }), 'agentMode')).toEqual({
+      id: PROXY,
+      role: null,
+    })
+  })
+
+  it('接続に委任が載っていないエージェントは問い合わせずに null', async () => {
+    expect(await resolveHumanActor(agentAuth(), 'agentMode')).toBeNull()
+    expect(agentProxy.findFirst).not.toHaveBeenCalled()
+  })
+})
+
+describe('requireDelegateIfAgent', () => {
+  it('人は代理ではないので問い合わせずに undefined', async () => {
+    await expect(requireDelegateIfAgent(oauthAuth(), 'agentMode', prisma)).resolves.toBeUndefined()
+    expect(prisma.$queryRaw).not.toHaveBeenCalled()
+  })
+
+  it('エージェントは requireDelegate と同じく、委任が使えなければ中断する', async () => {
+    vi.mocked(prisma.$queryRaw).mockResolvedValueOnce([])
+    await expect(requireDelegateIfAgent(agentAuth(), 'agentMode', prisma)).rejects.toThrow(ClientError)
+  })
+})
+
+describe('assertDelegateAccess', () => {
+  const denied = vi.fn((reason: 'agent' | 'proxy') => new ClientError(INVALID_OPERATION, reason))
+  const delegate = { id: PROXY, role: null }
+
+  it('代理ユーザーが無ければ agent で拒否し、権限確認をしない', async () => {
+    const check = vi.fn()
+    await expect(assertDelegateAccess(null, check, denied)).rejects.toThrow('agent')
+    expect(check).not.toHaveBeenCalled()
+  })
+
+  it('権限確認が false を返すか ClientError を投げれば proxy で拒否する', async () => {
+    await expect(assertDelegateAccess(delegate, async () => false, denied)).rejects.toThrow('proxy')
+    await expect(
+      assertDelegateAccess(
+        delegate,
+        async () => {
+          throw new ClientError(INVALID_OPERATION, 'forbidden')
+        },
+        denied,
+      ),
+    ).rejects.toThrow('proxy')
+  })
+
+  it('ClientError 以外の例外はそのまま伝える', async () => {
+    const error = new Error('db down')
+    await expect(
+      assertDelegateAccess(
+        delegate,
+        async () => {
+          throw error
+        },
+        denied,
+      ),
+    ).rejects.toBe(error)
+  })
+
+  it('権限があれば代理ユーザーを返す', async () => {
+    await expect(assertDelegateAccess(delegate, async () => ({ canEdit: true }), denied)).resolves.toBe(delegate)
   })
 })
 

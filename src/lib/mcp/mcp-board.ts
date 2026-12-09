@@ -9,7 +9,7 @@
  */
 
 import { listApprovableAgents } from '@/lib/agent/agent-approver'
-import { hasDelegation, resolveDelegate } from '@/lib/agent/agent-proxy'
+import { isHumanOrDelegated, resolveHumanActor } from '@/lib/agent/agent-proxy'
 import { findBoardNoteIndex } from '@/lib/board-note/board-note'
 import { countTicketsByBoard, listAccessibleBoards } from '@/lib/board/board'
 import { assertBoardAccess } from '@/lib/board/board-access'
@@ -65,11 +65,8 @@ export const listBoardsForMcp = async (auth: ResourceAuth, opts?: { includeArchi
 
 /** agentMode を付けられる担当エージェント。人は自分が承認者のもの、委任されたエージェントは代理ユーザーが承認者のもの */
 const approvableAgentsFor = async (auth: ResourceAuth) => {
-  if (auth.kind !== 'agent') {
-    return listApprovableAgents(auth.user.id)
-  }
-  const delegate = hasDelegation(auth, 'agentMode') ? await resolveDelegate(auth.user.id, 'agentMode') : null
-  return delegate ? listApprovableAgents(delegate.id) : []
+  const approver = await resolveHumanActor(auth, 'agentMode')
+  return approver ? listApprovableAgents(approver.id) : []
 }
 
 export const getBoardForMcp = async (auth: ResourceAuth, boardIdOrKey: string) => {
@@ -98,11 +95,11 @@ export const getBoardForMcp = async (auth: ResourceAuth, boardIdOrKey: string) =
     findBoardNoteIndex(id),
     findBoardWikiSpaceIndex(auth.user, id),
     // アナウンスを投稿できないエージェントには返さない
-    auth.kind === 'agent' && !hasDelegation(auth, 'announcement') ? false : isChannelNotifyEnabled(id, 'announcement'),
+    isHumanOrDelegated(auth, 'announcement') ? isChannelNotifyEnabled(id, 'announcement') : false,
     // エージェントモードを付けられるのは承認者(人)だけ。委任されたエージェントは代理ユーザーで引く
     approvableAgentsFor(auth),
   ])
-  const showCanSetAgentMode = auth.kind !== 'agent' || hasDelegation(auth, 'agentMode')
+  const showCanSetAgentMode = isHumanOrDelegated(auth, 'agentMode')
   const approvableIds = new Set(approvable.map((agent) => agent.id))
 
   const mergeCompletion = mergeCompletionOf(board.gitSettings)

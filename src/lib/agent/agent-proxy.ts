@@ -84,18 +84,26 @@ export const saveAgentProxy = async (
   logger.info({ agentId, proxyUserId, delegations: data.delegations, updatedById }, 'agent proxy saved')
 }
 
-/** 今使える委任の一覧。代理ユーザーが使えない状態なら空にする */
-export const listAgentDelegations = async (agentId: string, tx: Db = prisma): Promise<AgentDelegation[]> => {
+/** 代理ユーザーが使える状態の代理の設定。delegation を渡すと、その委任を含むものに限る */
+const findAvailableProxy = async (agentId: string, tx: Db, delegation?: AgentDelegation) => {
   const row = await tx.agentProxy.findFirst({
-    where: { agentId, proxyUser: { isAgent: false } },
-    select: { delegations: true, ...proxyUserSelect },
+    where: { agentId, proxyUser: { isAgent: false }, ...(delegation && { delegations: { has: delegation } }) },
+    select: { proxyUserId: true, delegations: true, ...proxyUserSelect },
   })
-  return row && isProxyUserAvailable(row.proxyUser) ? row.delegations : []
+  return row && isProxyUserAvailable(row.proxyUser) ? row : null
 }
+
+/** 今使える委任の一覧。代理ユーザーが使えない状態なら空にする */
+export const listAgentDelegations = async (agentId: string, tx: Db = prisma): Promise<AgentDelegation[]> =>
+  (await findAvailableProxy(agentId, tx))?.delegations ?? []
 
 /** 接続時点で委任されているか(ツールの出し分け用)。実行時の判定は `requireDelegate` で行い直す */
 export const hasDelegation = (auth: ResourceAuth, delegation: AgentDelegation): boolean =>
   auth.kind === 'agent' && (auth.delegations?.includes(delegation) ?? false)
+
+/** 人、または接続時点で委任されているエージェントか(人の MCP にだけ開いている操作の、ツールと応答の出し分け用) */
+export const isHumanOrDelegated = (auth: ResourceAuth, delegation: AgentDelegation): boolean =>
+  auth.kind !== 'agent' || hasDelegation(auth, delegation)
 
 /**
  * 委任された操作の代理ユーザーを、判定に使う Actor として返す。委任が無い・代理ユーザーが使えなければ null。
@@ -106,11 +114,16 @@ export const resolveDelegate = async (
   delegation: AgentDelegation,
   tx: Db = prisma,
 ): Promise<Actor | null> => {
-  const row = await tx.agentProxy.findFirst({
-    where: { agentId, delegations: { has: delegation }, proxyUser: { isAgent: false } },
-    select: { proxyUserId: true, ...proxyUserSelect },
-  })
-  return row && isProxyUserAvailable(row.proxyUser) ? { id: row.proxyUserId, role: null } : null
+  const row = await findAvailableProxy(agentId, tx, delegation)
+  return row && { id: row.proxyUserId, role: null }
+}
+
+/** 人の MCP にだけ開いている操作を、誰の権限で判定するか。人は本人、委任されたエージェントは代理ユーザー、それ以外は null */
+export const resolveHumanActor = async (auth: ResourceAuth, delegation: AgentDelegation): Promise<Actor | null> => {
+  if (auth.kind !== 'agent') {
+    return auth.user
+  }
+  return hasDelegation(auth, delegation) ? await resolveDelegate(auth.user.id, delegation) : null
 }
 
 /**
@@ -151,6 +164,38 @@ export const requireDelegate = async (
   const delegate = auth.kind === 'agent' ? await resolveDelegateForWrite(auth.user.id, delegation, tx) : null
   if (!delegate) {
     throw errDelegationUnavailable(delegation)
+  }
+  return delegate
+}
+
+export const requireDelegateIfAgent = async (
+  auth: ResourceAuth,
+  delegation: AgentDelegation,
+  tx: Prisma.TransactionClient,
+): Promise<Actor | undefined> => (auth.kind === 'agent' ? await requireDelegate(auth, delegation, tx) : undefined)
+
+/**
+ * 解決した代理ユーザーが、操作の対象に対しても権限を持つか確かめる。
+ * 代理ユーザーが無ければ denied('agent')、check が false を返すか ClientError を投げれば denied('proxy') を投げる。
+ * check は真偽値か、assert 系の関数が返す権限の情報を返す(null を「権限なし」として返す取得関数は false に変換して渡す)。
+ * 代理ユーザーの解決(`resolveDelegateForWrite` のロック)は呼び出し側で先に済ませる
+ */
+export const assertDelegateAccess = async (
+  delegate: Actor | null,
+  check: (delegate: Actor) => Promise<boolean | object>,
+  denied: (reason: 'agent' | 'proxy') => Error,
+): Promise<Actor> => {
+  if (!delegate) {
+    throw denied('agent')
+  }
+  const allowed = await check(delegate).catch((error: unknown) => {
+    if (error instanceof ClientError) {
+      return false
+    }
+    throw error
+  })
+  if (!allowed) {
+    throw denied('proxy')
   }
   return delegate
 }

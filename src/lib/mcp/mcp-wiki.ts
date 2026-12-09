@@ -12,7 +12,13 @@
 import type { WikiPageType } from '@/generated/prisma/enums'
 import type { McpServer } from '@modelcontextprotocol/server'
 import { z } from 'zod'
-import { hasDelegation, resolveDelegateForWrite, type ResolveWriteDelegate } from '../agent/agent-proxy'
+import {
+  assertDelegateAccess,
+  hasDelegation,
+  isHumanOrDelegated,
+  resolveDelegateForWrite,
+  type ResolveWriteDelegate,
+} from '../agent/agent-proxy'
 import { MAX_TAG_NAME } from '../board/tag-rule'
 import { MAX_TEMPLATE_NAME } from '../board/ticket-template-rule'
 import { ClientError, errValidation } from '../error'
@@ -426,16 +432,12 @@ export const deleteWikiPageForMcp = async (
   }
   const resolveDelegate: ResolveWriteDelegate | undefined =
     agent && input.recursive
-      ? async (tx) => {
-          const delegate = await resolveDelegateForWrite(auth.user.id, 'wikiRecursiveDelete', tx)
-          if (!delegate) {
-            throw errAgentRecursiveDeleteDenied('agent')
-          }
-          await assertWikiSpaceAccess(delegate, access.spaceId, 'write', tx).catch((error: unknown) => {
-            throw error instanceof ClientError ? errAgentRecursiveDeleteDenied('proxy') : error
-          })
-          return delegate
-        }
+      ? async (tx) =>
+          assertDelegateAccess(
+            await resolveDelegateForWrite(auth.user.id, 'wikiRecursiveDelete', tx),
+            (delegate) => assertWikiSpaceAccess(delegate, access.spaceId, 'write', tx),
+            errAgentRecursiveDeleteDenied,
+          )
       : undefined
   const ticketId = input.ticketId ? await resolveTicketId(auth, input.ticketId) : null
   try {
@@ -660,7 +662,7 @@ export const registerWikiTools = (server: McpServer, auth: ResourceAuth) => {
     async (input) => jsonResult(await saveWikiPageForMcp(auth, input)),
   )
 
-  const canDeleteDescendants = auth.kind !== 'agent' || hasDelegation(auth, 'wikiRecursiveDelete')
+  const canDeleteDescendants = isHumanOrDelegated(auth, 'wikiRecursiveDelete')
   server.registerTool(
     'delete_wiki_page',
     {

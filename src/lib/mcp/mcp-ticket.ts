@@ -1,8 +1,14 @@
 import type { AgentTaskMode, TicketCommentType, TicketPriority, TicketStatus } from '@/generated/prisma/enums'
-import { isAgentApprover } from '@/lib/agent/agent-approver'
-import { setTicketAgentMode } from '@/lib/agent/agent-mode'
+import { canProxyEditAgentMode, setTicketAgentMode } from '@/lib/agent/agent-mode'
 import { assertAgentReportAllowed } from '@/lib/agent/agent-plan-guard'
-import { hasDelegation, requireDelegate, resolveDelegate, resolveDelegateForWrite } from '@/lib/agent/agent-proxy'
+import {
+  assertDelegateAccess,
+  hasDelegation,
+  isHumanOrDelegated,
+  requireDelegateIfAgent,
+  resolveDelegateForWrite,
+  resolveHumanActor,
+} from '@/lib/agent/agent-proxy'
 import { findBoardNoteIndex } from '@/lib/board-note/board-note'
 import {
   assertBoardAccess,
@@ -82,8 +88,8 @@ const agentModeCheckerFor = (auth: ResourceAuth): ((access: TicketAccess) => Pro
     return null
   }
   return async (access) => {
-    const delegate = await resolveDelegate(auth.user.id, 'agentMode')
-    return !!delegate && !access.archived && !!access.assigneeId && isAgentApprover(delegate.id, access.assigneeId)
+    const delegate = await resolveHumanActor(auth, 'agentMode')
+    return !!delegate && (await canProxyEditAgentMode(access, delegate.id))
   }
 }
 
@@ -146,7 +152,7 @@ export const getTicketForMcp = async (auth: ResourceAuth, ticketIdOrDisplayId: s
       // ボードに割り当てられた Wiki スペースも同じくボード内の情報なので承認者には見せない
       access.boardRole ? findBoardWikiSpaceIndex(auth.user, access.boardId) : {},
       // ボードの通知設定もボード内の情報なので承認者には見せない。アナウンスを投稿できないエージェントにも返さない
-      access.boardRole && (auth.kind !== 'agent' || hasDelegation(auth, 'announcement'))
+      access.boardRole && isHumanOrDelegated(auth, 'announcement')
         ? isChannelNotifyEnabled(access.boardId, 'announcement')
         : false,
       listContentAttachments(attachmentKeys, access.boardId),
@@ -384,7 +390,7 @@ export const createTicketForMcp = async (
       assigneeId: resolveAssigneeId(input.assigneeId, auth.user.id),
     })
     if (agentMode) {
-      const delegate = auth.kind === 'agent' ? await requireDelegate(auth, 'agentMode', tx) : undefined
+      const delegate = await requireDelegateIfAgent(auth, 'agentMode', tx)
       await setTicketAgentMode(auth.user, created.id, agentMode, tx, delegate)
     }
     return created
@@ -405,7 +411,7 @@ export const setAgentModeForMcp = async (
 ) => {
   const id = await resolveTicketId(auth, ticketIdOrDisplayId)
   return await prisma.$transaction(async (tx) => {
-    const delegate = auth.kind === 'agent' ? await requireDelegate(auth, 'agentMode', tx) : undefined
+    const delegate = await requireDelegateIfAgent(auth, 'agentMode', tx)
     return setTicketAgentMode(auth.user, id, agentMode, tx, delegate)
   })
 }
@@ -516,16 +522,12 @@ export const addTicketCommentForMcp = async (
     { ticketId, content, type, parentId },
     isAnnouncement && agent
       ? {
-          resolveDelegate: async (tx) => {
-            const delegate = await resolveDelegateForWrite(auth.user.id, 'announcement', tx)
-            if (!delegate) {
-              throw errAnnouncementDenied('agent')
-            }
-            if (!(await getTicketAccess(delegate, ticketId, tx))?.canEdit) {
-              throw errAnnouncementDenied('proxy')
-            }
-            return delegate
-          },
+          resolveDelegate: async (tx) =>
+            assertDelegateAccess(
+              await resolveDelegateForWrite(auth.user.id, 'announcement', tx),
+              async (delegate) => (await getTicketAccess(delegate, ticketId, tx))?.canEdit ?? false,
+              errAnnouncementDenied,
+            ),
         }
       : undefined,
   )
