@@ -56,7 +56,7 @@ import {
   zTicketPriority,
   zTicketStatus,
 } from '@/lib/schema/schema-ticket'
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import { McpServer } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 import { jsonResult, TOOL_ANNOTATIONS } from './mcp'
 
@@ -214,7 +214,14 @@ const registerSetAgentModeTool = (server: McpServer, auth: ResourceAuth) => {
 export const createDevuntuMcpServer = (auth: ResourceAuth) => {
   const server = new McpServer(
     { name: SERVER_NAME[auth.kind], version: '1.0.0' },
-    { instructions: mcpInstructions(auth.kind, auth.delegations) },
+    {
+      instructions: mcpInstructions(auth.kind, auth.delegations),
+      /**
+       * ツールの一覧は接続(リクエスト)ごとに決まり、途中で変わったことを知らせる手段を持たない。
+       * listChanged を出さなければ、2026-07-28 の `subscriptions/listen` は受け付けた直後に閉じる(張りっぱなしのストリームを作らない)
+       */
+      capabilities: { tools: { listChanged: false } },
+    },
   )
   guardMcpToolErrors(server)
 

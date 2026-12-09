@@ -5,8 +5,18 @@ import { logger } from '@/lib/logger'
 import { createDevuntuMcpServer } from '@/lib/mcp/mcp-server'
 import { isMcpToken, verifyMcpToken } from '@/lib/mcp/mcp-token'
 import { MCP_RESOURCE_METADATA_URL } from '@/lib/oauth/oauth-metadata'
-import { parseBearerToken, verifyMcpAccessToken, type ResourceAuthError } from '@/lib/oauth/oauth-resource'
-import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
+import {
+  parseBearerToken,
+  verifyMcpAccessToken,
+  type ResourceAuth,
+  type ResourceAuthError,
+} from '@/lib/oauth/oauth-resource'
+import {
+  createMcpHandler,
+  isLegacyRequest,
+  WebStandardStreamableHTTPServerTransport,
+  type AuthInfo,
+} from '@modelcontextprotocol/server'
 
 /**
  * MCP サーバーの入口。
@@ -43,15 +53,57 @@ const unauthorized = (error?: ResourceAuthError) =>
     },
   )
 
-/**
- * 通知を使わない最小構成のため、GET(サーバー→クライアント通知用SSE確立)と
- * DELETE(セッション終了)には対応しない。
- */
+/** 検証済みの認可情報を SDK の `authInfo` に載せてサーバーの生成まで運ぶためのキー */
+const AUTH_KEY = 'devuntu'
+
+const toAuthInfo = (token: string, auth: ResourceAuth): AuthInfo => ({
+  token,
+  clientId: auth.clientId,
+  scopes: auth.scopes,
+  extra: { [AUTH_KEY]: auth },
+})
+
 const methodNotAllowed = () =>
   Response.json(
     { jsonrpc: '2.0', error: { code: -32000, message: 'Method not allowed' }, id: null },
     { status: 405, headers: { 'Cache-Control': 'no-store' } },
   )
+
+/**
+ * プロトコル 2026-07-28(`server/discover` と、リクエストごとの `_meta` の封筒)の経路。
+ * サーバーはリクエストごとに `createDevuntuMcpServer` で作り、認可情報は `authInfo` から受け取る。
+ * 2025 系は `serveLegacy` が受けるので、ここでは受けない
+ */
+const modernHandler = createMcpHandler(
+  ({ authInfo }) => {
+    const auth = authInfo?.extra?.[AUTH_KEY] as ResourceAuth | undefined
+    if (!auth) {
+      throw new Error('mcp request without verified auth')
+    }
+    return createDevuntuMcpServer(auth)
+  },
+  {
+    legacy: 'reject',
+    onerror: (err) => logger.warn({ err }, 'mcp request rejected'),
+    logger: {
+      warn: (...args) => logger.warn({ err: args.find((arg) => arg instanceof Error), args }, 'mcp sdk warning'),
+    },
+  },
+)
+
+/**
+ * 2025 系(`initialize` で始まる)の経路。セッションを持たず応答は JSON 1 本にする
+ */
+const serveLegacy = async (request: Request, auth: ResourceAuth): Promise<Response> => {
+  const server = createDevuntuMcpServer(auth)
+  // ステートレストランスポートはリクエストごとに新規生成する必要がある
+  const transport = new WebStandardStreamableHTTPServerTransport({
+    sessionIdGenerator: undefined,
+    enableJsonResponse: true,
+  })
+  await server.connect(transport)
+  return transport.handleRequest(request)
+}
 
 const handler = async (request: Request) => {
   const token = parseBearerToken(request.headers.get('authorization'))
@@ -77,16 +129,11 @@ const handler = async (request: Request) => {
     result.auth.kind === 'agent'
       ? { ...result.auth, delegations: await listAgentDelegations(result.auth.user.id) }
       : result.auth
-  const server = createDevuntuMcpServer(auth)
-  // ステートレストランスポートはリクエストごとに新規生成する必要がある
-  const transport = new WebStandardStreamableHTTPServerTransport({
-    sessionIdGenerator: undefined,
-    enableJsonResponse: true,
-  })
 
   try {
-    await server.connect(transport)
-    return await transport.handleRequest(request)
+    return (await isLegacyRequest(request))
+      ? await serveLegacy(request, auth)
+      : await modernHandler.fetch(request, { authInfo: toAuthInfo(token, auth) })
   } catch (e) {
     logger.error({ error: e instanceof Error ? e.message : e }, 'mcp request failed')
     return Response.json(

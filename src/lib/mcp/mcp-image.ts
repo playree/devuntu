@@ -12,7 +12,7 @@
 
 import { LocaleItem } from '@/locale'
 import { t } from '@/locale/server'
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import type { McpServer } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 import { assertBoardAccess, assertTicketAccess } from '../board/board-access'
 import { errInvalidOperation, errValidation } from '../error'

@@ -7,7 +7,7 @@
  * 代理ユーザーの権限で通す(`agent-proxy.ts`)。
  */
 
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import type { McpServer } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 import { hasDelegation, resolveDelegateForWrite } from '../agent/agent-proxy'
 import {

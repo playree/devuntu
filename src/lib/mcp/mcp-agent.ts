@@ -9,7 +9,7 @@
  * `get_agent_task` でもう一度判定する。処理を見送る判断は Claude に委ねる。
  */
 
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import type { McpServer } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 import { AGENT_CLI_KINDS } from '../agent/agent'
 import { activeWindowLabel, evaluateRunnerActivity } from '../agent/agent-activity'

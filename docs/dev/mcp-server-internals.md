@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: MCP サーバーの仕組み(開発者向け)
-updated: 2026-12-07
+updated: 2026-12-09
 ---
 
 # MCP サーバーの仕組み(開発者向け)
@@ -33,6 +33,26 @@ MCP サーバーの認証の振り分け・ツールの入力仕様・実装上�
 - クライアントへ返す MCP サーバー名(`serverInfo.name`)は `auth.kind` に応じて出し分けている(`src/lib/mcp/mcp-server.ts`)。
   人間は経路によらず `devuntu`、AIエージェントは `devuntu-agent` を名乗るので、`claude mcp list` の表示や登録コマンドの時点で
   自動運用の経路を取り違えにくい
+
+## 対応プロトコル版とトランスポート
+
+SDK は v2 系(`@modelcontextprotocol/server`)。1 つのエンドポイント(`src/app/api/mcp/route.ts`)で、プロトコル 2026-07-28 と 2025 系の両方を受ける。
+どちらの経路かは SDK の `isLegacyRequest`(`createMcpHandler` 自身が使う判定と同じもの)で振り分ける。
+
+| 版            | 始まり方          | 処理                                                                                                                                           |
+| ------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-07-28    | `server/discover` | `createMcpHandler`(`legacy: 'reject'`)。リクエストごとの封筒(`_meta` のクライアント情報・能力)で処理し、セッションは無い                       |
+| 2025-11-25 等 | `initialize`      | 従来どおり `WebStandardStreamableHTTPServerTransport` をセッション無し・`enableJsonResponse: true` でリクエストごとに作る。GET / DELETE は 405 |
+
+- 2025 系を SDK のフォールバック(`legacy: 'stateless'`)に任せないのは、フォールバックの応答が SSE になるため。
+  JSON 1 本の応答を前提にしたクライアントや、SSE をバッファするリバースプロキシで今までの動きを変えない
+- トークンの検証は SDK に任せず入口で行う。2026-07-28 の経路では、検証済みの `ResourceAuth` を `authInfo.extra` に載せてサーバーの生成(`createDevuntuMcpServer`)へ渡す
+  (SDK は `authInfo` をそのまま運ぶだけで、ヘッダからは作らない)
+- GET はトークン検証の直後に 405 を返す。エージェントの委任情報は、ツールを提供する POST で照会する
+- サーバーはどちらの版でもリクエストごとに 1 つ作る。ツールの定義は版で分けない
+- 2026-07-28 の応答は、ツールが結果の前に通知を出さない限り JSON 1 本になる(`responseMode: 'auto'`)
+- ツールの一覧は接続ごとに決まり、変化を知らせる手段が無いので `tools.listChanged` は `false` を名乗る。
+  2026-07-28 の `subscriptions/listen` は、応じられる通知が無いため受け付けた直後に閉じる(張りっぱなしのストリームを作らない)
 
 ## ツールの登録
 

@@ -6,7 +6,7 @@
  * アップロードもダウンロードも短命トークンで `/api/upload` を直接叩かせる。
  */
 
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import type { McpServer } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 import { envu } from '../env-util'
 import { errInvalidOperation } from '../error'

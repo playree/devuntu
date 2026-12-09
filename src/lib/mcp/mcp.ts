@@ -5,7 +5,7 @@
  * ここはトークンの発行画面からも読むので、純粋な値と関数だけを置くこと。
  */
 
-import type { ToolAnnotations } from '@modelcontextprotocol/sdk/types.js'
+import type { ToolAnnotations } from '@modelcontextprotocol/server'
 
 /** エージェント用トークンや OAuth のアクセストークン(JWT)と取り違えないための接頭辞 */
 export const MCP_TOKEN_PREFIX = 'devuntu_pat_'
