@@ -53,6 +53,14 @@ const unauthorized = (error?: ResourceAuthError) =>
     },
   )
 
+/** 接頭辞でトークンの種類を見分けて検証する */
+const verifyToken = (token: string) =>
+  isAgentToken(token)
+    ? verifyAgentToken(token)
+    : isMcpToken(token)
+      ? verifyMcpToken(token)
+      : verifyMcpAccessToken(token)
+
 /** 検証済みの認可情報を SDK の `authInfo` に載せてサーバーの生成まで運ぶためのキー */
 const AUTH_KEY = 'devuntu'
 
@@ -60,7 +68,7 @@ const toAuthInfo = (token: string, auth: ResourceAuth): AuthInfo => ({
   token,
   clientId: auth.clientId,
   scopes: auth.scopes,
-  extra: { [AUTH_KEY]: auth },
+  extra: { [AUTH_KEY]: { auth, token } },
 })
 
 const methodNotAllowed = () =>
@@ -76,11 +84,12 @@ const methodNotAllowed = () =>
  */
 const modernHandler = createMcpHandler(
   ({ authInfo }) => {
-    const auth = authInfo?.extra?.[AUTH_KEY] as ResourceAuth | undefined
-    if (!auth) {
+    const extra = authInfo?.extra?.[AUTH_KEY] as { auth: ResourceAuth; token: string } | undefined
+    if (!extra) {
       throw new Error('mcp request without verified auth')
     }
-    return createDevuntuMcpServer(auth)
+    // イベントの購読(push)は長く続くので、heartbeat ごとにトークンを検証し直す
+    return createDevuntuMcpServer(extra.auth, { events: { reverify: async () => (await verifyToken(extra.token)).ok } })
   },
   {
     legacy: 'reject',
@@ -111,11 +120,7 @@ const handler = async (request: Request) => {
     return unauthorized()
   }
 
-  const result = isAgentToken(token)
-    ? await verifyAgentToken(token)
-    : isMcpToken(token)
-      ? await verifyMcpToken(token)
-      : await verifyMcpAccessToken(token)
+  const result = await verifyToken(token)
   if (!result.ok) {
     return unauthorized(result.error)
   }

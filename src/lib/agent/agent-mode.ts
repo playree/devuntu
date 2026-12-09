@@ -18,8 +18,8 @@ import { agentModeActivity } from '../board/ticket-activity-rule'
 import { nowDate } from '../day'
 import { ClientError, errInvalidOperation, INVALID_OPERATION } from '../error'
 import { logger } from '../logger'
-import { agentStateData } from './agent'
 import { lockAgentApprover } from './agent-approver'
+import { writeAgentState } from './agent-state'
 
 /**
  * 理由を MCP の AI へ伝えるため message に書く。画面は errorType(INVALID_OPERATION)から文言を引くので従来と変わらない
@@ -75,14 +75,13 @@ export const setTicketAgentMode = async (
   const clearState = agentMode === null && current.agentState !== null
   if (current.agentMode !== agentMode || clearState) {
     const resume = current.agentMode === 'plan' && current.agentState === 'planned' && agentMode === 'auto'
-    await tx.ticket.update({
-      where: target,
-      data: {
-        agentMode,
-        ...((agentMode === null || resume) && agentStateData(resume ? 'queued' : null, nowDate())),
-      },
-      select: { id: true },
-    })
+    await tx.ticket.update({ where: target, data: { agentMode }, select: { id: true } })
+    if (agentMode === null || resume) {
+      await writeAgentState(tx, { ticketIds: [ticketId] }, resume ? 'queued' : null, {
+        at: nowDate(),
+        actorId: actor.id,
+      })
+    }
     if (current.agentMode !== agentMode) {
       await recordTicketActivities(tx, ticketId, { actorId: actor.id, onBehalfOfId: onBehalfOf?.id }, [
         agentModeActivity(current.agentMode, agentMode),

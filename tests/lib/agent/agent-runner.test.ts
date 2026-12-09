@@ -22,6 +22,7 @@ import {
   startAgentRun,
 } from '@/lib/agent/agent-run'
 import { type AgentRunnerRow } from '@/lib/agent/agent-runner'
+import { writeAgentState } from '@/lib/agent/agent-state'
 import { pickAgentTasks, resolveAgentTask } from '@/lib/agent/agent-task'
 import { findWaitingTicketIds } from '@/lib/board/ticket-sequence'
 import { lockKanbanLane, moveTicketToLane } from '@/lib/board/ticket-write'
@@ -48,6 +49,9 @@ vi.mock('@/lib/agent/agent-auto-revise', () => ({
   hasUnsettledAutoRevise: vi.fn(async () => false),
   consumeAutoReviseTriggers: vi.fn(),
 }))
+
+// 処理状態の書き込み(ロック・イベントの記録)は agent-state.test.ts で見る。ここではどの状態へ誰が変えるかだけを確かめる
+vi.mock('@/lib/agent/agent-state', () => ({ writeAgentState: vi.fn() }))
 
 vi.mock('@/lib/prisma', async () =>
   (await import('../../helpers/prisma')).mockPrisma({
@@ -105,7 +109,17 @@ beforeEach(() => {
   // 実行を閉じるのは status: 'running' の条件付き更新。既定はクローズ権を取得できたことにし、
   // 競合を再現するテストだけ count: 0 を返させる
   agentRun.updateMany.mockResolvedValue({ count: 1 } as never)
+  vi.mocked(writeAgentState).mockImplementation(async (_tx, { ticketIds }) => ticketIds)
+  // 報告で状態を進めた後に、通知の見出しに使うチケットを読み直す
+  ticket.findUniqueOrThrow.mockResolvedValue(notifyTicket() as never)
 })
+
+/** 処理状態を書き換えたチケット(空の対象での呼び出しは数えない) */
+const writtenStates = () =>
+  vi
+    .mocked(writeAgentState)
+    .mock.calls.filter(([, target]) => target.ticketIds.length > 0)
+    .map(([, target, state, opts]) => ({ ...target, state, actorId: opts.actorId }))
 
 describe('isWithinActiveWindow', () => {
   it('時間帯が未設定なら終日稼働できる', () => {
@@ -436,10 +450,8 @@ describe('failStaleAgentRuns', () => {
 
     expect(await failStaleAgentRuns('r1')).toBe(1)
     expect(prisma.$transaction).toHaveBeenCalled()
-    expect(ticket.updateMany).toHaveBeenCalledWith({
-      where: { id: { in: ['t1'] }, agentState: 'running' },
-      data: { agentState: 'failed' },
-    })
+    // 時間切れは自動なので変更者なし
+    expect(writtenStates()).toEqual([{ ticketIds: ['t1'], onlyFrom: ['running'], state: 'failed', actorId: null }])
   })
 
   it('時間切れは失敗として通知する', async () => {
@@ -475,7 +487,7 @@ describe('failStaleAgentRuns', () => {
     expect(agentRun.updateMany, 'クローズ権は status: running の条件付き更新で取る').toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: 'run1', status: 'running' } }),
     )
-    expect(ticket.updateMany, '掴めていないので相手が確定させたチケットの状態も触らない').not.toHaveBeenCalled()
+    expect(writtenStates(), '掴めていないので相手が確定させたチケットの状態も触らない').toEqual([])
     expect(notifyMock, '閉じたのは別の経路なので通知もそちらが出している').not.toHaveBeenCalled()
   })
 
@@ -484,10 +496,7 @@ describe('failStaleAgentRuns', () => {
     agentRun.updateMany.mockResolvedValueOnce({ count: 0 } as never).mockResolvedValueOnce({ count: 1 } as never)
 
     expect(await failStaleAgentRuns('r1')).toBe(1)
-    expect(ticket.updateMany).toHaveBeenCalledWith({
-      where: { id: { in: ['t2'] }, agentState: 'running' },
-      data: { agentState: 'failed' },
-    })
+    expect(writtenStates()).toEqual([{ ticketIds: ['t2'], onlyFrom: ['running'], state: 'failed', actorId: null }])
     expect(notifyMock).toHaveBeenCalledTimes(1)
     expect(notifyMock).toHaveBeenCalledWith(expect.objectContaining({ runId: 'run2' }), expect.anything())
   })
@@ -556,10 +565,7 @@ describe('finishAgentRunById', () => {
       where: { id: 'run1', status: 'running' },
       data: { status: 'failed', summary: 'exit 0', finishedAt: expect.any(Date) },
     })
-    expect(ticket.updateMany).toHaveBeenCalledWith({
-      where: { id: 't1', agentState: 'running' },
-      data: { agentState: 'failed' },
-    })
+    expect(writtenStates()).toEqual([{ ticketIds: ['t1'], onlyFrom: ['running'], state: 'failed', actorId: 'a1' }])
     expect(notifyMock, '閉じたのはこの経路なので通知もここから出す').toHaveBeenCalledWith(
       expect.objectContaining({ runId: 'run1', status: 'failed', state: 'failed', summary: 'exit 0' }),
       expect.anything(),
@@ -582,7 +588,7 @@ describe('finishAgentRunById', () => {
     agentRun.updateMany.mockResolvedValueOnce({ count: 0 } as never)
 
     expect(await finishAgentRunById(runner(), 'run1', 'failed')).toBe(true)
-    expect(ticket.updateMany).not.toHaveBeenCalled()
+    expect(writtenStates()).toEqual([])
   })
 
   it('報告と同時に走っても、閉じられなかった側は通知しない', async () => {
@@ -656,10 +662,8 @@ describe('startAgentRun', () => {
         data: { runnerId: 'r1', ticketId: 't1', ticketRef: 'ABC-42', action: 'plan', requestId: null },
       }),
     )
-    expect(ticket.update).toHaveBeenCalledWith({
-      where: { id: 't1' },
-      data: { agentState: 'running' },
-    })
+    // 開始したエージェントを変更者として残す
+    expect(writtenStates()).toEqual([{ ticketIds: ['t1'], state: 'running', actorId: 'a1' }])
     // 未消化の自動差し戻しのきっかけは、この実行で引き受ける
     expect(consumeAutoReviseTriggers).toHaveBeenCalledWith(expect.anything(), 't1', 'run1')
   })
@@ -787,7 +791,7 @@ describe('startAgentRun', () => {
 
     expect(await startAgentRun(runner(), 't1', 'plan')).toEqual({ ok: false, reason: 'ticket_not_available' })
     expect(agentRun.create).not.toHaveBeenCalled()
-    expect(ticket.update).not.toHaveBeenCalled()
+    expect(writeAgentState).not.toHaveBeenCalled()
   })
 
   it('待ち行列を作った後に自動差し戻しのきっかけが届いていたら、開始せず次の回へ回す', async () => {
@@ -823,7 +827,7 @@ describe('startAgentRun', () => {
     })
     expect(prisma.$transaction).toHaveBeenCalledTimes(1)
     expect(agentRun.create).not.toHaveBeenCalled()
-    expect(ticket.update).not.toHaveBeenCalled()
+    expect(writeAgentState).not.toHaveBeenCalled()
   })
 
   it('先の要求が上限の最後の 1 件を使った再送は、上限ではなく先の実行を返す', async () => {
@@ -891,19 +895,11 @@ describe('finishAgentTask', () => {
     ['skipped', 'skipped', 'skipped'],
     ['failed', 'failed', 'failed'],
   ] as const)('%s はチケットを %s、実行を %s にする', async (outcome, state, runStatus) => {
-    ticket.update.mockResolvedValueOnce(notifyTicket() as never)
     agentRun.findFirst.mockResolvedValueOnce({ id: 'run1', action: 'execute' } as never)
 
     expect(await finishAgentTask(runner(), 't1', outcome, '要約')).toEqual({ state })
-    expect(ticket.update).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { id: 't1' },
-        data: {
-          agentState: state,
-          ...(state === 'planned' || state === 'done' ? { agentStateAt: expect.any(Date) } : {}),
-        },
-      }),
-    )
+    expect(writtenStates()).toEqual([{ ticketIds: ['t1'], state, actorId: 'a1' }])
+    expect(vi.mocked(writeAgentState).mock.calls[0][3].awaitingDecision).toBe(outcome === 'planned' ? true : undefined)
     expect(agentRun.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { id: 'run1', status: 'running' },
@@ -948,7 +944,7 @@ describe('finishAgentTask', () => {
     expect((error as ClientError).errorType).toBe('AGENT_PLAN_ONLY')
     expect((error as ClientError).message, '直し方(planned で終える)を伝える').toContain('outcome=planned')
     expect(agentRun.updateMany).not.toHaveBeenCalled()
-    expect(ticket.update).not.toHaveBeenCalled()
+    expect(writeAgentState).not.toHaveBeenCalled()
     expect(notifyMock).not.toHaveBeenCalled()
   })
 
@@ -968,7 +964,7 @@ describe('finishAgentTask', () => {
       const error = await finishAgentTask(runner(), 't1', outcome).catch((e: unknown) => e)
 
       expect((error as ClientError).errorType).toBe('AGENT_PLAN_ONLY')
-      expect(ticket.update, '返信待ちのまま残す').not.toHaveBeenCalled()
+      expect(writeAgentState, '返信待ちのまま残す').not.toHaveBeenCalled()
     },
   )
 
@@ -986,6 +982,16 @@ describe('finishAgentTask', () => {
     expect(agentRun.updateMany).not.toHaveBeenCalled()
   })
 
+  it('ランナーの無い MCP の planned 報告でも利用者の返信を待つ', async () => {
+    expect(await finishAgentTask(null, 't1', 'planned')).toEqual({ state: 'planned' })
+    expect(writeAgentState).toHaveBeenCalledWith(
+      prisma,
+      { ticketIds: ['t1'] },
+      'planned',
+      expect.objectContaining({ awaitingDecision: true }),
+    )
+  })
+
   it('時間切れで閉じられた直後の報告は、failed を上書きしない', async () => {
     // 実行中の実行は無い → 直近の実行が時間切れで閉じられている
     agentRun.findFirst
@@ -994,7 +1000,7 @@ describe('finishAgentTask', () => {
     ticket.findUnique.mockResolvedValueOnce({ agentState: 'failed' } as never)
 
     expect(await finishAgentTask(runner(), 't1', 'completed', '要約')).toEqual({ state: 'failed' })
-    expect(ticket.update).not.toHaveBeenCalled()
+    expect(writeAgentState).not.toHaveBeenCalled()
     expect(notifyMock).not.toHaveBeenCalled()
   })
 
@@ -1031,9 +1037,7 @@ describe('finishAgentTask', () => {
     ticket.findUnique.mockResolvedValueOnce({ agentState: 'queued' } as never)
 
     expect(await finishAgentTask(runner(), 't1', 'completed')).toEqual({ state: 'done' })
-    expect(ticket.update).toHaveBeenCalledWith(
-      expect.objectContaining({ data: { agentState: 'done', agentStateAt: expect.any(Date) } }),
-    )
+    expect(writtenStates()).toEqual([{ ticketIds: ['t1'], state: 'done', actorId: 'a1' }])
   })
 
   it('先に閉じられた実行は状態を巻き戻さず通知もしない', async () => {
@@ -1045,14 +1049,13 @@ describe('finishAgentTask', () => {
     expect(await finishAgentTask(runner(), 't1', 'completed'), '確定済みの状態をそのまま返す').toEqual({
       state: 'failed',
     })
-    expect(ticket.update, '報告どおりの done へ巻き戻さない').not.toHaveBeenCalled()
+    expect(writeAgentState, '報告どおりの done へ巻き戻さない').not.toHaveBeenCalled()
     expect(notifyMock, '通知は閉じた側が出している').not.toHaveBeenCalled()
   })
 
   const criteria = [{ id: 'c1', met: true, evidence: 'テストが通った' }]
 
   it('受け入れ条件の自己申告を、実行を閉じるのと同じトランザクションで記録する', async () => {
-    ticket.update.mockResolvedValueOnce(notifyTicket() as never)
     agentRun.findFirst.mockResolvedValueOnce({ id: 'run1', action: 'execute' } as never)
     ticketCriterion.count.mockResolvedValueOnce(1)
 
@@ -1092,7 +1095,7 @@ describe('finishAgentTask', () => {
       finishAgentTask(runner(), 't1', 'completed', null, [...criteria, { id: 'other', met: true, evidence: 'x' }]),
     ).rejects.toBeInstanceOf(ClientError)
     expect(agentRun.updateMany).not.toHaveBeenCalled()
-    expect(ticket.update).not.toHaveBeenCalled()
+    expect(writeAgentState).not.toHaveBeenCalled()
     expect(ticketCriterion.update).not.toHaveBeenCalled()
   })
 })

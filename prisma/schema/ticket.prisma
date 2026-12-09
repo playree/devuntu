@@ -90,6 +90,7 @@ model Ticket {
   links      TicketLink[]
   criteria   TicketCriterion[]
   activities TicketActivity[]
+  events     TicketEvent[]
 
   boardNoteRevisions BoardNoteRevision[]
   wikiPageRevisions  WikiPageRevision[]
@@ -147,6 +148,8 @@ model TicketComment {
   parentId String?
   parent   TicketComment?  @relation("TicketCommentThread", fields: [parentId], references: [id], onDelete: Cascade)
   replies  TicketComment[] @relation("TicketCommentThread")
+
+  events TicketEvent[]
 
   /// 本文中のメンションを解決した結果。保存時点のスナップショット
   mentionedUserIds String[] @default([])
@@ -319,4 +322,67 @@ model TicketActivity {
   // 保持期間の掃除で古い順に引く
   @@index([createdAt])
   @@map("ticket_activity")
+}
+
+/// チケットで起きた出来事のログ。購読者(MCP Events など)がカーソルで追いかけるための配信用で、
+/// 変更履歴(TicketActivity)とは目的が違う。記録は変更と同じトランザクションで `ticket-event.ts` を通して行う。
+/// 保持期間(TICKET_EVENT_RETENTION_DAYS)を過ぎたものは自動メンテナンスで消す。
+/// 並び順と取りこぼし防止の仕組みは docs/dev/mcp-server-internals.md「チケットのイベント」
+model TicketEvent {
+  /// 購読者へ渡すイベント ID
+  id String @id @default(uuid(7))
+
+  /// 記録したトランザクションの ID(xid8)。コミット順と採番順のずれで取りこぼさないよう、
+  /// 読み出しは実行中のトランザクションより前(スナップショットの xmin 未満)に限る
+  txId Unsupported("xid8") @default(dbgenerated("pg_current_xact_id()"))
+
+  /// 同じトランザクション内での並び
+  seq BigInt @default(autoincrement())
+
+  /// チケットはボードを移動しないので、ボードでの絞り込みのために写しを持つ
+  boardId String
+
+  ticketId String
+  ticket   Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  kind TicketEventKind
+
+  /// 起こした人・エージェント。マージ・時間切れなど自動のものは null。退会しても出来事は残すので SetNull
+  actorId String?
+  actor   User?   @relation("TicketEventActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  /// 種類ごとの変更前後。状態・処理状態は enum の値、担当はユーザー ID、コメントは after に種別(通常のコメントは null)
+  before String?
+  after  String?
+
+  /// planned への遷移が、人の判断・返信を待ち始めたことを示すか
+  awaitingDecision Boolean?
+
+  /// commented のコメント。コメントを消したら出来事も配らない
+  commentId String?
+  comment   TicketComment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([txId, seq])
+  @@index([ticketId])
+  @@index([boardId])
+  @@index([commentId])
+  // 保持期間の掃除で古い順に引く
+  @@index([createdAt])
+  @@map("ticket_event")
+}
+
+/// TicketEvent の種類。購読の引数・データに出る値なので、変えずに足すだけにする
+enum TicketEventKind {
+  /// 作成
+  created
+  /// 状態(かんばんのレーン)の変更
+  status_changed
+  /// 担当の変更
+  assignee_changed
+  /// エージェントの処理状態の変更。planned は利用者の返信待ち
+  agent_state_changed
+  /// コメントの投稿
+  commented
 }

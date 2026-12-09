@@ -52,7 +52,80 @@ SDK は v2 系(`@modelcontextprotocol/server`)。1 つのエンドポイント(`
 - サーバーはどちらの版でもリクエストごとに 1 つ作る。ツールの定義は版で分けない
 - 2026-07-28 の応答は、ツールが結果の前に通知を出さない限り JSON 1 本になる(`responseMode: 'auto'`)
 - ツールの一覧は接続ごとに決まり、変化を知らせる手段が無いので `tools.listChanged` は `false` を名乗る。
-  2026-07-28 の `subscriptions/listen` は、応じられる通知が無いため受け付けた直後に閉じる(張りっぱなしのストリームを作らない)
+  2026-07-28 の `subscriptions/listen` は、応じられる通知が無いため受け付けた直後に閉じる(張りっぱなしのストリームを作らない)。
+  チケットの変化を知らせる手段は [チケットのイベント](#チケットのイベントmcp-events) を使う
+
+## チケットのイベント(MCP Events)
+
+チケットで起きたこと(作成・状態・担当・エージェントの処理状態・コメント)を、MCP Events 拡張
+(`io.modelcontextprotocol/events`、SEP-3415、Beta)で購読できる。仕様の正本は
+[modelcontextprotocol/ext-events](https://github.com/modelcontextprotocol/ext-events) の `specification/beta/events/events.mdx`。
+引数・データの形は [mcp-tools.md](mcp-tools.md#イベントの購読mcp-events) を参照。
+
+3 つの層に分けてあり、記録と読み出しは配信手段に依存しない。かんばんの自動更新や外向きの Webhook を足すときも、読み出しの層をそのまま使える。
+
+| 層       | ファイル                                                 | 役割                                                                |
+| -------- | -------------------------------------------------------- | ------------------------------------------------------------------- |
+| 記録     | `src/lib/board/ticket-event.ts` / `agent/agent-state.ts` | 変更と同じトランザクションで `TicketEvent` に 1 行書く              |
+| 読み出し | `src/lib/board/ticket-event-feed.ts`                     | カーソルより後の行を、権限と絞り込みを掛けて順に返す                |
+| 配信     | `src/lib/mcp/mcp-events.ts`                              | `events/list` / `events/poll` / `events/stream`(webhook は持たない) |
+
+### 記録
+
+変更の経路(画面 / MCP / エージェント / Git 連携)に関わらず、次の共通経路で記録する。呼び出し側(Server Action・MCP ツール)は触らない。
+
+| 種類                  | 記録する場所                              | `before` / `after`                       |
+| --------------------- | ----------------------------------------- | ---------------------------------------- |
+| `created`             | `insertTicket`(`ticket-mutation.ts`)      | `after` に作成時の状態                   |
+| `status_changed`      | `moveTicketToLane`(`ticket-write.ts`)     | 状態の前後。同じレーン内の並べ替えは無し |
+| `assignee_changed`    | `updateTicket`(`ticket-mutation.ts`)      | 担当のユーザー ID の前後                 |
+| `agent_state_changed` | `writeAgentState`(`agent/agent-state.ts`) | 処理状態の前後                           |
+| `commented`           | `insertComment`(`ticket-mutation.ts`)     | `after` にコメントの種別(通常は null)    |
+
+- エージェントの処理状態(`Ticket.agentState`)は、必ず `writeAgentState` を通して書く。対象の行を `FOR UPDATE` で読んで変更前の値を取り、
+  `onlyFrom` で「今の状態がこれなら」という条件付きの書き換え(時間切れ・停止で `running` だけを `failed` にするなど)もここで行う
+- `finish_agent_task` の `outcome=planned` で利用者の返信を待ち始める遷移は、`awaitingDecision: true` を記録する。
+  自動差し戻しや再試行などで `planned` に戻る遷移は `false`。追加前のイベントにはこの項目が無い
+- 変更履歴(`TicketActivity`)とは目的が違う。履歴は画面に見せる要約(担当は名前)を長く残し、イベントは購読者へ配る最小限(担当は ID)を 7 日だけ残す
+- 記録したら `signalTicketEvents()` でプロセス内の合図を出す(レスポンス後)。push の待ちを短くするための最適化で、届かなくても読み直しで拾う
+
+### 順序と取りこぼし防止
+
+- 各行は記録したトランザクションの ID(`txId`、`xid8`、既定値 `pg_current_xact_id()`)と、トランザクション内の並び(`seq`)を持つ。並び順は `(txId, seq)`
+- トランザクションのコミット順は採番の順と一致しない。そこで読み出しは、スナップショットの xmin(まだ終わっていない最古のトランザクション)より前の行に限る。
+  xmin より前のトランザクションはすべて終わっているので、カーソルより前の位置に後から行が現れることはない。複数インスタンスでも成り立つ
+- 長いトランザクションがあると、それが終わるまで以降の配信が遅れる(取りこぼしはしない)。時間で遅らせる方式は使っていない
+
+### カーソル
+
+- トランザクション ID・連番・時刻・必要な絞り込み情報を base64url にした不透明な文字列。
+  `null` は「今から」で、開始時の位置(`xmin`, 0)とスナップショットを記録する。
+  開始時にすでに可視だった行は配信せず、その時点で実行中だったトランザクションの行はコミット後に配信する
+- 読み切ったときは、絞り込みで飛ばした行も含めて xmin まで進める(静かなときもカーソルが進む)
+- 次の場合は読める位置から再開し、`truncated: true` を返す
+  - 保持期間(7 日)より古い位置
+  - `maxAgeMs` の下限より古い位置。トランザクション ID と時刻は同じ順に並ばないため、下限をカーソルに持ち、後続ページでも適用する
+  - 今の xmax より先を指す位置。別のデータベースへリストアした後など。今の位置から読み直す
+
+### 権限
+
+- 購読の開始時に、指定したボード(`getBoardAccess`。view と同じくメンバーであること)・チケット(`getTicketAccess`)を確かめる。未知のものもアクセスできないものも `Forbidden` にする(存在を推測させない)。
+  判定の照会そのものが失敗したとき(DB 障害など)は `Forbidden` にせず、エラーのまま返す(権限を失っていない push を `terminated` で終えない)
+- ボードとチケットの両方を指定したときは、チケットの判定(`canView`)と、チケットがそのボードのものであることだけを見る。ボードの view は見ないため、
+  承認者として見られるチケットなら、ボードの非メンバーでも購読できる(チケットだけを指定したときと同じ範囲)
+- 読むたびに範囲を解き直す。ボードもチケットも指定しない購読は、その時点でメンバーになっているボード(`getAccessibleBoardIds`、アーカイブ済みを除く。`search_tickets` と同じ範囲)に絞る。
+  承認者として見られるだけのチケット(ボードの非メンバー)は、`ticketId` を指定した購読で受け取る
+- チケットの指定は、存在しても `canView` が無ければ拒否する(内部 ID を知っているだけでは読めない)
+- push は配信が続いていても heartbeat の間隔でトークンを検証し直す(`route.ts` が渡す `reverify`)。無効なら `terminated`(Forbidden)で終える
+
+### push(`events/stream`)
+
+- 2026-07-28 の接続でだけ拡張を載せる(`createDevuntuMcpServer(auth, { events })`)。2025 系の経路は応答が JSON 1 本で、push を流せないため
+- ハンドラの中で `ctx.mcpReq.notify` を使うと、SDK が応答を SSE に切り替える。`active` → `event` … → `heartbeat` の順に送り、すべてに購読の ID(`_meta`)を付ける
+- `active` には次のイベントを送る前に保存できるカーソルを載せる。その直後に切断しても、再接続すれば未受信のイベントを取得できる
+- 合図か 3 秒の早い方で読み直す。heartbeat は要求値を 10〜60 秒に丸める(既定 30 秒)
+- 1 本の寿命は 1 時間。超えたら最後の結果を返して閉じ、クライアントにカーソルで張り直させる
+- 同時に開けるのは 1 ユーザー 10 本まで(プロセス内で数える。超えたら `ResourceExhausted`)
 
 ## ツールの登録
 

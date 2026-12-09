@@ -9,6 +9,7 @@
  */
 
 import { type CommandRunStatus } from '@/generated/prisma/enums'
+import { TICKET_EVENT_RETENTION_DAYS } from '../board/ticket-event'
 import { DAY_MS, msBefore, nowDate } from '../day'
 import { envu } from '../env-util'
 import { logger } from '../logger'
@@ -177,6 +178,14 @@ export const sweepTicketActivities = async (now: Date): Promise<number> =>
     })
   ).count
 
+/** チケットのイベント(購読者へ配るログ)。保持期間(`TICKET_EVENT_RETENTION_DAYS`)を過ぎたものを消す */
+export const sweepTicketEvents = async (now: Date): Promise<number> =>
+  (
+    await prisma.ticketEvent.deleteMany({
+      where: { createdAt: { lt: msBefore(now, TICKET_EVENT_RETENTION_DAYS * DAY_MS) } },
+    })
+  ).count
+
 /** ボードノートの版。保持期間(`BOARD_NOTE_REVISION_RETENTION_DAYS`)を過ぎたものを消す。削除済みノートはこれで復元できなくなる */
 export const sweepBoardNoteRevisions = async (now: Date): Promise<number> =>
   (
@@ -280,6 +289,7 @@ export const runMaintenanceSweep = async (now: Date = nowDate()): Promise<SweepC
   await runStep(counts, 'agentRun', () => sweepAgentRuns(now))
   await runStep(counts, 'commandRun', () => sweepCommandRuns(now))
   await runStep(counts, 'ticketActivity', () => sweepTicketActivities(now))
+  await runStep(counts, 'ticketEvent', () => sweepTicketEvents(now))
   await runStep(counts, 'boardNoteRevision', () => sweepBoardNoteRevisions(now))
   // 削除済みのページを先に消し、その版を版の掃除で読まないようにする
   await runStep(counts, 'wikiPage', () => sweepDeletedWikiPages(now))

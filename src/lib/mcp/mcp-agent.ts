@@ -233,7 +233,7 @@ export const registerAgentTools = (server: McpServer, auth: ResourceAuth) => {
         throw errInvalidOperation()
       }
 
-      const { state, stale } = await finishAgentTask(runner, id, outcome, summary, criteria, runId)
+      const { state, stale } = await finishAgentTask(runner, id, outcome, summary, criteria, runId, auth.user.id)
       return jsonResult({ displayId, outcome, state, ...(stale && { stale }) })
     },
   )

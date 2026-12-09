@@ -3,6 +3,7 @@
  */
 
 import { applyChildProposal } from '@/lib/agent/agent-proposal'
+import { writeAgentState } from '@/lib/agent/agent-state'
 import type { TicketAccess } from '@/lib/board/board-access'
 import { insertTicket } from '@/lib/board/ticket-mutation'
 import { parseChildProposal, type ChildProposal } from '@/lib/schema/schema-ticket'
@@ -15,6 +16,7 @@ const fakeTx = vi.hoisted(() => ({
 
 vi.mock('@/lib/prisma', async () => (await import('../../helpers/prisma')).mockPrisma({}, { tx: fakeTx }))
 vi.mock('@/lib/board/board-access', () => ({ assertTicketAccess: vi.fn() }))
+vi.mock('@/lib/agent/agent-state', () => ({ writeAgentState: vi.fn() }))
 vi.mock('@/lib/board/ticket-mutation', () => ({
   insertComment: vi.fn(),
   insertTicket: vi.fn(async (_tx, _actor, input: { title: string }) => ({ id: `id-${input.title}` })),
@@ -70,13 +72,15 @@ describe('applyChildProposal', () => {
   it('承認者が承認したときだけ処理方式を付け、親は処理を終える', async () => {
     await applyChildProposal(fakeTx as never, { id: 'u1' }, access(true), proposal)
 
-    expect(fakeTx.ticket.update).toHaveBeenCalledWith({
-      where: { id: 'id-A' },
-      data: { agentMode: 'auto', agentState: null, agentStateAt: expect.any(Date) },
+    expect(fakeTx.ticket.update).toHaveBeenCalledWith({ where: { id: 'id-A' }, data: { agentMode: 'auto' } })
+    expect(writeAgentState).toHaveBeenCalledWith(fakeTx, { ticketIds: ['id-A'] }, null, {
+      at: expect.any(Date),
+      actorId: 'u1',
     })
-    expect(fakeTx.ticket.update).toHaveBeenCalledWith({
-      where: { id: 'parent' },
-      data: { childAdvance: 'reported', agentState: 'done', agentStateAt: expect.any(Date) },
+    expect(fakeTx.ticket.update).toHaveBeenCalledWith({ where: { id: 'parent' }, data: { childAdvance: 'reported' } })
+    expect(writeAgentState).toHaveBeenCalledWith(fakeTx, { ticketIds: ['parent'] }, 'done', {
+      at: expect.any(Date),
+      actorId: 'u1',
     })
     // 付けた処理方式は承認した人を変更者として履歴に残す
     expect(fakeTx.ticketActivity.createMany).toHaveBeenCalledTimes(1)
@@ -90,9 +94,10 @@ describe('applyChildProposal', () => {
   it('次へ進む条件の指定が無ければ、親の設定を書き換えない', async () => {
     await applyChildProposal(fakeTx as never, { id: 'u1' }, access(true), { ...proposal, advance: undefined })
 
-    expect(fakeTx.ticket.update).toHaveBeenCalledWith({
-      where: { id: 'parent' },
-      data: { agentState: 'done', agentStateAt: expect.any(Date) },
+    expect(fakeTx.ticket.update).not.toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'parent' } }))
+    expect(writeAgentState).toHaveBeenCalledWith(fakeTx, { ticketIds: ['parent'] }, 'done', {
+      at: expect.any(Date),
+      actorId: 'u1',
     })
   })
 
@@ -101,6 +106,7 @@ describe('applyChildProposal', () => {
 
     expect(fakeTx.ticket.update).toHaveBeenCalledTimes(1)
     expect(fakeTx.ticket.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'parent' } }))
+    expect(writeAgentState).toHaveBeenCalledTimes(1)
     expect(fakeTx.ticketActivity.createMany).not.toHaveBeenCalled()
   })
 })

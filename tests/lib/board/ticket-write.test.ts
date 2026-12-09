@@ -226,6 +226,7 @@ describe('moveTicketToLane', () => {
       update: vi.fn().mockResolvedValue({}),
     },
     ticketActivity: { createMany: vi.fn().mockResolvedValue({ count: 1 }) },
+    ticketEvent: { createMany: vi.fn().mockResolvedValue({ count: 1 }) },
     $executeRaw: vi.fn().mockResolvedValue(0),
   })
 
@@ -328,10 +329,27 @@ describe('moveTicketToLane', () => {
     })
   })
 
-  it('同一レーン内の並べ替えは履歴に残さない', async () => {
+  it('同一レーン内の並べ替えは履歴に残さず、イベントも配らない', async () => {
     const tx = laneTx([{ id: 'a', order: 0 }])
     await moveTicketToLane(tx as never, { access: access('todo'), status: 'todo', index: 0, by })
     expect(tx.ticketActivity.createMany).not.toHaveBeenCalled()
+    expect(tx.ticketEvent.createMany).not.toHaveBeenCalled()
+  })
+
+  it('ステータスが変わったら、変更者と前後の値をイベントに残す(マージは変更者なし)', async () => {
+    const tx = laneTx([])
+    await moveTicketToLane(tx as never, { access: access('todo'), status: 'doing', by })
+    await moveTicketToLane(tx as never, {
+      access: access('doing'),
+      status: 'done',
+      by: { actorId: null, source: 'merge' },
+    })
+
+    const event = { kind: 'status_changed', ticketId: 't', boardId: BOARD_ID, commentId: null }
+    expect(tx.ticketEvent.createMany.mock.calls).toEqual([
+      [{ data: [{ ...event, actorId: 'user-1', before: 'todo', after: 'doing' }] }],
+      [{ data: [{ ...event, actorId: null, before: 'doing', after: 'done' }] }],
+    ])
   })
 
   it('done へ移せば完了日時を入れる', async () => {

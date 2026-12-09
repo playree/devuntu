@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: MCP ツールのリファレンス(開発者向け)
-updated: 2026-12-07
+updated: 2026-12-09
 ---
 
 # MCP ツールのリファレンス(開発者向け)
@@ -283,6 +283,56 @@ AI向けコンテキストと合わせて、AI向けの情報を3層で持つ。
 ボード設定の「チケットテンプレート」(1ボード20件まで)は、本文・受け入れ条件・タグ・優先度の雛形で、`get_board` の応答に一覧が載る。
 `create_ticket` の `templateId` にテンプレートの ID か名前を渡すと、明示した項目を優先し、省略した項目だけをテンプレートで埋めて作成する。
 既定値・エラー・紐付けの扱いは [mcp-server-internals.md](mcp-server-internals.md#チケットテンプレート) を参照。
+
+## イベントの購読(MCP Events)
+
+ツールではなく MCP Events 拡張(`io.modelcontextprotocol/events`)のメソッドで、チケットで起きたことを購読できる。
+プロトコル 2026-07-28 の接続でだけ提供し、トークンの種類(OAuth / ユーザーの MCP トークン / エージェントトークン)は問わない。
+仕組みは [mcp-server-internals.md](mcp-server-internals.md#チケットのイベントmcp-events) を参照。
+
+| メソッド        | 内容                                                                      |
+| --------------- | ------------------------------------------------------------------------- |
+| `events/list`   | イベント型 `ticket.activity`(配信: `poll` / `push`)を返す                 |
+| `events/poll`   | カーソルより後のイベントを返す。既定 50 件・上限 100 件、推奨間隔 15 秒   |
+| `events/stream` | イベントを SSE で流し続ける(heartbeat 10〜60 秒、1 本 1 時間、1 人 10 本) |
+
+### 引数(`arguments`)
+
+| 名前           | 型       | 内容                                                                                                                                                                   |
+| -------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `boardId`      | string   | ボード ID またはボードキー。省略し `ticketId` も無ければ、メンバーになっているボード(アーカイブ済みを除く)。承認者として見られるだけのチケットは `ticketId` で指定する |
+| `ticketId`     | string   | 表示ID(例: `ABC-42`)またはチケット ID。そのチケットだけ                                                                                                                |
+| `kinds`        | string[] | `created` / `status_changed` / `assignee_changed` / `agent_state_changed` / `commented`                                                                                |
+| `assignedToMe` | boolean  | 今の担当が自分のチケットだけ                                                                                                                                           |
+| `mentionsMe`   | boolean  | 自分宛てのメンションを含むコメントだけ(他の種類は届かない)                                                                                                             |
+| `includeOwn`   | boolean  | 自分が起こしたことも届ける。既定は届けない(自分の投稿で自分が起こされないように)                                                                                       |
+
+### データ(`data`)
+
+本文・件名は含めない。中身は `get_ticket` で読む(利用者が書いた文字列を配らないことで、イベントを経由したプロンプトインジェクションの入口を作らない)。
+
+| 名前               | 内容                                                                                                        |
+| ------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `kind`             | 上の種類                                                                                                    |
+| `ticketId`         | 表示ID                                                                                                      |
+| `boardKey`         | ボードキー                                                                                                  |
+| `actor`            | `{ id, isAgent }`。マージによる完了・時間切れなど自動のものは null                                          |
+| `from`             | 変更前。状態・処理状態は値、担当はユーザー ID(`created` / `commented` には無い)                             |
+| `to`               | 変更後。`created` では作成時の状態                                                                          |
+| `awaitingDecision` | `agent_state_changed` で `planned` に移ったときの判断待ちの有無。項目の追加前に記録したイベントでは省略する |
+| `comment`          | `commented` だけ。`{ id, type: plan / report / announcement / comment, mentionsYou }`                       |
+
+- 判断待ち(エージェントが利用者の返信を待っている)は、`agent_state_changed` の `awaitingDecision` が `true` のもの
+- 着手・完了は `status_changed` の `to` が `doing` / `done` のもの
+
+### エラー
+
+| コード   | 名前                | 場面                                                               |
+| -------- | ------------------- | ------------------------------------------------------------------ |
+| `-32602` | `InvalidParams`     | 引数・カーソルの誤り                                               |
+| `-32023` | `NotFound`          | `ticket.activity` 以外のイベント名                                 |
+| `-32024` | `Forbidden`         | アクセスできない(存在しない)ボード・チケット。push は `terminated` |
+| `-32025` | `ResourceExhausted` | `events/stream` の同時本数の上限                                   |
 
 ## Wiki
 

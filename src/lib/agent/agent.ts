@@ -139,7 +139,7 @@ const AGENT_STATE_AT_KEPT: ReadonlySet<AgentTaskState> = new Set(['running', 'fa
 
 /**
  * 処理状態の書き込み内容。返答待ち・再開判定の起点(`findAgentReplyAnchor`)に使う `agentStateAt` も一緒に書く
- * ({@link AGENT_STATE_AT_KEPT} の状態へ移すときは書かない)。処理状態は必ずこれを通して書く
+ * ({@link AGENT_STATE_AT_KEPT} の状態へ移すときは書かない)。書き込みは `writeAgentState`(`agent-state.ts`)が行う
  */
 export const agentStateData = (
   agentState: AgentTaskState | null,

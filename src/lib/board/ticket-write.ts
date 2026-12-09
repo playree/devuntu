@@ -14,6 +14,7 @@ import { extractUploadKeys, toUploadUrl } from '../storage/upload'
 import type { Actor, TicketAccess } from './board-access'
 import { insertAt, kanbanDoneSince, kanbanLaneWhere, reindexLane } from './kanban'
 import { type ActivityBy, recordTicketActivities } from './ticket-activity'
+import { recordTicketEvents } from './ticket-event'
 
 /**
  * ボード内のチケット番号を 1 つ払い出す。
@@ -225,6 +226,16 @@ export const moveTicketToLane = async (
   })
   if (access.status !== status) {
     await recordTicketActivities(tx, access.ticketId, by, [{ field: 'status', before: access.status, after: status }])
+    await recordTicketEvents(tx, [
+      {
+        kind: 'status_changed',
+        ticketId: access.ticketId,
+        boardId: access.boardId,
+        actorId: by.actorId,
+        before: access.status,
+        after: status,
+      },
+    ])
   }
 
   // MAX_KANBAN_CARDS(500)まで入りうるレーンで毎回全行を UPDATE しないよう、order が変わる行だけ触る

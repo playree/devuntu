@@ -17,8 +17,8 @@ import { errInvalidOperation } from '../error'
 import { enqueueTicketMoved } from '../notify/notify-trigger'
 import { prisma, type Db } from '../prisma'
 import { parseChildProposal } from '../schema/schema-ticket'
-import { agentStateData } from './agent'
 import { applyChildProposal } from './agent-proposal'
+import { writeAgentState } from './agent-state'
 import { agentReplyWhere, findAgentReplyAnchor } from './agent-task'
 
 /** 返答待ちの plan / report。`proposedChildren` は plan に付いた起票案の子チケット数(無ければ 0) */
@@ -205,7 +205,7 @@ export const decideAgentComment = async (actor: Actor, input: DecideAgentComment
           tx,
         )
       } else {
-        await tx.ticket.update({ where: { id: target.ticketId }, data: agentStateData('planned', nowDate()) })
+        await writeAgentState(tx, { ticketIds: [target.ticketId] }, 'planned', { at: nowDate(), actorId: actor.id })
       }
     }
 

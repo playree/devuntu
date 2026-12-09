@@ -93,6 +93,7 @@ docker compose up -d --wait
 - Email / Slack DM / web push notifications for mentions, assignee changes, AI agent run results, auto-completion held on merge and due date reminders,
   and Slack channel notifications per team board (tickets created / completed, assignee changes, agent run results, auto-completion held on merge, announcements)
 - An MCP server, so AI agents can work on tickets and the Wiki with your own permissions
+  - Clients that support MCP Events (protocol 2026-07-28) can subscribe to tickets being started, completed, commented on, or waiting for your reply from an agent
 - AI agents can be registered as assignees and process their assigned tickets automatically
   (currently `Claude`, `Codex`, and `OpenCode` are supported)
   - Agents can split a large ticket into child tickets; once you approve the proposal, they work through the children in order

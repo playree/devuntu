@@ -393,7 +393,7 @@ describe('finish_agent_task', () => {
         where: expect.objectContaining({ id: 't1', assigneeId: agentAuth.user.id, agentMode: { not: null } }),
       }),
     )
-    expect(finishAgentTask).toHaveBeenCalledWith(runnerRow, 't1', 'planned', '要約', undefined, undefined)
+    expect(finishAgentTask).toHaveBeenCalledWith(runnerRow, 't1', 'planned', '要約', undefined, undefined, 'a1')
     expect(parseResult(result.content)).toEqual({ displayId: 'ABC-42', outcome: 'planned', state: 'planned' })
   })
 
@@ -404,7 +404,7 @@ describe('finish_agent_task', () => {
       await connectDevuntuMcp(agentAuth)
     ).callTool({ name: 'finish_agent_task', arguments: { ticketId: 'ABC-42', outcome: 'completed', runId: 'run-old' } })
 
-    expect(finishAgentTask).toHaveBeenCalledWith(runnerRow, 't1', 'completed', undefined, undefined, 'run-old')
+    expect(finishAgentTask).toHaveBeenCalledWith(runnerRow, 't1', 'completed', undefined, undefined, 'run-old', 'a1')
     expect(parseResult(result.content)).toEqual({
       displayId: 'ABC-42',
       outcome: 'completed',
@@ -443,7 +443,7 @@ describe('finish_agent_task', () => {
         }),
       }),
     )
-    expect(finishAgentTask).toHaveBeenCalledWith(runnerRow, 't1', 'completed', undefined, criteria, 'run-1')
+    expect(finishAgentTask).toHaveBeenCalledWith(runnerRow, 't1', 'completed', undefined, criteria, 'run-1', 'a1')
     expect(parseResult(result.content)).toEqual({ displayId: 'ABC-42', outcome: 'completed', state: 'done' })
   })
 

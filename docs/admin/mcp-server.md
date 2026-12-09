@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: MCP サーバー
-updated: 2026-12-01
+updated: 2026-12-09
 ---
 
 # MCP サーバー
@@ -168,6 +168,21 @@ OIDC_DCR_ALLOWED_REDIRECT_URIS=https://claude.ai/api/mcp/auth_callback,https://c
   `OIDC_DCR_ALLOWED_REDIRECT_URIS is invalid` が出る
 - 判定は登録の時点だけ。後から URI を外しても、登録済みのクライアントはそのまま使える。止めるには「動的登録」セクションで該当する行を無効化・削除する
 - 利用者側の手順は [ai.md](../guide/ai.md#claudeai-から登録する) を参照
+
+## チケットのイベントの購読
+
+MCP Events 拡張(`io.modelcontextprotocol/events`)に対応したクライアントは、チケットの作成・状態・担当・エージェントの処理状態・コメントを
+購読できる(poll / push。webhook は無い)。運用で気にすることは次のとおり。
+
+- プロトコル 2026-07-28 で接続したクライアントだけが使える。2025 系の接続(多くの既存クライアント)には出ない
+- イベントは 7 日だけ残し、自動メンテナンスで消す([operations.md](operations.md#自動メンテナンス))。それより長く止まっていたクライアントは、保存したカーソルで再開すると最初の応答で `truncated`(取りこぼしの可能性)を受け取る。
+  カーソルを失って `null`(今から)で始め直した場合は、止まっていた間のイベントは返らず、`truncated` も付かない
+- push は 1 本の SSE を最長 1 時間張り続け、無通信でも 10〜60 秒ごとに heartbeat を送る。リバースプロキシで `/api/mcp` の応答をバッファしない・
+  アイドルのタイムアウトを 60 秒より長くする(nginx なら `proxy_buffering off` と `proxy_read_timeout`)
+- 同時に張れる push は 1 ユーザー 10 本まで。上限はサーバープロセスごとに数えるため、複数インスタンスに接続が分散すると、ユーザー全体では「インスタンス数 × 10 本」まで張れる。配信が続いている間も heartbeat の間隔でトークンを再検証し、削除・失効が確認できた時点で終了する
+- 新しいイベントは同じサーバープロセス内なら即座に、別のインスタンスで記録されたものは数秒以内に届く
+
+引数とデータの形は [mcp-tools.md](../dev/mcp-tools.md#イベントの購読mcp-events)(開発者向け)を参照。
 
 ## 詰まったときに見る場所
 

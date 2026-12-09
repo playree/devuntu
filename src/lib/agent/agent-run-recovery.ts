@@ -13,8 +13,9 @@ import { nowDate } from '../day'
 import { errInvalidOperation } from '../error'
 import { logger } from '../logger'
 import { prisma, type Db } from '../prisma'
-import { AGENT_RETRYABLE_STATES, agentStateData } from './agent'
+import { AGENT_RETRYABLE_STATES } from './agent'
 import { cancelAgentRun } from './agent-run'
+import { writeAgentState } from './agent-state'
 
 /** ランナーへ返す実行の項目 */
 const agentRunViewSelect = {
@@ -115,15 +116,15 @@ export const retryAgentTicket = async (actor: Actor, ticketId: string, now: Date
         where: { runId: latest.id },
         data: { runId: null, consumed: false },
       })
-      // agentStateData を通すと agentStateAt が今になり、返答待ちの間に付いた返信を拾えなくなるので、状態だけを戻す。
+      // agentStateAt を動かすと今になり、返答待ちの間に付いた返信を拾えなくなるので、状態だけを戻す。
       // 導入前から返答待ちだった(時刻の無い)チケットは、その実行の開始時刻を返答待ちの時刻とみなす
-      await tx.ticket.update({
-        where: { id: ticketId },
-        data: { agentState: 'planned', ...(ticket.agentStateAt === null && { agentStateAt: latest.startedAt }) },
-      })
+      await writeAgentState(tx, { ticketIds: [ticketId] }, 'planned', { at: now, actorId: actor.id, keepStateAt: true })
+      if (ticket.agentStateAt === null) {
+        await tx.ticket.update({ where: { id: ticketId }, data: { agentStateAt: latest.startedAt } })
+      }
       return 'planned' as const
     }
-    await tx.ticket.update({ where: { id: ticketId }, data: agentStateData('queued', now) })
+    await writeAgentState(tx, { ticketIds: [ticketId] }, 'queued', { at: now, actorId: actor.id })
     return 'queued' as const
   })
 
@@ -137,7 +138,7 @@ export const retryAgentTicket = async (actor: Actor, ticketId: string, now: Date
 export const cancelAgentTicketRun = async (actor: Actor, ticketId: string) => {
   await assertAgentOperator(actor, ticketId, prisma)
   const runId = await findRunningAgentRunId(ticketId)
-  if (!runId || (await cancelAgentRun({ runId, ticketId })) !== 'canceled') {
+  if (!runId || (await cancelAgentRun({ runId, ticketId, actorId: actor.id })) !== 'canceled') {
     throw errInvalidOperation()
   }
   logger.info({ userId: actor.id, ticketId, runId }, 'agent run canceled by user')

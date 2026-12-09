@@ -54,6 +54,10 @@ describe('/api/mcp', () => {
     expect(client.getServerVersion()?.name).toBe('devuntu')
     // 一覧の変化を知らせないので、2026-07-28 の subscriptions/listen を張りっぱなしにさせない
     expect(client.getServerCapabilities()?.tools?.listChanged).toBe(false)
+    // イベントの購読(push)は 2026-07-28 の接続でだけ出す(2025 系の応答は JSON 1 本で流せない)
+    expect(client.getServerCapabilities()?.extensions?.['io.modelcontextprotocol/events']).toEqual(
+      era === 'modern' ? {} : undefined,
+    )
 
     const { tools } = await client.listTools()
     expect(tools.map((tool) => tool.name)).toContain('ping')

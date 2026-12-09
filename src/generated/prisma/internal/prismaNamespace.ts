@@ -455,6 +455,7 @@ export const ModelName = {
   TicketCriterion: 'TicketCriterion',
   TicketRelation: 'TicketRelation',
   TicketActivity: 'TicketActivity',
+  TicketEvent: 'TicketEvent',
   User: 'User',
   Group: 'Group',
   UserGroup: 'UserGroup',
@@ -484,7 +485,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "agentToken" | "mcpToken" | "agentRunner" | "agentRun" | "agentAutoReviseTrigger" | "agentUsage" | "agentApprover" | "agentApproverGroup" | "agentProxy" | "session" | "account" | "verification" | "twoFactor" | "passkey" | "jwks" | "boardNote" | "boardNoteRevision" | "board" | "boardKeyHistory" | "ticketTemplate" | "tag" | "ticketTag" | "boardMember" | "boardGroup" | "calendarShare" | "calendarBusyTime" | "commandTargetMember" | "commandTargetGroup" | "commandRun" | "commandRunChunk" | "ticketLink" | "boardRepository" | "boardGitSetting" | "gitCheckSuite" | "userNotifySetting" | "webPushSubscription" | "boardNotifySetting" | "notifyOutbox" | "notifyDelivery" | "ticketDueReminder" | "oauthClient" | "oauthRefreshToken" | "oauthAccessToken" | "oauthConsent" | "oauthResource" | "oauthClientResource" | "oauthClientAssertion" | "dashboard" | "linkWidget" | "attachment" | "uploadNonce" | "keyValueStore" | "appVersion" | "ticket" | "ticketComment" | "ticketCriterion" | "ticketRelation" | "ticketActivity" | "user" | "group" | "userGroup" | "wikiSpace" | "wikiSpaceKeyHistory" | "wikiSpaceMember" | "wikiSpaceGroup" | "wikiSpaceBoard" | "wikiPage" | "wikiTag" | "wikiPageTag" | "wikiPageRevision" | "wikiTemplate" | "wikiAnnouncementNotify"
+    modelProps: "agentToken" | "mcpToken" | "agentRunner" | "agentRun" | "agentAutoReviseTrigger" | "agentUsage" | "agentApprover" | "agentApproverGroup" | "agentProxy" | "session" | "account" | "verification" | "twoFactor" | "passkey" | "jwks" | "boardNote" | "boardNoteRevision" | "board" | "boardKeyHistory" | "ticketTemplate" | "tag" | "ticketTag" | "boardMember" | "boardGroup" | "calendarShare" | "calendarBusyTime" | "commandTargetMember" | "commandTargetGroup" | "commandRun" | "commandRunChunk" | "ticketLink" | "boardRepository" | "boardGitSetting" | "gitCheckSuite" | "userNotifySetting" | "webPushSubscription" | "boardNotifySetting" | "notifyOutbox" | "notifyDelivery" | "ticketDueReminder" | "oauthClient" | "oauthRefreshToken" | "oauthAccessToken" | "oauthConsent" | "oauthResource" | "oauthClientResource" | "oauthClientAssertion" | "dashboard" | "linkWidget" | "attachment" | "uploadNonce" | "keyValueStore" | "appVersion" | "ticket" | "ticketComment" | "ticketCriterion" | "ticketRelation" | "ticketActivity" | "ticketEvent" | "user" | "group" | "userGroup" | "wikiSpace" | "wikiSpaceKeyHistory" | "wikiSpaceMember" | "wikiSpaceGroup" | "wikiSpaceBoard" | "wikiPage" | "wikiTag" | "wikiPageTag" | "wikiPageRevision" | "wikiTemplate" | "wikiAnnouncementNotify"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -4780,6 +4781,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    TicketEvent: {
+      payload: Prisma.$TicketEventPayload<ExtArgs>
+      fields: Prisma.TicketEventFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.TicketEventFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TicketEventPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.TicketEventFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TicketEventPayload>
+        }
+        findFirst: {
+          args: Prisma.TicketEventFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TicketEventPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.TicketEventFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TicketEventPayload>
+        }
+        findMany: {
+          args: Prisma.TicketEventFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TicketEventPayload>[]
+        }
+        create: {
+          args: Prisma.TicketEventCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TicketEventPayload>
+        }
+        createMany: {
+          args: Prisma.TicketEventCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.TicketEventCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TicketEventPayload>[]
+        }
+        delete: {
+          args: Prisma.TicketEventDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TicketEventPayload>
+        }
+        update: {
+          args: Prisma.TicketEventUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TicketEventPayload>
+        }
+        deleteMany: {
+          args: Prisma.TicketEventDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.TicketEventUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.TicketEventUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TicketEventPayload>[]
+        }
+        upsert: {
+          args: Prisma.TicketEventUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TicketEventPayload>
+        }
+        aggregate: {
+          args: Prisma.TicketEventAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateTicketEvent>
+        }
+        groupBy: {
+          args: Prisma.TicketEventGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.TicketEventGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.TicketEventCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.TicketEventCountAggregateOutputType> | number
+        }
+      }
+    }
     User: {
       payload: Prisma.$UserPayload<ExtArgs>
       fields: Prisma.UserFieldRefs
@@ -6760,6 +6835,23 @@ export const TicketActivityScalarFieldEnum = {
 export type TicketActivityScalarFieldEnum = (typeof TicketActivityScalarFieldEnum)[keyof typeof TicketActivityScalarFieldEnum]
 
 
+export const TicketEventScalarFieldEnum = {
+  id: 'id',
+  seq: 'seq',
+  boardId: 'boardId',
+  ticketId: 'ticketId',
+  kind: 'kind',
+  actorId: 'actorId',
+  before: 'before',
+  after: 'after',
+  awaitingDecision: 'awaitingDecision',
+  commentId: 'commentId',
+  createdAt: 'createdAt'
+} as const
+
+export type TicketEventScalarFieldEnum = (typeof TicketEventScalarFieldEnum)[keyof typeof TicketEventScalarFieldEnum]
+
+
 export const UserScalarFieldEnum = {
   id: 'id',
   name: 'name',
@@ -7573,6 +7665,20 @@ export type ListEnumTicketActivityFieldFieldRefInput<$PrismaModel> = FieldRefInp
 
 
 /**
+ * Reference to a field of type 'TicketEventKind'
+ */
+export type EnumTicketEventKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'TicketEventKind'>
+    
+
+
+/**
+ * Reference to a field of type 'TicketEventKind[]'
+ */
+export type ListEnumTicketEventKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'TicketEventKind[]'>
+    
+
+
+/**
  * Reference to a field of type 'WikiVisibility'
  */
 export type EnumWikiVisibilityFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'WikiVisibility'>
@@ -7934,6 +8040,7 @@ export type GlobalOmitConfig = {
   ticketCriterion?: Prisma.TicketCriterionOmit
   ticketRelation?: Prisma.TicketRelationOmit
   ticketActivity?: Prisma.TicketActivityOmit
+  ticketEvent?: Prisma.TicketEventOmit
   user?: Prisma.UserOmit
   group?: Prisma.GroupOmit
   userGroup?: Prisma.UserGroupOmit

@@ -326,6 +326,17 @@ export const TicketActivitySource = {
 export type TicketActivitySource = (typeof TicketActivitySource)[keyof typeof TicketActivitySource]
 
 
+export const TicketEventKind = {
+  created: 'created',
+  status_changed: 'status_changed',
+  assignee_changed: 'assignee_changed',
+  agent_state_changed: 'agent_state_changed',
+  commented: 'commented'
+} as const
+
+export type TicketEventKind = (typeof TicketEventKind)[keyof typeof TicketEventKind]
+
+
 export const WikiVisibility = {
   restricted: 'restricted',
   everyone: 'everyone'
