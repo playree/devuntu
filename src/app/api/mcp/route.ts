@@ -101,13 +101,9 @@ const modernHandler = createMcpHandler(
 )
 
 /**
- * 2025 系(`initialize` で始まる)の経路。通知を使わない最小構成のため、セッションを持たず応答は JSON 1 本にし、
- * GET(サーバー→クライアント通知用 SSE の確立)と DELETE(セッション終了)には対応しない
+ * 2025 系(`initialize` で始まる)の経路。セッションを持たず応答は JSON 1 本にする
  */
 const serveLegacy = async (request: Request, auth: ResourceAuth): Promise<Response> => {
-  if (request.method !== 'POST') {
-    return methodNotAllowed()
-  }
   const server = createDevuntuMcpServer(auth)
   // ステートレストランスポートはリクエストごとに新規生成する必要がある
   const transport = new WebStandardStreamableHTTPServerTransport({
@@ -127,6 +123,10 @@ const handler = async (request: Request) => {
   const result = await verifyToken(token)
   if (!result.ok) {
     return unauthorized(result.error)
+  }
+
+  if (request.method !== 'POST') {
+    return methodNotAllowed()
   }
 
   // 委任されたツールだけを出すため、エージェントの接続には今の委任を載せる(実行時にも判定し直す)
