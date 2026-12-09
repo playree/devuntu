@@ -11,7 +11,12 @@ import {
   type ResourceAuth,
   type ResourceAuthError,
 } from '@/lib/oauth/oauth-resource'
-import { createMcpHandler, type AuthInfo } from '@modelcontextprotocol/server'
+import {
+  createMcpHandler,
+  isLegacyRequest,
+  WebStandardStreamableHTTPServerTransport,
+  type AuthInfo,
+} from '@modelcontextprotocol/server'
 
 /**
  * MCP サーバーの入口。
@@ -58,12 +63,18 @@ const toAuthInfo = (token: string, auth: ResourceAuth): AuthInfo => ({
   extra: { [AUTH_KEY]: auth },
 })
 
+const methodNotAllowed = () =>
+  Response.json(
+    { jsonrpc: '2.0', error: { code: -32000, message: 'Method not allowed' }, id: null },
+    { status: 405, headers: { 'Cache-Control': 'no-store' } },
+  )
+
 /**
- * プロトコル 2026-07-28 のリクエストと、2025 系(initialize で始まる)のリクエストの両方を受ける。
- * 2025 系はリクエストごとに作り直すステートレスな経路で処理され、GET / DELETE(セッション操作)には 405 を返す。
- * サーバーはリクエストごとに `createDevuntuMcpServer` で作り、認可情報は `authInfo` から受け取る
+ * プロトコル 2026-07-28(`server/discover` と、リクエストごとの `_meta` の封筒)の経路。
+ * サーバーはリクエストごとに `createDevuntuMcpServer` で作り、認可情報は `authInfo` から受け取る。
+ * 2025 系は `serveLegacy` が受けるので、ここでは受けない
  */
-const mcpHandler = createMcpHandler(
+const modernHandler = createMcpHandler(
   ({ authInfo }) => {
     const auth = authInfo?.extra?.[AUTH_KEY] as ResourceAuth | undefined
     if (!auth) {
@@ -72,11 +83,31 @@ const mcpHandler = createMcpHandler(
     return createDevuntuMcpServer(auth)
   },
   {
-    legacy: 'stateless',
-    onerror: (e) => logger.warn({ error: e.message }, 'mcp request rejected'),
-    logger: { warn: (...args) => logger.warn({ args }, 'mcp sdk warning') },
+    legacy: 'reject',
+    onerror: (err) => logger.warn({ err }, 'mcp request rejected'),
+    logger: {
+      warn: (...args) => logger.warn({ err: args.find((arg) => arg instanceof Error), args }, 'mcp sdk warning'),
+    },
   },
 )
+
+/**
+ * 2025 系(`initialize` で始まる)の経路。通知を使わない最小構成のため、セッションを持たず応答は JSON 1 本にし、
+ * GET(サーバー→クライアント通知用 SSE の確立)と DELETE(セッション終了)には対応しない
+ */
+const serveLegacy = async (request: Request, auth: ResourceAuth): Promise<Response> => {
+  if (request.method !== 'POST') {
+    return methodNotAllowed()
+  }
+  const server = createDevuntuMcpServer(auth)
+  // ステートレストランスポートはリクエストごとに新規生成する必要がある
+  const transport = new WebStandardStreamableHTTPServerTransport({
+    sessionIdGenerator: undefined,
+    enableJsonResponse: true,
+  })
+  await server.connect(transport)
+  return transport.handleRequest(request)
+}
 
 const handler = async (request: Request) => {
   const token = parseBearerToken(request.headers.get('authorization'))
@@ -100,7 +131,9 @@ const handler = async (request: Request) => {
       : result.auth
 
   try {
-    return await mcpHandler.fetch(request, { authInfo: toAuthInfo(token, auth) })
+    return (await isLegacyRequest(request))
+      ? await serveLegacy(request, auth)
+      : await modernHandler.fetch(request, { authInfo: toAuthInfo(token, auth) })
   } catch (e) {
     logger.error({ error: e instanceof Error ? e.message : e }, 'mcp request failed')
     return Response.json(

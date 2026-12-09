@@ -2,7 +2,7 @@
  * MCP の入口(`/api/mcp`)を HTTP の形で通す。2025 系(initialize)と 2026-07-28(server/discover)の両方を受けること
  */
 
-import { POST } from '@/app/api/mcp/route'
+import { GET, POST } from '@/app/api/mcp/route'
 import { Client, StreamableHTTPClientTransport, type VersionNegotiationMode } from '@modelcontextprotocol/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { oauthAuth } from '../../helpers/resource-auth'
@@ -40,12 +40,47 @@ describe('/api/mcp', () => {
 
     expect(client.getProtocolEra()).toBe(era)
     expect(client.getServerVersion()?.name).toBe('devuntu')
+    // 一覧の変化を知らせないので、2026-07-28 の subscriptions/listen を張りっぱなしにさせない
+    expect(client.getServerCapabilities()?.tools?.listChanged).toBe(false)
 
     const { tools } = await client.listTools()
     expect(tools.map((tool) => tool.name)).toContain('ping')
 
     const result = await client.callTool({ name: 'ping', arguments: {} })
     expect(result.content).toEqual([{ type: 'text', text: 'pong: test@example.com' }])
+  })
+
+  it('2025 系の応答は SSE ではなく JSON 1 本で返す', async () => {
+    const res = await POST(
+      new Request(MCP_URL, {
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer test-jwt',
+          'Content-Type': 'application/json',
+          Accept: 'application/json, text/event-stream',
+        },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'initialize',
+          params: {
+            protocolVersion: '2025-11-25',
+            capabilities: {},
+            clientInfo: { name: 'test-client', version: '1.0.0' },
+          },
+        }),
+      }),
+    )
+
+    expect(res.status).toBe(200)
+    expect(res.headers.get('Content-Type')).toContain('application/json')
+    expect((await res.json()).result.serverInfo.name).toBe('devuntu')
+  })
+
+  it('2025 系の GET(通知用 SSE の確立)は 405', async () => {
+    const res = await GET(new Request(MCP_URL, { headers: { Authorization: 'Bearer test-jwt' } }))
+
+    expect(res.status).toBe(405)
   })
 
   it('Bearer が無ければ 401 で認可サーバーの探し方を返す', async () => {
