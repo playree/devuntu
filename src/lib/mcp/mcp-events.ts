@@ -101,7 +101,7 @@ const EVENT_DESCRIPTOR = {
   title: 'Ticket activity',
   description:
     'Fires when something happens on a ticket: created, status_changed (e.g. to doing / done), assignee_changed, ' +
-    'agent_state_changed, or commented (plan / report / announcement / comment). ' +
+    `agent_state_changed, or commented (${TICKET_EVENT_COMMENT_TYPES.join(' / ')}). ` +
     'agent_state_changed with awaitingDecision=true means the agent is waiting for your reply or decision. ' +
     'The payload only identifies the event: read the ticket with get_ticket. ' +
     'By default your own actions are not delivered',
