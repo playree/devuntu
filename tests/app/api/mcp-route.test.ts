@@ -3,9 +3,21 @@
  */
 
 import { GET, POST } from '@/app/api/mcp/route'
+import { listAgentDelegations } from '@/lib/agent/agent-proxy'
+import { verifyAgentToken } from '@/lib/agent/agent-token'
 import { Client, StreamableHTTPClientTransport, type VersionNegotiationMode } from '@modelcontextprotocol/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { oauthAuth } from '../../helpers/resource-auth'
+import { agentAuth, oauthAuth } from '../../helpers/resource-auth'
+
+vi.mock('@/lib/agent/agent-proxy', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/agent/agent-proxy')>()),
+  listAgentDelegations: vi.fn(async () => []),
+}))
+
+vi.mock('@/lib/agent/agent-token', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/agent/agent-token')>()),
+  verifyAgentToken: vi.fn(async () => ({ ok: true, auth: agentAuth() })),
+}))
 
 vi.mock('@/lib/oauth/oauth-resource', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/oauth/oauth-resource')>()),
@@ -81,6 +93,15 @@ describe('/api/mcp', () => {
     const res = await GET(new Request(MCP_URL, { headers: { Authorization: 'Bearer test-jwt' } }))
 
     expect(res.status).toBe(405)
+  })
+
+  it('エージェントの GET はトークンを検証し、委任を照会せず 405 を返す', async () => {
+    const token = 'devuntu_agent_test'
+    const res = await GET(new Request(MCP_URL, { headers: { Authorization: `Bearer ${token}` } }))
+
+    expect(res.status).toBe(405)
+    expect(verifyAgentToken).toHaveBeenCalledWith(token)
+    expect(listAgentDelegations).not.toHaveBeenCalled()
   })
 
   it('Bearer が無ければ 401 で認可サーバーの探し方を返す', async () => {
