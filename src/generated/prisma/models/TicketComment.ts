@@ -226,6 +226,7 @@ export type TicketCommentWhereInput = {
   author?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   parent?: Prisma.XOR<Prisma.TicketCommentNullableScalarRelationFilter, Prisma.TicketCommentWhereInput> | null
   replies?: Prisma.TicketCommentListRelationFilter
+  events?: Prisma.TicketEventListRelationFilter
 }
 
 export type TicketCommentOrderByWithRelationInput = {
@@ -244,6 +245,7 @@ export type TicketCommentOrderByWithRelationInput = {
   author?: Prisma.UserOrderByWithRelationInput
   parent?: Prisma.TicketCommentOrderByWithRelationInput
   replies?: Prisma.TicketCommentOrderByRelationAggregateInput
+  events?: Prisma.TicketEventOrderByRelationAggregateInput
 }
 
 export type TicketCommentWhereUniqueInput = Prisma.AtLeast<{
@@ -265,6 +267,7 @@ export type TicketCommentWhereUniqueInput = Prisma.AtLeast<{
   author?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   parent?: Prisma.XOR<Prisma.TicketCommentNullableScalarRelationFilter, Prisma.TicketCommentWhereInput> | null
   replies?: Prisma.TicketCommentListRelationFilter
+  events?: Prisma.TicketEventListRelationFilter
 }, "id">
 
 export type TicketCommentOrderByWithAggregationInput = {
@@ -314,6 +317,7 @@ export type TicketCommentCreateInput = {
   author?: Prisma.UserCreateNestedOneWithoutTicketCommentsInput
   parent?: Prisma.TicketCommentCreateNestedOneWithoutRepliesInput
   replies?: Prisma.TicketCommentCreateNestedManyWithoutParentInput
+  events?: Prisma.TicketEventCreateNestedManyWithoutCommentInput
 }
 
 export type TicketCommentUncheckedCreateInput = {
@@ -329,6 +333,7 @@ export type TicketCommentUncheckedCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   replies?: Prisma.TicketCommentUncheckedCreateNestedManyWithoutParentInput
+  events?: Prisma.TicketEventUncheckedCreateNestedManyWithoutCommentInput
 }
 
 export type TicketCommentUpdateInput = {
@@ -344,6 +349,7 @@ export type TicketCommentUpdateInput = {
   author?: Prisma.UserUpdateOneWithoutTicketCommentsNestedInput
   parent?: Prisma.TicketCommentUpdateOneWithoutRepliesNestedInput
   replies?: Prisma.TicketCommentUpdateManyWithoutParentNestedInput
+  events?: Prisma.TicketEventUpdateManyWithoutCommentNestedInput
 }
 
 export type TicketCommentUncheckedUpdateInput = {
@@ -359,6 +365,7 @@ export type TicketCommentUncheckedUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   replies?: Prisma.TicketCommentUncheckedUpdateManyWithoutParentNestedInput
+  events?: Prisma.TicketEventUncheckedUpdateManyWithoutCommentNestedInput
 }
 
 export type TicketCommentCreateManyInput = {
@@ -570,6 +577,22 @@ export type TicketCommentUncheckedUpdateManyWithoutParentNestedInput = {
   deleteMany?: Prisma.TicketCommentScalarWhereInput | Prisma.TicketCommentScalarWhereInput[]
 }
 
+export type TicketCommentCreateNestedOneWithoutEventsInput = {
+  create?: Prisma.XOR<Prisma.TicketCommentCreateWithoutEventsInput, Prisma.TicketCommentUncheckedCreateWithoutEventsInput>
+  connectOrCreate?: Prisma.TicketCommentCreateOrConnectWithoutEventsInput
+  connect?: Prisma.TicketCommentWhereUniqueInput
+}
+
+export type TicketCommentUpdateOneWithoutEventsNestedInput = {
+  create?: Prisma.XOR<Prisma.TicketCommentCreateWithoutEventsInput, Prisma.TicketCommentUncheckedCreateWithoutEventsInput>
+  connectOrCreate?: Prisma.TicketCommentCreateOrConnectWithoutEventsInput
+  upsert?: Prisma.TicketCommentUpsertWithoutEventsInput
+  disconnect?: Prisma.TicketCommentWhereInput | boolean
+  delete?: Prisma.TicketCommentWhereInput | boolean
+  connect?: Prisma.TicketCommentWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.TicketCommentUpdateToOneWithWhereWithoutEventsInput, Prisma.TicketCommentUpdateWithoutEventsInput>, Prisma.TicketCommentUncheckedUpdateWithoutEventsInput>
+}
+
 export type TicketCommentCreateNestedManyWithoutAuthorInput = {
   create?: Prisma.XOR<Prisma.TicketCommentCreateWithoutAuthorInput, Prisma.TicketCommentUncheckedCreateWithoutAuthorInput> | Prisma.TicketCommentCreateWithoutAuthorInput[] | Prisma.TicketCommentUncheckedCreateWithoutAuthorInput[]
   connectOrCreate?: Prisma.TicketCommentCreateOrConnectWithoutAuthorInput | Prisma.TicketCommentCreateOrConnectWithoutAuthorInput[]
@@ -624,6 +647,7 @@ export type TicketCommentCreateWithoutTicketInput = {
   author?: Prisma.UserCreateNestedOneWithoutTicketCommentsInput
   parent?: Prisma.TicketCommentCreateNestedOneWithoutRepliesInput
   replies?: Prisma.TicketCommentCreateNestedManyWithoutParentInput
+  events?: Prisma.TicketEventCreateNestedManyWithoutCommentInput
 }
 
 export type TicketCommentUncheckedCreateWithoutTicketInput = {
@@ -638,6 +662,7 @@ export type TicketCommentUncheckedCreateWithoutTicketInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   replies?: Prisma.TicketCommentUncheckedCreateNestedManyWithoutParentInput
+  events?: Prisma.TicketEventUncheckedCreateNestedManyWithoutCommentInput
 }
 
 export type TicketCommentCreateOrConnectWithoutTicketInput = {
@@ -695,6 +720,7 @@ export type TicketCommentCreateWithoutRepliesInput = {
   ticket: Prisma.TicketCreateNestedOneWithoutCommentsInput
   author?: Prisma.UserCreateNestedOneWithoutTicketCommentsInput
   parent?: Prisma.TicketCommentCreateNestedOneWithoutRepliesInput
+  events?: Prisma.TicketEventCreateNestedManyWithoutCommentInput
 }
 
 export type TicketCommentUncheckedCreateWithoutRepliesInput = {
@@ -709,6 +735,7 @@ export type TicketCommentUncheckedCreateWithoutRepliesInput = {
   mentionedUserIds?: Prisma.TicketCommentCreatementionedUserIdsInput | string[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  events?: Prisma.TicketEventUncheckedCreateNestedManyWithoutCommentInput
 }
 
 export type TicketCommentCreateOrConnectWithoutRepliesInput = {
@@ -728,6 +755,7 @@ export type TicketCommentCreateWithoutParentInput = {
   ticket: Prisma.TicketCreateNestedOneWithoutCommentsInput
   author?: Prisma.UserCreateNestedOneWithoutTicketCommentsInput
   replies?: Prisma.TicketCommentCreateNestedManyWithoutParentInput
+  events?: Prisma.TicketEventCreateNestedManyWithoutCommentInput
 }
 
 export type TicketCommentUncheckedCreateWithoutParentInput = {
@@ -742,6 +770,7 @@ export type TicketCommentUncheckedCreateWithoutParentInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   replies?: Prisma.TicketCommentUncheckedCreateNestedManyWithoutParentInput
+  events?: Prisma.TicketEventUncheckedCreateNestedManyWithoutCommentInput
 }
 
 export type TicketCommentCreateOrConnectWithoutParentInput = {
@@ -777,6 +806,7 @@ export type TicketCommentUpdateWithoutRepliesInput = {
   ticket?: Prisma.TicketUpdateOneRequiredWithoutCommentsNestedInput
   author?: Prisma.UserUpdateOneWithoutTicketCommentsNestedInput
   parent?: Prisma.TicketCommentUpdateOneWithoutRepliesNestedInput
+  events?: Prisma.TicketEventUpdateManyWithoutCommentNestedInput
 }
 
 export type TicketCommentUncheckedUpdateWithoutRepliesInput = {
@@ -791,6 +821,7 @@ export type TicketCommentUncheckedUpdateWithoutRepliesInput = {
   mentionedUserIds?: Prisma.TicketCommentUpdatementionedUserIdsInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  events?: Prisma.TicketEventUncheckedUpdateManyWithoutCommentNestedInput
 }
 
 export type TicketCommentUpsertWithWhereUniqueWithoutParentInput = {
@@ -809,6 +840,82 @@ export type TicketCommentUpdateManyWithWhereWithoutParentInput = {
   data: Prisma.XOR<Prisma.TicketCommentUpdateManyMutationInput, Prisma.TicketCommentUncheckedUpdateManyWithoutParentInput>
 }
 
+export type TicketCommentCreateWithoutEventsInput = {
+  id?: string
+  content: string
+  type?: $Enums.TicketCommentType | null
+  decision?: $Enums.TicketCommentDecision | null
+  proposal?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mentionedUserIds?: Prisma.TicketCommentCreatementionedUserIdsInput | string[]
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  ticket: Prisma.TicketCreateNestedOneWithoutCommentsInput
+  author?: Prisma.UserCreateNestedOneWithoutTicketCommentsInput
+  parent?: Prisma.TicketCommentCreateNestedOneWithoutRepliesInput
+  replies?: Prisma.TicketCommentCreateNestedManyWithoutParentInput
+}
+
+export type TicketCommentUncheckedCreateWithoutEventsInput = {
+  id?: string
+  ticketId: string
+  authorId?: string | null
+  content: string
+  type?: $Enums.TicketCommentType | null
+  decision?: $Enums.TicketCommentDecision | null
+  proposal?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  parentId?: string | null
+  mentionedUserIds?: Prisma.TicketCommentCreatementionedUserIdsInput | string[]
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  replies?: Prisma.TicketCommentUncheckedCreateNestedManyWithoutParentInput
+}
+
+export type TicketCommentCreateOrConnectWithoutEventsInput = {
+  where: Prisma.TicketCommentWhereUniqueInput
+  create: Prisma.XOR<Prisma.TicketCommentCreateWithoutEventsInput, Prisma.TicketCommentUncheckedCreateWithoutEventsInput>
+}
+
+export type TicketCommentUpsertWithoutEventsInput = {
+  update: Prisma.XOR<Prisma.TicketCommentUpdateWithoutEventsInput, Prisma.TicketCommentUncheckedUpdateWithoutEventsInput>
+  create: Prisma.XOR<Prisma.TicketCommentCreateWithoutEventsInput, Prisma.TicketCommentUncheckedCreateWithoutEventsInput>
+  where?: Prisma.TicketCommentWhereInput
+}
+
+export type TicketCommentUpdateToOneWithWhereWithoutEventsInput = {
+  where?: Prisma.TicketCommentWhereInput
+  data: Prisma.XOR<Prisma.TicketCommentUpdateWithoutEventsInput, Prisma.TicketCommentUncheckedUpdateWithoutEventsInput>
+}
+
+export type TicketCommentUpdateWithoutEventsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  content?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.NullableEnumTicketCommentTypeFieldUpdateOperationsInput | $Enums.TicketCommentType | null
+  decision?: Prisma.NullableEnumTicketCommentDecisionFieldUpdateOperationsInput | $Enums.TicketCommentDecision | null
+  proposal?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mentionedUserIds?: Prisma.TicketCommentUpdatementionedUserIdsInput | string[]
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  ticket?: Prisma.TicketUpdateOneRequiredWithoutCommentsNestedInput
+  author?: Prisma.UserUpdateOneWithoutTicketCommentsNestedInput
+  parent?: Prisma.TicketCommentUpdateOneWithoutRepliesNestedInput
+  replies?: Prisma.TicketCommentUpdateManyWithoutParentNestedInput
+}
+
+export type TicketCommentUncheckedUpdateWithoutEventsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  ticketId?: Prisma.StringFieldUpdateOperationsInput | string
+  authorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  content?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.NullableEnumTicketCommentTypeFieldUpdateOperationsInput | $Enums.TicketCommentType | null
+  decision?: Prisma.NullableEnumTicketCommentDecisionFieldUpdateOperationsInput | $Enums.TicketCommentDecision | null
+  proposal?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  parentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mentionedUserIds?: Prisma.TicketCommentUpdatementionedUserIdsInput | string[]
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  replies?: Prisma.TicketCommentUncheckedUpdateManyWithoutParentNestedInput
+}
+
 export type TicketCommentCreateWithoutAuthorInput = {
   id?: string
   content: string
@@ -821,6 +928,7 @@ export type TicketCommentCreateWithoutAuthorInput = {
   ticket: Prisma.TicketCreateNestedOneWithoutCommentsInput
   parent?: Prisma.TicketCommentCreateNestedOneWithoutRepliesInput
   replies?: Prisma.TicketCommentCreateNestedManyWithoutParentInput
+  events?: Prisma.TicketEventCreateNestedManyWithoutCommentInput
 }
 
 export type TicketCommentUncheckedCreateWithoutAuthorInput = {
@@ -835,6 +943,7 @@ export type TicketCommentUncheckedCreateWithoutAuthorInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   replies?: Prisma.TicketCommentUncheckedCreateNestedManyWithoutParentInput
+  events?: Prisma.TicketEventUncheckedCreateNestedManyWithoutCommentInput
 }
 
 export type TicketCommentCreateOrConnectWithoutAuthorInput = {
@@ -888,6 +997,7 @@ export type TicketCommentUpdateWithoutTicketInput = {
   author?: Prisma.UserUpdateOneWithoutTicketCommentsNestedInput
   parent?: Prisma.TicketCommentUpdateOneWithoutRepliesNestedInput
   replies?: Prisma.TicketCommentUpdateManyWithoutParentNestedInput
+  events?: Prisma.TicketEventUpdateManyWithoutCommentNestedInput
 }
 
 export type TicketCommentUncheckedUpdateWithoutTicketInput = {
@@ -902,6 +1012,7 @@ export type TicketCommentUncheckedUpdateWithoutTicketInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   replies?: Prisma.TicketCommentUncheckedUpdateManyWithoutParentNestedInput
+  events?: Prisma.TicketEventUncheckedUpdateManyWithoutCommentNestedInput
 }
 
 export type TicketCommentUncheckedUpdateManyWithoutTicketInput = {
@@ -942,6 +1053,7 @@ export type TicketCommentUpdateWithoutParentInput = {
   ticket?: Prisma.TicketUpdateOneRequiredWithoutCommentsNestedInput
   author?: Prisma.UserUpdateOneWithoutTicketCommentsNestedInput
   replies?: Prisma.TicketCommentUpdateManyWithoutParentNestedInput
+  events?: Prisma.TicketEventUpdateManyWithoutCommentNestedInput
 }
 
 export type TicketCommentUncheckedUpdateWithoutParentInput = {
@@ -956,6 +1068,7 @@ export type TicketCommentUncheckedUpdateWithoutParentInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   replies?: Prisma.TicketCommentUncheckedUpdateManyWithoutParentNestedInput
+  events?: Prisma.TicketEventUncheckedUpdateManyWithoutCommentNestedInput
 }
 
 export type TicketCommentUncheckedUpdateManyWithoutParentInput = {
@@ -996,6 +1109,7 @@ export type TicketCommentUpdateWithoutAuthorInput = {
   ticket?: Prisma.TicketUpdateOneRequiredWithoutCommentsNestedInput
   parent?: Prisma.TicketCommentUpdateOneWithoutRepliesNestedInput
   replies?: Prisma.TicketCommentUpdateManyWithoutParentNestedInput
+  events?: Prisma.TicketEventUpdateManyWithoutCommentNestedInput
 }
 
 export type TicketCommentUncheckedUpdateWithoutAuthorInput = {
@@ -1010,6 +1124,7 @@ export type TicketCommentUncheckedUpdateWithoutAuthorInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   replies?: Prisma.TicketCommentUncheckedUpdateManyWithoutParentNestedInput
+  events?: Prisma.TicketEventUncheckedUpdateManyWithoutCommentNestedInput
 }
 
 export type TicketCommentUncheckedUpdateManyWithoutAuthorInput = {
@@ -1032,10 +1147,12 @@ export type TicketCommentUncheckedUpdateManyWithoutAuthorInput = {
 
 export type TicketCommentCountOutputType = {
   replies: number
+  events: number
 }
 
 export type TicketCommentCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   replies?: boolean | TicketCommentCountOutputTypeCountRepliesArgs
+  events?: boolean | TicketCommentCountOutputTypeCountEventsArgs
 }
 
 /**
@@ -1055,6 +1172,13 @@ export type TicketCommentCountOutputTypeCountRepliesArgs<ExtArgs extends runtime
   where?: Prisma.TicketCommentWhereInput
 }
 
+/**
+ * TicketCommentCountOutputType without action
+ */
+export type TicketCommentCountOutputTypeCountEventsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.TicketEventWhereInput
+}
+
 
 export type TicketCommentSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1072,6 +1196,7 @@ export type TicketCommentSelect<ExtArgs extends runtime.Types.Extensions.Interna
   author?: boolean | Prisma.TicketComment$authorArgs<ExtArgs>
   parent?: boolean | Prisma.TicketComment$parentArgs<ExtArgs>
   replies?: boolean | Prisma.TicketComment$repliesArgs<ExtArgs>
+  events?: boolean | Prisma.TicketComment$eventsArgs<ExtArgs>
   _count?: boolean | Prisma.TicketCommentCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["ticketComment"]>
 
@@ -1129,6 +1254,7 @@ export type TicketCommentInclude<ExtArgs extends runtime.Types.Extensions.Intern
   author?: boolean | Prisma.TicketComment$authorArgs<ExtArgs>
   parent?: boolean | Prisma.TicketComment$parentArgs<ExtArgs>
   replies?: boolean | Prisma.TicketComment$repliesArgs<ExtArgs>
+  events?: boolean | Prisma.TicketComment$eventsArgs<ExtArgs>
   _count?: boolean | Prisma.TicketCommentCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type TicketCommentIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1149,6 +1275,7 @@ export type $TicketCommentPayload<ExtArgs extends runtime.Types.Extensions.Inter
     author: Prisma.$UserPayload<ExtArgs> | null
     parent: Prisma.$TicketCommentPayload<ExtArgs> | null
     replies: Prisma.$TicketCommentPayload<ExtArgs>[]
+    events: Prisma.$TicketEventPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1584,6 +1711,7 @@ export interface Prisma__TicketCommentClient<T, Null = never, ExtArgs extends ru
   author<T extends Prisma.TicketComment$authorArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.TicketComment$authorArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   parent<T extends Prisma.TicketComment$parentArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.TicketComment$parentArgs<ExtArgs>>): Prisma.Prisma__TicketCommentClient<runtime.Types.Result.GetResult<Prisma.$TicketCommentPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   replies<T extends Prisma.TicketComment$repliesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.TicketComment$repliesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TicketCommentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  events<T extends Prisma.TicketComment$eventsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.TicketComment$eventsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TicketEventPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2084,6 +2212,30 @@ export type TicketComment$repliesArgs<ExtArgs extends runtime.Types.Extensions.I
   take?: number
   skip?: number
   distinct?: Prisma.TicketCommentScalarFieldEnum | Prisma.TicketCommentScalarFieldEnum[]
+}
+
+/**
+ * TicketComment.events
+ */
+export type TicketComment$eventsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the TicketEvent
+   */
+  select?: Prisma.TicketEventSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the TicketEvent
+   */
+  omit?: Prisma.TicketEventOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TicketEventInclude<ExtArgs> | null
+  where?: Prisma.TicketEventWhereInput
+  orderBy?: Prisma.TicketEventOrderByWithRelationInput | Prisma.TicketEventOrderByWithRelationInput[]
+  cursor?: Prisma.TicketEventWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.TicketEventScalarFieldEnum | Prisma.TicketEventScalarFieldEnum[]
 }
 
 /**

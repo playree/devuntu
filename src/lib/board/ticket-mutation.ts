@@ -14,9 +14,9 @@ import type {
   TicketPriority,
   TicketStatus,
 } from '@/generated/prisma/enums'
-import { agentStateData } from '../agent/agent'
 import { discardAutoReviseTriggers } from '../agent/agent-auto-revise'
 import type { ResolveWriteDelegate } from '../agent/agent-proxy'
+import { writeAgentState } from '../agent/agent-state'
 import { dateOnlyToUtc, nowDate, utcToDateOnly } from '../day'
 import { ClientError, errInvalidOperation } from '../error'
 import { unmetMergeCriteria } from '../git/git'
@@ -39,6 +39,7 @@ import { nextOrder } from './tag-rule'
 import { hasMergeHeld, recordTicketActivities } from './ticket-activity'
 import { agentModeActivity, criteriaActivity, diffTicketSnapshot, mergeHeldActivity } from './ticket-activity-rule'
 import { syncTicketCriteria } from './ticket-criterion'
+import { recordTicketEvents } from './ticket-event'
 import { ticketDisplayId } from './ticket-id'
 import { COMMENT_HAS_OTHERS_REPLIES } from './ticket-permission'
 import { assignTicketParent, writeOwnChildOrder } from './ticket-relation'
@@ -129,6 +130,7 @@ export const insertTicket = async (tx: Prisma.TransactionClient, actor: Actor, i
   await recordTicketActivities(tx, created.id, { actorId: actor.id }, [
     { field: 'created', before: null, after: created.title },
   ])
+  await recordTicketEvents(tx, [{ kind: 'created', ticketId: created.id, boardId, actorId: actor.id, after: status }])
 
   const ticket = {
     id: created.id,
@@ -248,17 +250,24 @@ export const updateTicket = async (
          * 承認は「そのエージェントに任せる」判断なので、担当が変わったら付け替え先が何であっても消す。
          * 残すとランナーが別のエージェントで、前の承認のまま自動実行してしまう
          */
-        ...(nextAssigneeId !== before.assigneeId && {
-          agentMode: null,
-          ...agentStateData(null, nowDate()),
-          agentAutoReviseCount: 0,
-        }),
+        ...(nextAssigneeId !== before.assigneeId && { agentMode: null, agentAutoReviseCount: 0 }),
         mentionedUserIds,
       },
       select: { id: true, title: true, number: true, status: true, board: { select: { key: true } } },
     })
     if (nextAssigneeId !== before.assigneeId) {
+      await writeAgentState(tx, { ticketIds: [id] }, null, { at: nowDate(), actorId: actor.id })
       await discardAutoReviseTriggers(tx, id)
+      await recordTicketEvents(tx, [
+        {
+          kind: 'assignee_changed',
+          ticketId: id,
+          boardId: access.boardId,
+          actorId: actor.id,
+          before: before.assigneeId,
+          after: nextAssigneeId,
+        },
+      ])
     }
     if (ids) {
       await syncTicketTags(tx, id, ids)
@@ -440,6 +449,17 @@ export const insertComment = async (
     data: { updatedAt: nowDate() },
     select: { number: true, title: true, board: { select: { key: true } } },
   })
+
+  await recordTicketEvents(tx, [
+    {
+      kind: 'commented',
+      ticketId,
+      boardId: access.boardId,
+      actorId: actor.id,
+      after: type ?? null,
+      commentId: comment.id,
+    },
+  ])
 
   // 投稿と同じトランザクションで投入する(コミット後に落ちると通知だけが消える)
   const announced = await enqueueTicketCommented(

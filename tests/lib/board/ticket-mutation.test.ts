@@ -8,6 +8,7 @@
  */
 
 import { discardAutoReviseTriggers } from '@/lib/agent/agent-auto-revise'
+import { writeAgentState } from '@/lib/agent/agent-state'
 import {
   assertBoardAccess,
   assertTicketAccess,
@@ -19,6 +20,7 @@ import { lockTicketCommentRow, lockTicketRow } from '@/lib/board/row-lock'
 import { assertTagIdsInBoard, syncTicketTags } from '@/lib/board/tag'
 import { recordTicketActivities } from '@/lib/board/ticket-activity'
 import { syncTicketCriteria } from '@/lib/board/ticket-criterion'
+import { recordTicketEvents } from '@/lib/board/ticket-event'
 import {
   addComment,
   type AddCommentInput,
@@ -119,7 +121,11 @@ vi.mock('@/lib/board/ticket-criterion', () => ({
 
 vi.mock('@/lib/board/ticket-activity', () => ({ hasMergeHeld: vi.fn(), recordTicketActivities: vi.fn() }))
 
+vi.mock('@/lib/board/ticket-event', () => ({ recordTicketEvents: vi.fn() }))
+
 vi.mock('@/lib/agent/agent-auto-revise', () => ({ discardAutoReviseTriggers: vi.fn() }))
+
+vi.mock('@/lib/agent/agent-state', () => ({ writeAgentState: vi.fn() }))
 
 vi.mock('@/lib/mcp/mcp-board', () => ({ resolveBoardId: vi.fn(async (id: string) => id) }))
 
@@ -312,6 +318,10 @@ describe.each(routes)('createTicket: %s', (_label, route) => {
     expect(recordTicketActivities).toHaveBeenCalledWith(fakeTx, 'new-ticket', { actorId: route.actor.id }, [
       { field: 'created', before: null, after: '新規' },
     ])
+    // 購読者へは作成時の状態を配る
+    expect(recordTicketEvents).toHaveBeenCalledWith(fakeTx, [
+      { kind: 'created', ticketId: 'new-ticket', boardId: 'board-1', actorId: route.actor.id, after: 'todo' },
+    ])
   })
 
   it('作成者・採番・レーン末尾の順序・タグ・受け入れ条件を保存し、表示ID を返す', async () => {
@@ -427,9 +437,24 @@ describe.each(routes)('updateTicket: %s', (_label, route) => {
   ])('担当をエージェントから%sへ付け替えると agentMode / agentState を消す', async (_to, assigneeId) => {
     await route.update(TICKET_ID, { assigneeId })
 
-    expect(ticketUpdateData()).toMatchObject({ assigneeId, agentMode: null, agentState: null, agentAutoReviseCount: 0 })
+    expect(ticketUpdateData()).toMatchObject({ assigneeId, agentMode: null, agentAutoReviseCount: 0 })
+    expect(writeAgentState).toHaveBeenCalledWith(fakeTx, { ticketIds: [TICKET_ID] }, null, {
+      at: expect.any(Date),
+      actorId: route.actor.id,
+    })
     // 前の担当へ届いていた自動差し戻しのきっかけは捨てる
     expect(discardAutoReviseTriggers).toHaveBeenCalledWith(fakeTx, TICKET_ID)
+    // 購読者へ担当の変更を配る(前後はユーザー ID)
+    expect(recordTicketEvents).toHaveBeenCalledWith(fakeTx, [
+      {
+        kind: 'assignee_changed',
+        ticketId: TICKET_ID,
+        boardId: expect.any(String),
+        actorId: route.actor.id,
+        before: AGENT_A,
+        after: assigneeId,
+      },
+    ])
   })
 
   it('担当の付け替えで消えたエージェントモードは変更履歴に残す(付いていなければ残さない)', async () => {
@@ -455,7 +480,8 @@ describe.each(routes)('updateTicket: %s', (_label, route) => {
     await route.update(TICKET_ID, { assigneeId: AGENT_A })
 
     expect(ticketUpdateData()).not.toHaveProperty('agentMode')
-    expect(ticketUpdateData()).not.toHaveProperty('agentState')
+    expect(writeAgentState).not.toHaveBeenCalled()
+    expect(recordTicketEvents).not.toHaveBeenCalled()
   })
 
   it('担当を指定しない更新では担当・agentMode・期限・メンションは触らない', async () => {
@@ -732,6 +758,23 @@ describe.each(routes)('コメント投稿: %s', (_label, route) => {
       select: { id: true },
     })
     expect(assertReplyTarget).not.toHaveBeenCalled()
+    // 購読者へはコメントの種別だけを配る(本文は get_ticket で読む)
+    expect(recordTicketEvents).toHaveBeenCalledWith(fakeTx, [
+      {
+        kind: 'commented',
+        ticketId: TICKET_ID,
+        boardId: 'board-1',
+        actorId: route.actor.id,
+        after: 'report',
+        commentId: COMMENT_ID,
+      },
+    ])
+  })
+
+  it('通常のコメントは種別なし(null)として配る', async () => {
+    await route.addComment({ ticketId: TICKET_ID, content: '質問です' })
+
+    expect(vi.mocked(recordTicketEvents).mock.calls[0][1]).toEqual([expect.objectContaining({ after: null })])
   })
 
   it('返信のときは返信先がそのチケットの親コメントか検証する', async () => {
@@ -756,6 +799,7 @@ describe.each(routes)('コメント投稿: %s', (_label, route) => {
     await expect(route.addComment({ ticketId: TICKET_ID, content: 'x' })).rejects.toThrow(ClientError)
     expect(fakeTx.ticketComment.create).not.toHaveBeenCalled()
     expect(enqueueTicketCommented).not.toHaveBeenCalled()
+    expect(recordTicketEvents).not.toHaveBeenCalled()
   })
 
   it('担当が他人でも投稿できる(MCP でも更新の追加制限は掛からない)', async () => {

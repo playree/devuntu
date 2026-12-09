@@ -14,7 +14,7 @@ import { insertComment, insertTicket } from '../board/ticket-mutation'
 import { nowDate } from '../day'
 import { prisma } from '../prisma'
 import type { ChildProposal } from '../schema/schema-ticket'
-import { agentStateData } from './agent'
+import { writeAgentState } from './agent-state'
 
 /** 起票案付きの plan を投稿する。担当・オプトインの確認は呼び出し側(MCP ツール)で済ませる */
 export const postChildProposal = async (actor: Actor, ticketId: string, content: string, proposal: ChildProposal) =>
@@ -61,18 +61,16 @@ export const applyChildProposal = async (
       childOrder: child.order,
     })
     if (child.mode && access.canEditAgentMode) {
-      await tx.ticket.update({
-        where: { id: ticket.id },
-        data: { agentMode: child.mode, ...agentStateData(null, now) },
-      })
+      await tx.ticket.update({ where: { id: ticket.id }, data: { agentMode: child.mode } })
+      await writeAgentState(tx, { ticketIds: [ticket.id] }, null, { at: now, actorId: actor.id })
       await recordTicketActivities(tx, ticket.id, { actorId: actor.id }, [agentModeActivity(null, child.mode)])
     }
     created.push(ticket)
   }
 
-  await tx.ticket.update({
-    where: { id: access.ticketId },
-    data: { ...(proposal.advance && { childAdvance: proposal.advance }), ...agentStateData('done', now) },
-  })
+  if (proposal.advance) {
+    await tx.ticket.update({ where: { id: access.ticketId }, data: { childAdvance: proposal.advance } })
+  }
+  await writeAgentState(tx, { ticketIds: [access.ticketId] }, 'done', { at: now, actorId: actor.id })
   return created
 }

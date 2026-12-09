@@ -396,6 +396,14 @@ export type TicketRelation = Prisma.TicketRelationModel
  */
 export type TicketActivity = Prisma.TicketActivityModel
 /**
+ * Model TicketEvent
+ * チケットで起きた出来事のログ。購読者(MCP Events など)がカーソルで追いかけるための配信用で、
+ * 変更履歴(TicketActivity)とは目的が違う。記録は変更と同じトランザクションで `ticket-event.ts` を通して行う。
+ * 保持期間(TICKET_EVENT_RETENTION_DAYS)を過ぎたものは自動メンテナンスで消す。
+ * 並び順と取りこぼし防止の仕組みは docs/dev/mcp-server-internals.md「チケットのイベント」
+ */
+export type TicketEvent = Prisma.TicketEventModel
+/**
  * Model User
  * アプリの利用者。Webにログインする人のほか、MCP からのみ利用するAIエージェント用ユーザー
  * (isAgent = true)も同じテーブルで持つ。

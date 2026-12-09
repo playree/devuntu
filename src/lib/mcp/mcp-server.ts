@@ -6,6 +6,7 @@ import { registerAgentSetupTool, registerAgentTools } from '@/lib/mcp/mcp-agent'
 import { getBoardForMcp, listBoardsForMcp } from '@/lib/mcp/mcp-board'
 import { registerCreateBoardTool, registerUpdateBoardTool } from '@/lib/mcp/mcp-board-manage'
 import { registerBoardNoteTools } from '@/lib/mcp/mcp-board-note'
+import { type McpEventsOptions, ticketEventsExtension } from '@/lib/mcp/mcp-events'
 import { registerFileTools } from '@/lib/mcp/mcp-file'
 import { registerImageTools } from '@/lib/mcp/mcp-image'
 import {
@@ -211,7 +212,11 @@ const registerSetAgentModeTool = (server: McpServer, auth: ResourceAuth) => {
   )
 }
 
-export const createDevuntuMcpServer = (auth: ResourceAuth) => {
+/**
+ * `events` を渡すと MCP Events 拡張(チケットのイベントの購読)を載せる。
+ * 2026-07-28 の接続でだけ渡す(2025 系の応答は JSON 1 本で、push を流せない)
+ */
+export const createDevuntuMcpServer = (auth: ResourceAuth, opts?: { events?: McpEventsOptions }) => {
   const server = new McpServer(
     { name: SERVER_NAME[auth.kind], version: '1.0.0' },
     {
@@ -221,6 +226,7 @@ export const createDevuntuMcpServer = (auth: ResourceAuth) => {
        * listChanged を出さなければ、2026-07-28 の `subscriptions/listen` は受け付けた直後に閉じる(張りっぱなしのストリームを作らない)
        */
       capabilities: { tools: { listChanged: false } },
+      extensions: opts?.events ? [ticketEventsExtension(auth, opts.events)] : [],
     },
   )
   guardMcpToolErrors(server)

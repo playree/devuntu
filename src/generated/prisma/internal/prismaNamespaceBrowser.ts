@@ -109,6 +109,7 @@ export const ModelName = {
   TicketCriterion: 'TicketCriterion',
   TicketRelation: 'TicketRelation',
   TicketActivity: 'TicketActivity',
+  TicketEvent: 'TicketEvent',
   User: 'User',
   Group: 'Group',
   UserGroup: 'UserGroup',
@@ -1044,6 +1045,22 @@ export const TicketActivityScalarFieldEnum = {
 } as const
 
 export type TicketActivityScalarFieldEnum = (typeof TicketActivityScalarFieldEnum)[keyof typeof TicketActivityScalarFieldEnum]
+
+
+export const TicketEventScalarFieldEnum = {
+  id: 'id',
+  seq: 'seq',
+  boardId: 'boardId',
+  ticketId: 'ticketId',
+  kind: 'kind',
+  actorId: 'actorId',
+  before: 'before',
+  after: 'after',
+  commentId: 'commentId',
+  createdAt: 'createdAt'
+} as const
+
+export type TicketEventScalarFieldEnum = (typeof TicketEventScalarFieldEnum)[keyof typeof TicketEventScalarFieldEnum]
 
 
 export const UserScalarFieldEnum = {

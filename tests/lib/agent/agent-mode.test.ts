@@ -3,6 +3,7 @@
 import type { AgentTaskMode, AgentTaskState } from '@/generated/prisma/enums'
 import { lockAgentApprover } from '@/lib/agent/agent-approver'
 import { setTicketAgentMode } from '@/lib/agent/agent-mode'
+import { writeAgentState } from '@/lib/agent/agent-state'
 import { pickAgentTasks } from '@/lib/agent/agent-task'
 import { getTicketAccess, type TicketAccess } from '@/lib/board/board-access'
 import { findWaitingTicketIds } from '@/lib/board/ticket-sequence'
@@ -13,6 +14,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('@/lib/board/board-access', () => ({ getTicketAccess: vi.fn() }))
 vi.mock('@/lib/board/ticket-sequence', () => ({ findWaitingTicketIds: vi.fn() }))
 vi.mock('@/lib/agent/agent-approver', () => ({ lockAgentApprover: vi.fn() }))
+vi.mock('@/lib/agent/agent-state', () => ({ writeAgentState: vi.fn() }))
 vi.mock('@/lib/prisma', async () => (await import('../../helpers/prisma')).mockPrisma({ ticket: ['findMany'] }))
 
 const TICKET_ID = '0195c1e0-0000-7000-8000-0000000000aa'
@@ -65,23 +67,32 @@ describe('setTicketAgentMode', () => {
       data: { agentMode: 'auto' },
       select: { id: true },
     })
+    expect(writeAgentState).not.toHaveBeenCalled()
   })
 
   it('plan の返信待ちから auto に切り替えると、次の待ち行列では execute になる', async () => {
     current('plan', 'planned')
+    const written: Record<string, unknown> = {}
     tx.ticket.update.mockImplementation(async ({ data }) => {
-      vi.mocked(prisma.ticket.findMany).mockResolvedValue([
-        { id: TICKET_ID, number: 1, title: '確認', board: { key: 'AB' }, ...data },
-      ] as never)
+      Object.assign(written, data)
       return { id: TICKET_ID }
+    })
+    vi.mocked(writeAgentState).mockImplementation(async (_tx, { ticketIds }, agentState) => {
+      Object.assign(written, { agentState })
+      return ticketIds
     })
     vi.mocked(findWaitingTicketIds).mockResolvedValue(new Set())
 
     await call('auto')
+    vi.mocked(prisma.ticket.findMany).mockResolvedValue([
+      { id: TICKET_ID, number: 1, title: '確認', board: { key: 'AB' }, ...written },
+    ] as never)
 
-    expect(tx.ticket.update).toHaveBeenCalledWith(
-      expect.objectContaining({ data: { agentMode: 'auto', agentState: 'queued', agentStateAt: expect.any(Date) } }),
-    )
+    expect(tx.ticket.update).toHaveBeenCalledWith(expect.objectContaining({ data: { agentMode: 'auto' } }))
+    expect(writeAgentState).toHaveBeenCalledWith(tx, { ticketIds: [TICKET_ID] }, 'queued', {
+      at: expect.any(Date),
+      actorId: actor.id,
+    })
     expect(await pickAgentTasks({ userId: AGENT } as never)).toMatchObject([
       { ticketId: TICKET_ID, mode: 'auto', action: 'execute', state: 'queued' },
     ])
@@ -90,10 +101,10 @@ describe('setTicketAgentMode', () => {
   it.each(['auto', null] as const)('モードが %s でも null を指定すると処理状態を消す', async (mode) => {
     current(mode, 'done')
     await call(null)
-    expect(tx.ticket.update).toHaveBeenCalledWith({
-      where: target,
-      data: { agentMode: null, agentState: null, agentStateAt: expect.any(Date) },
-      select: { id: true },
+    expect(tx.ticket.update).toHaveBeenCalledWith({ where: target, data: { agentMode: null }, select: { id: true } })
+    expect(writeAgentState).toHaveBeenCalledWith(tx, { ticketIds: [TICKET_ID] }, null, {
+      at: expect.any(Date),
+      actorId: actor.id,
     })
   })
 

@@ -84,6 +84,7 @@ model User {
   checkedCriteria            TicketCriterion[]
   ticketActivities           TicketActivity[]  @relation("TicketActivityActor")
   onBehalfOfTicketActivities TicketActivity[]  @relation("TicketActivityOnBehalfOf")
+  ticketEvents               TicketEvent[]     @relation("TicketEventActor")
 
   // Board note
   createdBoardNotes  BoardNote[]         @relation("BoardNoteCreatedBy")

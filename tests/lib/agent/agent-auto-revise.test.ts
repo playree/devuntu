@@ -12,6 +12,7 @@ import {
   listRunAutoRevise,
   requestAutoRevise,
 } from '@/lib/agent/agent-auto-revise'
+import { writeAgentState } from '@/lib/agent/agent-state'
 import type { GitLinkedBoard, GitRepoKey } from '@/lib/git/git-webhook'
 import { prisma } from '@/lib/prisma'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -24,6 +25,8 @@ vi.mock('@/lib/prisma', async () =>
     agentAutoReviseTrigger: ['findUnique', 'findFirst', 'findMany', 'create', 'update', 'aggregate', 'count'],
   }),
 )
+
+vi.mock('@/lib/agent/agent-state', () => ({ writeAgentState: vi.fn() }))
 
 const KEY: GitRepoKey = { provider: 'github', baseUrl: '', repo: 'owner/repo' }
 const BOARD: GitLinkedBoard = {
@@ -95,10 +98,13 @@ describe('requestAutoRevise', () => {
         url: LINK.url,
       }),
     })
+    // 自動のきっかけなので変更者は無し
+    expect(writeAgentState).toHaveBeenCalledWith(prisma, { ticketIds: ['t1'] }, 'planned', {
+      at: expect.any(Date),
+      actorId: null,
+    })
     expect(prisma.ticket.update).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: { agentState: 'planned', agentStateAt: expect.any(Date), agentAutoReviseCount: { increment: 1 } },
-      }),
+      expect.objectContaining({ data: { agentAutoReviseCount: { increment: 1 } } }),
     )
   })
 
@@ -108,6 +114,7 @@ describe('requestAutoRevise', () => {
 
     expect(prisma.agentAutoReviseTrigger.create).not.toHaveBeenCalled()
     expect(prisma.ticket.update).not.toHaveBeenCalled()
+    expect(writeAgentState).not.toHaveBeenCalled()
   })
 
   it('差し戻し後、拾われる前に届いたきっかけは同じ差し戻しにまとめる(回数は増やさない)', async () => {
@@ -119,6 +126,7 @@ describe('requestAutoRevise', () => {
       data: expect.objectContaining({ ticketId: 't1', dedupeKey: 'review:2' }),
     })
     expect(prisma.ticket.update).not.toHaveBeenCalled()
+    expect(writeAgentState).not.toHaveBeenCalled()
   })
 
   it('人の返信待ち(未消化のきっかけが無い planned)・処理中では何もしない', async () => {
@@ -129,6 +137,7 @@ describe('requestAutoRevise', () => {
 
     expect(prisma.agentAutoReviseTrigger.create).not.toHaveBeenCalled()
     expect(prisma.ticket.update).not.toHaveBeenCalled()
+    expect(writeAgentState).not.toHaveBeenCalled()
   })
 
   it('同じきっかけ(再送)は二重に作らない', async () => {
@@ -143,6 +152,7 @@ describe('requestAutoRevise', () => {
     expect(prisma.agentAutoReviseTrigger.create).not.toHaveBeenCalled()
     expect(prisma.agentAutoReviseTrigger.update).not.toHaveBeenCalled()
     expect(prisma.ticket.update).not.toHaveBeenCalled()
+    expect(writeAgentState).not.toHaveBeenCalled()
   })
 
   it('同じ suite の失敗は、引き受ける前ならチェック名を足す', async () => {

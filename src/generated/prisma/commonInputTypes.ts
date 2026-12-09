@@ -959,6 +959,23 @@ export type EnumTicketActivityFieldWithAggregatesFilter<$PrismaModel = never> = 
   _max?: Prisma.NestedEnumTicketActivityFieldFilter<$PrismaModel>
 }
 
+export type EnumTicketEventKindFilter<$PrismaModel = never> = {
+  equals?: $Enums.TicketEventKind | Prisma.EnumTicketEventKindFieldRefInput<$PrismaModel>
+  in?: $Enums.TicketEventKind[] | Prisma.ListEnumTicketEventKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.TicketEventKind[] | Prisma.ListEnumTicketEventKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumTicketEventKindFilter<$PrismaModel> | $Enums.TicketEventKind
+}
+
+export type EnumTicketEventKindWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.TicketEventKind | Prisma.EnumTicketEventKindFieldRefInput<$PrismaModel>
+  in?: $Enums.TicketEventKind[] | Prisma.ListEnumTicketEventKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.TicketEventKind[] | Prisma.ListEnumTicketEventKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumTicketEventKindWithAggregatesFilter<$PrismaModel> | $Enums.TicketEventKind
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumTicketEventKindFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumTicketEventKindFilter<$PrismaModel>
+}
+
 export type EnumWikiVisibilityFilter<$PrismaModel = never> = {
   equals?: $Enums.WikiVisibility | Prisma.EnumWikiVisibilityFieldRefInput<$PrismaModel>
   in?: $Enums.WikiVisibility[] | Prisma.ListEnumWikiVisibilityFieldRefInput<$PrismaModel>
@@ -2031,6 +2048,23 @@ export type NestedEnumTicketActivityFieldWithAggregatesFilter<$PrismaModel = nev
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumTicketActivityFieldFilter<$PrismaModel>
   _max?: Prisma.NestedEnumTicketActivityFieldFilter<$PrismaModel>
+}
+
+export type NestedEnumTicketEventKindFilter<$PrismaModel = never> = {
+  equals?: $Enums.TicketEventKind | Prisma.EnumTicketEventKindFieldRefInput<$PrismaModel>
+  in?: $Enums.TicketEventKind[] | Prisma.ListEnumTicketEventKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.TicketEventKind[] | Prisma.ListEnumTicketEventKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumTicketEventKindFilter<$PrismaModel> | $Enums.TicketEventKind
+}
+
+export type NestedEnumTicketEventKindWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.TicketEventKind | Prisma.EnumTicketEventKindFieldRefInput<$PrismaModel>
+  in?: $Enums.TicketEventKind[] | Prisma.ListEnumTicketEventKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.TicketEventKind[] | Prisma.ListEnumTicketEventKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumTicketEventKindWithAggregatesFilter<$PrismaModel> | $Enums.TicketEventKind
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumTicketEventKindFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumTicketEventKindFilter<$PrismaModel>
 }
 
 export type NestedEnumWikiVisibilityFilter<$PrismaModel = never> = {

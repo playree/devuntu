@@ -349,6 +349,7 @@ export type TicketWhereInput = {
   links?: Prisma.TicketLinkListRelationFilter
   criteria?: Prisma.TicketCriterionListRelationFilter
   activities?: Prisma.TicketActivityListRelationFilter
+  events?: Prisma.TicketEventListRelationFilter
   boardNoteRevisions?: Prisma.BoardNoteRevisionListRelationFilter
   wikiPageRevisions?: Prisma.WikiPageRevisionListRelationFilter
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerListRelationFilter
@@ -387,6 +388,7 @@ export type TicketOrderByWithRelationInput = {
   links?: Prisma.TicketLinkOrderByRelationAggregateInput
   criteria?: Prisma.TicketCriterionOrderByRelationAggregateInput
   activities?: Prisma.TicketActivityOrderByRelationAggregateInput
+  events?: Prisma.TicketEventOrderByRelationAggregateInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionOrderByRelationAggregateInput
   wikiPageRevisions?: Prisma.WikiPageRevisionOrderByRelationAggregateInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerOrderByRelationAggregateInput
@@ -429,6 +431,7 @@ export type TicketWhereUniqueInput = Prisma.AtLeast<{
   links?: Prisma.TicketLinkListRelationFilter
   criteria?: Prisma.TicketCriterionListRelationFilter
   activities?: Prisma.TicketActivityListRelationFilter
+  events?: Prisma.TicketEventListRelationFilter
   boardNoteRevisions?: Prisma.BoardNoteRevisionListRelationFilter
   wikiPageRevisions?: Prisma.WikiPageRevisionListRelationFilter
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerListRelationFilter
@@ -518,6 +521,7 @@ export type TicketCreateInput = {
   links?: Prisma.TicketLinkCreateNestedManyWithoutTicketInput
   criteria?: Prisma.TicketCriterionCreateNestedManyWithoutTicketInput
   activities?: Prisma.TicketActivityCreateNestedManyWithoutTicketInput
+  events?: Prisma.TicketEventCreateNestedManyWithoutTicketInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutTicketInput
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutTicketInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerCreateNestedManyWithoutTicketInput
@@ -553,6 +557,7 @@ export type TicketUncheckedCreateInput = {
   links?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutTicketInput
   criteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutTicketInput
   activities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutTicketInput
+  events?: Prisma.TicketEventUncheckedCreateNestedManyWithoutTicketInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutTicketInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutTicketInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUncheckedCreateNestedManyWithoutTicketInput
@@ -588,6 +593,7 @@ export type TicketUpdateInput = {
   links?: Prisma.TicketLinkUpdateManyWithoutTicketNestedInput
   criteria?: Prisma.TicketCriterionUpdateManyWithoutTicketNestedInput
   activities?: Prisma.TicketActivityUpdateManyWithoutTicketNestedInput
+  events?: Prisma.TicketEventUpdateManyWithoutTicketNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutTicketNestedInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutTicketNestedInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUpdateManyWithoutTicketNestedInput
@@ -623,6 +629,7 @@ export type TicketUncheckedUpdateInput = {
   links?: Prisma.TicketLinkUncheckedUpdateManyWithoutTicketNestedInput
   criteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutTicketNestedInput
   activities?: Prisma.TicketActivityUncheckedUpdateManyWithoutTicketNestedInput
+  events?: Prisma.TicketEventUncheckedUpdateManyWithoutTicketNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutTicketNestedInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutTicketNestedInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUncheckedUpdateManyWithoutTicketNestedInput
@@ -1030,6 +1037,20 @@ export type TicketUpdateOneRequiredWithoutActivitiesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.TicketUpdateToOneWithWhereWithoutActivitiesInput, Prisma.TicketUpdateWithoutActivitiesInput>, Prisma.TicketUncheckedUpdateWithoutActivitiesInput>
 }
 
+export type TicketCreateNestedOneWithoutEventsInput = {
+  create?: Prisma.XOR<Prisma.TicketCreateWithoutEventsInput, Prisma.TicketUncheckedCreateWithoutEventsInput>
+  connectOrCreate?: Prisma.TicketCreateOrConnectWithoutEventsInput
+  connect?: Prisma.TicketWhereUniqueInput
+}
+
+export type TicketUpdateOneRequiredWithoutEventsNestedInput = {
+  create?: Prisma.XOR<Prisma.TicketCreateWithoutEventsInput, Prisma.TicketUncheckedCreateWithoutEventsInput>
+  connectOrCreate?: Prisma.TicketCreateOrConnectWithoutEventsInput
+  upsert?: Prisma.TicketUpsertWithoutEventsInput
+  connect?: Prisma.TicketWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.TicketUpdateToOneWithWhereWithoutEventsInput, Prisma.TicketUpdateWithoutEventsInput>, Prisma.TicketUncheckedUpdateWithoutEventsInput>
+}
+
 export type TicketCreateNestedManyWithoutCreatedByInput = {
   create?: Prisma.XOR<Prisma.TicketCreateWithoutCreatedByInput, Prisma.TicketUncheckedCreateWithoutCreatedByInput> | Prisma.TicketCreateWithoutCreatedByInput[] | Prisma.TicketUncheckedCreateWithoutCreatedByInput[]
   connectOrCreate?: Prisma.TicketCreateOrConnectWithoutCreatedByInput | Prisma.TicketCreateOrConnectWithoutCreatedByInput[]
@@ -1156,6 +1177,7 @@ export type TicketCreateWithoutAgentRunsInput = {
   links?: Prisma.TicketLinkCreateNestedManyWithoutTicketInput
   criteria?: Prisma.TicketCriterionCreateNestedManyWithoutTicketInput
   activities?: Prisma.TicketActivityCreateNestedManyWithoutTicketInput
+  events?: Prisma.TicketEventCreateNestedManyWithoutTicketInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutTicketInput
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutTicketInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerCreateNestedManyWithoutTicketInput
@@ -1190,6 +1212,7 @@ export type TicketUncheckedCreateWithoutAgentRunsInput = {
   links?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutTicketInput
   criteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutTicketInput
   activities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutTicketInput
+  events?: Prisma.TicketEventUncheckedCreateNestedManyWithoutTicketInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutTicketInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutTicketInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUncheckedCreateNestedManyWithoutTicketInput
@@ -1240,6 +1263,7 @@ export type TicketUpdateWithoutAgentRunsInput = {
   links?: Prisma.TicketLinkUpdateManyWithoutTicketNestedInput
   criteria?: Prisma.TicketCriterionUpdateManyWithoutTicketNestedInput
   activities?: Prisma.TicketActivityUpdateManyWithoutTicketNestedInput
+  events?: Prisma.TicketEventUpdateManyWithoutTicketNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutTicketNestedInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutTicketNestedInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUpdateManyWithoutTicketNestedInput
@@ -1274,6 +1298,7 @@ export type TicketUncheckedUpdateWithoutAgentRunsInput = {
   links?: Prisma.TicketLinkUncheckedUpdateManyWithoutTicketNestedInput
   criteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutTicketNestedInput
   activities?: Prisma.TicketActivityUncheckedUpdateManyWithoutTicketNestedInput
+  events?: Prisma.TicketEventUncheckedUpdateManyWithoutTicketNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutTicketNestedInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutTicketNestedInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUncheckedUpdateManyWithoutTicketNestedInput
@@ -1309,6 +1334,7 @@ export type TicketCreateWithoutAutoReviseTriggersInput = {
   links?: Prisma.TicketLinkCreateNestedManyWithoutTicketInput
   criteria?: Prisma.TicketCriterionCreateNestedManyWithoutTicketInput
   activities?: Prisma.TicketActivityCreateNestedManyWithoutTicketInput
+  events?: Prisma.TicketEventCreateNestedManyWithoutTicketInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutTicketInput
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutTicketInput
   dueReminders?: Prisma.TicketDueReminderCreateNestedManyWithoutTicketInput
@@ -1343,6 +1369,7 @@ export type TicketUncheckedCreateWithoutAutoReviseTriggersInput = {
   links?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutTicketInput
   criteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutTicketInput
   activities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutTicketInput
+  events?: Prisma.TicketEventUncheckedCreateNestedManyWithoutTicketInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutTicketInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutTicketInput
   dueReminders?: Prisma.TicketDueReminderUncheckedCreateNestedManyWithoutTicketInput
@@ -1393,6 +1420,7 @@ export type TicketUpdateWithoutAutoReviseTriggersInput = {
   links?: Prisma.TicketLinkUpdateManyWithoutTicketNestedInput
   criteria?: Prisma.TicketCriterionUpdateManyWithoutTicketNestedInput
   activities?: Prisma.TicketActivityUpdateManyWithoutTicketNestedInput
+  events?: Prisma.TicketEventUpdateManyWithoutTicketNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutTicketNestedInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutTicketNestedInput
   dueReminders?: Prisma.TicketDueReminderUpdateManyWithoutTicketNestedInput
@@ -1427,6 +1455,7 @@ export type TicketUncheckedUpdateWithoutAutoReviseTriggersInput = {
   links?: Prisma.TicketLinkUncheckedUpdateManyWithoutTicketNestedInput
   criteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutTicketNestedInput
   activities?: Prisma.TicketActivityUncheckedUpdateManyWithoutTicketNestedInput
+  events?: Prisma.TicketEventUncheckedUpdateManyWithoutTicketNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutTicketNestedInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutTicketNestedInput
   dueReminders?: Prisma.TicketDueReminderUncheckedUpdateManyWithoutTicketNestedInput
@@ -1461,6 +1490,7 @@ export type TicketCreateWithoutBoardNoteRevisionsInput = {
   links?: Prisma.TicketLinkCreateNestedManyWithoutTicketInput
   criteria?: Prisma.TicketCriterionCreateNestedManyWithoutTicketInput
   activities?: Prisma.TicketActivityCreateNestedManyWithoutTicketInput
+  events?: Prisma.TicketEventCreateNestedManyWithoutTicketInput
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutTicketInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerCreateNestedManyWithoutTicketInput
   dueReminders?: Prisma.TicketDueReminderCreateNestedManyWithoutTicketInput
@@ -1495,6 +1525,7 @@ export type TicketUncheckedCreateWithoutBoardNoteRevisionsInput = {
   links?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutTicketInput
   criteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutTicketInput
   activities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutTicketInput
+  events?: Prisma.TicketEventUncheckedCreateNestedManyWithoutTicketInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutTicketInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUncheckedCreateNestedManyWithoutTicketInput
   dueReminders?: Prisma.TicketDueReminderUncheckedCreateNestedManyWithoutTicketInput
@@ -1545,6 +1576,7 @@ export type TicketUpdateWithoutBoardNoteRevisionsInput = {
   links?: Prisma.TicketLinkUpdateManyWithoutTicketNestedInput
   criteria?: Prisma.TicketCriterionUpdateManyWithoutTicketNestedInput
   activities?: Prisma.TicketActivityUpdateManyWithoutTicketNestedInput
+  events?: Prisma.TicketEventUpdateManyWithoutTicketNestedInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutTicketNestedInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUpdateManyWithoutTicketNestedInput
   dueReminders?: Prisma.TicketDueReminderUpdateManyWithoutTicketNestedInput
@@ -1579,6 +1611,7 @@ export type TicketUncheckedUpdateWithoutBoardNoteRevisionsInput = {
   links?: Prisma.TicketLinkUncheckedUpdateManyWithoutTicketNestedInput
   criteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutTicketNestedInput
   activities?: Prisma.TicketActivityUncheckedUpdateManyWithoutTicketNestedInput
+  events?: Prisma.TicketEventUncheckedUpdateManyWithoutTicketNestedInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutTicketNestedInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUncheckedUpdateManyWithoutTicketNestedInput
   dueReminders?: Prisma.TicketDueReminderUncheckedUpdateManyWithoutTicketNestedInput
@@ -1612,6 +1645,7 @@ export type TicketCreateWithoutBoardInput = {
   links?: Prisma.TicketLinkCreateNestedManyWithoutTicketInput
   criteria?: Prisma.TicketCriterionCreateNestedManyWithoutTicketInput
   activities?: Prisma.TicketActivityCreateNestedManyWithoutTicketInput
+  events?: Prisma.TicketEventCreateNestedManyWithoutTicketInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutTicketInput
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutTicketInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerCreateNestedManyWithoutTicketInput
@@ -1646,6 +1680,7 @@ export type TicketUncheckedCreateWithoutBoardInput = {
   links?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutTicketInput
   criteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutTicketInput
   activities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutTicketInput
+  events?: Prisma.TicketEventUncheckedCreateNestedManyWithoutTicketInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutTicketInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutTicketInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUncheckedCreateNestedManyWithoutTicketInput
@@ -1732,6 +1767,7 @@ export type TicketCreateWithoutTagsInput = {
   links?: Prisma.TicketLinkCreateNestedManyWithoutTicketInput
   criteria?: Prisma.TicketCriterionCreateNestedManyWithoutTicketInput
   activities?: Prisma.TicketActivityCreateNestedManyWithoutTicketInput
+  events?: Prisma.TicketEventCreateNestedManyWithoutTicketInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutTicketInput
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutTicketInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerCreateNestedManyWithoutTicketInput
@@ -1766,6 +1802,7 @@ export type TicketUncheckedCreateWithoutTagsInput = {
   links?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutTicketInput
   criteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutTicketInput
   activities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutTicketInput
+  events?: Prisma.TicketEventUncheckedCreateNestedManyWithoutTicketInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutTicketInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutTicketInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUncheckedCreateNestedManyWithoutTicketInput
@@ -1816,6 +1853,7 @@ export type TicketUpdateWithoutTagsInput = {
   links?: Prisma.TicketLinkUpdateManyWithoutTicketNestedInput
   criteria?: Prisma.TicketCriterionUpdateManyWithoutTicketNestedInput
   activities?: Prisma.TicketActivityUpdateManyWithoutTicketNestedInput
+  events?: Prisma.TicketEventUpdateManyWithoutTicketNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutTicketNestedInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutTicketNestedInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUpdateManyWithoutTicketNestedInput
@@ -1850,6 +1888,7 @@ export type TicketUncheckedUpdateWithoutTagsInput = {
   links?: Prisma.TicketLinkUncheckedUpdateManyWithoutTicketNestedInput
   criteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutTicketNestedInput
   activities?: Prisma.TicketActivityUncheckedUpdateManyWithoutTicketNestedInput
+  events?: Prisma.TicketEventUncheckedUpdateManyWithoutTicketNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutTicketNestedInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutTicketNestedInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUncheckedUpdateManyWithoutTicketNestedInput
@@ -1884,6 +1923,7 @@ export type TicketCreateWithoutLinksInput = {
   agentRuns?: Prisma.AgentRunCreateNestedManyWithoutTicketInput
   criteria?: Prisma.TicketCriterionCreateNestedManyWithoutTicketInput
   activities?: Prisma.TicketActivityCreateNestedManyWithoutTicketInput
+  events?: Prisma.TicketEventCreateNestedManyWithoutTicketInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutTicketInput
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutTicketInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerCreateNestedManyWithoutTicketInput
@@ -1918,6 +1958,7 @@ export type TicketUncheckedCreateWithoutLinksInput = {
   agentRuns?: Prisma.AgentRunUncheckedCreateNestedManyWithoutTicketInput
   criteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutTicketInput
   activities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutTicketInput
+  events?: Prisma.TicketEventUncheckedCreateNestedManyWithoutTicketInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutTicketInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutTicketInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUncheckedCreateNestedManyWithoutTicketInput
@@ -1968,6 +2009,7 @@ export type TicketUpdateWithoutLinksInput = {
   agentRuns?: Prisma.AgentRunUpdateManyWithoutTicketNestedInput
   criteria?: Prisma.TicketCriterionUpdateManyWithoutTicketNestedInput
   activities?: Prisma.TicketActivityUpdateManyWithoutTicketNestedInput
+  events?: Prisma.TicketEventUpdateManyWithoutTicketNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutTicketNestedInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutTicketNestedInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUpdateManyWithoutTicketNestedInput
@@ -2002,6 +2044,7 @@ export type TicketUncheckedUpdateWithoutLinksInput = {
   agentRuns?: Prisma.AgentRunUncheckedUpdateManyWithoutTicketNestedInput
   criteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutTicketNestedInput
   activities?: Prisma.TicketActivityUncheckedUpdateManyWithoutTicketNestedInput
+  events?: Prisma.TicketEventUncheckedUpdateManyWithoutTicketNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutTicketNestedInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutTicketNestedInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUncheckedUpdateManyWithoutTicketNestedInput
@@ -2037,6 +2080,7 @@ export type TicketCreateWithoutDueRemindersInput = {
   links?: Prisma.TicketLinkCreateNestedManyWithoutTicketInput
   criteria?: Prisma.TicketCriterionCreateNestedManyWithoutTicketInput
   activities?: Prisma.TicketActivityCreateNestedManyWithoutTicketInput
+  events?: Prisma.TicketEventCreateNestedManyWithoutTicketInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutTicketInput
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutTicketInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerCreateNestedManyWithoutTicketInput
@@ -2071,6 +2115,7 @@ export type TicketUncheckedCreateWithoutDueRemindersInput = {
   links?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutTicketInput
   criteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutTicketInput
   activities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutTicketInput
+  events?: Prisma.TicketEventUncheckedCreateNestedManyWithoutTicketInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutTicketInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutTicketInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUncheckedCreateNestedManyWithoutTicketInput
@@ -2121,6 +2166,7 @@ export type TicketUpdateWithoutDueRemindersInput = {
   links?: Prisma.TicketLinkUpdateManyWithoutTicketNestedInput
   criteria?: Prisma.TicketCriterionUpdateManyWithoutTicketNestedInput
   activities?: Prisma.TicketActivityUpdateManyWithoutTicketNestedInput
+  events?: Prisma.TicketEventUpdateManyWithoutTicketNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutTicketNestedInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutTicketNestedInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUpdateManyWithoutTicketNestedInput
@@ -2155,6 +2201,7 @@ export type TicketUncheckedUpdateWithoutDueRemindersInput = {
   links?: Prisma.TicketLinkUncheckedUpdateManyWithoutTicketNestedInput
   criteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutTicketNestedInput
   activities?: Prisma.TicketActivityUncheckedUpdateManyWithoutTicketNestedInput
+  events?: Prisma.TicketEventUncheckedUpdateManyWithoutTicketNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutTicketNestedInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutTicketNestedInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUncheckedUpdateManyWithoutTicketNestedInput
@@ -2188,6 +2235,7 @@ export type TicketCreateWithoutCommentsInput = {
   links?: Prisma.TicketLinkCreateNestedManyWithoutTicketInput
   criteria?: Prisma.TicketCriterionCreateNestedManyWithoutTicketInput
   activities?: Prisma.TicketActivityCreateNestedManyWithoutTicketInput
+  events?: Prisma.TicketEventCreateNestedManyWithoutTicketInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutTicketInput
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutTicketInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerCreateNestedManyWithoutTicketInput
@@ -2222,6 +2270,7 @@ export type TicketUncheckedCreateWithoutCommentsInput = {
   links?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutTicketInput
   criteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutTicketInput
   activities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutTicketInput
+  events?: Prisma.TicketEventUncheckedCreateNestedManyWithoutTicketInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutTicketInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutTicketInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUncheckedCreateNestedManyWithoutTicketInput
@@ -2272,6 +2321,7 @@ export type TicketUpdateWithoutCommentsInput = {
   links?: Prisma.TicketLinkUpdateManyWithoutTicketNestedInput
   criteria?: Prisma.TicketCriterionUpdateManyWithoutTicketNestedInput
   activities?: Prisma.TicketActivityUpdateManyWithoutTicketNestedInput
+  events?: Prisma.TicketEventUpdateManyWithoutTicketNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutTicketNestedInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutTicketNestedInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUpdateManyWithoutTicketNestedInput
@@ -2306,6 +2356,7 @@ export type TicketUncheckedUpdateWithoutCommentsInput = {
   links?: Prisma.TicketLinkUncheckedUpdateManyWithoutTicketNestedInput
   criteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutTicketNestedInput
   activities?: Prisma.TicketActivityUncheckedUpdateManyWithoutTicketNestedInput
+  events?: Prisma.TicketEventUncheckedUpdateManyWithoutTicketNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutTicketNestedInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutTicketNestedInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUncheckedUpdateManyWithoutTicketNestedInput
@@ -2340,6 +2391,7 @@ export type TicketCreateWithoutCriteriaInput = {
   agentRuns?: Prisma.AgentRunCreateNestedManyWithoutTicketInput
   links?: Prisma.TicketLinkCreateNestedManyWithoutTicketInput
   activities?: Prisma.TicketActivityCreateNestedManyWithoutTicketInput
+  events?: Prisma.TicketEventCreateNestedManyWithoutTicketInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutTicketInput
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutTicketInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerCreateNestedManyWithoutTicketInput
@@ -2374,6 +2426,7 @@ export type TicketUncheckedCreateWithoutCriteriaInput = {
   agentRuns?: Prisma.AgentRunUncheckedCreateNestedManyWithoutTicketInput
   links?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutTicketInput
   activities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutTicketInput
+  events?: Prisma.TicketEventUncheckedCreateNestedManyWithoutTicketInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutTicketInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutTicketInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUncheckedCreateNestedManyWithoutTicketInput
@@ -2424,6 +2477,7 @@ export type TicketUpdateWithoutCriteriaInput = {
   agentRuns?: Prisma.AgentRunUpdateManyWithoutTicketNestedInput
   links?: Prisma.TicketLinkUpdateManyWithoutTicketNestedInput
   activities?: Prisma.TicketActivityUpdateManyWithoutTicketNestedInput
+  events?: Prisma.TicketEventUpdateManyWithoutTicketNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutTicketNestedInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutTicketNestedInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUpdateManyWithoutTicketNestedInput
@@ -2458,6 +2512,7 @@ export type TicketUncheckedUpdateWithoutCriteriaInput = {
   agentRuns?: Prisma.AgentRunUncheckedUpdateManyWithoutTicketNestedInput
   links?: Prisma.TicketLinkUncheckedUpdateManyWithoutTicketNestedInput
   activities?: Prisma.TicketActivityUncheckedUpdateManyWithoutTicketNestedInput
+  events?: Prisma.TicketEventUncheckedUpdateManyWithoutTicketNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutTicketNestedInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutTicketNestedInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUncheckedUpdateManyWithoutTicketNestedInput
@@ -2493,6 +2548,7 @@ export type TicketCreateWithoutRelationsFromInput = {
   links?: Prisma.TicketLinkCreateNestedManyWithoutTicketInput
   criteria?: Prisma.TicketCriterionCreateNestedManyWithoutTicketInput
   activities?: Prisma.TicketActivityCreateNestedManyWithoutTicketInput
+  events?: Prisma.TicketEventCreateNestedManyWithoutTicketInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutTicketInput
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutTicketInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerCreateNestedManyWithoutTicketInput
@@ -2527,6 +2583,7 @@ export type TicketUncheckedCreateWithoutRelationsFromInput = {
   links?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutTicketInput
   criteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutTicketInput
   activities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutTicketInput
+  events?: Prisma.TicketEventUncheckedCreateNestedManyWithoutTicketInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutTicketInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutTicketInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUncheckedCreateNestedManyWithoutTicketInput
@@ -2566,6 +2623,7 @@ export type TicketCreateWithoutRelationsToInput = {
   links?: Prisma.TicketLinkCreateNestedManyWithoutTicketInput
   criteria?: Prisma.TicketCriterionCreateNestedManyWithoutTicketInput
   activities?: Prisma.TicketActivityCreateNestedManyWithoutTicketInput
+  events?: Prisma.TicketEventCreateNestedManyWithoutTicketInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutTicketInput
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutTicketInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerCreateNestedManyWithoutTicketInput
@@ -2600,6 +2658,7 @@ export type TicketUncheckedCreateWithoutRelationsToInput = {
   links?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutTicketInput
   criteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutTicketInput
   activities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutTicketInput
+  events?: Prisma.TicketEventUncheckedCreateNestedManyWithoutTicketInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutTicketInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutTicketInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUncheckedCreateNestedManyWithoutTicketInput
@@ -2650,6 +2709,7 @@ export type TicketUpdateWithoutRelationsFromInput = {
   links?: Prisma.TicketLinkUpdateManyWithoutTicketNestedInput
   criteria?: Prisma.TicketCriterionUpdateManyWithoutTicketNestedInput
   activities?: Prisma.TicketActivityUpdateManyWithoutTicketNestedInput
+  events?: Prisma.TicketEventUpdateManyWithoutTicketNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutTicketNestedInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutTicketNestedInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUpdateManyWithoutTicketNestedInput
@@ -2684,6 +2744,7 @@ export type TicketUncheckedUpdateWithoutRelationsFromInput = {
   links?: Prisma.TicketLinkUncheckedUpdateManyWithoutTicketNestedInput
   criteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutTicketNestedInput
   activities?: Prisma.TicketActivityUncheckedUpdateManyWithoutTicketNestedInput
+  events?: Prisma.TicketEventUncheckedUpdateManyWithoutTicketNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutTicketNestedInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutTicketNestedInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUncheckedUpdateManyWithoutTicketNestedInput
@@ -2729,6 +2790,7 @@ export type TicketUpdateWithoutRelationsToInput = {
   links?: Prisma.TicketLinkUpdateManyWithoutTicketNestedInput
   criteria?: Prisma.TicketCriterionUpdateManyWithoutTicketNestedInput
   activities?: Prisma.TicketActivityUpdateManyWithoutTicketNestedInput
+  events?: Prisma.TicketEventUpdateManyWithoutTicketNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutTicketNestedInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutTicketNestedInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUpdateManyWithoutTicketNestedInput
@@ -2763,6 +2825,7 @@ export type TicketUncheckedUpdateWithoutRelationsToInput = {
   links?: Prisma.TicketLinkUncheckedUpdateManyWithoutTicketNestedInput
   criteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutTicketNestedInput
   activities?: Prisma.TicketActivityUncheckedUpdateManyWithoutTicketNestedInput
+  events?: Prisma.TicketEventUncheckedUpdateManyWithoutTicketNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutTicketNestedInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutTicketNestedInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUncheckedUpdateManyWithoutTicketNestedInput
@@ -2796,6 +2859,7 @@ export type TicketCreateWithoutActivitiesInput = {
   agentRuns?: Prisma.AgentRunCreateNestedManyWithoutTicketInput
   links?: Prisma.TicketLinkCreateNestedManyWithoutTicketInput
   criteria?: Prisma.TicketCriterionCreateNestedManyWithoutTicketInput
+  events?: Prisma.TicketEventCreateNestedManyWithoutTicketInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutTicketInput
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutTicketInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerCreateNestedManyWithoutTicketInput
@@ -2830,6 +2894,7 @@ export type TicketUncheckedCreateWithoutActivitiesInput = {
   agentRuns?: Prisma.AgentRunUncheckedCreateNestedManyWithoutTicketInput
   links?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutTicketInput
   criteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutTicketInput
+  events?: Prisma.TicketEventUncheckedCreateNestedManyWithoutTicketInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutTicketInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutTicketInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUncheckedCreateNestedManyWithoutTicketInput
@@ -2880,6 +2945,7 @@ export type TicketUpdateWithoutActivitiesInput = {
   agentRuns?: Prisma.AgentRunUpdateManyWithoutTicketNestedInput
   links?: Prisma.TicketLinkUpdateManyWithoutTicketNestedInput
   criteria?: Prisma.TicketCriterionUpdateManyWithoutTicketNestedInput
+  events?: Prisma.TicketEventUpdateManyWithoutTicketNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutTicketNestedInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutTicketNestedInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUpdateManyWithoutTicketNestedInput
@@ -2914,6 +2980,163 @@ export type TicketUncheckedUpdateWithoutActivitiesInput = {
   agentRuns?: Prisma.AgentRunUncheckedUpdateManyWithoutTicketNestedInput
   links?: Prisma.TicketLinkUncheckedUpdateManyWithoutTicketNestedInput
   criteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutTicketNestedInput
+  events?: Prisma.TicketEventUncheckedUpdateManyWithoutTicketNestedInput
+  boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutTicketNestedInput
+  wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutTicketNestedInput
+  autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUncheckedUpdateManyWithoutTicketNestedInput
+  dueReminders?: Prisma.TicketDueReminderUncheckedUpdateManyWithoutTicketNestedInput
+  relationsFrom?: Prisma.TicketRelationUncheckedUpdateManyWithoutFromNestedInput
+  relationsTo?: Prisma.TicketRelationUncheckedUpdateManyWithoutToNestedInput
+}
+
+export type TicketCreateWithoutEventsInput = {
+  id?: string
+  number: number
+  title: string
+  content?: string | null
+  status?: $Enums.TicketStatus
+  priority?: $Enums.TicketPriority
+  dueDate?: Date | string | null
+  completedAt?: Date | string | null
+  order?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  mentionedUserIds?: Prisma.TicketCreatementionedUserIdsInput | string[]
+  agentMode?: $Enums.AgentTaskMode | null
+  agentState?: $Enums.AgentTaskState | null
+  agentStateAt?: Date | string | null
+  agentAutoReviseCount?: number
+  childAdvance?: $Enums.TicketChildAdvance
+  board: Prisma.BoardCreateNestedOneWithoutTicketsInput
+  createdBy?: Prisma.UserCreateNestedOneWithoutCreatedTicketsInput
+  assignee?: Prisma.UserCreateNestedOneWithoutAssignedTicketsInput
+  tags?: Prisma.TicketTagCreateNestedManyWithoutTicketInput
+  comments?: Prisma.TicketCommentCreateNestedManyWithoutTicketInput
+  agentRuns?: Prisma.AgentRunCreateNestedManyWithoutTicketInput
+  links?: Prisma.TicketLinkCreateNestedManyWithoutTicketInput
+  criteria?: Prisma.TicketCriterionCreateNestedManyWithoutTicketInput
+  activities?: Prisma.TicketActivityCreateNestedManyWithoutTicketInput
+  boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutTicketInput
+  wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutTicketInput
+  autoReviseTriggers?: Prisma.AgentAutoReviseTriggerCreateNestedManyWithoutTicketInput
+  dueReminders?: Prisma.TicketDueReminderCreateNestedManyWithoutTicketInput
+  relationsFrom?: Prisma.TicketRelationCreateNestedManyWithoutFromInput
+  relationsTo?: Prisma.TicketRelationCreateNestedManyWithoutToInput
+}
+
+export type TicketUncheckedCreateWithoutEventsInput = {
+  id?: string
+  boardId: string
+  createdById?: string | null
+  assigneeId?: string | null
+  number: number
+  title: string
+  content?: string | null
+  status?: $Enums.TicketStatus
+  priority?: $Enums.TicketPriority
+  dueDate?: Date | string | null
+  completedAt?: Date | string | null
+  order?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  mentionedUserIds?: Prisma.TicketCreatementionedUserIdsInput | string[]
+  agentMode?: $Enums.AgentTaskMode | null
+  agentState?: $Enums.AgentTaskState | null
+  agentStateAt?: Date | string | null
+  agentAutoReviseCount?: number
+  childAdvance?: $Enums.TicketChildAdvance
+  tags?: Prisma.TicketTagUncheckedCreateNestedManyWithoutTicketInput
+  comments?: Prisma.TicketCommentUncheckedCreateNestedManyWithoutTicketInput
+  agentRuns?: Prisma.AgentRunUncheckedCreateNestedManyWithoutTicketInput
+  links?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutTicketInput
+  criteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutTicketInput
+  activities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutTicketInput
+  boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutTicketInput
+  wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutTicketInput
+  autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUncheckedCreateNestedManyWithoutTicketInput
+  dueReminders?: Prisma.TicketDueReminderUncheckedCreateNestedManyWithoutTicketInput
+  relationsFrom?: Prisma.TicketRelationUncheckedCreateNestedManyWithoutFromInput
+  relationsTo?: Prisma.TicketRelationUncheckedCreateNestedManyWithoutToInput
+}
+
+export type TicketCreateOrConnectWithoutEventsInput = {
+  where: Prisma.TicketWhereUniqueInput
+  create: Prisma.XOR<Prisma.TicketCreateWithoutEventsInput, Prisma.TicketUncheckedCreateWithoutEventsInput>
+}
+
+export type TicketUpsertWithoutEventsInput = {
+  update: Prisma.XOR<Prisma.TicketUpdateWithoutEventsInput, Prisma.TicketUncheckedUpdateWithoutEventsInput>
+  create: Prisma.XOR<Prisma.TicketCreateWithoutEventsInput, Prisma.TicketUncheckedCreateWithoutEventsInput>
+  where?: Prisma.TicketWhereInput
+}
+
+export type TicketUpdateToOneWithWhereWithoutEventsInput = {
+  where?: Prisma.TicketWhereInput
+  data: Prisma.XOR<Prisma.TicketUpdateWithoutEventsInput, Prisma.TicketUncheckedUpdateWithoutEventsInput>
+}
+
+export type TicketUpdateWithoutEventsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  number?: Prisma.IntFieldUpdateOperationsInput | number
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  content?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumTicketStatusFieldUpdateOperationsInput | $Enums.TicketStatus
+  priority?: Prisma.EnumTicketPriorityFieldUpdateOperationsInput | $Enums.TicketPriority
+  dueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  order?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  mentionedUserIds?: Prisma.TicketUpdatementionedUserIdsInput | string[]
+  agentMode?: Prisma.NullableEnumAgentTaskModeFieldUpdateOperationsInput | $Enums.AgentTaskMode | null
+  agentState?: Prisma.NullableEnumAgentTaskStateFieldUpdateOperationsInput | $Enums.AgentTaskState | null
+  agentStateAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  agentAutoReviseCount?: Prisma.IntFieldUpdateOperationsInput | number
+  childAdvance?: Prisma.EnumTicketChildAdvanceFieldUpdateOperationsInput | $Enums.TicketChildAdvance
+  board?: Prisma.BoardUpdateOneRequiredWithoutTicketsNestedInput
+  createdBy?: Prisma.UserUpdateOneWithoutCreatedTicketsNestedInput
+  assignee?: Prisma.UserUpdateOneWithoutAssignedTicketsNestedInput
+  tags?: Prisma.TicketTagUpdateManyWithoutTicketNestedInput
+  comments?: Prisma.TicketCommentUpdateManyWithoutTicketNestedInput
+  agentRuns?: Prisma.AgentRunUpdateManyWithoutTicketNestedInput
+  links?: Prisma.TicketLinkUpdateManyWithoutTicketNestedInput
+  criteria?: Prisma.TicketCriterionUpdateManyWithoutTicketNestedInput
+  activities?: Prisma.TicketActivityUpdateManyWithoutTicketNestedInput
+  boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutTicketNestedInput
+  wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutTicketNestedInput
+  autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUpdateManyWithoutTicketNestedInput
+  dueReminders?: Prisma.TicketDueReminderUpdateManyWithoutTicketNestedInput
+  relationsFrom?: Prisma.TicketRelationUpdateManyWithoutFromNestedInput
+  relationsTo?: Prisma.TicketRelationUpdateManyWithoutToNestedInput
+}
+
+export type TicketUncheckedUpdateWithoutEventsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  boardId?: Prisma.StringFieldUpdateOperationsInput | string
+  createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  assigneeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  number?: Prisma.IntFieldUpdateOperationsInput | number
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  content?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumTicketStatusFieldUpdateOperationsInput | $Enums.TicketStatus
+  priority?: Prisma.EnumTicketPriorityFieldUpdateOperationsInput | $Enums.TicketPriority
+  dueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  order?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  mentionedUserIds?: Prisma.TicketUpdatementionedUserIdsInput | string[]
+  agentMode?: Prisma.NullableEnumAgentTaskModeFieldUpdateOperationsInput | $Enums.AgentTaskMode | null
+  agentState?: Prisma.NullableEnumAgentTaskStateFieldUpdateOperationsInput | $Enums.AgentTaskState | null
+  agentStateAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  agentAutoReviseCount?: Prisma.IntFieldUpdateOperationsInput | number
+  childAdvance?: Prisma.EnumTicketChildAdvanceFieldUpdateOperationsInput | $Enums.TicketChildAdvance
+  tags?: Prisma.TicketTagUncheckedUpdateManyWithoutTicketNestedInput
+  comments?: Prisma.TicketCommentUncheckedUpdateManyWithoutTicketNestedInput
+  agentRuns?: Prisma.AgentRunUncheckedUpdateManyWithoutTicketNestedInput
+  links?: Prisma.TicketLinkUncheckedUpdateManyWithoutTicketNestedInput
+  criteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutTicketNestedInput
+  activities?: Prisma.TicketActivityUncheckedUpdateManyWithoutTicketNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutTicketNestedInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutTicketNestedInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUncheckedUpdateManyWithoutTicketNestedInput
@@ -2948,6 +3171,7 @@ export type TicketCreateWithoutCreatedByInput = {
   links?: Prisma.TicketLinkCreateNestedManyWithoutTicketInput
   criteria?: Prisma.TicketCriterionCreateNestedManyWithoutTicketInput
   activities?: Prisma.TicketActivityCreateNestedManyWithoutTicketInput
+  events?: Prisma.TicketEventCreateNestedManyWithoutTicketInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutTicketInput
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutTicketInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerCreateNestedManyWithoutTicketInput
@@ -2982,6 +3206,7 @@ export type TicketUncheckedCreateWithoutCreatedByInput = {
   links?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutTicketInput
   criteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutTicketInput
   activities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutTicketInput
+  events?: Prisma.TicketEventUncheckedCreateNestedManyWithoutTicketInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutTicketInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutTicketInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUncheckedCreateNestedManyWithoutTicketInput
@@ -3026,6 +3251,7 @@ export type TicketCreateWithoutAssigneeInput = {
   links?: Prisma.TicketLinkCreateNestedManyWithoutTicketInput
   criteria?: Prisma.TicketCriterionCreateNestedManyWithoutTicketInput
   activities?: Prisma.TicketActivityCreateNestedManyWithoutTicketInput
+  events?: Prisma.TicketEventCreateNestedManyWithoutTicketInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutTicketInput
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutTicketInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerCreateNestedManyWithoutTicketInput
@@ -3060,6 +3286,7 @@ export type TicketUncheckedCreateWithoutAssigneeInput = {
   links?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutTicketInput
   criteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutTicketInput
   activities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutTicketInput
+  events?: Prisma.TicketEventUncheckedCreateNestedManyWithoutTicketInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutTicketInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutTicketInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUncheckedCreateNestedManyWithoutTicketInput
@@ -3137,6 +3364,7 @@ export type TicketCreateWithoutWikiPageRevisionsInput = {
   links?: Prisma.TicketLinkCreateNestedManyWithoutTicketInput
   criteria?: Prisma.TicketCriterionCreateNestedManyWithoutTicketInput
   activities?: Prisma.TicketActivityCreateNestedManyWithoutTicketInput
+  events?: Prisma.TicketEventCreateNestedManyWithoutTicketInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutTicketInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerCreateNestedManyWithoutTicketInput
   dueReminders?: Prisma.TicketDueReminderCreateNestedManyWithoutTicketInput
@@ -3171,6 +3399,7 @@ export type TicketUncheckedCreateWithoutWikiPageRevisionsInput = {
   links?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutTicketInput
   criteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutTicketInput
   activities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutTicketInput
+  events?: Prisma.TicketEventUncheckedCreateNestedManyWithoutTicketInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutTicketInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUncheckedCreateNestedManyWithoutTicketInput
   dueReminders?: Prisma.TicketDueReminderUncheckedCreateNestedManyWithoutTicketInput
@@ -3221,6 +3450,7 @@ export type TicketUpdateWithoutWikiPageRevisionsInput = {
   links?: Prisma.TicketLinkUpdateManyWithoutTicketNestedInput
   criteria?: Prisma.TicketCriterionUpdateManyWithoutTicketNestedInput
   activities?: Prisma.TicketActivityUpdateManyWithoutTicketNestedInput
+  events?: Prisma.TicketEventUpdateManyWithoutTicketNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutTicketNestedInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUpdateManyWithoutTicketNestedInput
   dueReminders?: Prisma.TicketDueReminderUpdateManyWithoutTicketNestedInput
@@ -3255,6 +3485,7 @@ export type TicketUncheckedUpdateWithoutWikiPageRevisionsInput = {
   links?: Prisma.TicketLinkUncheckedUpdateManyWithoutTicketNestedInput
   criteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutTicketNestedInput
   activities?: Prisma.TicketActivityUncheckedUpdateManyWithoutTicketNestedInput
+  events?: Prisma.TicketEventUncheckedUpdateManyWithoutTicketNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutTicketNestedInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUncheckedUpdateManyWithoutTicketNestedInput
   dueReminders?: Prisma.TicketDueReminderUncheckedUpdateManyWithoutTicketNestedInput
@@ -3310,6 +3541,7 @@ export type TicketUpdateWithoutBoardInput = {
   links?: Prisma.TicketLinkUpdateManyWithoutTicketNestedInput
   criteria?: Prisma.TicketCriterionUpdateManyWithoutTicketNestedInput
   activities?: Prisma.TicketActivityUpdateManyWithoutTicketNestedInput
+  events?: Prisma.TicketEventUpdateManyWithoutTicketNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutTicketNestedInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutTicketNestedInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUpdateManyWithoutTicketNestedInput
@@ -3344,6 +3576,7 @@ export type TicketUncheckedUpdateWithoutBoardInput = {
   links?: Prisma.TicketLinkUncheckedUpdateManyWithoutTicketNestedInput
   criteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutTicketNestedInput
   activities?: Prisma.TicketActivityUncheckedUpdateManyWithoutTicketNestedInput
+  events?: Prisma.TicketEventUncheckedUpdateManyWithoutTicketNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutTicketNestedInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutTicketNestedInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUncheckedUpdateManyWithoutTicketNestedInput
@@ -3444,6 +3677,7 @@ export type TicketUpdateWithoutCreatedByInput = {
   links?: Prisma.TicketLinkUpdateManyWithoutTicketNestedInput
   criteria?: Prisma.TicketCriterionUpdateManyWithoutTicketNestedInput
   activities?: Prisma.TicketActivityUpdateManyWithoutTicketNestedInput
+  events?: Prisma.TicketEventUpdateManyWithoutTicketNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutTicketNestedInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutTicketNestedInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUpdateManyWithoutTicketNestedInput
@@ -3478,6 +3712,7 @@ export type TicketUncheckedUpdateWithoutCreatedByInput = {
   links?: Prisma.TicketLinkUncheckedUpdateManyWithoutTicketNestedInput
   criteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutTicketNestedInput
   activities?: Prisma.TicketActivityUncheckedUpdateManyWithoutTicketNestedInput
+  events?: Prisma.TicketEventUncheckedUpdateManyWithoutTicketNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutTicketNestedInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutTicketNestedInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUncheckedUpdateManyWithoutTicketNestedInput
@@ -3534,6 +3769,7 @@ export type TicketUpdateWithoutAssigneeInput = {
   links?: Prisma.TicketLinkUpdateManyWithoutTicketNestedInput
   criteria?: Prisma.TicketCriterionUpdateManyWithoutTicketNestedInput
   activities?: Prisma.TicketActivityUpdateManyWithoutTicketNestedInput
+  events?: Prisma.TicketEventUpdateManyWithoutTicketNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutTicketNestedInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutTicketNestedInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUpdateManyWithoutTicketNestedInput
@@ -3568,6 +3804,7 @@ export type TicketUncheckedUpdateWithoutAssigneeInput = {
   links?: Prisma.TicketLinkUncheckedUpdateManyWithoutTicketNestedInput
   criteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutTicketNestedInput
   activities?: Prisma.TicketActivityUncheckedUpdateManyWithoutTicketNestedInput
+  events?: Prisma.TicketEventUncheckedUpdateManyWithoutTicketNestedInput
   boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutTicketNestedInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutTicketNestedInput
   autoReviseTriggers?: Prisma.AgentAutoReviseTriggerUncheckedUpdateManyWithoutTicketNestedInput
@@ -3610,6 +3847,7 @@ export type TicketCountOutputType = {
   links: number
   criteria: number
   activities: number
+  events: number
   boardNoteRevisions: number
   wikiPageRevisions: number
   autoReviseTriggers: number
@@ -3625,6 +3863,7 @@ export type TicketCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions
   links?: boolean | TicketCountOutputTypeCountLinksArgs
   criteria?: boolean | TicketCountOutputTypeCountCriteriaArgs
   activities?: boolean | TicketCountOutputTypeCountActivitiesArgs
+  events?: boolean | TicketCountOutputTypeCountEventsArgs
   boardNoteRevisions?: boolean | TicketCountOutputTypeCountBoardNoteRevisionsArgs
   wikiPageRevisions?: boolean | TicketCountOutputTypeCountWikiPageRevisionsArgs
   autoReviseTriggers?: boolean | TicketCountOutputTypeCountAutoReviseTriggersArgs
@@ -3683,6 +3922,13 @@ export type TicketCountOutputTypeCountCriteriaArgs<ExtArgs extends runtime.Types
  */
 export type TicketCountOutputTypeCountActivitiesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.TicketActivityWhereInput
+}
+
+/**
+ * TicketCountOutputType without action
+ */
+export type TicketCountOutputTypeCountEventsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.TicketEventWhereInput
 }
 
 /**
@@ -3758,6 +4004,7 @@ export type TicketSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   links?: boolean | Prisma.Ticket$linksArgs<ExtArgs>
   criteria?: boolean | Prisma.Ticket$criteriaArgs<ExtArgs>
   activities?: boolean | Prisma.Ticket$activitiesArgs<ExtArgs>
+  events?: boolean | Prisma.Ticket$eventsArgs<ExtArgs>
   boardNoteRevisions?: boolean | Prisma.Ticket$boardNoteRevisionsArgs<ExtArgs>
   wikiPageRevisions?: boolean | Prisma.Ticket$wikiPageRevisionsArgs<ExtArgs>
   autoReviseTriggers?: boolean | Prisma.Ticket$autoReviseTriggersArgs<ExtArgs>
@@ -3853,6 +4100,7 @@ export type TicketInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   links?: boolean | Prisma.Ticket$linksArgs<ExtArgs>
   criteria?: boolean | Prisma.Ticket$criteriaArgs<ExtArgs>
   activities?: boolean | Prisma.Ticket$activitiesArgs<ExtArgs>
+  events?: boolean | Prisma.Ticket$eventsArgs<ExtArgs>
   boardNoteRevisions?: boolean | Prisma.Ticket$boardNoteRevisionsArgs<ExtArgs>
   wikiPageRevisions?: boolean | Prisma.Ticket$wikiPageRevisionsArgs<ExtArgs>
   autoReviseTriggers?: boolean | Prisma.Ticket$autoReviseTriggersArgs<ExtArgs>
@@ -3884,6 +4132,7 @@ export type $TicketPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     links: Prisma.$TicketLinkPayload<ExtArgs>[]
     criteria: Prisma.$TicketCriterionPayload<ExtArgs>[]
     activities: Prisma.$TicketActivityPayload<ExtArgs>[]
+    events: Prisma.$TicketEventPayload<ExtArgs>[]
     boardNoteRevisions: Prisma.$BoardNoteRevisionPayload<ExtArgs>[]
     wikiPageRevisions: Prisma.$WikiPageRevisionPayload<ExtArgs>[]
     autoReviseTriggers: Prisma.$AgentAutoReviseTriggerPayload<ExtArgs>[]
@@ -4369,6 +4618,7 @@ export interface Prisma__TicketClient<T, Null = never, ExtArgs extends runtime.T
   links<T extends Prisma.Ticket$linksArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Ticket$linksArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TicketLinkPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   criteria<T extends Prisma.Ticket$criteriaArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Ticket$criteriaArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TicketCriterionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   activities<T extends Prisma.Ticket$activitiesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Ticket$activitiesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TicketActivityPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  events<T extends Prisma.Ticket$eventsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Ticket$eventsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TicketEventPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   boardNoteRevisions<T extends Prisma.Ticket$boardNoteRevisionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Ticket$boardNoteRevisionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BoardNoteRevisionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   wikiPageRevisions<T extends Prisma.Ticket$wikiPageRevisionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Ticket$wikiPageRevisionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WikiPageRevisionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   autoReviseTriggers<T extends Prisma.Ticket$autoReviseTriggersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Ticket$autoReviseTriggersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AgentAutoReviseTriggerPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -5004,6 +5254,30 @@ export type Ticket$activitiesArgs<ExtArgs extends runtime.Types.Extensions.Inter
   take?: number
   skip?: number
   distinct?: Prisma.TicketActivityScalarFieldEnum | Prisma.TicketActivityScalarFieldEnum[]
+}
+
+/**
+ * Ticket.events
+ */
+export type Ticket$eventsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the TicketEvent
+   */
+  select?: Prisma.TicketEventSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the TicketEvent
+   */
+  omit?: Prisma.TicketEventOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TicketEventInclude<ExtArgs> | null
+  where?: Prisma.TicketEventWhereInput
+  orderBy?: Prisma.TicketEventOrderByWithRelationInput | Prisma.TicketEventOrderByWithRelationInput[]
+  cursor?: Prisma.TicketEventWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.TicketEventScalarFieldEnum | Prisma.TicketEventScalarFieldEnum[]
 }
 
 /**

@@ -13,12 +13,13 @@ import { ticketDisplayId } from '../board/ticket-id'
 import { lockKanbanLane, moveTicketToLane } from '../board/ticket-write'
 import { MINUTE_MS, msBefore, nowDate } from '../day'
 import { envu } from '../env-util'
+import { errInvalidOperation } from '../error'
 import { logger } from '../logger'
 import { MAX_NOTIFY_RECIPIENTS } from '../notify/notify'
 import type { AgentRunNotifyState } from '../notify/notify-payload'
 import { type AgentRunNotification, enqueueAgentRunFinished, enqueueTicketMoved } from '../notify/notify-trigger'
 import { isUniqueViolation, prisma } from '../prisma'
-import { AGENT_UNLIMITED_DAILY_RUNS, agentStateData } from './agent'
+import { AGENT_UNLIMITED_DAILY_RUNS } from './agent'
 import {
   type AgentBudgetUsage,
   type AgentRunUsage,
@@ -29,6 +30,7 @@ import {
 import { consumeAutoReviseTriggers, hasUnsettledAutoRevise } from './agent-auto-revise'
 import { awaitsPlanReply, errAgentPlanOnly, findAwaitsPlanReply } from './agent-plan-guard'
 import type { AgentRunnerRow } from './agent-runner'
+import { writeAgentState } from './agent-state'
 import { type AgentTicket, findAgentTicket } from './agent-task'
 import { type AgentRunMetrics, lockAgentRunner, recordAgentRunMetrics } from './agent-usage'
 
@@ -131,12 +133,7 @@ export const failStaleAgentRuns = async (runnerId: string, now: Date = nowDate()
     }
 
     const ticketIds = closed.map((run) => run.ticketId).filter((id): id is string => id !== null)
-    if (ticketIds.length > 0) {
-      await tx.ticket.updateMany({
-        where: { id: { in: ticketIds }, agentState: 'running' },
-        data: agentStateData('failed', now),
-      })
-    }
+    await writeAgentState(tx, { ticketIds, onlyFrom: ['running'] }, 'failed', { at: now, actorId: null })
 
     // まとめて時間切れになった場合に Slack を叩き続けないよう頭打ちにする
     const notifyTo = closed.slice(0, MAX_NOTIFY_RECIPIENTS)
@@ -297,7 +294,7 @@ const createAgentRun = async (
       data: { runnerId: runner.id, ticketId: target.id, ticketRef: target.displayId, action, requestId },
       select: { id: true, status: true },
     })
-    await tx.ticket.update({ where: { id: target.id }, data: agentStateData('running', now) })
+    await writeAgentState(tx, { ticketIds: [target.id] }, 'running', { at: now, actorId: runner.userId })
     await moveAgentTicketToDoing(tx, runner.userId, target.id)
     await consumeAutoReviseTriggers(tx, target.id, created.id)
 
@@ -379,9 +376,9 @@ export const finishAgentRunById = async (
     // 後から始まった別の実行の処理中を失敗にしない
     if (count > 0 && run.ticketId) {
       // エージェントが結果を報告済みならその状態を尊重し、running のままの場合だけ失敗にする
-      await tx.ticket.updateMany({
-        where: { id: run.ticketId, agentState: 'running' },
-        data: agentStateData('failed', now),
+      await writeAgentState(tx, { ticketIds: [run.ticketId], onlyFrom: ['running'] }, 'failed', {
+        at: now,
+        actorId: runner.userId,
       })
     }
 
@@ -497,6 +494,8 @@ export const finishAgentTask = async (
   summary?: string | null,
   criteria: AgentCriterionReport[] = [],
   runId?: string | null,
+  /** 報告したエージェント。ランナーを介さない MCP だけの運用ではランナーが無いので、接続したユーザーを渡す */
+  actorId: string | null = runner?.userId ?? null,
 ): Promise<{ state: AgentTaskState; stale?: true }> => {
   const { state, run } = OUTCOME_MAP[outcome]
   const now = nowDate()
@@ -527,7 +526,10 @@ export const finishAgentTask = async (
         throw errAgentPlanOnly()
       }
       // 実行履歴が無いので通知もしない。チケットが無ければここで例外になる
-      await tx.ticket.update({ where: { id: ticketId }, data: agentStateData(state, now), select: { id: true } })
+      const written = await writeAgentState(tx, { ticketIds: [ticketId] }, state, { at: now, actorId })
+      if (written.length === 0) {
+        throw errInvalidOperation()
+      }
       await writeAgentCriteria(tx, criteria)
       return { state }
     }
@@ -553,11 +555,8 @@ export const finishAgentTask = async (
       return runId ? { state: current, stale: true as const } : { state: current }
     }
 
-    const ticket = await tx.ticket.update({
-      where: { id: ticketId },
-      data: agentStateData(state, now),
-      select: agentRunNotifySelect,
-    })
+    await writeAgentState(tx, { ticketIds: [ticketId] }, state, { at: now, actorId })
+    const ticket = await tx.ticket.findUniqueOrThrow({ where: { id: ticketId }, select: agentRunNotifySelect })
     await writeAgentCriteria(tx, criteria)
 
     const notification = buildAgentRunNotification({
@@ -607,7 +606,8 @@ const currentAgentState = async (
  * `runnerId` / `ticketId` を指定した場合、それに一致しない実行は `not_found` として扱う(他のランナーの実行を見せない)。
  */
 export const cancelAgentRun = async (
-  target: { runId: string; runnerId?: string; ticketId?: string },
+  /** `actorId` は停止した人(ランナーの停止ならランナーのエージェント) */
+  target: { runId: string; runnerId?: string; ticketId?: string; actorId?: string },
   now: Date = nowDate(),
 ): Promise<'canceled' | 'not_running' | 'not_found'> => {
   const run = await prisma.agentRun.findUnique({
@@ -639,9 +639,9 @@ export const cancelAgentRun = async (
       return false
     }
     if (run.ticketId) {
-      await tx.ticket.updateMany({
-        where: { id: run.ticketId, agentState: 'running' },
-        data: agentStateData('failed', now),
+      await writeAgentState(tx, { ticketIds: [run.ticketId], onlyFrom: ['running'] }, 'failed', {
+        at: now,
+        actorId: target.actorId ?? null,
       })
     }
     const notification = buildAgentRunNotification({

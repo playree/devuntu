@@ -11,6 +11,7 @@ import {
   findPendingAgentDecisions,
 } from '@/lib/agent/agent-decision'
 import { applyChildProposal } from '@/lib/agent/agent-proposal'
+import { writeAgentState } from '@/lib/agent/agent-state'
 import { assertTicketAccess, type TicketAccess } from '@/lib/board/board-access'
 import { insertComment } from '@/lib/board/ticket-mutation'
 import { lockKanbanLane, moveTicketToLane } from '@/lib/board/ticket-write'
@@ -27,6 +28,7 @@ const fakeTx = vi.hoisted(() => ({
 vi.mock('@/lib/prisma', async () => (await import('../../helpers/prisma')).mockPrisma({}, { tx: fakeTx }))
 
 vi.mock('@/lib/board/board-access', () => ({ assertTicketAccess: vi.fn() }))
+vi.mock('@/lib/agent/agent-state', () => ({ writeAgentState: vi.fn() }))
 vi.mock('@/lib/board/ticket-mutation', () => ({ insertComment: vi.fn(async () => ({ id: 'reply-1' })) }))
 vi.mock('@/lib/board/ticket-write', () => ({
   lockKanbanLane: vi.fn(),
@@ -308,9 +310,10 @@ describe('decideAgentComment', () => {
 
     await decideAgentComment({ id: 'u1' }, { commentId: 'c1', decision: 'rejected', content: '理由' })
 
-    expect(fakeTx.ticket.update).toHaveBeenCalledWith({
-      where: { id: 't1' },
-      data: { agentState: 'planned', agentStateAt: expect.any(Date) },
+    // 差し戻した人を変更者として残す
+    expect(writeAgentState).toHaveBeenCalledWith(fakeTx, { ticketIds: ['t1'] }, 'planned', {
+      at: expect.any(Date),
+      actorId: 'u1',
     })
     expect(moveTicketToLane).not.toHaveBeenCalled()
     expect(lockKanbanLane).not.toHaveBeenCalled()

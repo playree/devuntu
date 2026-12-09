@@ -5,6 +5,7 @@
  * prisma を差し替えて `deleteMany` へ渡る `where` の形を検証する。
  */
 
+import { TICKET_EVENT_RETENTION_DAYS } from '@/lib/board/ticket-event'
 import { DAY_MS, msBefore } from '@/lib/day'
 import {
   DUE_REMINDER_RETENTION_MS,
@@ -27,6 +28,7 @@ import {
   sweepOauthRefreshTokens,
   sweepSessions,
   sweepTicketActivities,
+  sweepTicketEvents,
   sweepUploadNonces,
   sweepVerifications,
   sweepWikiPageRevisions,
@@ -88,6 +90,7 @@ vi.mock('@/lib/prisma', async () =>
     commandRun: ['deleteMany', 'findMany'],
     gitCheckSuite: ['deleteMany'],
     ticketActivity: ['deleteMany'],
+    ticketEvent: ['deleteMany'],
     boardNoteRevision: ['deleteMany'],
     ticketDueReminder: ['deleteMany'],
   }),
@@ -113,6 +116,7 @@ beforeEach(() => {
     prisma.commandRun,
     prisma.gitCheckSuite,
     prisma.ticketActivity,
+    prisma.ticketEvent,
     prisma.boardNoteRevision,
     prisma.ticketDueReminder,
   ]) {
@@ -149,6 +153,15 @@ describe('sweepTicketActivities', () => {
     await sweepTicketActivities(now)
     expect(vi.mocked(prisma.ticketActivity.deleteMany).mock.calls[0][0]).toEqual({
       where: { createdAt: { lt: msBefore(now, TICKET_ACTIVITY_DAYS * DAY_MS) } },
+    })
+  })
+})
+
+describe('sweepTicketEvents', () => {
+  it('保持期間(7日)より前に記録されたイベントだけを消す', async () => {
+    await sweepTicketEvents(now)
+    expect(vi.mocked(prisma.ticketEvent.deleteMany).mock.calls[0][0]).toEqual({
+      where: { createdAt: { lt: msBefore(now, TICKET_EVENT_RETENTION_DAYS * DAY_MS) } },
     })
   })
 })

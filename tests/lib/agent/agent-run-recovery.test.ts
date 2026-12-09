@@ -14,6 +14,7 @@ import {
   retryAgentTicket,
 } from '@/lib/agent/agent-run-recovery'
 import { type AgentRunnerRow } from '@/lib/agent/agent-runner'
+import { writeAgentState } from '@/lib/agent/agent-state'
 import { assertTicketAccess, type TicketAccess } from '@/lib/board/board-access'
 import { ClientError } from '@/lib/error'
 import { enqueueAgentRunFinished } from '@/lib/notify/notify-trigger'
@@ -22,6 +23,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/notify/notify-trigger', () => ({ enqueueAgentRunFinished: vi.fn(), enqueueTicketMoved: vi.fn() }))
 vi.mock('@/lib/board/board-access', () => ({ assertTicketAccess: vi.fn() }))
+vi.mock('@/lib/agent/agent-state', () => ({ writeAgentState: vi.fn() }))
 
 vi.mock('@/lib/prisma', async () =>
   (await import('../../helpers/prisma')).mockPrisma({
@@ -73,6 +75,7 @@ beforeEach(() => {
   }
   agentRun.updateMany.mockResolvedValue({ count: 1 } as never)
   vi.mocked(assertTicketAccess).mockResolvedValue(access)
+  vi.mocked(writeAgentState).mockImplementation(async (_tx, { ticketIds }) => ticketIds)
 })
 
 describe('cancelAgentRun', () => {
@@ -84,10 +87,10 @@ describe('cancelAgentRun', () => {
       where: { id: 'run1', status: 'running' },
       data: { status: 'failed', finishedAt: expect.any(Date), summary: 'canceled' },
     })
-    expect(ticket.updateMany).toHaveBeenCalledWith({
-      where: { id: 't1', agentState: 'running' },
-      // 実行の失敗では返答待ちの起点(agentStateAt)を動かさない
-      data: { agentState: 'failed' },
+    // 処理中のままのときだけ失敗にする。停止を求めた人(ここではランナー)を変更者に残す
+    expect(writeAgentState).toHaveBeenCalledWith(prisma, { ticketIds: ['t1'], onlyFrom: ['running'] }, 'failed', {
+      at: expect.any(Date),
+      actorId: null,
     })
     expect(notifyMock).toHaveBeenCalledWith(
       expect.objectContaining({ runId: 'run1', status: 'failed', state: 'failed', summary: 'canceled' }),
@@ -107,7 +110,7 @@ describe('cancelAgentRun', () => {
     agentRun.updateMany.mockResolvedValueOnce({ count: 0 } as never)
 
     expect(await cancelAgentRun({ runId: 'run1', runnerId: 'r1' })).toBe('not_running')
-    expect(ticket.updateMany).not.toHaveBeenCalled()
+    expect(writeAgentState).not.toHaveBeenCalled()
     expect(notifyMock).not.toHaveBeenCalled()
   })
 })
@@ -115,7 +118,7 @@ describe('cancelAgentRun', () => {
 describe('finishAgentTask(runId 指定)', () => {
   it('指定の実行だけを閉じる', async () => {
     agentRun.findFirst.mockResolvedValueOnce({ id: 'run2', action: 'execute' } as never)
-    ticket.update.mockResolvedValueOnce(runningRun().ticket as never)
+    ticket.findUniqueOrThrow.mockResolvedValueOnce(runningRun().ticket as never)
 
     expect(await finishAgentTask(runner(), 't1', 'completed', null, [], 'run2')).toEqual({ state: 'done' })
     expect(agentRun.findFirst).toHaveBeenCalledWith(
@@ -168,7 +171,7 @@ describe('finishAgentTask(runId 指定)', () => {
     ticket.findUnique.mockResolvedValueOnce({ agentState: 'failed' } as never)
 
     expect(await finishAgentTask(runner(), 't1', 'completed')).toEqual({ state: 'failed' })
-    expect(ticket.update).not.toHaveBeenCalled()
+    expect(writeAgentState).not.toHaveBeenCalled()
   })
 })
 
@@ -183,9 +186,9 @@ describe('retryAgentTicket', () => {
 
     expect(await retryAgentTicket({ id: 'u1' }, 't1')).toEqual({ state: 'queued' })
     expect(assertTicketAccess).toHaveBeenCalledWith({ id: 'u1' }, 't1', 'agentMode', expect.anything())
-    expect(ticket.update).toHaveBeenCalledWith({
-      where: { id: 't1' },
-      data: { agentState: 'queued', agentStateAt: expect.any(Date) },
+    expect(writeAgentState).toHaveBeenCalledWith(prisma, { ticketIds: ['t1'] }, 'queued', {
+      at: expect.any(Date),
+      actorId: 'u1',
     })
     expect(trigger.updateMany).not.toHaveBeenCalled()
   })
@@ -194,11 +197,13 @@ describe('retryAgentTicket', () => {
     setup('skipped', { id: 'run1', action: 'revise' })
 
     expect(await retryAgentTicket({ id: 'u1' }, 't1')).toEqual({ state: 'planned' })
-    expect(ticket.update).toHaveBeenCalledWith({
-      where: { id: 't1' },
-      // 返答待ちに入った時刻(agentStateAt)は残したまま戻す
-      data: { agentState: 'planned' },
+    // 返答待ちに入った時刻(agentStateAt)は残したまま戻す
+    expect(writeAgentState).toHaveBeenCalledWith(prisma, { ticketIds: ['t1'] }, 'planned', {
+      at: expect.any(Date),
+      actorId: 'u1',
+      keepStateAt: true,
     })
+    expect(ticket.update).not.toHaveBeenCalled()
     expect(trigger.updateMany).toHaveBeenCalledWith({
       where: { runId: 'run1' },
       data: { runId: null, consumed: false },
@@ -217,31 +222,29 @@ describe('retryAgentTicket', () => {
       .mockResolvedValueOnce({ id: 'run1', action: 'revise', startedAt } as never)
 
     expect(await retryAgentTicket({ id: 'u1' }, 't1')).toEqual({ state: 'planned' })
-    expect(ticket.update).toHaveBeenCalledWith({
-      where: { id: 't1' },
-      data: { agentState: 'planned', agentStateAt: startedAt },
-    })
+    expect(writeAgentState).toHaveBeenCalledWith(prisma, { ticketIds: ['t1'] }, 'planned', expect.anything())
+    expect(ticket.update).toHaveBeenCalledWith({ where: { id: 't1' }, data: { agentStateAt: startedAt } })
   })
 
   it('実行中の実行が残っている間は再実行できない', async () => {
     setup('failed', null, { id: 'run1' })
 
     await expect(retryAgentTicket({ id: 'u1' }, 't1')).rejects.toBeInstanceOf(ClientError)
-    expect(ticket.update).not.toHaveBeenCalled()
+    expect(writeAgentState).not.toHaveBeenCalled()
   })
 
   it.each(['running', 'planned', 'done', null])('処理状態が %s なら再実行できない', async (state) => {
     setup(state, null)
 
     await expect(retryAgentTicket({ id: 'u1' }, 't1')).rejects.toBeInstanceOf(ClientError)
-    expect(ticket.update).not.toHaveBeenCalled()
+    expect(writeAgentState).not.toHaveBeenCalled()
   })
 
   it('担当がエージェントでなければ再実行できない', async () => {
     vi.mocked(assertTicketAccess).mockResolvedValueOnce({ ...access, assigneeIsAgent: false })
 
     await expect(retryAgentTicket({ id: 'u1' }, 't1')).rejects.toBeInstanceOf(ClientError)
-    expect(ticket.update).not.toHaveBeenCalled()
+    expect(writeAgentState).not.toHaveBeenCalled()
   })
 })
 
@@ -255,6 +258,11 @@ describe('cancelAgentTicketRun', () => {
     expect(agentRun.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ summary: 'canceled' }) }),
     )
+    // 停止した人を、処理状態を変えた者として残す
+    expect(writeAgentState).toHaveBeenCalledWith(prisma, { ticketIds: ['t1'], onlyFrom: ['running'] }, 'failed', {
+      at: expect.any(Date),
+      actorId: 'u1',
+    })
   })
 
   it('実行中の実行が無ければエラー', async () => {
