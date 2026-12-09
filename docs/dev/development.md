@@ -88,11 +88,65 @@ EOF
 **`POSTGRES_PASSWORD` は初回起動より後には変えられない。** postgres は最初の起動でボリュームを
 初期化し、そのときのパスワードを保持する。変えるには `pgdata` ボリュームを作り直す。
 
+### Prismaスキーマとマイグレーション
+
 Prismaスキーマは `prisma/schema/` 配下にドメインごとのファイル(`board.prisma` / `ticket.prisma` など)で分けて置き、generator / datasource は `schema.prisma` に持つ。
 
 `prisma/migrations` は Prismaスキーマから生成したフルDDL(`0_init`)をベースラインに、以降のスキーマ変更を差分マイグレーションとして積む。
 ベースラインへの統合は一般公開前(v0.9.1)に行ったものが最後で、今後は行わない。
 リリース済みのマイグレーションは編集・削除せず、スキーマの変更は `pnpm migrate` で新しい差分マイグレーションを作って追加する。
+
+#### 未リリースのマイグレーションの統合
+
+1つの版で複数の差分マイグレーションを足した場合は、`Release` で edge をビルドする前に 1 つへまとめてよい。
+まとめてよいのは、最新の `v*` タグより後に追加し、まだどの edge にも含めていないものだけ(edge は公開済みのイメージなので、取得した環境に適用済みの可能性がある)。
+edge に含めていないことは、最後の `Release` のビルド元 commit に、対象を追加した commit が含まれていないことで確かめる。
+
+```sh
+gh run list --workflow release.yml --limit 1 --json headSha,createdAt
+git merge-base --is-ancestor <対象を追加した commit> <headSha> && echo 'edge に含まれている(まとめない)'
+```
+
+まとめたマイグレーションは手で連結せず、前の版の時点まで適用した DB とスキーマの差分から Prisma に生成させる。
+enum に足した値を、別のマイグレーションでその値の既定値などに使っている場合は、1 つにまとめると PostgreSQL がエラーにするのでまとめない(下の検証の `migrate deploy` で失敗して分かる)。
+
+```sh
+# 作業用の DB(.env の DATABASE_URL の DB 名だけ変えたもの)
+docker exec devuntu-postgres createdb -U devuser devuntu-squash
+export SQUASH_URL='postgresql://devuser:<パスワード>@localhost:5432/devuntu-squash?schema=public'
+
+# まとめる対象のディレクトリを prisma/migrations の外へ退避してから、前の版の時点まで適用
+DATABASE_URL="$SQUASH_URL" pnpm exec prisma migrate deploy
+
+# スキーマとの差分を、まとめたマイグレーションにする(名前は対象のうち最も古いタイムスタンプ + 内容)
+mkdir -p prisma/migrations/<タイムスタンプ>_<名前>
+DATABASE_URL="$SQUASH_URL" pnpm exec prisma migrate diff --from-config-datasource --to-schema prisma/schema --script \
+  > prisma/migrations/<タイムスタンプ>_<名前>/migration.sql
+# 出力の先頭に "Loaded Prisma config ..." の行が入る場合は消す。退避したディレクトリは削除する
+
+# 作業用の DB を作り直して全件を適用し、スキーマとの差分が無いことを確かめる
+docker exec devuntu-postgres dropdb -U devuser devuntu-squash
+docker exec devuntu-postgres createdb -U devuser devuntu-squash
+DATABASE_URL="$SQUASH_URL" pnpm exec prisma migrate deploy
+DATABASE_URL="$SQUASH_URL" pnpm exec prisma migrate diff --from-config-datasource --to-schema prisma/schema --exit-code
+docker exec devuntu-postgres dropdb -U devuser devuntu-squash
+```
+
+まとめる前のマイグレーションを適用済みの開発 DB(並行 clone の `devuntu-agent` なども)は、DB ごとに履歴だけ付け替える(作業前に `pnpm full:backup`)。
+スキーマは同じなので DDL は流さない。付け替えないと、次の `pnpm migrate` で履歴の不一致によりリセットを求められる。
+
+1. まとめる前のブランチのまま `pnpm exec prisma migrate status` を実行し、まとめる対象が全部適用済みであることを確かめる。
+   未適用が残っていれば先に `pnpm migrate` で適用する(一部だけ適用済みのまま付け替えると、流していない変更まで適用済みとして記録される)
+2. まとめた後のブランチで、まとめる前の名前の行を消し、まとめたマイグレーションを適用済みとして記録する
+
+```sh
+docker exec devuntu-postgres psql -U devuser -d <DB名> \
+  -c "DELETE FROM _prisma_migrations WHERE migration_name IN ('<まとめる前の名前>', ...)"
+pnpm exec prisma migrate resolve --applied <タイムスタンプ>_<名前>   # .env の DATABASE_URL の DB が対象
+pnpm exec prisma migrate status   # Database schema is up to date! になること
+```
+
+付け替えより前に取ったバックアップを `pnpm full:restore` で戻した場合は、履歴がまとめる前の名前に戻るので、もう一度付け替える。
 
 ## 同一PCでの並行clone(エージェント開発用など)
 

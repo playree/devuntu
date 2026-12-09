@@ -129,6 +129,7 @@ pnpm build
 - Prismaスキーマ(`prisma/schema/*.prisma`)を更新したら、`pnpm generate`を行うこと([開発サーバー・Prisma](docs/dev/development.md#開発サーバーprisma))
 - Prismaスキーマはドメインごとにファイルを分けている。新しいモデル・enumは関連するファイルに追加し、該当が無ければファイルを新設する
 - リリース済みのマイグレーション(`prisma/migrations/*/`)は編集・削除しない。スキーマの変更は新しい差分マイグレーションとして追加する(ベースラインへの統合はもう行わない)
+  - 未リリース(最新の`v*`タグより後に追加し、edge にも未収録)のマイグレーションは、edge のビルド前に 1 つへまとめてよい([手順](docs/dev/development.md#未リリースのマイグレーションの統合))
 
 ### tsxでのコメント
 
