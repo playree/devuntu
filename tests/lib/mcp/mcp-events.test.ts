@@ -291,6 +291,19 @@ describe('events/stream', () => {
     expect(received.map(([kind]) => kind)).toEqual(['active', 'terminated'])
   })
 
+  it('イベントが流れ続けていても、heartbeat の間隔ごとにトークンを確かめる', async () => {
+    const reverify = vi.fn(async () => false)
+    const client = await connect({ timing, reverify })
+    const received = collect(client)
+    vi.mocked(readTicketEventFeed).mockImplementation(async () => page({ events: [item('e', 'c')], cursor: 'c' }))
+
+    await stream(client)
+
+    expect(reverify).toHaveBeenCalled()
+    expect(received.at(-1)?.[0]).toBe('terminated')
+    expect(received.map(([kind]) => kind)).not.toContain('heartbeat')
+  })
+
   it('1 ユーザーが同時に開けるのは 10 本まで(超えたら ResourceExhausted)', async () => {
     const client = await connect({ timing: { ...timing, lifetimeMs: 500 } })
     const open = Array.from({ length: 10 }, () => stream(client))

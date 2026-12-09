@@ -135,7 +135,7 @@ const resolveScope = async (
   try {
     if (scope.ticketId) {
       const access = await getTicketAccess(actor, scope.ticketId)
-      if (!access || (scope.boardId && access.boardId !== scope.boardId)) {
+      if (!access?.canView || (scope.boardId && access.boardId !== scope.boardId)) {
         throw new TicketEventAccessError()
       }
       return { ticketId: scope.ticketId }

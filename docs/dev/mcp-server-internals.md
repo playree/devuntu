@@ -106,7 +106,9 @@ SDK は v2 系(`@modelcontextprotocol/server`)。1 つのエンドポイント(`
 ### 権限
 
 - 購読の開始時に、指定したボード(`assertBoardAccess` の view)・チケット(`getTicketAccess`)を確かめる。未知のものもアクセスできないものも `Forbidden` にする(存在を推測させない)
-- 読むたびに範囲を解き直す。ボードもチケットも指定しない購読は、その時点でアクセスできるボード(`getAccessibleBoardIds`)に絞る
+- 読むたびに範囲を解き直す。ボードもチケットも指定しない購読は、その時点でメンバーになっているボード(`getAccessibleBoardIds`、アーカイブ済みを除く。`search_tickets` と同じ範囲)に絞る。
+  承認者として見られるだけのチケット(ボードの非メンバー)は、`ticketId` を指定した購読で受け取る
+- チケットの指定は、存在しても `canView` が無ければ拒否する(内部 ID を知っているだけでは読めない)
 - push は heartbeat ごとにトークンを検証し直し(`route.ts` が渡す `reverify`)、無効なら `terminated`(Forbidden)で終える
 
 ### push(`events/stream`)

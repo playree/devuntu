@@ -185,12 +185,18 @@ describe('readTicketEventFeed', () => {
   })
 
   it('チケットを指定したら、そのチケットだけを、見られる間だけ読む', async () => {
-    vi.mocked(getTicketAccess).mockResolvedValueOnce({ boardId: 'b1' } as never)
+    vi.mocked(getTicketAccess).mockResolvedValueOnce({ boardId: 'b1', canView: true } as never)
     given([])
 
     await readTicketEventFeed({ actor, scope: { ticketId: 't1' }, cursor: cursor('100', '0'), limit: 10 })
     expect(sqlValues()).toContain('t1')
     expect(getAccessibleBoardIds).not.toHaveBeenCalled()
+
+    // 存在しても閲覧できないチケットは読ませない(内部 ID を知っていても)
+    vi.mocked(getTicketAccess).mockResolvedValueOnce({ boardId: 'b1', canView: false } as never)
+    await expect(
+      readTicketEventFeed({ actor, scope: { ticketId: 't1' }, cursor: cursor('100', '0'), limit: 10 }),
+    ).rejects.toThrow(TicketEventAccessError)
 
     vi.mocked(getTicketAccess).mockResolvedValueOnce(null)
     await expect(
@@ -199,7 +205,7 @@ describe('readTicketEventFeed', () => {
   })
 
   it('ボードとチケットの両方を指定したら、チケットがそのボードのものに限る', async () => {
-    vi.mocked(getTicketAccess).mockResolvedValueOnce({ boardId: 'b2' } as never)
+    vi.mocked(getTicketAccess).mockResolvedValueOnce({ boardId: 'b2', canView: true } as never)
 
     await expect(
       readTicketEventFeed({ actor, scope: { boardId: 'b1', ticketId: 't1' }, cursor: null, limit: 10 }),

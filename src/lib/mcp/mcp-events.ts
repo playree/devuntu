@@ -256,6 +256,7 @@ const streamEvents = async (
     let cursor = params.cursor ?? (await currentTicketEventCursor())
     let first = true
     let lastSentAt = Date.now()
+    let lastVerifiedAt = Date.now()
     const deadline = Date.now() + lifetimeMs
 
     while (!signal.aborted && Date.now() < deadline) {
@@ -277,7 +278,12 @@ const streamEvents = async (
         throw e
       }
       if (first) {
-        await notify('notifications/events/active', { cursor, truncated: page.truncated, heartbeatMs })
+        // イベントが無ければ読み直した位置(今より先を指すカーソルを今へ戻した場合など)を返す
+        await notify('notifications/events/active', {
+          cursor: page.events.length > 0 ? cursor : page.cursor,
+          truncated: page.truncated,
+          heartbeatMs,
+        })
         first = false
       } else if (page.truncated) {
         await notify('notifications/events/active', { cursor: page.cursor, truncated: true, heartbeatMs })
@@ -293,17 +299,22 @@ const streamEvents = async (
         continue
       }
 
-      await waitForTicketEvents(Math.min(pollMs, Math.max(lastSentAt + heartbeatMs - Date.now(), 0)), signal)
-      if (signal.aborted || Date.now() - lastSentAt < heartbeatMs) {
-        continue
+      // イベントが流れ続けていても、heartbeat の間隔ごとにトークンが今も有効かを確かめる
+      if (options.reverify && Date.now() - lastVerifiedAt >= heartbeatMs) {
+        if (!(await options.reverify())) {
+          await terminate(new ProtocolError(ERROR.forbidden, 'Forbidden', { reason: 'Token is no longer valid' }))
+          return { resultType: 'complete' as const, _meta: meta }
+        }
+        lastVerifiedAt = Date.now()
       }
-      // 無通信が続いたら heartbeat。ついでに、トークンが今も有効かを確かめる
-      if (options.reverify && !(await options.reverify())) {
-        await terminate(new ProtocolError(ERROR.forbidden, 'Forbidden', { reason: 'Token is no longer valid' }))
-        return { resultType: 'complete' as const, _meta: meta }
+      // 無通信が続いたら heartbeat。読み直した直後なので、カーソルは今の位置
+      if (Date.now() - lastSentAt >= heartbeatMs) {
+        await notify('notifications/events/heartbeat', { cursor })
+        lastSentAt = Date.now()
       }
-      await notify('notifications/events/heartbeat', { cursor })
-      lastSentAt = Date.now()
+
+      const untilNext = Math.min(lastSentAt, lastVerifiedAt) + heartbeatMs - Date.now()
+      await waitForTicketEvents(Math.min(pollMs, Math.max(untilNext, 0)), signal)
     }
     return { resultType: 'complete' as const, _meta: meta }
   } catch (e) {
