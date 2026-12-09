@@ -192,14 +192,14 @@ export const WikiPageClient: FC<{ spaceKey: string; number: number }> = ({ space
           announceAction={
             showAnnounceButton && (
               <MultiButton
-                isIconOnly
                 size='sm'
                 variant='primary'
-                tooltip={t('wiki_announce')}
                 icon={<MegaphoneIcon width={16} />}
                 isDisabled={!announce}
                 onPress={() => announceModalState.open()}
-              />
+              >
+                {t('wiki_announce')}
+              </MultiButton>
             )
           }
           onSaved={reloadAll}
