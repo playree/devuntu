@@ -11,14 +11,14 @@
 
 import type { Prisma } from '@/generated/prisma/client'
 import type { AgentTaskMode } from '@/generated/prisma/enums'
-import { getTicketAccess, type Actor } from '../board/board-access'
+import { getTicketAccess, type Actor, type TicketAccess } from '../board/board-access'
 import { lockTicketRow } from '../board/row-lock'
 import { recordTicketActivities } from '../board/ticket-activity'
 import { agentModeActivity } from '../board/ticket-activity-rule'
 import { nowDate } from '../day'
 import { ClientError, errInvalidOperation, INVALID_OPERATION } from '../error'
 import { logger } from '../logger'
-import { lockAgentApprover } from './agent-approver'
+import { isAgentApprover, lockAgentApprover } from './agent-approver'
 import { writeAgentState } from './agent-state'
 
 /**
@@ -32,6 +32,23 @@ const errNotApprover = () =>
     'Only approvers of the assigned agent can set the agent mode (it approves the agent to work on the ticket), ' +
       'and not on an archived board',
   )
+
+/**
+ * 代理ユーザーがエージェントモードを変えられるか。人の `canEditAgentMode` と同じく、担当エージェントの承認者で、アーカイブされていないこと。
+ * tx を渡すと、保存まで承認者資格の根拠をロックする(渡さなければ読むだけ)
+ */
+export const canProxyEditAgentMode = async (
+  access: Pick<TicketAccess, 'archived' | 'assigneeId'>,
+  proxyUserId: string,
+  tx?: Prisma.TransactionClient,
+): Promise<boolean> => {
+  if (access.archived || !access.assigneeId) {
+    return false
+  }
+  return tx
+    ? await lockAgentApprover(tx, proxyUserId, access.assigneeId)
+    : await isAgentApprover(proxyUserId, access.assigneeId)
+}
 
 /**
  * エージェントモードを変える。null は選択待ちへ戻し、処理状態も消す(残すと履歴として誤読される)。
@@ -55,9 +72,7 @@ export const setTicketAgentMode = async (
   if (!access.assigneeIsAgent) {
     throw errNotAgentAssignee()
   }
-  const canEdit = onBehalfOf
-    ? !access.archived && !!access.assigneeId && (await lockAgentApprover(tx, onBehalfOf.id, access.assigneeId))
-    : access.canEditAgentMode
+  const canEdit = onBehalfOf ? await canProxyEditAgentMode(access, onBehalfOf.id, tx) : access.canEditAgentMode
   if (!canEdit) {
     throw errNotApprover()
   }

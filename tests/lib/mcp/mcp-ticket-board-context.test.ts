@@ -4,7 +4,7 @@
  */
 
 import { isAgentApprover } from '@/lib/agent/agent-approver'
-import { resolveDelegate } from '@/lib/agent/agent-proxy'
+import { resolveHumanActor } from '@/lib/agent/agent-proxy'
 import { findBoardNoteIndex } from '@/lib/board-note/board-note'
 import { assertTicketAccess, type TicketAccess } from '@/lib/board/board-access'
 import { evaluateTicketAccess } from '@/lib/board/ticket-permission'
@@ -35,7 +35,7 @@ vi.mock('@/lib/wiki/wiki-space', () => ({ findBoardWikiSpaceIndex: vi.fn(async (
 vi.mock('@/lib/notify/notify-board-setting', () => ({ isChannelNotifyEnabled: vi.fn(async () => false) }))
 vi.mock('@/lib/agent/agent-proxy', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/agent/agent-proxy')>()),
-  resolveDelegate: vi.fn(),
+  resolveHumanActor: vi.fn(),
 }))
 vi.mock('@/lib/agent/agent-approver', () => ({ isAgentApprover: vi.fn() }))
 
@@ -293,7 +293,7 @@ describe('getTicketForMcp のエージェントモード', () => {
       agentMode: null,
       agentState: null,
     } as never)
-    vi.mocked(resolveDelegate).mockResolvedValue({ id: 'proxy-1', role: null })
+    vi.mocked(resolveHumanActor).mockResolvedValue({ id: 'proxy-1', role: null })
     vi.mocked(isAgentApprover).mockResolvedValue(true)
 
     const ticket = await getTicketForMcp(agentAuth({ delegations: ['agentMode'] }), TICKET_ID)

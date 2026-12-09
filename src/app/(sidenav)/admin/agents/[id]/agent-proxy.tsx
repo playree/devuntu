@@ -1,5 +1,6 @@
 'use client'
 
+import { AgentProxyBannedNotice } from '@/components/agent/agent-proxy-summary'
 import { MultiButton } from '@/components/general/button'
 import { CheckboxGroupField } from '@/components/general/checkbox'
 import { GridBox } from '@/components/general/grid'
@@ -64,9 +65,7 @@ export const AgentProxy: FC<{
         </div>
         {current?.proxyUser.isBanned && (
           <div className='col-span-12'>
-            <NoticePanel status='danger' className='text-xs'>
-              {t('msg_agent_proxy_banned')}
-            </NoticePanel>
+            <AgentProxyBannedNotice />
           </div>
         )}
         <div className='col-span-12 md:col-span-6'>
