@@ -34,6 +34,7 @@ import {
 import { makeUrl } from '../server-utils'
 import { jsonResult, TOOL_ANNOTATIONS } from './mcp'
 import { resolveBoardId } from './mcp-board'
+import { zMcpBoardRef } from './mcp-schema'
 
 const boardUrl = (id: string) => makeUrl(`/boards/${id}`).toString()
 
@@ -45,7 +46,7 @@ const errBoardContextApproval = () =>
       'Ask the user, then retry with userApproved=true',
   )
 
-export type McpCreateBoardInput = {
+type McpCreateBoardInput = {
   name: string
   key: string
   description?: string
@@ -69,7 +70,7 @@ export const createBoardForMcp = async (auth: ResourceAuth, input: McpCreateBoar
   return { ...board, url: boardUrl(board.id) }
 }
 
-export type McpUpdateBoardInput = {
+type McpUpdateBoardInput = {
   boardId: string
   name?: string
   description?: string
@@ -168,7 +169,7 @@ export const registerCreateBoardTool = (server: McpServer, auth: ResourceAuth) =
 export const registerUpdateBoardTool = (server: McpServer, auth: ResourceAuth) => {
   const agent = auth.kind === 'agent'
   const shape = {
-    boardId: z.string().min(1).describe('Board ID or board key (e.g. ABC)'),
+    boardId: zMcpBoardRef.describe('Board ID or board key (e.g. ABC)'),
     name: zName.optional().describe('Board name (2-30 characters)'),
     description: zBoardDescription.describe(
       'Short description (up to 200 characters). Pass an empty string to clear it',

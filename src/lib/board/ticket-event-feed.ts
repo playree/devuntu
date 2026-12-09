@@ -10,12 +10,13 @@
  */
 
 import { Prisma } from '@/generated/prisma/client'
-import type { TicketEventKind } from '@/generated/prisma/enums'
+import type { TicketCommentType, TicketEventKind } from '@/generated/prisma/enums'
 import { z } from 'zod'
 import { DAY_MS } from '../day'
 import { errInvalidOperation } from '../error'
 import { prisma } from '../prisma'
 import { type Actor, getAccessibleBoardIds, getBoardAccess, getTicketAccess } from './board-access'
+import { TICKET_COMMENT_TYPES } from './ticket-enum'
 import { TICKET_EVENT_RETENTION_DAYS } from './ticket-event'
 import { ticketDisplayId } from './ticket-id'
 
@@ -26,6 +27,9 @@ export const TICKET_EVENT_KINDS = [
   'agent_state_changed',
   'commented',
 ] as const satisfies readonly TicketEventKind[]
+
+/** commented で配るコメントの種別。通常のコメントは comment */
+export const TICKET_EVENT_COMMENT_TYPES = [...TICKET_COMMENT_TYPES, 'comment'] as const
 
 /** 何のイベントを追うか。ボードもチケットも無ければ、アクセスできるすべてのボード */
 export type TicketEventScope = { boardId?: string; ticketId?: string }
@@ -54,7 +58,7 @@ export type TicketEventData = {
   to?: string | null
   /** planned に入ったとき、新たに利用者の判断・返信を待つか */
   awaitingDecision?: boolean
-  comment?: { id: string; type: 'plan' | 'report' | 'announcement' | 'comment'; mentionsYou: boolean }
+  comment?: { id: string; type: (typeof TICKET_EVENT_COMMENT_TYPES)[number]; mentionsYou: boolean }
 }
 
 export type TicketEventItem = {
@@ -240,7 +244,7 @@ const toItem = (row: Row, cursor: Cursor): TicketEventItem => {
           ...base,
           comment: {
             id: row.commentId,
-            type: (row.after as 'plan' | 'report' | 'announcement' | null) ?? 'comment',
+            type: (row.after as TicketCommentType | null) ?? 'comment',
             mentionsYou: row.mentionsYou,
           },
         }

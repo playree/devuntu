@@ -11,6 +11,7 @@
  */
 
 import { EventEmitter } from 'node:events'
+import { waitForSignal } from '../signal-wait'
 
 const emitter = new EventEmitter()
 // 同じ実行を複数のタブで見ることがあるので、既定の10件では警告が出る
@@ -21,28 +22,6 @@ export const signalRun = (runId: string): void => {
   emitter.emit(runId)
 }
 
-/**
- * 合図・タイムアウト・切断のいずれか早い方まで待つ。
- *
- * 合図が来なくても必ず `timeoutMs` で戻るので、呼び出し側はここを「ポーリングの待ち」として扱える。
- */
+/** 実行の進捗の合図を待つ(`waitForSignal`)。切断は signal の中断で伝わる */
 export const waitForRunSignal = (runId: string, timeoutMs: number, signal: AbortSignal): Promise<void> =>
-  new Promise((resolve) => {
-    if (signal.aborted) {
-      resolve()
-      return
-    }
-
-    const done = () => {
-      clearTimeout(timer)
-      emitter.off(runId, done)
-      signal.removeEventListener('abort', done)
-      resolve()
-    }
-
-    const timer = setTimeout(done, timeoutMs)
-    // Node の終了を妨げない
-    timer.unref?.()
-    emitter.once(runId, done)
-    signal.addEventListener('abort', done, { once: true })
-  })
+  waitForSignal(emitter, runId, timeoutMs, signal)

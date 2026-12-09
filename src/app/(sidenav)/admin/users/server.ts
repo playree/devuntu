@@ -5,6 +5,7 @@ import { ADVISORY_LOCK_KEYS, withAdvisoryLock } from '@/lib/advisory-lock'
 import { assertNotAgent } from '@/lib/agent/agent-user'
 import { auth } from '@/lib/auth/auth'
 import { isUserBanned } from '@/lib/auth/user-access'
+import { nowDate } from '@/lib/day'
 import { errCannotDeleteLastAdmin, errInvalidOperation, errSystemError } from '@/lib/error'
 import { assertGroupsExist, listGroupOptions, syncUserGroups } from '@/lib/group'
 import { logger } from '@/lib/logger'
@@ -18,7 +19,7 @@ const assertOtherActiveAdmin = async (tx: Db, id: string) => {
     where: { role: 'admin', isAgent: false, id: { not: id } },
     select: { banned: true, banExpires: true },
   })
-  const now = new Date()
+  const now = nowDate()
   if (!admins.some((admin) => !isUserBanned(admin, now))) {
     throw errCannotDeleteLastAdmin()
   }

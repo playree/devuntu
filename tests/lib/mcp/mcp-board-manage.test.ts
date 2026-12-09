@@ -8,6 +8,7 @@ import { boardVisibleWhere } from '@/lib/board/ticket-permission'
 import { ClientError } from '@/lib/error'
 import { resolveBoardId } from '@/lib/mcp/mcp-board'
 import {
+  BOARD_CONTEXT_APPROVAL_REQUIRED,
   createBoardForMcp,
   registerCreateBoardTool,
   registerUpdateBoardTool,
@@ -149,9 +150,9 @@ describe('updateBoardForMcp', () => {
   })
 
   it('boardContext は userApproved が無ければ、他の項目も書かずにエラーにする', async () => {
-    await expect(updateBoardForMcp(auth, { boardId: 'ABC', name: '新名', boardContext: '## 前提' })).rejects.toThrow(
-      /userApproved=true/,
-    )
+    const result = updateBoardForMcp(auth, { boardId: 'ABC', name: '新名', boardContext: '## 前提' })
+    await expect(result).rejects.toThrow(/userApproved=true/)
+    await expect(result).rejects.toMatchObject({ errorType: BOARD_CONTEXT_APPROVAL_REQUIRED })
 
     expect(patchBoardSettings).not.toHaveBeenCalled()
   })

@@ -14,7 +14,7 @@ import { prisma, type Db } from '../prisma'
 import { getSlackSettings, hasSlackCredentials } from '../slack/slack-account'
 import { assertSlackChannelExists } from '../slack/slack-server'
 import { detachAttachmentsOf, listAttachmentKeysOf, removeAttachmentByKey } from '../storage/attachment'
-import { countTicketsByBoard } from './board'
+import { countTicketsByBoard, normalizeAiContext } from './board'
 import { assertBoardAccess, assertTeamBoard, isAdminActor, type Actor } from './board-access'
 import { reserveBoardKey, rethrowDuplicatedBoardKey } from './board-key'
 import { isGitlabVisible } from './board-repository'
@@ -109,7 +109,7 @@ export const assertBoardContentManageable = async (actor: Actor, id: string, tx:
 }
 
 /**
- * AI 向けコンテキストの更新(owner または管理者)。空白だけなら未設定(null)とし、それ以外は Markdown の字下げを崩さないよう手を加えずに保存する。
+ * AI 向けコンテキストの更新(owner または管理者)。保存する値は `normalizeAiContext` で揃える。
  * 権限は assertBoardContentManageable(プライベートボードは所有者のみ)
  */
 export const setBoardAiContext = async (actor: Actor, id: string, aiContext: string) => {
@@ -117,7 +117,7 @@ export const setBoardAiContext = async (actor: Actor, id: string, aiContext: str
     await assertBoardContentManageable(actor, id, tx)
     await tx.board.update({
       where: { id },
-      data: { aiContext: aiContext.trim() ? aiContext : null },
+      data: { aiContext: normalizeAiContext(aiContext) },
       select: { id: true },
     })
   })
@@ -158,8 +158,7 @@ export const patchBoardSettings = async (
       data: {
         ...(name !== undefined && { name }),
         ...(description !== undefined && { description }),
-        // 空白だけなら未設定(setBoardAiContext と同じ)
-        ...(aiContext !== undefined && { aiContext: aiContext.trim() ? aiContext : null }),
+        ...(aiContext !== undefined && { aiContext: normalizeAiContext(aiContext) }),
       },
       select: { id: true },
     })

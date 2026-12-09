@@ -11,6 +11,7 @@ import {
   currentTicketEventCursor,
   parseTicketEventCursor,
   readTicketEventFeed,
+  TICKET_EVENT_COMMENT_TYPES,
   TICKET_EVENT_KINDS,
   TicketEventAccessError,
   type TicketEventFilter,
@@ -21,6 +22,7 @@ import { waitForTicketEvents } from '@/lib/board/ticket-event-signal'
 import { ClientError } from '@/lib/error'
 import { logger } from '@/lib/logger'
 import { resolveBoardId } from '@/lib/mcp/mcp-board'
+import { zMcpBoardRef } from '@/lib/mcp/mcp-schema'
 import { resolveTicketId } from '@/lib/mcp/mcp-ticket'
 import type { ResourceAuth } from '@/lib/oauth/oauth-resource'
 import {
@@ -31,10 +33,10 @@ import {
 } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 
-export const EVENTS_EXTENSION_ID = 'io.modelcontextprotocol/events'
+const EVENTS_EXTENSION_ID = 'io.modelcontextprotocol/events'
 
 /** 唯一のイベント型 */
-export const TICKET_ACTIVITY_EVENT = 'ticket.activity'
+const TICKET_ACTIVITY_EVENT = 'ticket.activity'
 
 /** poll の 1 回で返す件数の既定と上限 */
 const POLL_DEFAULT_EVENTS = 50
@@ -62,9 +64,7 @@ const ERROR = {
 } as const
 
 const zArguments = z.strictObject({
-  boardId: z
-    .string()
-    .min(1)
+  boardId: zMcpBoardRef
     .max(100)
     .optional()
     .describe('Board ID or board key (e.g. ABC). Omit for all accessible boards'),
@@ -90,7 +90,7 @@ const zPayload = z.object({
   comment: z
     .object({
       id: z.string(),
-      type: z.enum(['plan', 'report', 'announcement', 'comment']),
+      type: z.enum(TICKET_EVENT_COMMENT_TYPES),
       mentionsYou: z.boolean(),
     })
     .optional(),
@@ -121,6 +121,14 @@ const zPollParams = z.looseObject({ ...zSubscription, maxEvents: z.number().int(
 const zStreamParams = z.looseObject({ ...zSubscription, heartbeatMs: z.number().int().positive().optional() })
 
 const forbidden = () => new ProtocolError(ERROR.forbidden, 'Forbidden', { reason: 'No access to the board or ticket' })
+
+/** 購読の対象に届かなくなったら、仕様の Forbidden にして投げる */
+const rethrowAccessError = (e: unknown): never => {
+  if (e instanceof TicketEventAccessError) {
+    throw forbidden()
+  }
+  throw e
+}
 
 /** 購読の対象と絞り込みを解く。誤りは仕様のエラーにして投げる */
 const resolveSubscription = async (
@@ -155,10 +163,10 @@ const resolveSubscription = async (
     }
   } catch (e) {
     // 未知のボード・チケットも、アクセスできないものと同じ応答にする(存在を推測させない)
-    if (e instanceof TicketEventAccessError || e instanceof ClientError) {
+    if (e instanceof ClientError) {
       throw forbidden()
     }
-    throw e
+    return rethrowAccessError(e)
   }
 }
 
@@ -166,33 +174,26 @@ const occurrence = ({ id, timestamp, data }: TicketEventItem) => ({
   eventId: id,
   name: TICKET_ACTIVITY_EVENT,
   timestamp: timestamp.toISOString(),
-  data,
+  data: data satisfies z.input<typeof zPayload>,
 })
 
 const pollEvents = async (auth: ResourceAuth, params: z.infer<typeof zPollParams>) => {
   const { scope, filter } = await resolveSubscription(auth, params)
-  try {
-    const page = await readTicketEventFeed({
-      actor: auth.user,
-      scope,
-      filter,
-      cursor: params.cursor ?? null,
-      maxAgeMs: params.maxAgeMs,
-      limit: Math.min(params.maxEvents ?? POLL_DEFAULT_EVENTS, POLL_MAX_EVENTS),
-    })
-    return {
-      resultType: 'complete' as const,
-      events: page.events.map(occurrence),
-      cursor: page.cursor,
-      truncated: page.truncated,
-      hasMore: page.hasMore,
-      nextPollMs: NEXT_POLL_MS,
-    }
-  } catch (e) {
-    if (e instanceof TicketEventAccessError) {
-      throw forbidden()
-    }
-    throw e
+  const page = await readTicketEventFeed({
+    actor: auth.user,
+    scope,
+    filter,
+    cursor: params.cursor ?? null,
+    maxAgeMs: params.maxAgeMs,
+    limit: Math.min(params.maxEvents ?? POLL_DEFAULT_EVENTS, POLL_MAX_EVENTS),
+  }).catch(rethrowAccessError)
+  return {
+    resultType: 'complete' as const,
+    events: page.events.map(occurrence),
+    cursor: page.cursor,
+    truncated: page.truncated,
+    hasMore: page.hasMore,
+    nextPollMs: NEXT_POLL_MS,
   }
 }
 
@@ -239,6 +240,7 @@ const streamEvents = async (
   const { scope, filter } = await resolveSubscription(auth, params)
   const release = acquireStream(auth.user.id)
   const meta = { [SUBSCRIPTION_ID_META_KEY]: ctx.mcpReq.id }
+  const complete = { resultType: 'complete' as const, _meta: meta }
   const { signal } = ctx.mcpReq
   const pollMs = options.timing?.pollMs ?? STREAM_POLL_MS
   const lifetimeMs = options.timing?.lifetimeMs ?? STREAM_LIFETIME_MS
@@ -288,7 +290,7 @@ const streamEvents = async (
       } catch (e) {
         if (e instanceof TicketEventAccessError) {
           await terminate(forbidden())
-          return { resultType: 'complete' as const, _meta: meta }
+          return complete
         }
         throw e
       }
@@ -306,7 +308,7 @@ const streamEvents = async (
       }
       for (const item of page.events) {
         if (!(await verifyIfDue())) {
-          return { resultType: 'complete' as const, _meta: meta }
+          return complete
         }
         await notify('notifications/events/event', { ...occurrence(item), cursor: item.cursor })
       }
@@ -328,11 +330,11 @@ const streamEvents = async (
       const untilNext = Math.min(lastSentAt + heartbeatMs, nextVerification, deadline) - Date.now()
       await waitForTicketEvents(Math.min(pollMs, Math.max(untilNext, 0)), signal)
     }
-    return { resultType: 'complete' as const, _meta: meta }
+    return complete
   } catch (e) {
     // クライアントが切断した後の書き込みの失敗は、購読の終わりとして扱う
     if (signal.aborted) {
-      return { resultType: 'complete' as const, _meta: meta }
+      return complete
     }
     throw e
   } finally {

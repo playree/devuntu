@@ -20,7 +20,7 @@ import { signalTicketEvents } from './ticket-event-signal'
 /** 保持日数。購読者はこれより古いカーソルから再開すると `truncated` を受け取る */
 export const TICKET_EVENT_RETENTION_DAYS = 7
 
-export type TicketEventInput = {
+type TicketEventInput = {
   kind: TicketEventKind
   ticketId: string
   boardId: string

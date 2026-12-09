@@ -21,9 +21,7 @@ import { logger } from '../logger'
 import { lockAgentApprover } from './agent-approver'
 import { writeAgentState } from './agent-state'
 
-/**
- * 理由を MCP の AI へ伝えるため message に書く。画面は errorType(INVALID_OPERATION)から文言を引くので従来と変わらない
- */
+/** 理由を MCP の AI へ伝えるため message に書く。画面の文言は errorType(INVALID_OPERATION)から引く */
 const errNotAgentAssignee = () =>
   new ClientError(INVALID_OPERATION, 'The agent mode can be set only on a ticket assigned to an agent')
 const errNotApprover = () =>

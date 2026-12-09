@@ -12,6 +12,7 @@
 
 import { after } from 'next/server'
 import { EventEmitter } from 'node:events'
+import { waitForSignal } from '../signal-wait'
 
 const CHANNEL = 'ticket-event'
 
@@ -33,27 +34,6 @@ export const signalTicketEvents = (): void => {
   }
 }
 
-/**
- * 合図・タイムアウト・中断のいずれか早い方まで待つ。
- * 合図が来なくても必ず `timeoutMs` で戻るので、呼び出し側はここを「読み直しの待ち」として扱える
- */
+/** イベントの合図を待つ(`waitForSignal`) */
 export const waitForTicketEvents = (timeoutMs: number, signal: AbortSignal): Promise<void> =>
-  new Promise((resolve) => {
-    if (signal.aborted) {
-      resolve()
-      return
-    }
-
-    const done = () => {
-      clearTimeout(timer)
-      emitter.off(CHANNEL, done)
-      signal.removeEventListener('abort', done)
-      resolve()
-    }
-
-    const timer = setTimeout(done, timeoutMs)
-    // Node の終了を妨げない
-    timer.unref?.()
-    emitter.once(CHANNEL, done)
-    signal.addEventListener('abort', done, { once: true })
-  })
+  waitForSignal(emitter, CHANNEL, timeoutMs, signal)

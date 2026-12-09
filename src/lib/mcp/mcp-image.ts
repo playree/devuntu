@@ -31,6 +31,7 @@ import { signUploadToken, UPLOAD_TOKEN_TTL_SECONDS } from '../storage/upload-tok
 import { resolveWikiPageRef } from '../wiki/wiki-page-ref'
 import { jsonResult, TOOL_ANNOTATIONS } from './mcp'
 import { resolveBoardId } from './mcp-board'
+import { zMcpBoardRef } from './mcp-schema'
 import { resolveTicketId } from './mcp-ticket'
 import { zWikiPageRef } from './mcp-wiki'
 
@@ -64,9 +65,7 @@ export const targetSchema = {
     .describe(
       'Display ID (e.g. ABC-42) or ticket ID of the ticket to attach to. Specify exactly one of ticketId, boardId or wikiPage',
     ),
-  boardId: z
-    .string()
-    .min(1)
+  boardId: zMcpBoardRef
     .optional()
     .describe('Board ID or board key (e.g. ABC) to attach to. For tickets not created yet'),
   wikiPage: zWikiPageRef

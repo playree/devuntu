@@ -70,7 +70,11 @@ export const ensurePrivateBoard = async (user: { id: string }): Promise<string> 
   }
 }
 
-export type CreateTeamBoardInput = {
+/** AI 向けコンテキストは、空白だけなら未設定(null)にする。Markdown の字下げを崩さないよう、それ以外は手を加えない */
+export const normalizeAiContext = (aiContext: string | undefined): string | null =>
+  aiContext?.trim() ? aiContext : null
+
+type CreateTeamBoardInput = {
   name: string
   key: string
   description?: string
@@ -105,7 +109,7 @@ export const createTeamBoard = async (
           name,
           key,
           description,
-          aiContext: aiContext?.trim() ? aiContext : null,
+          aiContext: normalizeAiContext(aiContext),
           members: { create: ownerIds.map((userId) => ({ userId, role: 'owner' as const })) },
         },
         select: { id: true, key: true, name: true },
