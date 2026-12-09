@@ -4,7 +4,7 @@ import { useUserTimezone } from '@/lib/auth/use-timezone'
 import { dayformat } from '@/lib/day'
 import { wikiPagePath } from '@/lib/wiki/wiki-rule'
 import { useLocale } from '@/locale/client'
-import { FC } from 'react'
+import { FC, type ReactNode } from 'react'
 import { useWikiSpace } from '../space-context'
 import { WikiPageConflictModal } from './page-conflict-modal'
 import { WikiPageContent } from './page-content'
@@ -22,8 +22,9 @@ export const WikiPageBody: FC<{
   page: Page
   canWrite: boolean
   canDeleteRevision: boolean
+  announceAction?: ReactNode
   onSaved: () => Promise<void>
-}> = ({ page, canWrite, canDeleteRevision, onSaved }) => {
+}> = ({ page, canWrite, canDeleteRevision, announceAction, onSaved }) => {
   const { t } = useLocale()
   const tz = useUserTimezone()
   const { space } = useWikiSpace()
@@ -51,6 +52,7 @@ export const WikiPageBody: FC<{
         updatedText={updatedText}
         canWrite={canWrite}
         canDeleteRevision={canDeleteRevision}
+        announceAction={announceAction}
         editor={editor}
         revisions={revisions}
       />
