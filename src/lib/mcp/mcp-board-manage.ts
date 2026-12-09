@@ -12,7 +12,7 @@
  * 作成したボードは代理ユーザーとエージェントの両方を owner にする(`agent-proxy.ts`)。
  */
 
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import type { McpServer } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 import { requireDelegate } from '../agent/agent-proxy'
 import { createTeamBoard } from '../board/board'

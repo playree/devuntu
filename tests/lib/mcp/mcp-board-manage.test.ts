@@ -14,7 +14,7 @@ import {
   updateBoardForMcp,
 } from '@/lib/mcp/mcp-board-manage'
 import { prisma } from '@/lib/prisma'
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import { McpServer } from '@modelcontextprotocol/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { connectMcpServer, jsonOf } from '../../helpers/mcp-client'
 import { agentAuth, oauthAuth } from '../../helpers/resource-auth'

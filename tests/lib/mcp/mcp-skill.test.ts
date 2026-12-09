@@ -6,7 +6,7 @@
 
 import { skillInstallGuide } from '@/lib/ai-skill'
 import { registerSkillTools } from '@/lib/mcp/mcp-skill'
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import { McpServer } from '@modelcontextprotocol/server'
 import { describe, expect, it } from 'vitest'
 import { connectMcpServer } from '../../helpers/mcp-client'
 

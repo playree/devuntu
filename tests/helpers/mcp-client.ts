@@ -3,9 +3,9 @@
  */
 
 import type { ResourceAuth } from '@/lib/oauth/oauth-resource'
-import { Client } from '@modelcontextprotocol/sdk/client/index.js'
-import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import { Client } from '@modelcontextprotocol/client'
+import type { McpServer } from '@modelcontextprotocol/server'
+import { InMemoryTransport } from '@modelcontextprotocol/server'
 import { oauthAuth } from './resource-auth'
 
 /** 任意の McpServer に繋ぐ。ツール群を単体で登録したサーバーの検証に使う */

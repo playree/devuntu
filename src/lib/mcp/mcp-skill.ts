@@ -4,7 +4,7 @@
  * 手順の本文とスキルの配布は `ai-skill.ts`。入れる場所を利用者に確かめさせるので、人の経路にだけ登録する。
  */
 
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import type { McpServer } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 import { SKILL_NAMES, skillInstallGuide } from '../ai-skill'
 import { TOOL_ANNOTATIONS } from './mcp'

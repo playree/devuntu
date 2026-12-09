@@ -1,7 +1,7 @@
 import { errValidation } from '@/lib/error'
 import { logger } from '@/lib/logger'
 import { guardMcpToolErrors, MCP_INTERNAL_ERROR_MESSAGE } from '@/lib/mcp/mcp-tool-error'
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import { McpServer } from '@modelcontextprotocol/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { connectMcpServer } from '../../helpers/mcp-client'

@@ -56,7 +56,7 @@ import {
   zTicketPriority,
   zTicketStatus,
 } from '@/lib/schema/schema-ticket'
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import { McpServer } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 import { jsonResult, TOOL_ANNOTATIONS } from './mcp'
 

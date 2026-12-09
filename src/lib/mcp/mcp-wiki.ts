@@ -10,7 +10,7 @@
  */
 
 import type { WikiPageType } from '@/generated/prisma/enums'
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import type { McpServer } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 import { hasDelegation, resolveDelegateForWrite, type ResolveWriteDelegate } from '../agent/agent-proxy'
 import { MAX_TAG_NAME } from '../board/tag-rule'

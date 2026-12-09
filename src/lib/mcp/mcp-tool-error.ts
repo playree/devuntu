@@ -1,6 +1,6 @@
 import { ClientError } from '@/lib/error'
 import { logger } from '@/lib/logger'
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import type { McpServer } from '@modelcontextprotocol/server'
 
 /** 想定外の例外でクライアントへ返す文言。Server Action の `handleServerError` とそろえる */
 export const MCP_INTERNAL_ERROR_MESSAGE = 'Internal Server Error'
