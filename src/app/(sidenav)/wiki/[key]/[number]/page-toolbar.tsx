@@ -4,7 +4,7 @@ import { CheckIcon, PencilSquareIcon } from '@/components/icon'
 import { WikiTagLinks } from '@/components/wiki-tag'
 import { MAX_WIKI_REVISION_MESSAGE } from '@/lib/wiki/wiki-rule'
 import { useLocale } from '@/locale/client'
-import { ComponentProps, FC } from 'react'
+import { ComponentProps, FC, type ReactNode } from 'react'
 import { useWikiSpace } from '../space-context'
 import { WikiPageEditHeader } from './page-edit-header'
 import { WikiExportMenu } from './page-export'
@@ -25,6 +25,7 @@ export const WikiPageToolbar: FC<{
   updatedText: string
   canWrite: boolean
   canDeleteRevision: boolean
+  announceAction?: ReactNode
   editor: WikiPageEditor
   revisions: WikiPageRevisions
 }> = ({
@@ -36,6 +37,7 @@ export const WikiPageToolbar: FC<{
   updatedText,
   canWrite,
   canDeleteRevision,
+  announceAction,
   editor,
   revisions,
 }) => {
@@ -73,7 +75,7 @@ export const WikiPageToolbar: FC<{
         <div className='flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1'>
           <h1 className='min-w-0 text-2xl font-bold wrap-break-word'>{shown.title}</h1>
           <WikiTagLinks spaceKey={space.key} tags={shown.tags} />
-          <div // 差分・編集・戻す・出力・削除は版の選択のすぐ右に置き、版に対する操作だと分かるようにする(タイトルの後で折り返しても離さない。幅が足りなければこの中で折り返す)
+          <div // 差分・編集・戻す・出力・通知・削除は版の選択のすぐ右に置き、版に対する操作だと分かるようにする(タイトルの後で折り返しても離さない。幅が足りなければこの中で折り返す)
             className='flex flex-wrap items-center gap-2'
           >
             <WikiRevisionSelect revisions={revisions} updatedText={updatedText} />
@@ -89,6 +91,7 @@ export const WikiPageToolbar: FC<{
               content={shownContent}
               revision={revisions.past}
             />
+            {!revisions.past && announceAction}
             {canDeleteRevision && <WikiRevisionDeleteButton revisions={revisions} />}
           </div>
         </div>

@@ -166,15 +166,6 @@ export const WikiPageClient: FC<{ spaceKey: string; number: number }> = ({ space
               <ButtonGroup.Separator />
             </MultiButton>
           )}
-          {showAnnounceButton && (
-            <MultiButton
-              isIconOnly
-              tooltip={t('wiki_announce')}
-              icon={<MegaphoneIcon />}
-              isDisabled={!announce}
-              onPress={() => announceModalState.open()}
-            />
-          )}
           {access.canWrite && (
             <MultiButton
               isIconOnly
@@ -182,7 +173,7 @@ export const WikiPageClient: FC<{ spaceKey: string; number: number }> = ({ space
               icon={<TrashIcon />}
               onPress={() => deletePage(page, parentHref, reloadAll)}
             >
-              {(!isFlat || showAnnounceButton) && <ButtonGroup.Separator />}
+              {!isFlat && <ButtonGroup.Separator />}
             </MultiButton>
           )}
           <ReloadButton // 編集中の下書きを消さないよう、画面を作り直さずに取り直す
@@ -198,6 +189,19 @@ export const WikiPageClient: FC<{ spaceKey: string; number: number }> = ({ space
           page={page}
           canWrite={access.canWrite}
           canDeleteRevision={canDeleteWikiRevision(access)}
+          announceAction={
+            showAnnounceButton && (
+              <MultiButton
+                size='sm'
+                variant='primary'
+                icon={<MegaphoneIcon width={16} />}
+                isDisabled={!announce}
+                onPress={() => announceModalState.open()}
+              >
+                {t('wiki_announce')}
+              </MultiButton>
+            )
+          }
           onSaved={reloadAll}
         />
       </FlexCol>
