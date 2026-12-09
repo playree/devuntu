@@ -31,7 +31,7 @@ MCP サーバー(`/api/mcp`)が提供するツールと、その権限・入力�
 | `ping`                   | 接続確認。認可済みユーザーのメールアドレスを返す                                                                                                                                                                                                                                                                                                                                       | なし                                                                                                                                                                          |
 | `echo`                   | 入力した文字列をそのまま返す                                                                                                                                                                                                                                                                                                                                                           | `message`                                                                                                                                                                     |
 | `list_boards`            | アクセスできるボードの一覧。チケットを作る前に対象ボードを特定する                                                                                                                                                                                                                                                                                                                     | `includeArchived`(任意)                                                                                                                                                       |
-| `get_board`              | ボードの詳細(メンバー・タグ・ステータス別のチケット件数・AI向けコンテキスト・チケットテンプレート・マージによる自動完了の設定・アナウンスの Slack 送信の可否(`announcementEnabled`)・割り当てられた Wiki スペース)。エージェントのメンバーには、エージェントモードを付けられるか(`canSetAgentMode`)を添える                                                                            | `boardId`                                                                                                                                                                     | string | ボード ID またはボードキー。省略し `ticketId` も無ければ、メンバーになっているボード(アーカイブ済みを除く。`search_tickets` と同じ範囲)。承認者として見られるだけのチケットは `ticketId` で指定する |
+| `get_board`              | ボードの詳細(メンバー・タグ・ステータス別のチケット件数・AI向けコンテキスト・チケットテンプレート・マージによる自動完了の設定・アナウンスの Slack 送信の可否(`announcementEnabled`)・割り当てられた Wiki スペース)。エージェントのメンバーには、エージェントモードを付けられるか(`canSetAgentMode`)を添える                                                                            | `boardId`                                                                                                                                                                     |
 | `get_ticket`             | チケットの詳細(本文・ステータス・担当者・タグ・受け入れ条件・コメント・親子・関連・紐付け・変更履歴・短縮URL・ボードのAI向けコンテキスト・マージによる自動完了の設定・貼られた画像とファイルのキーと名前・サイズ・形式・割り当てられた Wiki スペース・アナウンスの Slack 送信の可否・対応の手順(`workflow`)・エージェントモード(`agentMode` / `agentState` / `canSetAgentMode`))を取得 | `ticketId`                                                                                                                                                                    |
 | `search_tickets`         | アクセスできるチケットを検索(更新日時の降順)                                                                                                                                                                                                                                                                                                                                           | `keyword` / `status` / `priority` / `tags` / `boardId` / `assignee` / `relatedTo` / `relation` / `limit`                                                                      |
 | `create_ticket`          | ボードにチケットを新規作成。担当エージェントの承認者は `agentMode` でエージェントモードも付けられる                                                                                                                                                                                                                                                                                    | `boardId` / `title` / `templateId` / `content` / `status` / `priority` / `dueDate` / `assigneeId` / `tagIds` / `acceptanceCriteria` / `parentId` / `childOrder` / `agentMode` |
@@ -298,30 +298,31 @@ AI向けコンテキストと合わせて、AI向けの情報を3層で持つ。
 
 ### 引数(`arguments`)
 
-| 名前           | 型       | 内容                                                                                    |
-| -------------- | -------- | --------------------------------------------------------------------------------------- |
-| `boardId`      | string   | ボード ID またはボードキー。省略し `ticketId` も無ければ、アクセスできる全ボード        |
-| `ticketId`     | string   | 表示ID(例: `ABC-42`)またはチケット ID。そのチケットだけ                                 |
-| `kinds`        | string[] | `created` / `status_changed` / `assignee_changed` / `agent_state_changed` / `commented` |
-| `assignedToMe` | boolean  | 今の担当が自分のチケットだけ                                                            |
-| `mentionsMe`   | boolean  | 自分宛てのメンションを含むコメントだけ(他の種類は届かない)                              |
-| `includeOwn`   | boolean  | 自分が起こしたことも届ける。既定は届けない(自分の投稿で自分が起こされないように)        |
+| 名前           | 型       | 内容                                                                                                                                                                   |
+| -------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `boardId`      | string   | ボード ID またはボードキー。省略し `ticketId` も無ければ、メンバーになっているボード(アーカイブ済みを除く)。承認者として見られるだけのチケットは `ticketId` で指定する |
+| `ticketId`     | string   | 表示ID(例: `ABC-42`)またはチケット ID。そのチケットだけ                                                                                                                |
+| `kinds`        | string[] | `created` / `status_changed` / `assignee_changed` / `agent_state_changed` / `commented`                                                                                |
+| `assignedToMe` | boolean  | 今の担当が自分のチケットだけ                                                                                                                                           |
+| `mentionsMe`   | boolean  | 自分宛てのメンションを含むコメントだけ(他の種類は届かない)                                                                                                             |
+| `includeOwn`   | boolean  | 自分が起こしたことも届ける。既定は届けない(自分の投稿で自分が起こされないように)                                                                                       |
 
 ### データ(`data`)
 
 本文・件名は含めない。中身は `get_ticket` で読む(利用者が書いた文字列を配らないことで、イベントを経由したプロンプトインジェクションの入口を作らない)。
 
-| 名前       | 内容                                                                                  |
-| ---------- | ------------------------------------------------------------------------------------- |
-| `kind`     | 上の種類                                                                              |
-| `ticketId` | 表示ID                                                                                |
-| `boardKey` | ボードキー                                                                            |
-| `actor`    | `{ id, isAgent }`。マージによる完了・時間切れなど自動のものは null                    |
-| `from`     | 変更前。状態・処理状態は値、担当はユーザー ID(`created` / `commented` には無い)       |
-| `to`       | 変更後。`created` では作成時の状態                                                    |
-| `comment`  | `commented` だけ。`{ id, type: plan / report / announcement / comment, mentionsYou }` |
+| 名前               | 内容                                                                                                        |
+| ------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `kind`             | 上の種類                                                                                                    |
+| `ticketId`         | 表示ID                                                                                                      |
+| `boardKey`         | ボードキー                                                                                                  |
+| `actor`            | `{ id, isAgent }`。マージによる完了・時間切れなど自動のものは null                                          |
+| `from`             | 変更前。状態・処理状態は値、担当はユーザー ID(`created` / `commented` には無い)                             |
+| `to`               | 変更後。`created` では作成時の状態                                                                          |
+| `awaitingDecision` | `agent_state_changed` で `planned` に移ったときの判断待ちの有無。項目の追加前に記録したイベントでは省略する |
+| `comment`          | `commented` だけ。`{ id, type: plan / report / announcement / comment, mentionsYou }`                       |
 
-- 判断待ち(エージェントが利用者の返信を待っている)は、`agent_state_changed` の `to` が `planned` のもの
+- 判断待ち(エージェントが利用者の返信を待っている)は、`agent_state_changed` の `awaitingDecision` が `true` のもの
 - 着手・完了は `status_changed` の `to` が `doing` / `done` のもの
 
 ### エラー

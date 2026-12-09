@@ -499,6 +499,7 @@ export const finishAgentTask = async (
 ): Promise<{ state: AgentTaskState; stale?: true }> => {
   const { state, run } = OUTCOME_MAP[outcome]
   const now = nowDate()
+  const stateOptions = { at: now, actorId, ...(outcome === 'planned' && { awaitingDecision: true }) }
 
   const result = await prisma.$transaction(async (tx) => {
     await assertAgentCriteria(tx, ticketId, criteria)
@@ -526,7 +527,7 @@ export const finishAgentTask = async (
         throw errAgentPlanOnly()
       }
       // 実行履歴が無いので通知もしない。チケットが無ければここで例外になる
-      const written = await writeAgentState(tx, { ticketIds: [ticketId] }, state, { at: now, actorId })
+      const written = await writeAgentState(tx, { ticketIds: [ticketId] }, state, stateOptions)
       if (written.length === 0) {
         throw errInvalidOperation()
       }
@@ -555,7 +556,7 @@ export const finishAgentTask = async (
       return runId ? { state: current, stale: true as const } : { state: current }
     }
 
-    await writeAgentState(tx, { ticketIds: [ticketId] }, state, { at: now, actorId })
+    await writeAgentState(tx, { ticketIds: [ticketId] }, state, stateOptions)
     const ticket = await tx.ticket.findUniqueOrThrow({ where: { id: ticketId }, select: agentRunNotifySelect })
     await writeAgentCriteria(tx, criteria)
 

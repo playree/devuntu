@@ -28,6 +28,7 @@ export type TicketEventInput = {
   actorId: string | null
   before?: string | null
   after?: string | null
+  awaitingDecision?: boolean
   commentId?: string
 }
 

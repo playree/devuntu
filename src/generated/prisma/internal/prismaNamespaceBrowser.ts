@@ -1056,6 +1056,7 @@ export const TicketEventScalarFieldEnum = {
   actorId: 'actorId',
   before: 'before',
   after: 'after',
+  awaitingDecision: 'awaitingDecision',
   commentId: 'commentId',
   createdAt: 'createdAt'
 } as const

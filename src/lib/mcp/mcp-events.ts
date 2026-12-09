@@ -86,6 +86,7 @@ const zPayload = z.object({
     .describe('Who caused it. null for automatic changes (merge, timeout)'),
   from: z.string().nullable().optional().describe('Previous value: status / agent state, or assignee user ID'),
   to: z.string().nullable().optional().describe('New value. For created, the initial status'),
+  awaitingDecision: z.boolean().optional().describe('Whether a transition to planned starts waiting for a human reply'),
   comment: z
     .object({
       id: z.string(),
@@ -101,7 +102,7 @@ const EVENT_DESCRIPTOR = {
   description:
     'Fires when something happens on a ticket: created, status_changed (e.g. to doing / done), assignee_changed, ' +
     'agent_state_changed, or commented (plan / report / announcement / comment). ' +
-    'agent_state_changed with to=planned means the agent is waiting for your reply or decision. ' +
+    'agent_state_changed with awaitingDecision=true means the agent is waiting for your reply or decision. ' +
     'The payload only identifies the event: read the ticket with get_ticket. ' +
     'By default your own actions are not delivered',
   delivery: ['poll', 'push'],
@@ -133,7 +134,7 @@ const resolveSubscription = async (
   if (!parsed.success) {
     throw new ProtocolError(ERROR.invalidParams, `Invalid arguments: ${z.prettifyError(parsed.error)}`)
   }
-  if (params.cursor && !parseTicketEventCursor(params.cursor)) {
+  if (params.cursor != null && !parseTicketEventCursor(params.cursor)) {
     throw new ProtocolError(ERROR.invalidParams, 'Invalid cursor')
   }
   const args: EventArguments = parsed.data
@@ -234,6 +235,7 @@ const streamEvents = async (
   ctx: ServerContext,
   options: McpEventsOptions,
 ) => {
+  let lastVerifiedAt = Date.now()
   const { scope, filter } = await resolveSubscription(auth, params)
   const release = acquireStream(auth.user.id)
   const meta = { [SUBSCRIPTION_ID_META_KEY]: ctx.mcpReq.id }
@@ -251,15 +253,28 @@ const streamEvents = async (
     notify('notifications/events/terminated', {
       error: { code: error.code, message: error.message, ...(error.data !== undefined && { data: error.data }) },
     })
+  const verifyIfDue = async () => {
+    if (!options.reverify || Date.now() - lastVerifiedAt < heartbeatMs) {
+      return true
+    }
+    if (!(await options.reverify())) {
+      await terminate(new ProtocolError(ERROR.forbidden, 'Forbidden', { reason: 'Token is no longer valid' }))
+      return false
+    }
+    lastVerifiedAt = Date.now()
+    return true
+  }
 
   try {
     let cursor = params.cursor ?? (await currentTicketEventCursor())
     let first = true
     let lastSentAt = Date.now()
-    let lastVerifiedAt = Date.now()
     const deadline = Date.now() + lifetimeMs
 
     while (!signal.aborted && Date.now() < deadline) {
+      if (!(await verifyIfDue())) {
+        break
+      }
       let page
       try {
         page = await readTicketEventFeed({
@@ -267,7 +282,7 @@ const streamEvents = async (
           scope,
           filter,
           cursor,
-          maxAgeMs: first ? params.maxAgeMs : undefined,
+          maxAgeMs: first && params.cursor != null ? params.maxAgeMs : undefined,
           limit: POLL_MAX_EVENTS,
         })
       } catch (e) {
@@ -277,18 +292,22 @@ const streamEvents = async (
         }
         throw e
       }
-      if (first) {
-        // イベントが無ければ読み直した位置(今より先を指すカーソルを今へ戻した場合など)を返す
+      if (!(await verifyIfDue())) {
+        break
+      }
+      if (first || page.truncated) {
         await notify('notifications/events/active', {
-          cursor: page.events.length > 0 ? cursor : page.cursor,
+          cursor: page.events.length > 0 ? page.startCursor : page.cursor,
           truncated: page.truncated,
           heartbeatMs,
         })
+        lastSentAt = Date.now()
         first = false
-      } else if (page.truncated) {
-        await notify('notifications/events/active', { cursor: page.cursor, truncated: true, heartbeatMs })
       }
       for (const item of page.events) {
+        if (!(await verifyIfDue())) {
+          return { resultType: 'complete' as const, _meta: meta }
+        }
         await notify('notifications/events/event', { ...occurrence(item), cursor: item.cursor })
       }
       cursor = page.cursor
@@ -299,21 +318,14 @@ const streamEvents = async (
         continue
       }
 
-      // イベントが流れ続けていても、heartbeat の間隔ごとにトークンが今も有効かを確かめる
-      if (options.reverify && Date.now() - lastVerifiedAt >= heartbeatMs) {
-        if (!(await options.reverify())) {
-          await terminate(new ProtocolError(ERROR.forbidden, 'Forbidden', { reason: 'Token is no longer valid' }))
-          return { resultType: 'complete' as const, _meta: meta }
-        }
-        lastVerifiedAt = Date.now()
-      }
       // 無通信が続いたら heartbeat。読み直した直後なので、カーソルは今の位置
       if (Date.now() - lastSentAt >= heartbeatMs) {
         await notify('notifications/events/heartbeat', { cursor })
         lastSentAt = Date.now()
       }
 
-      const untilNext = Math.min(lastSentAt, lastVerifiedAt) + heartbeatMs - Date.now()
+      const nextVerification = options.reverify ? lastVerifiedAt + heartbeatMs : Number.POSITIVE_INFINITY
+      const untilNext = Math.min(lastSentAt + heartbeatMs, nextVerification, deadline) - Date.now()
       await waitForTicketEvents(Math.min(pollMs, Math.max(untilNext, 0)), signal)
     }
     return { resultType: 'complete' as const, _meta: meta }

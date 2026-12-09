@@ -2,7 +2,7 @@
  * エージェントの処理状態(`Ticket.agentState`)の書き込み(サーバー専用)
  *
  * 処理状態は必ずここを通して書く。変わったチケットには、同じトランザクションで `agent_state_changed` のイベントを残す
- * (`ticket-event.ts`)。`planned` は利用者の返信待ちで、購読者はこれを「判断が必要」として受け取る。
+ * (`ticket-event.ts`)。
  */
 
 import { Prisma } from '@/generated/prisma/client'
@@ -22,6 +22,8 @@ type AgentStateOptions = {
   actorId: string | null
   /** `agentStateAt`(返答待ち・再開判定の起点)を動かさず、状態だけを書く */
   keepStateAt?: boolean
+  /** エージェントが処理を中断して新たに利用者の返信を待つ */
+  awaitingDecision?: boolean
 }
 
 /**
@@ -32,7 +34,7 @@ export const writeAgentState = async (
   tx: Prisma.TransactionClient,
   { ticketIds, onlyFrom }: AgentStateTarget,
   state: AgentTaskState | null,
-  { at, actorId, keepStateAt }: AgentStateOptions,
+  { at, actorId, keepStateAt, awaitingDecision = false }: AgentStateOptions,
 ): Promise<string[]> => {
   if (ticketIds.length === 0) {
     return []
@@ -64,6 +66,7 @@ export const writeAgentState = async (
         actorId,
         before: row.agentState,
         after: state,
+        ...(state === 'planned' && { awaitingDecision }),
       })),
   )
   return targets.map((row) => row.id)

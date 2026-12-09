@@ -178,7 +178,7 @@ MCP Events 拡張(`io.modelcontextprotocol/events`)に対応したクライア�
 - イベントは 7 日だけ残し、自動メンテナンスで消す([operations.md](operations.md#自動メンテナンス))。それより長く止まっていたクライアントは、最初の応答で `truncated`(取りこぼしの可能性)を受け取る
 - push は 1 本の SSE を最長 1 時間張り続け、無通信でも 10〜60 秒ごとに heartbeat を送る。リバースプロキシで `/api/mcp` の応答をバッファしない・
   アイドルのタイムアウトを 60 秒より長くする(nginx なら `proxy_buffering off` と `proxy_read_timeout`)
-- 同時に張れる push は 1 ユーザー 10 本まで。トークンを削除・失効させると、張っている push も次の heartbeat で終わる
+- 同時に張れる push は 1 ユーザー 10 本まで。配信が続いている間も heartbeat の間隔でトークンを再検証し、削除・失効が確認できた時点で終了する
 - 新しいイベントは同じサーバープロセス内なら即座に、別のインスタンスで記録されたものは数秒以内に届く
 
 引数とデータの形は [mcp-tools.md](../dev/mcp-tools.md#イベントの購読mcp-events)(開発者向け)を参照。

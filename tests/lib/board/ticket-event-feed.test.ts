@@ -28,7 +28,10 @@ const cursor = (x: string, s: string, t = NOW.getTime()) =>
   Buffer.from(JSON.stringify({ v: 1, x, s, t })).toString('base64url')
 
 /** 1 回目の $queryRaw はスナップショット、2 回目がイベントの行 */
-const given = (rows: Record<string, unknown>[], snapshot = { xmin: '200', xmax: '205' }) => {
+const given = (
+  rows: Record<string, unknown>[],
+  snapshot = { xmin: '200', xmax: '205', snapshot: '200:205:200,204' },
+) => {
   queryRaw.mockResolvedValueOnce([{ ...snapshot, now: NOW }] as never)
   queryRaw.mockResolvedValueOnce(rows as never)
 }
@@ -51,10 +54,11 @@ const row = (seq: string, override: Record<string, unknown> = {}) => ({
 })
 
 /** 生 SQL に渡した値。タグ付きテンプレートの呼び出しを組み立て直して平らにする */
-const sqlValues = () => {
-  const [strings, ...values] = queryRaw.mock.calls[1] as unknown as [TemplateStringsArray, ...unknown[]]
-  return Prisma.sql(strings, ...values).values
+const sql = (call = 1) => {
+  const [strings, ...values] = queryRaw.mock.calls[call] as unknown as [TemplateStringsArray, ...unknown[]]
+  return Prisma.sql(strings, ...values)
 }
+const sqlValues = () => sql().values
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -66,11 +70,41 @@ describe('readTicketEventFeed', () => {
   it('カーソルが null なら今の位置だけを返し、過去のイベントは読まない', async () => {
     given([])
 
-    const page = await readTicketEventFeed({ actor, scope: {}, cursor: null, limit: 10 })
+    const page = await readTicketEventFeed({ actor, scope: {}, cursor: null, maxAgeMs: 5, limit: 10 })
 
     expect(page).toMatchObject({ events: [], truncated: false, hasMore: false })
-    expect(parseTicketEventCursor(page.cursor)).toEqual({ v: 1, x: '200', s: '0', t: NOW.getTime() })
+    expect(parseTicketEventCursor(page.cursor)).toEqual({
+      v: 1,
+      x: '200',
+      s: '0',
+      t: NOW.getTime(),
+      startSnapshot: '200:205:200,204',
+    })
     expect(queryRaw).toHaveBeenCalledTimes(1)
+  })
+
+  it('長いトランザクションが終わるまで、購読開始時に可視だった行の除外を引き継ぐ', async () => {
+    const options = { actor, scope: {}, limit: 1 }
+    given([])
+    const initial = await readTicketEventFeed({ ...options, cursor: null })
+    // null の読み出しはイベントの SQL を発行しない
+    queryRaw.mockReset()
+    given([])
+    given([row('1', { tx: '200' }), row('2', { tx: '206' })], {
+      xmin: '207',
+      xmax: '207',
+      snapshot: '207:207:',
+    })
+    given([row('2', { tx: '206' })], { xmin: '207', xmax: '207', snapshot: '207:207:' })
+
+    const waiting = await readTicketEventFeed({ ...options, cursor: initial.cursor })
+    const resumed = await readTicketEventFeed({ ...options, cursor: waiting.cursor })
+    const caughtUp = await readTicketEventFeed({ ...options, cursor: resumed.events[0].cursor })
+
+    expect(sql(3).sql).toContain('NOT pg_visible_in_snapshot')
+    expect(sql(3).values).toContain('200:205:200,204')
+    expect(parseTicketEventCursor(resumed.events[0].cursor)).toMatchObject({ startSnapshot: '200:205:200,204' })
+    expect(parseTicketEventCursor(caughtUp.cursor)).not.toHaveProperty('startSnapshot')
   })
 
   it('行を購読者へ渡す形にし、読み切ったら今の位置まで進める', async () => {
@@ -153,6 +187,40 @@ describe('readTicketEventFeed', () => {
 
     expect(page.truncated).toBe(true)
     expect(sqlValues()).toContainEqual(new Date(NOW.getTime() - 5 * 60_000))
+  })
+
+  it('時刻順でないイベントを再配信するとき、ページとイベントのカーソルに同じ時刻下限を持たせる', async () => {
+    const options = { actor, scope: {}, limit: 1 }
+    const maxAgeMs = 5 * 60_000
+    const floor = NOW.getTime() - maxAgeMs
+    given([row('1'), row('2')])
+    given([])
+
+    const first = await readTicketEventFeed({
+      ...options,
+      cursor: cursor('100', '0', floor - 1),
+      maxAgeMs,
+    })
+    expect(first).toMatchObject({ truncated: true, hasMore: true })
+    expect(parseTicketEventCursor(first.startCursor)).toMatchObject({ x: '100', s: '0', minEventTime: floor })
+    expect(parseTicketEventCursor(first.cursor)).toMatchObject({ x: '150', s: '1', minEventTime: floor })
+    expect(parseTicketEventCursor(first.events[0].cursor)).toMatchObject({ minEventTime: floor })
+
+    const second = await readTicketEventFeed({ ...options, cursor: first.cursor })
+    expect(sql(3).values).toContainEqual(new Date(floor))
+    expect(second.truncated).toBe(false)
+  })
+
+  it('判断待ちの有無を、以前の記録と区別してそのまま配信する', async () => {
+    given(
+      [true, false, null].map((awaitingDecision, index) =>
+        row(String(index + 1), { kind: 'agent_state_changed', before: 'running', after: 'planned', awaitingDecision }),
+      ),
+    )
+
+    const page = await readTicketEventFeed({ actor, scope: {}, cursor: cursor('100', '0'), limit: 10 })
+
+    expect(page.events.map((event) => event.data.awaitingDecision)).toEqual([true, false, undefined])
   })
 
   it('保持期間より古い位置も truncated(消えたイベントがありうる)', async () => {

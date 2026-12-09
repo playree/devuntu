@@ -72,6 +72,7 @@ const cursorOf = (seq: number) =>
 
 const page = (override: Partial<TicketEventPage> = {}): TicketEventPage => ({
   events: [],
+  startCursor: 'c-start',
   cursor: 'c-next',
   truncated: false,
   hasMore: false,
@@ -233,7 +234,7 @@ describe('events/stream', () => {
     const client = await connect({ timing })
     const received = collect(client)
     vi.mocked(readTicketEventFeed)
-      .mockResolvedValueOnce(page({ events: [item('e1', 'c1')], cursor: 'c1' }))
+      .mockResolvedValueOnce(page({ events: [item('e1', 'c1')], startCursor: 'c-now', cursor: 'c1' }))
       .mockResolvedValue(page({ cursor: 'c1' }))
 
     const result = await stream(client)
@@ -254,6 +255,34 @@ describe('events/stream', () => {
     )
     expect(ids.size).toBe(1)
     expect([...ids][0]).not.toBeUndefined()
+  })
+
+  it('開始カーソルが null のときは maxAgeMs を適用しない', async () => {
+    const client = await connect({ timing })
+
+    await stream(client, { maxAgeMs: 1 })
+
+    expect(readTicketEventFeed).toHaveBeenCalledWith(expect.objectContaining({ cursor: 'c-now', maxAgeMs: undefined }))
+  })
+
+  it.each([true, false])('truncated の active は配信前の位置を示す(開始時=%s)', async (first) => {
+    const client = await connect({ timing })
+    const received = collect(client)
+    if (!first) {
+      vi.mocked(readTicketEventFeed).mockResolvedValueOnce(page({ hasMore: true }))
+    }
+    vi.mocked(readTicketEventFeed).mockResolvedValueOnce(
+      page({ truncated: true, startCursor: 'c-replay-start', events: [item('gap-event', 'c1')], cursor: 'c2' }),
+    )
+
+    await stream(client, { cursor: cursorOf(0) })
+
+    const gap = received.findIndex(([kind, params]) => kind === 'active' && params.truncated === true)
+    expect(gap).toBe(first ? 0 : 1)
+    expect(received.slice(gap, gap + 2)).toEqual([
+      ['active', expect.objectContaining({ cursor: 'c-replay-start' })],
+      ['event', expect.objectContaining({ eventId: 'gap-event', cursor: 'c1' })],
+    ])
   })
 
   it('heartbeat の間隔は範囲に丸めて返す', async () => {
@@ -291,16 +320,19 @@ describe('events/stream', () => {
     expect(received.map(([kind]) => kind)).toEqual(['active', 'terminated'])
   })
 
-  it('イベントが流れ続けていても、heartbeat の間隔ごとにトークンを確かめる', async () => {
-    const reverify = vi.fn(async () => false)
+  it('配信待ちのページが連続していても、heartbeat の間隔でトークンを再検証する', async () => {
+    const reverify = vi.fn(async () => true)
     const client = await connect({ timing, reverify })
     const received = collect(client)
-    vi.mocked(readTicketEventFeed).mockImplementation(async () => page({ events: [item('e', 'c')], cursor: 'c' }))
+    vi.mocked(readTicketEventFeed).mockImplementation(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 5))
+      return page({ events: [item('e', 'c')], cursor: 'c', hasMore: true })
+    })
 
     await stream(client)
 
-    expect(reverify).toHaveBeenCalled()
-    expect(received.at(-1)?.[0]).toBe('terminated')
+    expect(reverify.mock.calls.length).toBeGreaterThan(1)
+    expect(received.map(([kind]) => kind)).toContain('event')
     expect(received.map(([kind]) => kind)).not.toContain('heartbeat')
   })
 

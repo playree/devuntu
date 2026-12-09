@@ -52,6 +52,8 @@ export type TicketEventData = {
   from?: string | null
   /** 変更後。created では作成時の状態 */
   to?: string | null
+  /** planned に入ったとき、新たに利用者の判断・返信を待つか */
+  awaitingDecision?: boolean
   comment?: { id: string; type: 'plan' | 'report' | 'announcement' | 'comment'; mentionsYou: boolean }
 }
 
@@ -65,6 +67,8 @@ export type TicketEventItem = {
 
 export type TicketEventPage = {
   events: TicketEventItem[]
+  /** このページのイベントを送る前に保存できる位置 */
+  startCursor: string
   /** 次に読み始める位置 */
   cursor: string
   /** 渡されたカーソルより後の位置から読み始めた(間のイベントを飛ばした可能性がある) */
@@ -82,19 +86,58 @@ export class TicketEventAccessError extends Error {
 
 // --- カーソル ---
 
+const MAX_XID = BigInt('18446744073709551615')
+const MAX_SEQUENCE = BigInt('9223372036854775807')
+const zTransactionId = z
+  .string()
+  .regex(/^\d{1,20}$/)
+  .refine((x) => BigInt(x) <= MAX_XID)
+const zCursorTime = z.number().int().min(-8.64e15).max(8.64e15)
+const zSnapshot = z
+  .string()
+  .regex(/^\d{1,20}:\d{1,20}:(?:\d{1,20}(?:,\d{1,20})*)?$/)
+  .refine((snapshot) => {
+    const [xmin, xmax, xip] = snapshot.split(':')
+    const min = BigInt(xmin)
+    const max = BigInt(xmax)
+    if (min === BigInt(0) || min > max || max > MAX_XID) {
+      return false
+    }
+    let previous = min - BigInt(1)
+    for (const id of xip ? xip.split(',') : []) {
+      const xid = BigInt(id)
+      if (xid <= previous || xid >= max) {
+        return false
+      }
+      previous = xid
+    }
+    return true
+  })
 const zCursor = z.object({
   v: z.literal(1),
   /** txId(xid8 の 10 進表記) */
-  x: z.string().regex(/^\d+$/),
+  x: zTransactionId,
   /** seq */
-  s: z.string().regex(/^\d+$/),
+  s: z
+    .string()
+    .regex(/^\d{1,19}$/)
+    .refine((s) => BigInt(s) <= MAX_SEQUENCE),
   /** 位置の時刻(ミリ秒)。保持期間・maxAgeMs の判定に使う */
-  t: z.number().int(),
+  t: zCursorTime,
+  /** この時刻より古いイベントは再配信しない */
+  minEventTime: zCursorTime.optional(),
+  /** 「今から」で開始したときの xmin:xmax:xip。開始時に可視だった行を除く */
+  startSnapshot: zSnapshot.optional(),
 })
 type Cursor = z.infer<typeof zCursor>
 
-const encodeCursor = (cursor: Omit<Cursor, 'v'>): string =>
-  Buffer.from(JSON.stringify({ v: 1, ...cursor })).toString('base64url')
+const encodeCursor = ({ startSnapshot, ...position }: Cursor): string => {
+  // 開始スナップショットの xmax 以降には、開始時点で可視だった行が無い
+  const xmax = startSnapshot?.split(':', 2)[1]
+  return Buffer.from(
+    JSON.stringify({ ...position, ...(xmax && BigInt(position.x) < BigInt(xmax) && { startSnapshot }) }),
+  ).toString('base64url')
+}
 
 /** 形式が壊れたカーソルは null(呼び出し側で引数の誤りとして返す) */
 export const parseTicketEventCursor = (raw: string): Cursor | null => {
@@ -109,18 +152,23 @@ export const parseTicketEventCursor = (raw: string): Cursor | null => {
 const isAfter = (a: Pick<Cursor, 'x' | 's'>, b: Pick<Cursor, 'x' | 's'>): boolean =>
   BigInt(a.x) !== BigInt(b.x) ? BigInt(a.x) > BigInt(b.x) : BigInt(a.s) > BigInt(b.s)
 
-type Snapshot = { xmin: string; xmax: string; now: Date }
+type Snapshot = { xmin: string; xmax: string; snapshot: string; now: Date }
 
 const readSnapshot = async (): Promise<Snapshot> => {
   const [row] = await prisma.$queryRaw<Snapshot[]>`
-    SELECT pg_snapshot_xmin(s)::text AS "xmin", pg_snapshot_xmax(s)::text AS "xmax", now() AS "now"
+    SELECT pg_snapshot_xmin(s)::text AS "xmin", pg_snapshot_xmax(s)::text AS "xmax",
+      s::text AS "snapshot", now() AS "now"
     FROM pg_current_snapshot() s
   `
   return row
 }
 
-/** 「今」の位置。まだ終わっていないトランザクションのイベントは、この位置より後として配られる */
+/** 終わったトランザクションをすべて読んだときの位置 */
 const nowCursor = (snapshot: Snapshot): Cursor => ({ v: 1, x: snapshot.xmin, s: '0', t: snapshot.now.getTime() })
+
+/** 開始時にコミット済みの行を除き、その後にコミットした行を受け取る */
+const initialCursor = (snapshot: Snapshot): string =>
+  encodeCursor({ ...nowCursor(snapshot), startSnapshot: snapshot.snapshot })
 
 // --- 範囲 ---
 
@@ -169,6 +217,7 @@ type Row = {
   actorIsAgent: boolean | null
   before: string | null
   after: string | null
+  awaitingDecision: boolean | null
   commentId: string | null
   mentionsYou: boolean
   createdAt: Date
@@ -176,7 +225,14 @@ type Row = {
   number: number
 }
 
-const toItem = (row: Row): TicketEventItem => {
+const afterRow = (cursor: Cursor, row: Row): Cursor => ({
+  ...cursor,
+  x: row.tx,
+  s: row.seq,
+  t: row.createdAt.getTime(),
+})
+
+const toItem = (row: Row, cursor: Cursor): TicketEventItem => {
   const base = {
     kind: row.kind,
     ticketId: ticketDisplayId({ key: row.boardKey, number: row.number }),
@@ -195,20 +251,22 @@ const toItem = (row: Row): TicketEventItem => {
         }
       : row.kind === 'created'
         ? { ...base, to: row.after }
-        : { ...base, from: row.before, to: row.after }
+        : {
+            ...base,
+            from: row.before,
+            to: row.after,
+            ...(row.awaitingDecision != null && { awaitingDecision: row.awaitingDecision }),
+          }
   return {
     id: row.id,
     timestamp: row.createdAt,
-    cursor: encodeCursor({ x: row.tx, s: row.seq, t: row.createdAt.getTime() }),
+    cursor: encodeCursor(afterRow(cursor, row)),
     data,
   }
 }
 
 /** 今の位置を表すカーソル(過去のイベントは含めずに購読を始める) */
-export const currentTicketEventCursor = async (): Promise<string> => {
-  const { v: _, ...cursor } = nowCursor(await readSnapshot())
-  return encodeCursor(cursor)
-}
+export const currentTicketEventCursor = async (): Promise<string> => initialCursor(await readSnapshot())
 
 /**
  * カーソルより後のイベントを最大 `limit` 件返す。`cursor` が null なら今の位置を返すだけで、イベントは返さない。
@@ -232,10 +290,10 @@ export const readTicketEventFeed = async ({
   const resolved = await resolveScope(actor, scope)
   const snapshot = await readSnapshot()
   const now = nowCursor(snapshot)
-  const { v: _, ...nowPosition } = now
 
   if (rawCursor === null) {
-    return { events: [], cursor: encodeCursor(nowPosition), truncated: false, hasMore: false }
+    const cursor = initialCursor(snapshot)
+    return { events: [], cursor, startCursor: cursor, truncated: false, hasMore: false }
   }
   const cursor = parseTicketEventCursor(rawCursor)
   if (!cursor) {
@@ -243,12 +301,15 @@ export const readTicketEventFeed = async ({
   }
   // 今より先を指すカーソルは、別のデータベース(リストア先など)で作られたもの。今から読み直す
   if (BigInt(cursor.x) > BigInt(snapshot.xmax)) {
-    return { events: [], cursor: encodeCursor(nowPosition), truncated: true, hasMore: false }
+    const cursor = initialCursor(snapshot)
+    return { events: [], cursor, startCursor: cursor, truncated: true, hasMore: false }
   }
 
   const retentionFloor = now.t - TICKET_EVENT_RETENTION_DAYS * DAY_MS
-  const floor = Math.max(retentionFloor, maxAgeMs !== undefined ? now.t - maxAgeMs : Number.NEGATIVE_INFINITY)
+  const floor = Math.max(retentionFloor, cursor.minEventTime ?? retentionFloor, now.t - (maxAgeMs ?? Infinity))
   const truncated = cursor.t < floor
+  // 時刻と xid の並びは一致しない。ページをまたいでも最初に適用した下限を保つ
+  const start = { ...cursor, t: Math.max(cursor.t, floor), minEventTime: floor }
 
   const conditions = [
     Prisma.sql`(e."txId", e."seq") > (${cursor.x}::xid8, ${cursor.s}::bigint)`,
@@ -256,7 +317,10 @@ export const readTicketEventFeed = async ({
     'ticketId' in resolved
       ? Prisma.sql`e."ticketId" = ${resolved.ticketId}`
       : Prisma.sql`e."boardId" = ANY(${resolved.boardIds})`,
-    ...(truncated ? [Prisma.sql`e."createdAt" >= ${new Date(floor)}`] : []),
+    Prisma.sql`e."createdAt" >= ${new Date(floor)}`,
+    ...(cursor.startSnapshot
+      ? [Prisma.sql`NOT pg_visible_in_snapshot(e."txId", ${cursor.startSnapshot}::pg_snapshot)`]
+      : []),
     ...(filter.kinds ? [Prisma.sql`e."kind"::text = ANY(${[...filter.kinds]})`] : []),
     ...(filter.assignedToMe ? [Prisma.sql`t."assigneeId" = ${actor.id}`] : []),
     ...(filter.mentionsMe ? [Prisma.sql`${actor.id} = ANY(c."mentionedUserIds")`] : []),
@@ -266,7 +330,7 @@ export const readTicketEventFeed = async ({
   const rows = await prisma.$queryRaw<Row[]>`
     SELECT
       e."id", e."txId"::text AS "tx", e."seq"::text AS "seq", e."kind"::text AS "kind",
-      e."actorId", u."isAgent" AS "actorIsAgent", e."before", e."after", e."commentId",
+      e."actorId", u."isAgent" AS "actorIsAgent", e."before", e."after", e."awaitingDecision", e."commentId",
       COALESCE(${actor.id} = ANY(c."mentionedUserIds"), false) AS "mentionsYou",
       e."createdAt", b."key" AS "boardKey", t."number"
     FROM "ticket_event" e
@@ -280,17 +344,13 @@ export const readTicketEventFeed = async ({
   `
 
   const hasMore = rows.length > limit
-  const events = rows.slice(0, limit).map(toItem)
+  const events = rows.slice(0, limit).map((row) => toItem(row, start))
   const last = hasMore ? rows[limit - 1] : undefined
   /**
    * 打ち切ったときは最後に返した位置から続ける。読み切ったときは、絞り込みで飛ばした行も含めて
    * 「終わったトランザクションの分はすべて見た」位置(今の位置)まで進める。返した行はどれも今の位置より前にある
    */
-  const next = last
-    ? { x: last.tx, s: last.seq, t: last.createdAt.getTime() }
-    : isAfter(cursor, nowPosition)
-      ? { x: cursor.x, s: cursor.s, t: now.t }
-      : nowPosition
+  const next = last ? afterRow(start, last) : isAfter(cursor, now) ? { ...start, t: now.t } : { ...start, ...now }
 
-  return { events, cursor: encodeCursor(next), truncated, hasMore }
+  return { events, cursor: encodeCursor(next), startCursor: encodeCursor(start), truncated, hasMore }
 }

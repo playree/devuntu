@@ -899,6 +899,7 @@ describe('finishAgentTask', () => {
 
     expect(await finishAgentTask(runner(), 't1', outcome, '要約')).toEqual({ state })
     expect(writtenStates()).toEqual([{ ticketIds: ['t1'], state, actorId: 'a1' }])
+    expect(vi.mocked(writeAgentState).mock.calls[0][3].awaitingDecision).toBe(outcome === 'planned' ? true : undefined)
     expect(agentRun.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { id: 'run1', status: 'running' },
@@ -979,6 +980,16 @@ describe('finishAgentTask', () => {
     expect(await finishAgentTask(null, 't1', 'completed')).toEqual({ state: 'done' })
     expect(agentRun.findFirst).not.toHaveBeenCalled()
     expect(agentRun.updateMany).not.toHaveBeenCalled()
+  })
+
+  it('ランナーの無い MCP の planned 報告でも利用者の返信を待つ', async () => {
+    expect(await finishAgentTask(null, 't1', 'planned')).toEqual({ state: 'planned' })
+    expect(writeAgentState).toHaveBeenCalledWith(
+      prisma,
+      { ticketIds: ['t1'] },
+      'planned',
+      expect.objectContaining({ awaitingDecision: true }),
+    )
   })
 
   it('時間切れで閉じられた直後の報告は、failed を上書きしない', async () => {

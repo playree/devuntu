@@ -83,7 +83,8 @@ SDK は v2 系(`@modelcontextprotocol/server`)。1 つのエンドポイント(`
 
 - エージェントの処理状態(`Ticket.agentState`)は、必ず `writeAgentState` を通して書く。対象の行を `FOR UPDATE` で読んで変更前の値を取り、
   `onlyFrom` で「今の状態がこれなら」という条件付きの書き換え(時間切れ・停止で `running` だけを `failed` にするなど)もここで行う
-- 判断待ちは推測しない。エージェントが利用者の返信を待つ状態は `agentState = planned` で表されているので、購読者はその遷移で知る
+- `finish_agent_task` の `outcome=planned` で利用者の返信を待ち始める遷移は、`awaitingDecision: true` を記録する。
+  自動差し戻しや再試行などで `planned` に戻る遷移は `false`。追加前のイベントにはこの項目が無い
 - 変更履歴(`TicketActivity`)とは目的が違う。履歴は画面に見せる要約(担当は名前)を長く残し、イベントは購読者へ配る最小限(担当は ID)を 7 日だけ残す
 - 記録したら `signalTicketEvents()` でプロセス内の合図を出す(レスポンス後)。push の待ちを短くするための最適化で、届かなくても読み直しで拾う
 
@@ -96,11 +97,13 @@ SDK は v2 系(`@modelcontextprotocol/server`)。1 つのエンドポイント(`
 
 ### カーソル
 
-- `{ v, x: txId, s: seq, t: 位置の時刻 }` を base64url にした不透明な文字列。`null` は「今から」で、今の位置(`xmin`, 0)を返す
+- トランザクション ID・連番・時刻・必要な絞り込み情報を base64url にした不透明な文字列。
+  `null` は「今から」で、開始時の位置(`xmin`, 0)とスナップショットを記録する。
+  開始時にすでに可視だった行は配信せず、その時点で実行中だったトランザクションの行はコミット後に配信する
 - 読み切ったときは、絞り込みで飛ばした行も含めて xmin まで進める(静かなときもカーソルが進む)
 - 次の場合は読める位置から再開し、`truncated: true` を返す
   - 保持期間(7 日)より古い位置
-  - `maxAgeMs` の床より古い位置。床より後の行だけを返す
+  - `maxAgeMs` の下限より古い位置。トランザクション ID と時刻は同じ順に並ばないため、下限をカーソルに持ち、後続ページでも適用する
   - 今の xmax より先を指す位置。別のデータベースへリストアした後など。今の位置から読み直す
 
 ### 権限
@@ -109,12 +112,13 @@ SDK は v2 系(`@modelcontextprotocol/server`)。1 つのエンドポイント(`
 - 読むたびに範囲を解き直す。ボードもチケットも指定しない購読は、その時点でメンバーになっているボード(`getAccessibleBoardIds`、アーカイブ済みを除く。`search_tickets` と同じ範囲)に絞る。
   承認者として見られるだけのチケット(ボードの非メンバー)は、`ticketId` を指定した購読で受け取る
 - チケットの指定は、存在しても `canView` が無ければ拒否する(内部 ID を知っているだけでは読めない)
-- push は heartbeat ごとにトークンを検証し直し(`route.ts` が渡す `reverify`)、無効なら `terminated`(Forbidden)で終える
+- push は配信が続いていても heartbeat の間隔でトークンを検証し直す(`route.ts` が渡す `reverify`)。無効なら `terminated`(Forbidden)で終える
 
 ### push(`events/stream`)
 
 - 2026-07-28 の接続でだけ拡張を載せる(`createDevuntuMcpServer(auth, { events })`)。2025 系の経路は応答が JSON 1 本で、push を流せないため
 - ハンドラの中で `ctx.mcpReq.notify` を使うと、SDK が応答を SSE に切り替える。`active` → `event` … → `heartbeat` の順に送り、すべてに購読の ID(`_meta`)を付ける
+- `active` には次のイベントを送る前に保存できるカーソルを載せる。その直後に切断しても、再接続すれば未受信のイベントを取得できる
 - 合図か 3 秒の早い方で読み直す。heartbeat は要求値を 10〜60 秒に丸める(既定 30 秒)
 - 1 本の寿命は 1 時間。超えたら最後の結果を返して閉じ、クライアントにカーソルで張り直させる
 - 同時に開けるのは 1 ユーザー 10 本まで(プロセス内で数える。超えたら `ResourceExhausted`)

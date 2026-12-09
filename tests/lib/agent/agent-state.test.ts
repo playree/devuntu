@@ -28,9 +28,13 @@ describe('writeAgentState', () => {
   it('行をロックして変更前の値を読み、書き換えた行の変化をイベントに残す', async () => {
     rows(['t1', 'queued'])
 
-    expect(await writeAgentState(tx as never, { ticketIds: ['t1'] }, 'planned', { at: AT, actorId: 'a1' })).toEqual([
-      't1',
-    ])
+    expect(
+      await writeAgentState(tx as never, { ticketIds: ['t1'] }, 'planned', {
+        at: AT,
+        actorId: 'a1',
+        awaitingDecision: true,
+      }),
+    ).toEqual(['t1'])
     expect((tx.$queryRaw.mock.calls[0][0] as string[]).join('?')).toContain('FOR UPDATE')
     // 返答待ちへ入るときは返答待ちの起点(agentStateAt)も書く
     expect(tx.ticket.updateMany).toHaveBeenCalledWith({
@@ -38,7 +42,25 @@ describe('writeAgentState', () => {
       data: { agentState: 'planned', agentStateAt: AT },
     })
     expect(recordTicketEvents).toHaveBeenCalledWith(tx, [
-      { kind: 'agent_state_changed', ticketId: 't1', boardId: 'b1', actorId: 'a1', before: 'queued', after: 'planned' },
+      {
+        kind: 'agent_state_changed',
+        ticketId: 't1',
+        boardId: 'b1',
+        actorId: 'a1',
+        before: 'queued',
+        after: 'planned',
+        awaitingDecision: true,
+      },
+    ])
+  })
+
+  it('自動差し戻しで planned に戻ったときは、判断待ちにしない', async () => {
+    rows(['t1', 'done'])
+
+    await writeAgentState(tx as never, { ticketIds: ['t1'] }, 'planned', { at: AT, actorId: null })
+
+    expect(recordTicketEvents).toHaveBeenCalledWith(tx, [
+      expect.objectContaining({ before: 'done', after: 'planned', awaitingDecision: false }),
     ])
   })
 

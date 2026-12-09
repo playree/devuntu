@@ -355,6 +355,9 @@ model TicketEvent {
   before String?
   after  String?
 
+  /// planned への遷移が、人の判断・返信を待ち始めたことを示すか
+  awaitingDecision Boolean?
+
   /// commented のコメント。コメントを消したら出来事も配らない
   commentId String?
   comment   TicketComment? @relation(fields: [commentId], references: [id], onDelete: Cascade)

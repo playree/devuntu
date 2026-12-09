@@ -46,6 +46,7 @@ export type TicketEventMinAggregateOutputType = {
   actorId: string | null
   before: string | null
   after: string | null
+  awaitingDecision: boolean | null
   commentId: string | null
   createdAt: Date | null
 }
@@ -59,6 +60,7 @@ export type TicketEventMaxAggregateOutputType = {
   actorId: string | null
   before: string | null
   after: string | null
+  awaitingDecision: boolean | null
   commentId: string | null
   createdAt: Date | null
 }
@@ -72,6 +74,7 @@ export type TicketEventCountAggregateOutputType = {
   actorId: number
   before: number
   after: number
+  awaitingDecision: number
   commentId: number
   createdAt: number
   _all: number
@@ -95,6 +98,7 @@ export type TicketEventMinAggregateInputType = {
   actorId?: true
   before?: true
   after?: true
+  awaitingDecision?: true
   commentId?: true
   createdAt?: true
 }
@@ -108,6 +112,7 @@ export type TicketEventMaxAggregateInputType = {
   actorId?: true
   before?: true
   after?: true
+  awaitingDecision?: true
   commentId?: true
   createdAt?: true
 }
@@ -121,6 +126,7 @@ export type TicketEventCountAggregateInputType = {
   actorId?: true
   before?: true
   after?: true
+  awaitingDecision?: true
   commentId?: true
   createdAt?: true
   _all?: true
@@ -221,6 +227,7 @@ export type TicketEventGroupByOutputType = {
   actorId: string | null
   before: string | null
   after: string | null
+  awaitingDecision: boolean | null
   commentId: string | null
   createdAt: Date
   _count: TicketEventCountAggregateOutputType | null
@@ -257,6 +264,7 @@ export type TicketEventWhereInput = {
   actorId?: Prisma.StringNullableFilter<"TicketEvent"> | string | null
   before?: Prisma.StringNullableFilter<"TicketEvent"> | string | null
   after?: Prisma.StringNullableFilter<"TicketEvent"> | string | null
+  awaitingDecision?: Prisma.BoolNullableFilter<"TicketEvent"> | boolean | null
   commentId?: Prisma.StringNullableFilter<"TicketEvent"> | string | null
   createdAt?: Prisma.DateTimeFilter<"TicketEvent"> | Date | string
   ticket?: Prisma.XOR<Prisma.TicketScalarRelationFilter, Prisma.TicketWhereInput>
@@ -273,6 +281,7 @@ export type TicketEventOrderByWithRelationInput = {
   actorId?: Prisma.SortOrderInput | Prisma.SortOrder
   before?: Prisma.SortOrderInput | Prisma.SortOrder
   after?: Prisma.SortOrderInput | Prisma.SortOrder
+  awaitingDecision?: Prisma.SortOrderInput | Prisma.SortOrder
   commentId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   ticket?: Prisma.TicketOrderByWithRelationInput
@@ -292,6 +301,7 @@ export type TicketEventWhereUniqueInput = Prisma.AtLeast<{
   actorId?: Prisma.StringNullableFilter<"TicketEvent"> | string | null
   before?: Prisma.StringNullableFilter<"TicketEvent"> | string | null
   after?: Prisma.StringNullableFilter<"TicketEvent"> | string | null
+  awaitingDecision?: Prisma.BoolNullableFilter<"TicketEvent"> | boolean | null
   commentId?: Prisma.StringNullableFilter<"TicketEvent"> | string | null
   createdAt?: Prisma.DateTimeFilter<"TicketEvent"> | Date | string
   ticket?: Prisma.XOR<Prisma.TicketScalarRelationFilter, Prisma.TicketWhereInput>
@@ -308,6 +318,7 @@ export type TicketEventOrderByWithAggregationInput = {
   actorId?: Prisma.SortOrderInput | Prisma.SortOrder
   before?: Prisma.SortOrderInput | Prisma.SortOrder
   after?: Prisma.SortOrderInput | Prisma.SortOrder
+  awaitingDecision?: Prisma.SortOrderInput | Prisma.SortOrder
   commentId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   _count?: Prisma.TicketEventCountOrderByAggregateInput
@@ -329,6 +340,7 @@ export type TicketEventScalarWhereWithAggregatesInput = {
   actorId?: Prisma.StringNullableWithAggregatesFilter<"TicketEvent"> | string | null
   before?: Prisma.StringNullableWithAggregatesFilter<"TicketEvent"> | string | null
   after?: Prisma.StringNullableWithAggregatesFilter<"TicketEvent"> | string | null
+  awaitingDecision?: Prisma.BoolNullableWithAggregatesFilter<"TicketEvent"> | boolean | null
   commentId?: Prisma.StringNullableWithAggregatesFilter<"TicketEvent"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"TicketEvent"> | Date | string
 }
@@ -340,6 +352,7 @@ export type TicketEventCreateInput = {
   kind: $Enums.TicketEventKind
   before?: string | null
   after?: string | null
+  awaitingDecision?: boolean | null
   createdAt?: Date | string
   ticket: Prisma.TicketCreateNestedOneWithoutEventsInput
   actor?: Prisma.UserCreateNestedOneWithoutTicketEventsInput
@@ -355,6 +368,7 @@ export type TicketEventUncheckedCreateInput = {
   actorId?: string | null
   before?: string | null
   after?: string | null
+  awaitingDecision?: boolean | null
   commentId?: string | null
   createdAt?: Date | string
 }
@@ -366,6 +380,7 @@ export type TicketEventUpdateInput = {
   kind?: Prisma.EnumTicketEventKindFieldUpdateOperationsInput | $Enums.TicketEventKind
   before?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   after?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  awaitingDecision?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   ticket?: Prisma.TicketUpdateOneRequiredWithoutEventsNestedInput
   actor?: Prisma.UserUpdateOneWithoutTicketEventsNestedInput
@@ -381,6 +396,7 @@ export type TicketEventUncheckedUpdateInput = {
   actorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   before?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   after?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  awaitingDecision?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   commentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -394,6 +410,7 @@ export type TicketEventCreateManyInput = {
   actorId?: string | null
   before?: string | null
   after?: string | null
+  awaitingDecision?: boolean | null
   commentId?: string | null
   createdAt?: Date | string
 }
@@ -405,6 +422,7 @@ export type TicketEventUpdateManyMutationInput = {
   kind?: Prisma.EnumTicketEventKindFieldUpdateOperationsInput | $Enums.TicketEventKind
   before?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   after?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  awaitingDecision?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -417,6 +435,7 @@ export type TicketEventUncheckedUpdateManyInput = {
   actorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   before?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   after?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  awaitingDecision?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   commentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -440,6 +459,7 @@ export type TicketEventCountOrderByAggregateInput = {
   actorId?: Prisma.SortOrder
   before?: Prisma.SortOrder
   after?: Prisma.SortOrder
+  awaitingDecision?: Prisma.SortOrder
   commentId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
@@ -457,6 +477,7 @@ export type TicketEventMaxOrderByAggregateInput = {
   actorId?: Prisma.SortOrder
   before?: Prisma.SortOrder
   after?: Prisma.SortOrder
+  awaitingDecision?: Prisma.SortOrder
   commentId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
@@ -470,6 +491,7 @@ export type TicketEventMinOrderByAggregateInput = {
   actorId?: Prisma.SortOrder
   before?: Prisma.SortOrder
   after?: Prisma.SortOrder
+  awaitingDecision?: Prisma.SortOrder
   commentId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
@@ -615,6 +637,7 @@ export type TicketEventCreateWithoutTicketInput = {
   kind: $Enums.TicketEventKind
   before?: string | null
   after?: string | null
+  awaitingDecision?: boolean | null
   createdAt?: Date | string
   actor?: Prisma.UserCreateNestedOneWithoutTicketEventsInput
   comment?: Prisma.TicketCommentCreateNestedOneWithoutEventsInput
@@ -628,6 +651,7 @@ export type TicketEventUncheckedCreateWithoutTicketInput = {
   actorId?: string | null
   before?: string | null
   after?: string | null
+  awaitingDecision?: boolean | null
   commentId?: string | null
   createdAt?: Date | string
 }
@@ -670,6 +694,7 @@ export type TicketEventScalarWhereInput = {
   actorId?: Prisma.StringNullableFilter<"TicketEvent"> | string | null
   before?: Prisma.StringNullableFilter<"TicketEvent"> | string | null
   after?: Prisma.StringNullableFilter<"TicketEvent"> | string | null
+  awaitingDecision?: Prisma.BoolNullableFilter<"TicketEvent"> | boolean | null
   commentId?: Prisma.StringNullableFilter<"TicketEvent"> | string | null
   createdAt?: Prisma.DateTimeFilter<"TicketEvent"> | Date | string
 }
@@ -681,6 +706,7 @@ export type TicketEventCreateWithoutCommentInput = {
   kind: $Enums.TicketEventKind
   before?: string | null
   after?: string | null
+  awaitingDecision?: boolean | null
   createdAt?: Date | string
   ticket: Prisma.TicketCreateNestedOneWithoutEventsInput
   actor?: Prisma.UserCreateNestedOneWithoutTicketEventsInput
@@ -695,6 +721,7 @@ export type TicketEventUncheckedCreateWithoutCommentInput = {
   actorId?: string | null
   before?: string | null
   after?: string | null
+  awaitingDecision?: boolean | null
   createdAt?: Date | string
 }
 
@@ -731,6 +758,7 @@ export type TicketEventCreateWithoutActorInput = {
   kind: $Enums.TicketEventKind
   before?: string | null
   after?: string | null
+  awaitingDecision?: boolean | null
   createdAt?: Date | string
   ticket: Prisma.TicketCreateNestedOneWithoutEventsInput
   comment?: Prisma.TicketCommentCreateNestedOneWithoutEventsInput
@@ -744,6 +772,7 @@ export type TicketEventUncheckedCreateWithoutActorInput = {
   kind: $Enums.TicketEventKind
   before?: string | null
   after?: string | null
+  awaitingDecision?: boolean | null
   commentId?: string | null
   createdAt?: Date | string
 }
@@ -782,6 +811,7 @@ export type TicketEventCreateManyTicketInput = {
   actorId?: string | null
   before?: string | null
   after?: string | null
+  awaitingDecision?: boolean | null
   commentId?: string | null
   createdAt?: Date | string
 }
@@ -793,6 +823,7 @@ export type TicketEventUpdateWithoutTicketInput = {
   kind?: Prisma.EnumTicketEventKindFieldUpdateOperationsInput | $Enums.TicketEventKind
   before?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   after?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  awaitingDecision?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   actor?: Prisma.UserUpdateOneWithoutTicketEventsNestedInput
   comment?: Prisma.TicketCommentUpdateOneWithoutEventsNestedInput
@@ -806,6 +837,7 @@ export type TicketEventUncheckedUpdateWithoutTicketInput = {
   actorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   before?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   after?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  awaitingDecision?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   commentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -818,6 +850,7 @@ export type TicketEventUncheckedUpdateManyWithoutTicketInput = {
   actorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   before?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   after?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  awaitingDecision?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   commentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -831,6 +864,7 @@ export type TicketEventCreateManyCommentInput = {
   actorId?: string | null
   before?: string | null
   after?: string | null
+  awaitingDecision?: boolean | null
   createdAt?: Date | string
 }
 
@@ -841,6 +875,7 @@ export type TicketEventUpdateWithoutCommentInput = {
   kind?: Prisma.EnumTicketEventKindFieldUpdateOperationsInput | $Enums.TicketEventKind
   before?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   after?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  awaitingDecision?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   ticket?: Prisma.TicketUpdateOneRequiredWithoutEventsNestedInput
   actor?: Prisma.UserUpdateOneWithoutTicketEventsNestedInput
@@ -855,6 +890,7 @@ export type TicketEventUncheckedUpdateWithoutCommentInput = {
   actorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   before?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   after?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  awaitingDecision?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -867,6 +903,7 @@ export type TicketEventUncheckedUpdateManyWithoutCommentInput = {
   actorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   before?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   after?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  awaitingDecision?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -878,6 +915,7 @@ export type TicketEventCreateManyActorInput = {
   kind: $Enums.TicketEventKind
   before?: string | null
   after?: string | null
+  awaitingDecision?: boolean | null
   commentId?: string | null
   createdAt?: Date | string
 }
@@ -889,6 +927,7 @@ export type TicketEventUpdateWithoutActorInput = {
   kind?: Prisma.EnumTicketEventKindFieldUpdateOperationsInput | $Enums.TicketEventKind
   before?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   after?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  awaitingDecision?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   ticket?: Prisma.TicketUpdateOneRequiredWithoutEventsNestedInput
   comment?: Prisma.TicketCommentUpdateOneWithoutEventsNestedInput
@@ -902,6 +941,7 @@ export type TicketEventUncheckedUpdateWithoutActorInput = {
   kind?: Prisma.EnumTicketEventKindFieldUpdateOperationsInput | $Enums.TicketEventKind
   before?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   after?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  awaitingDecision?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   commentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -914,6 +954,7 @@ export type TicketEventUncheckedUpdateManyWithoutActorInput = {
   kind?: Prisma.EnumTicketEventKindFieldUpdateOperationsInput | $Enums.TicketEventKind
   before?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   after?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  awaitingDecision?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   commentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -929,6 +970,7 @@ export type TicketEventSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   actorId?: boolean
   before?: boolean
   after?: boolean
+  awaitingDecision?: boolean
   commentId?: boolean
   createdAt?: boolean
   ticket?: boolean | Prisma.TicketDefaultArgs<ExtArgs>
@@ -945,6 +987,7 @@ export type TicketEventSelectCreateManyAndReturn<ExtArgs extends runtime.Types.E
   actorId?: boolean
   before?: boolean
   after?: boolean
+  awaitingDecision?: boolean
   commentId?: boolean
   createdAt?: boolean
   ticket?: boolean | Prisma.TicketDefaultArgs<ExtArgs>
@@ -961,6 +1004,7 @@ export type TicketEventSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.E
   actorId?: boolean
   before?: boolean
   after?: boolean
+  awaitingDecision?: boolean
   commentId?: boolean
   createdAt?: boolean
   ticket?: boolean | Prisma.TicketDefaultArgs<ExtArgs>
@@ -977,11 +1021,12 @@ export type TicketEventSelectScalar = {
   actorId?: boolean
   before?: boolean
   after?: boolean
+  awaitingDecision?: boolean
   commentId?: boolean
   createdAt?: boolean
 }
 
-export type TicketEventOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "seq" | "boardId" | "ticketId" | "kind" | "actorId" | "before" | "after" | "commentId" | "createdAt", ExtArgs["result"]["ticketEvent"]>
+export type TicketEventOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "seq" | "boardId" | "ticketId" | "kind" | "actorId" | "before" | "after" | "awaitingDecision" | "commentId" | "createdAt", ExtArgs["result"]["ticketEvent"]>
 export type TicketEventInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   ticket?: boolean | Prisma.TicketDefaultArgs<ExtArgs>
   actor?: boolean | Prisma.TicketEvent$actorArgs<ExtArgs>
@@ -1029,6 +1074,10 @@ export type $TicketEventPayload<ExtArgs extends runtime.Types.Extensions.Interna
      */
     before: string | null
     after: string | null
+    /**
+     * planned への遷移が、人の判断・返信を待ち始めたことを示すか
+     */
+    awaitingDecision: boolean | null
     /**
      * commented のコメント。コメントを消したら出来事も配らない
      */
@@ -1468,6 +1517,7 @@ export interface TicketEventFieldRefs {
   readonly actorId: Prisma.FieldRef<"TicketEvent", 'String'>
   readonly before: Prisma.FieldRef<"TicketEvent", 'String'>
   readonly after: Prisma.FieldRef<"TicketEvent", 'String'>
+  readonly awaitingDecision: Prisma.FieldRef<"TicketEvent", 'Boolean'>
   readonly commentId: Prisma.FieldRef<"TicketEvent", 'String'>
   readonly createdAt: Prisma.FieldRef<"TicketEvent", 'DateTime'>
 }
