@@ -8,19 +8,18 @@
 
 import { textPrefix } from '../text-util'
 import {
+  createKeeper,
   decodeCharacterReferences,
-  keptToken,
+  isThematicBreak,
   RE_AUTOLINK,
   RE_BACKSLASH_ESCAPE,
   RE_BARE_URL,
   RE_CODE_BLOCK,
   RE_CODE_SPAN,
   RE_IMAGE,
-  RE_KEPT_TOKEN,
   replaceMentions,
-  splitBareUrl,
   stripHtmlTags,
-} from './notify'
+} from './notify-markdown-syntax'
 
 /**
  * 変換で別のブロックになる要素(見出し・テーブル・区切り線)の上限。
@@ -37,9 +36,8 @@ export const MARKDOWN_TABLE_ROWS_MAX = 100
 /** 続きがあることを示す行 */
 const MORE = '…'
 
-/** 見出し・区切り線の行 */
+/** 見出しの行 */
 const RE_HEADING = /^[ \t]{0,3}#{1,6}(?:[ \t]|$)/
-const RE_THEMATIC_BREAK_LINE = /^[ \t]{0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/
 /** テーブルの区切りの行(`| --- | :-: |`) */
 const RE_TABLE_DELIMITER = /^[ \t]*\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/
 const isTableDelimiter = (line: string) => line.includes('|') && RE_TABLE_DELIMITER.test(line)
@@ -69,9 +67,7 @@ const RE_MARKDOWN_LINK = /\[([^\]]*)]\([ \t]*(?:<([^<>\n]*)>|([^\s)]*))[^)]*\)/g
  * - メンションは `@表示名`、生の HTML タグは落とし、文字参照は実体へ戻してから Slack 向けにエスケープする
  */
 const toSlackMarkdown = (content: string, mentionNames: ReadonlyMap<string, string>): string => {
-  const kept: string[] = []
-  const keep = (text: string) => keptToken(kept.push(text) - 1)
-  const restore = (text: string) => text.replace(RE_KEPT_TOKEN, (_matched, index: string) => kept[Number(index)])
+  const { keep, restore, keepBareUrl } = createKeeper()
 
   const codeKept = content
     .replace(RE_CODE_BLOCK, (matched, fence: string, code: string) => {
@@ -109,10 +105,7 @@ const toSlackMarkdown = (content: string, mentionNames: ReadonlyMap<string, stri
     })
     // Slack のリンク記法(`<URL|ラベル>`)を書いたものは URL として扱わず、文字のまま出す
     .replace(RE_AUTOLINK, (matched, url: string) => (/^[!-~]+$/.test(url) && !/[|<]/.test(url) ? keep(url) : matched))
-    .replace(RE_BARE_URL, (matched) => {
-      const { url, rest } = splitBareUrl(matched)
-      return keep(url.replace(RE_BACKSLASH_ESCAPE, '$1')) + rest
-    })
+    .replace(RE_BARE_URL, keepBareUrl)
 
   const text = escapeSlackMarkdown(
     decodeCharacterReferences(stripHtmlTags(linkKept).replace(RE_ESCAPED_SLACK_CHAR, '$1')),
@@ -173,7 +166,7 @@ const fitSlackMarkdown = (text: string, max: number): string => {
     } else {
       tableRows = 0
       const setext = RE_SETEXT_UNDERLINE.test(line) && !!fitted.at(-1)?.trim()
-      if (RE_HEADING.test(line) || RE_THEMATIC_BREAK_LINE.test(line) || setext) {
+      if (RE_HEADING.test(line) || isThematicBreak(line) || setext) {
         splits++
         if (splits > MARKDOWN_SPLIT_MAX) {
           return close()
