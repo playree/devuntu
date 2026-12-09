@@ -51,8 +51,8 @@ describe('区切り線', () => {
     }
   })
 
-  it('同じ記号が 3 つ以上並ぶ行だけを区切り線とみなす', () => {
-    expect(lines.filter(isThematicBreak)).toEqual(['---', '***', '___', ' - - -', '    ***', '-----'])
+  it('字下げ 3 文字までで、同じ記号が 3 つ以上並ぶ行だけを区切り線とみなす', () => {
+    expect(lines.filter(isThematicBreak)).toEqual(['---', '***', '___', ' - - -', '-----'])
   })
 
   it('isThematicBreak は続けて呼んでも結果が変わらない', () => {

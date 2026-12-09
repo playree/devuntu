@@ -40,8 +40,8 @@ export const RE_BLOCK_MARKER = /^[ \t]{0,3}(?:#{1,6}[ \t]+|>[ \t]?)/gm
 /** アナウンス用。行頭の箇条書きの記号。`•` へ置き換えて箇条書きの形を残す */
 export const RE_BULLET_MARKER = /^([ \t]*)[-*+][ \t]+/gm
 
-/** 区切り線(`---` / `***` / `___`)の行 */
-const THEMATIC_BREAK = /^[ \t]*([-*_])(?:[ \t]*\1){2,}[ \t]*$/
+/** 区切り線(`---` / `***` / `___`)の行。CommonMark と同じく、字下げが 4 文字以上ならコードとみなして区切り線にしない */
+const THEMATIC_BREAK = /^[ \t]{0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/
 
 /** 本文から区切り線の行を落とす用 */
 export const RE_THEMATIC_BREAK = new RegExp(THEMATIC_BREAK.source, 'gm')
