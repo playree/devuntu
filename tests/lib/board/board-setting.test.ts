@@ -44,7 +44,10 @@ vi.mock('@/lib/board/board-key', () => ({
   rethrowDuplicatedBoardKey: mocks.rethrowDuplicatedBoardKey,
 }))
 vi.mock('@/lib/board/board-repository', () => ({ isGitlabVisible: mocks.isGitlabVisible }))
-vi.mock('@/lib/board/board', () => ({ countTicketsByBoard: mocks.countTicketsByBoard }))
+vi.mock('@/lib/board/board', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/board/board')>()),
+  countTicketsByBoard: mocks.countTicketsByBoard,
+}))
 vi.mock('@/lib/slack/slack-account', () => ({
   getSlackSettings: mocks.getSlackSettings,
   hasSlackCredentials: mocks.hasSlackCredentials,

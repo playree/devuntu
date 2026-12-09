@@ -31,6 +31,7 @@ import type { ResourceAuth } from '../oauth/oauth-resource'
 import { zBoardNoteContent, zBoardNoteDescription, zBoardNoteKind, zBoardNoteName } from '../schema/schema-board-note'
 import { jsonResult, TOOL_ANNOTATIONS } from './mcp'
 import { resolveBoardId } from './mcp-board'
+import { zMcpBoardRef } from './mcp-schema'
 import { resolveTicketId } from './mcp-ticket'
 
 const writerOf = (auth: ResourceAuth, userApproved: boolean | undefined): BoardNoteWriter => ({
@@ -149,10 +150,9 @@ export const deleteBoardNoteForMcp = async (
   return { deleted: true }
 }
 
-const zBoardIdOrKey = z
-  .string()
-  .min(1)
-  .describe('Board ID or board key (e.g. ABC, the prefix of a display ID such as ABC-42)')
+const zBoardIdOrKey = zMcpBoardRef.describe(
+  'Board ID or board key (e.g. ABC, the prefix of a display ID such as ABC-42)',
+)
 
 const zUserApproved = z
   .boolean()

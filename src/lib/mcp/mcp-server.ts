@@ -60,6 +60,7 @@ import {
 import { McpServer } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 import { jsonResult, TOOL_ANNOTATIONS } from './mcp'
+import { zMcpBoardRef } from './mcp-schema'
 
 /**
  * devuntu の MCP サーバー本体。
@@ -88,8 +89,6 @@ const SERVER_NAME = {
  * - ボードは ID に加えてボードキーでも受ける(`resolveBoardId` が解決する)
  * - チケットは表示ID(ABC-42)でも受ける(`resolveTicketId` が解決する)
  */
-const zBoardIdOrKey = z.string().min(1)
-
 const PARENT_ID_DESCRIPTION =
   'Display ID (e.g. ABC-42) or ticket ID of the parent ticket. Must be a ticket on the same board'
 const zMcpChildOrder = zChildOrder.describe(
@@ -117,7 +116,7 @@ const zMcpAssigneeId = z.union([z.uuidv7(), z.literal(MCP_ASSIGNEE_ME)]).nullish
 
 /** priority / tagIds はテンプレートで埋めるかを決めるため、既定値を外して未指定を区別する */
 const mcpCreateTicketSchema = scCreateTicket.omit({ criteria: true }).extend({
-  boardId: zBoardIdOrKey.describe('Board ID or board key (e.g. ABC). Find it with list_boards'),
+  boardId: zMcpBoardRef.describe('Board ID or board key (e.g. ABC). Find it with list_boards'),
   templateId: z
     .string()
     .trim()
@@ -170,7 +169,7 @@ const mcpUpdateTicketSchema = scPatchTicket.omit({ id: true }).extend({
 })
 
 const mcpTicketSearchSchema = scTicketSearch.extend({
-  boardId: zBoardIdOrKey.optional().describe('Board ID or board key (e.g. ABC)'),
+  boardId: zMcpBoardRef.optional().describe('Board ID or board key (e.g. ABC)'),
   assignee: z
     .union([z.uuidv7(), z.literal(MCP_ASSIGNEE_ME), z.literal(ASSIGNEE_NONE)])
     .optional()
@@ -278,7 +277,7 @@ export const createDevuntuMcpServer = (auth: ResourceAuth, opts?: { events?: Mcp
         "wikiSpaces (only when set) lists the board's Wiki spaces: find related documents with search_wiki. " +
         'Use the IDs returned here for assigneeId and tagIds in create_ticket / update_ticket. ' +
         'When a template fits the ticket, pass it as templateId in create_ticket',
-      inputSchema: z.strictObject({ boardId: z.string().min(1).describe('Board ID or board key (e.g. ABC)') }),
+      inputSchema: z.strictObject({ boardId: zMcpBoardRef.describe('Board ID or board key (e.g. ABC)') }),
     },
     async ({ boardId }) => jsonResult(await getBoardForMcp(auth, boardId)),
   )
