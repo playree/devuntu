@@ -15,7 +15,7 @@ import { z } from 'zod'
 import { DAY_MS } from '../day'
 import { errInvalidOperation } from '../error'
 import { prisma } from '../prisma'
-import { type Actor, assertBoardAccess, getAccessibleBoardIds, getTicketAccess } from './board-access'
+import { type Actor, getAccessibleBoardIds, getBoardAccess, getTicketAccess } from './board-access'
 import { TICKET_EVENT_RETENTION_DAYS } from './ticket-event'
 import { ticketDisplayId } from './ticket-id'
 
@@ -180,23 +180,18 @@ const resolveScope = async (
   actor: Actor,
   scope: TicketEventScope,
 ): Promise<{ boardIds: string[] } | { ticketId: string }> => {
-  try {
-    if (scope.ticketId) {
-      const access = await getTicketAccess(actor, scope.ticketId)
-      if (!access?.canView || (scope.boardId && access.boardId !== scope.boardId)) {
-        throw new TicketEventAccessError()
-      }
-      return { ticketId: scope.ticketId }
+  if (scope.ticketId) {
+    const access = await getTicketAccess(actor, scope.ticketId)
+    if (!access?.canView || (scope.boardId && access.boardId !== scope.boardId)) {
+      throw new TicketEventAccessError()
     }
-    if (scope.boardId) {
-      await assertBoardAccess(actor, scope.boardId, 'view')
-      return { boardIds: [scope.boardId] }
+    return { ticketId: scope.ticketId }
+  }
+  if (scope.boardId) {
+    if (!(await getBoardAccess(actor, scope.boardId))) {
+      throw new TicketEventAccessError()
     }
-  } catch (e) {
-    if (e instanceof TicketEventAccessError) {
-      throw e
-    }
-    throw new TicketEventAccessError()
+    return { boardIds: [scope.boardId] }
   }
   return { boardIds: await getAccessibleBoardIds(actor.id) }
 }

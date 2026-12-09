@@ -6,17 +6,16 @@
  */
 
 import { Prisma } from '@/generated/prisma/client'
-import { assertBoardAccess, getAccessibleBoardIds, getTicketAccess } from '@/lib/board/board-access'
+import { getAccessibleBoardIds, getBoardAccess, getTicketAccess } from '@/lib/board/board-access'
 import { parseTicketEventCursor, readTicketEventFeed, TicketEventAccessError } from '@/lib/board/ticket-event-feed'
 import { DAY_MS } from '@/lib/day'
-import { errInvalidOperation } from '@/lib/error'
 import { prisma } from '@/lib/prisma'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/prisma', async () => (await import('../../helpers/prisma')).mockPrisma({}))
 vi.mock('@/lib/board/board-access', () => ({
-  assertBoardAccess: vi.fn(),
   getAccessibleBoardIds: vi.fn(),
+  getBoardAccess: vi.fn(),
   getTicketAccess: vi.fn(),
 }))
 
@@ -244,12 +243,25 @@ describe('readTicketEventFeed', () => {
   })
 
   it('ボードを指定したら、読むたびにそのボードを見られるか確かめる', async () => {
-    vi.mocked(assertBoardAccess).mockRejectedValueOnce(errInvalidOperation())
+    vi.mocked(getBoardAccess).mockResolvedValueOnce(null)
 
     await expect(readTicketEventFeed({ actor, scope: { boardId: 'b9' }, cursor: null, limit: 10 })).rejects.toThrow(
       TicketEventAccessError,
     )
     expect(queryRaw).not.toHaveBeenCalled()
+  })
+
+  it('権限の確認に失敗したら、アクセス拒否にせずそのまま伝える', async () => {
+    const dbError = new Error('connection refused')
+    vi.mocked(getBoardAccess).mockRejectedValueOnce(dbError)
+    await expect(readTicketEventFeed({ actor, scope: { boardId: 'b1' }, cursor: null, limit: 10 })).rejects.toBe(
+      dbError,
+    )
+
+    vi.mocked(getTicketAccess).mockRejectedValueOnce(dbError)
+    await expect(readTicketEventFeed({ actor, scope: { ticketId: 't1' }, cursor: null, limit: 10 })).rejects.toBe(
+      dbError,
+    )
   })
 
   it('チケットを指定したら、そのチケットだけを、見られる間だけ読む', async () => {

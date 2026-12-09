@@ -18,7 +18,7 @@ export const POST = async (request: Request, { params }: { params: Promise<{ id:
   }
 
   const { id } = await params
-  const canceled = await cancelAgentRun({ runId: id, runnerId: runner.id })
+  const canceled = await cancelAgentRun({ runId: id, runnerId: runner.id, actorId: runner.userId })
   if (canceled === 'not_found') {
     return agentError(404, 'run_not_found')
   }

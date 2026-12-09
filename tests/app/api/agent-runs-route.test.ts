@@ -158,7 +158,7 @@ describe('POST /api/agent/runs/:id/cancel', () => {
     const response = await cancelRoute.POST(post('/api/agent/runs/run1/cancel'), params('run1'))
 
     expect(response.status).toBe(status)
-    expect(mocks.cancelAgentRun).toHaveBeenCalledWith({ runId: 'run1', runnerId: 'r1' })
+    expect(mocks.cancelAgentRun).toHaveBeenCalledWith({ runId: 'run1', runnerId: 'r1', actorId: 'a1' })
   })
 })
 
