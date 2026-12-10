@@ -86,7 +86,7 @@ const assertAgentOperator = async (actor: Actor, ticketId: string, tx: Db) => {
 /**
  * 失敗・見送りのチケットを処理待ちへ戻す(承認者のみ)。実行中の実行が残っている間は戻せない。
  *
- * 直近の実行が revise なら `planned` へ戻す。`agentStateAt` は実行の開始・失敗では動かない(`agentStateData`)ので、
+ * 直近の実行が revise なら `planned` へ戻す。`agentStateAt` は実行の開始・失敗では動かない(`writeAgentState`)ので、
  * 返答待ちに入った時刻のまま残っており、元の返信・返答で revise として拾い直せる。
  * その実行が引き受けた自動差し戻しのきっかけも未消化へ戻す。それ以外は `queued` へ戻し、処理方式に応じて最初からやり直す。
  */
@@ -116,12 +116,12 @@ export const retryAgentTicket = async (actor: Actor, ticketId: string, now: Date
         where: { runId: latest.id },
         data: { runId: null, consumed: false },
       })
-      // agentStateAt を動かすと今になり、返答待ちの間に付いた返信を拾えなくなるので、状態だけを戻す。
+      // agentStateAt を今にすると返答待ちの間に付いた返信を拾えなくなるので、返答待ちに入った時刻のまま戻す。
       // 導入前から返答待ちだった(時刻の無い)チケットは、その実行の開始時刻を返答待ちの時刻とみなす
-      await writeAgentState(tx, { ticketIds: [ticketId] }, 'planned', { at: now, actorId: actor.id, keepStateAt: true })
-      if (ticket.agentStateAt === null) {
-        await tx.ticket.update({ where: { id: ticketId }, data: { agentStateAt: latest.startedAt } })
-      }
+      await writeAgentState(tx, { ticketIds: [ticketId] }, 'planned', {
+        at: ticket.agentStateAt ?? latest.startedAt,
+        actorId: actor.id,
+      })
       return 'planned' as const
     }
     await writeAgentState(tx, { ticketIds: [ticketId] }, 'queued', { at: now, actorId: actor.id })

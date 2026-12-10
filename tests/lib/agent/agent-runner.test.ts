@@ -110,8 +110,6 @@ beforeEach(() => {
   // 競合を再現するテストだけ count: 0 を返させる
   agentRun.updateMany.mockResolvedValue({ count: 1 } as never)
   vi.mocked(writeAgentState).mockImplementation(async (_tx, { ticketIds }) => ticketIds)
-  // 報告で状態を進めた後に、通知の見出しに使うチケットを読み直す
-  ticket.findUniqueOrThrow.mockResolvedValue(notifyTicket() as never)
 })
 
 /** 処理状態を書き換えたチケット(空の対象での呼び出しは数えない) */
@@ -895,7 +893,8 @@ describe('finishAgentTask', () => {
     ['skipped', 'skipped', 'skipped'],
     ['failed', 'failed', 'failed'],
   ] as const)('%s はチケットを %s、実行を %s にする', async (outcome, state, runStatus) => {
-    agentRun.findFirst.mockResolvedValueOnce({ id: 'run1', action: 'execute' } as never)
+    // 通知の見出しに使うチケットは、閉じる実行と一緒に引く
+    agentRun.findFirst.mockResolvedValueOnce({ id: 'run1', action: 'execute', ticket: notifyTicket() } as never)
 
     expect(await finishAgentTask(runner(), 't1', outcome, '要約')).toEqual({ state })
     expect(writtenStates()).toEqual([{ ticketIds: ['t1'], state, actorId: 'a1' }])
@@ -907,9 +906,10 @@ describe('finishAgentTask', () => {
       }),
     )
     expect(notifyMock, '通知の文面で次にすることを示すため、実行後の状態を渡す').toHaveBeenCalledWith(
-      expect.objectContaining({ status: runStatus, state }),
+      expect.objectContaining({ status: runStatus, state, ticket: expect.objectContaining({ displayId: 'ABC-42' }) }),
       expect.anything(),
     )
+    expect(ticket.findUniqueOrThrow).not.toHaveBeenCalled()
   })
 
   it('revise で開始した実行は完了報告なら execute へ確定する', async () => {

@@ -176,8 +176,9 @@ describe('finishAgentTask(runId 指定)', () => {
 })
 
 describe('retryAgentTicket', () => {
+  const STATE_AT = new Date('2026-08-20T00:00:00Z')
   const setup = (agentState: string | null, latest: unknown, running: unknown = null) => {
-    ticket.findUniqueOrThrow.mockResolvedValueOnce({ agentMode: 'plan', agentState, agentStateAt: new Date() } as never)
+    ticket.findUniqueOrThrow.mockResolvedValueOnce({ agentMode: 'plan', agentState, agentStateAt: STATE_AT } as never)
     agentRun.findFirst.mockResolvedValueOnce(running as never).mockResolvedValueOnce(latest as never)
   }
 
@@ -199,9 +200,8 @@ describe('retryAgentTicket', () => {
     expect(await retryAgentTicket({ id: 'u1' }, 't1')).toEqual({ state: 'planned' })
     // 返答待ちに入った時刻(agentStateAt)は残したまま戻す
     expect(writeAgentState).toHaveBeenCalledWith(prisma, { ticketIds: ['t1'] }, 'planned', {
-      at: expect.any(Date),
+      at: STATE_AT,
       actorId: 'u1',
-      keepStateAt: true,
     })
     expect(ticket.update).not.toHaveBeenCalled()
     expect(trigger.updateMany).toHaveBeenCalledWith({
@@ -222,8 +222,11 @@ describe('retryAgentTicket', () => {
       .mockResolvedValueOnce({ id: 'run1', action: 'revise', startedAt } as never)
 
     expect(await retryAgentTicket({ id: 'u1' }, 't1')).toEqual({ state: 'planned' })
-    expect(writeAgentState).toHaveBeenCalledWith(prisma, { ticketIds: ['t1'] }, 'planned', expect.anything())
-    expect(ticket.update).toHaveBeenCalledWith({ where: { id: 't1' }, data: { agentStateAt: startedAt } })
+    expect(writeAgentState).toHaveBeenCalledWith(prisma, { ticketIds: ['t1'] }, 'planned', {
+      at: startedAt,
+      actorId: 'u1',
+    })
+    expect(ticket.update).not.toHaveBeenCalled()
   })
 
   it('実行中の実行が残っている間は再実行できない', async () => {

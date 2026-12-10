@@ -72,16 +72,18 @@ describe('applyChildProposal', () => {
   it('承認者が承認したときだけ処理方式を付け、親は処理を終える', async () => {
     await applyChildProposal(fakeTx as never, { id: 'u1' }, access(true), proposal)
 
-    expect(fakeTx.ticket.update).toHaveBeenCalledWith({ where: { id: 'id-A' }, data: { agentMode: 'auto' } })
+    // 処理方式・次へ進む条件は、処理状態と同じ更新で書く
     expect(writeAgentState).toHaveBeenCalledWith(fakeTx, { ticketIds: ['id-A'] }, null, {
       at: expect.any(Date),
       actorId: 'u1',
+      data: { agentMode: 'auto' },
     })
-    expect(fakeTx.ticket.update).toHaveBeenCalledWith({ where: { id: 'parent' }, data: { childAdvance: 'reported' } })
     expect(writeAgentState).toHaveBeenCalledWith(fakeTx, { ticketIds: ['parent'] }, 'done', {
       at: expect.any(Date),
       actorId: 'u1',
+      data: { childAdvance: 'reported' },
     })
+    expect(fakeTx.ticket.update).not.toHaveBeenCalled()
     // 付けた処理方式は承認した人を変更者として履歴に残す
     expect(fakeTx.ticketActivity.createMany).toHaveBeenCalledTimes(1)
     expect(fakeTx.ticketActivity.createMany).toHaveBeenCalledWith({
@@ -94,19 +96,18 @@ describe('applyChildProposal', () => {
   it('次へ進む条件の指定が無ければ、親の設定を書き換えない', async () => {
     await applyChildProposal(fakeTx as never, { id: 'u1' }, access(true), { ...proposal, advance: undefined })
 
-    expect(fakeTx.ticket.update).not.toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'parent' } }))
     expect(writeAgentState).toHaveBeenCalledWith(fakeTx, { ticketIds: ['parent'] }, 'done', {
       at: expect.any(Date),
       actorId: 'u1',
+      data: undefined,
     })
   })
 
   it('承認者でなければ処理方式は付けない(担当の割り当てだけ)', async () => {
     await applyChildProposal(fakeTx as never, { id: 'u1' }, access(false), proposal)
 
-    expect(fakeTx.ticket.update).toHaveBeenCalledTimes(1)
-    expect(fakeTx.ticket.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'parent' } }))
     expect(writeAgentState).toHaveBeenCalledTimes(1)
+    expect(writeAgentState).toHaveBeenCalledWith(fakeTx, { ticketIds: ['parent'] }, 'done', expect.anything())
     expect(fakeTx.ticketActivity.createMany).not.toHaveBeenCalled()
   })
 })

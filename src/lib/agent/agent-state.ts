@@ -8,7 +8,6 @@
 import { Prisma } from '@/generated/prisma/client'
 import type { AgentTaskState } from '@/generated/prisma/enums'
 import { recordTicketEvents } from '../ticket-event/ticket-event'
-import { agentStateData } from './agent'
 
 type AgentStateTarget = {
   ticketIds: string[]
@@ -17,14 +16,31 @@ type AgentStateTarget = {
 }
 
 type AgentStateOptions = {
+  /** `agentStateAt`(返答待ち・再開判定の起点)に書く時刻 */
   at: Date
   /** 変えた人・エージェント。時間切れなど自動のものは null */
   actorId: string | null
-  /** `agentStateAt`(返答待ち・再開判定の起点)を動かさず、状態だけを書く */
-  keepStateAt?: boolean
   /** エージェントが処理を中断して新たに利用者の返信を待つ */
   awaitingDecision?: boolean
+  /** 処理状態と同じ更新で書くほかの項目。`onlyFrom` で外れた行には書かない */
+  data?: Omit<Prisma.TicketUpdateManyMutationInput, 'agentState' | 'agentStateAt'>
 }
+
+/**
+ * 処理状態を変えても `agentStateAt` を動かさない状態。実行の開始と、実行の失敗・見送り。
+ * 返答待ちに入った時刻を残しておき、その実行(revise)や再実行で、返答待ちの間に付いた返信・返答を拾えるようにする
+ */
+const AGENT_STATE_AT_KEPT: ReadonlySet<AgentTaskState> = new Set(['running', 'failed', 'skipped'])
+
+/**
+ * 処理状態の書き込み内容。返答待ち・再開判定の起点(`findAgentReplyAnchor`)に使う `agentStateAt` も一緒に書く
+ * ({@link AGENT_STATE_AT_KEPT} の状態へ移すときは書かない)
+ */
+const agentStateData = (
+  agentState: AgentTaskState | null,
+  at: Date,
+): { agentState: AgentTaskState | null; agentStateAt?: Date } =>
+  agentState && AGENT_STATE_AT_KEPT.has(agentState) ? { agentState } : { agentState, agentStateAt: at }
 
 /**
  * 処理状態を書き込み、書き換えたチケットの ID を返す(無ければ空)。
@@ -34,7 +50,7 @@ export const writeAgentState = async (
   tx: Prisma.TransactionClient,
   { ticketIds, onlyFrom }: AgentStateTarget,
   state: AgentTaskState | null,
-  { at, actorId, keepStateAt, awaitingDecision = false }: AgentStateOptions,
+  { at, actorId, awaitingDecision = false, data }: AgentStateOptions,
 ): Promise<string[]> => {
   if (ticketIds.length === 0) {
     return []
@@ -53,7 +69,7 @@ export const writeAgentState = async (
 
   await tx.ticket.updateMany({
     where: { id: { in: targets.map((row) => row.id) } },
-    data: keepStateAt ? { agentState: state } : agentStateData(state, at),
+    data: { ...data, ...agentStateData(state, at) },
   })
   await recordTicketEvents(
     tx,

@@ -99,13 +99,13 @@ describe('requestAutoRevise', () => {
       }),
     })
     // 自動のきっかけなので変更者は無し
+    // 差し戻しの回数も処理状態と同じ更新で数える
     expect(writeAgentState).toHaveBeenCalledWith(prisma, { ticketIds: ['t1'] }, 'planned', {
       at: expect.any(Date),
       actorId: null,
+      data: { agentAutoReviseCount: { increment: 1 } },
     })
-    expect(prisma.ticket.update).toHaveBeenCalledWith(
-      expect.objectContaining({ data: { agentAutoReviseCount: { increment: 1 } } }),
-    )
+    expect(prisma.ticket.update).not.toHaveBeenCalled()
   })
 
   it('上限に達していれば差し戻さない', async () => {

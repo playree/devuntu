@@ -102,14 +102,41 @@ describe('writeAgentState', () => {
     expect(recordTicketEvents).toHaveBeenCalledWith(tx, [])
   })
 
-  it('keepStateAt なら状態だけを書く', async () => {
-    rows(['t1', 'failed'])
+  it.each(['planned', 'done', 'queued', null] as const)('%s へ移すときは返答待ちの起点の時刻も書く', async (state) => {
+    rows(['t1', 'running'])
 
-    await writeAgentState(tx as never, { ticketIds: ['t1'] }, 'planned', { at: AT, actorId: 'u1', keepStateAt: true })
+    await writeAgentState(tx as never, { ticketIds: ['t1'] }, state, { at: AT, actorId: 'u1' })
 
     expect(tx.ticket.updateMany).toHaveBeenCalledWith({
       where: { id: { in: ['t1'] } },
-      data: { agentState: 'planned' },
+      data: { agentState: state, agentStateAt: AT },
+    })
+  })
+
+  it.each(['running', 'failed', 'skipped'] as const)(
+    '%s へ移すときは時刻を残す(revise の実行中・再実行で、返答待ちの間の返信を拾えるように)',
+    async (state) => {
+      rows(['t1', 'planned'])
+
+      await writeAgentState(tx as never, { ticketIds: ['t1'] }, state, { at: AT, actorId: 'u1' })
+
+      expect(tx.ticket.updateMany).toHaveBeenCalledWith({ where: { id: { in: ['t1'] } }, data: { agentState: state } })
+    },
+  )
+
+  it('ほかの項目も処理状態と同じ 1 回の更新で書く', async () => {
+    rows(['t1', 'done'])
+
+    await writeAgentState(tx as never, { ticketIds: ['t1'] }, 'planned', {
+      at: AT,
+      actorId: null,
+      data: { agentAutoReviseCount: { increment: 1 } },
+    })
+
+    expect(tx.ticket.updateMany).toHaveBeenCalledTimes(1)
+    expect(tx.ticket.updateMany).toHaveBeenCalledWith({
+      where: { id: { in: ['t1'] } },
+      data: { agentAutoReviseCount: { increment: 1 }, agentState: 'planned', agentStateAt: AT },
     })
   })
 
