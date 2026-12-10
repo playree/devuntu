@@ -1,9 +1,8 @@
 /**
  * 通知の本文を組み立てるための Markdown 構文の部品(notify-markdown-syntax.ts)
- *
- * 部品を使った本文の組み立ては notify.test.ts / notify-markdown.test.ts で検証する。
  */
 
+import { announcementText } from '@/lib/notify/notify'
 import { createKeeper, isThematicBreak, RE_BARE_URL, RE_THEMATIC_BREAK } from '@/lib/notify/notify-markdown-syntax'
 import { describe, expect, it } from 'vitest'
 
@@ -19,12 +18,13 @@ describe('createKeeper', () => {
     expect(createKeeper().restore('本文 1 2')).toBe('本文 1 2')
   })
 
-  it('別の keeper の目印とは混ざらない', () => {
+  it('退避した値は keeper ごとに独立して復元できる', () => {
     const first = createKeeper()
     const second = createKeeper()
-    const token = first.keep('first')
-    second.keep('second')
-    expect(first.restore(token)).toBe('first')
+    const firstToken = first.keep('first')
+    const secondToken = second.keep('second')
+    expect(first.restore(firstToken)).toBe('first')
+    expect(second.restore(secondToken)).toBe('second')
   })
 
   it('keepBareUrl: 末尾の句読点は本文に残し、URL のエスケープを戻す', () => {
@@ -43,16 +43,27 @@ describe('createKeeper', () => {
 })
 
 describe('区切り線', () => {
-  const lines = ['---', '***', '___', ' - - -', '    ***', '-----', '--', '--*', '- a', 'a ---']
+  const lines = ['---', '***', '___', ' - - -', '   ***', '    ***', '-----', '--', '--*', '- a', 'a ---']
 
-  it('isThematicBreak と RE_THEMATIC_BREAK は同じ行を区切り線とみなす', () => {
-    for (const line of lines) {
-      expect(line.replace(RE_THEMATIC_BREAK, '') === '', line).toBe(isThematicBreak(line))
-    }
+  it('抜粋では字下げの深さにかかわらず区切り線を落とす', () => {
+    expect(lines.filter((line) => line.replace(RE_THEMATIC_BREAK, '') === '')).toEqual([
+      '---',
+      '***',
+      '___',
+      ' - - -',
+      '   ***',
+      '    ***',
+      '-----',
+    ])
   })
 
-  it('字下げ 3 文字までで、同じ記号が 3 つ以上並ぶ行だけを区切り線とみなす', () => {
-    expect(lines.filter(isThematicBreak)).toEqual(['---', '***', '___', ' - - -', '-----'])
+  it('入れ子の箇条書きにある区切り線を抜粋に残さない', () => {
+    const content = '- 親\n  - 子\n\n    * * *\n\n    続き'
+    expect(announcementText(content)).toBe('• 親\n  • 子\n\n    続き')
+  })
+
+  it('ブロック数を数える際は字下げ 3 文字までの区切り線を判定する', () => {
+    expect(lines.filter(isThematicBreak)).toEqual(['---', '***', '___', ' - - -', '   ***', '-----'])
   })
 
   it('isThematicBreak は続けて呼んでも結果が変わらない', () => {
