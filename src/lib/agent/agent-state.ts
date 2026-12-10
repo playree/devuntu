@@ -7,7 +7,7 @@
 
 import { Prisma } from '@/generated/prisma/client'
 import type { AgentTaskState } from '@/generated/prisma/enums'
-import { recordTicketEvents } from '../board/ticket-event'
+import { recordTicketEvents } from '../ticket-event/ticket-event'
 import { agentStateData } from './agent'
 
 type AgentStateTarget = {

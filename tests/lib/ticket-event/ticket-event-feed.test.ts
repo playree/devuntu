@@ -7,9 +7,13 @@
 
 import { Prisma } from '@/generated/prisma/client'
 import { getAccessibleBoardIds, getBoardAccess, getTicketAccess } from '@/lib/board/board-access'
-import { parseTicketEventCursor, readTicketEventFeed, TicketEventAccessError } from '@/lib/board/ticket-event-feed'
 import { DAY_MS } from '@/lib/day'
 import { prisma } from '@/lib/prisma'
+import {
+  parseTicketEventCursor,
+  readTicketEventFeed,
+  TicketEventAccessError,
+} from '@/lib/ticket-event/ticket-event-feed'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/prisma', async () => (await import('../../helpers/prisma')).mockPrisma({}))
