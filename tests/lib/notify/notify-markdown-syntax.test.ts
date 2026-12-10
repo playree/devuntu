@@ -29,16 +29,16 @@ describe('createKeeper', () => {
 
   it('keepBareUrl: 末尾の句読点は本文に残し、URL のエスケープを戻す', () => {
     const { restore, keepBareUrl } = createKeeper()
-    const text = '見て https://example.com/a\\_b。'.replace(RE_BARE_URL, keepBareUrl)
-    expect(text).toMatch(/^見て \u0000\d+\u0000。$/)
-    expect(restore(text)).toBe('見て https://example.com/a_b。')
+    const text = '見て https://example.com/a\\_b.'.replace(RE_BARE_URL, keepBareUrl)
+    expect(text).toBe(`見て ${createKeeper().keep('https://example.com/a_b')}.`)
+    expect(restore(text)).toBe('見て https://example.com/a_b.')
   })
 
   it('keepBareUrl: URL 内の括弧と対にならない閉じ括弧は外す', () => {
     const { restore, keepBareUrl } = createKeeper()
     const text = '(https://example.com/a_(b))'.replace(RE_BARE_URL, keepBareUrl)
+    expect(text).toBe(`(${createKeeper().keep('https://example.com/a_(b)')})`)
     expect(restore(text)).toBe('(https://example.com/a_(b))')
-    expect(text.endsWith(')')).toBe(true)
   })
 })
 
