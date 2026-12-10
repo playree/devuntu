@@ -71,10 +71,11 @@ const toAuthInfo = (token: string, auth: ResourceAuth): AuthInfo => ({
   extra: { [AUTH_KEY]: { auth, token } },
 })
 
-const methodNotAllowed = () =>
+/** SDK のハンドラを通さずに返す JSON-RPC のエラー。どのリクエストへの応答か特定しないので `id` は null */
+const jsonRpcError = (status: number, code: number, message: string) =>
   Response.json(
-    { jsonrpc: '2.0', error: { code: -32000, message: 'Method not allowed' }, id: null },
-    { status: 405, headers: { 'Cache-Control': 'no-store' } },
+    { jsonrpc: '2.0', error: { code, message }, id: null },
+    { status, headers: { 'Cache-Control': 'no-store' } },
   )
 
 /**
@@ -126,7 +127,7 @@ const handler = async (request: Request) => {
   }
 
   if (request.method !== 'POST') {
-    return methodNotAllowed()
+    return jsonRpcError(405, -32000, 'Method not allowed')
   }
 
   // 委任されたツールだけを出すため、エージェントの接続には今の委任を載せる(実行時にも判定し直す)
@@ -141,10 +142,7 @@ const handler = async (request: Request) => {
       : await modernHandler.fetch(request, { authInfo: toAuthInfo(token, auth) })
   } catch (e) {
     logger.error({ error: e instanceof Error ? e.message : e }, 'mcp request failed')
-    return Response.json(
-      { jsonrpc: '2.0', error: { code: -32603, message: 'Internal server error' }, id: null },
-      { status: 500, headers: { 'Cache-Control': 'no-store' } },
-    )
+    return jsonRpcError(500, -32603, 'Internal server error')
   }
 }
 

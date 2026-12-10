@@ -18,25 +18,34 @@ import { requireDelegate } from '../agent/agent-proxy'
 import { createTeamBoard } from '../board/board'
 import { assertBoardAccess } from '../board/board-access'
 import { patchBoardSettings } from '../board/board-setting'
+import { MAX_TAGS_PER_SCOPE } from '../board/tag-rule'
 import { MAX_BOARD_KEY, PRIVATE_BOARD_KEY_PREFIX } from '../board/ticket-id'
 import { boardVisibleWhere } from '../board/ticket-permission'
 import { ClientError, errValidation } from '../error'
 import type { ResourceAuth } from '../oauth/oauth-resource'
 import { prisma } from '../prisma'
 import { zName } from '../schema/schema'
-import {
-  type InitialBoardTags,
-  zBoardAiContext,
-  zBoardDescription,
-  zInitialBoardTags,
-  zMcpBoardKey,
-} from '../schema/schema-board'
+import { boardKeySchema, zBoardAiContext, zBoardDescription } from '../schema/schema-board'
+import { zTagColor, zTagName } from '../schema/schema-ticket'
 import { makeUrl } from '../server-utils'
 import { jsonResult, TOOL_ANNOTATIONS } from './mcp'
 import { resolveBoardId } from './mcp-board'
 import { zMcpBoardRef } from './mcp-schema'
 
 const boardUrl = (id: string) => makeUrl(`/boards/${id}`).toString()
+
+// 文言は MCP の AI が読むので英語にしている
+const zMcpBoardKey = boardKeySchema(
+  `Use 2-${MAX_BOARD_KEY} letters or digits, starting with a letter`,
+  `Keys starting with ${PRIVATE_BOARD_KEY_PREFIX} are reserved by the system. Choose another key`,
+)
+
+/** ボード作成と同時に作るタグ。同名は一意制約に当たるため入力の時点で弾く */
+const zInitialBoardTags = z
+  .array(z.object({ name: zTagName, color: zTagColor.default('gray') }))
+  .max(MAX_TAGS_PER_SCOPE)
+  .refine((tags) => new Set(tags.map((tag) => tag.name)).size === tags.length, 'Tag names must be unique')
+type InitialBoardTags = z.infer<typeof zInitialBoardTags>
 
 export const BOARD_CONTEXT_APPROVAL_REQUIRED = 'BOARD_CONTEXT_APPROVAL_REQUIRED'
 const errBoardContextApproval = () =>

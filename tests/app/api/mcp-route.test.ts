@@ -97,6 +97,12 @@ describe('/api/mcp', () => {
     const res = await GET(new Request(MCP_URL, { headers: { Authorization: 'Bearer test-jwt' } }))
 
     expect(res.status).toBe(405)
+    expect(res.headers.get('Cache-Control')).toBe('no-store')
+    expect(await res.json()).toEqual({
+      jsonrpc: '2.0',
+      error: { code: -32000, message: 'Method not allowed' },
+      id: null,
+    })
   })
 
   it('エージェントの GET はトークンを検証し、委任を照会せず 405 を返す', async () => {
