@@ -509,7 +509,7 @@ export const finishAgentTask = async (
       ? await tx.agentRun.findFirst({
           where: { runnerId: runner.id, ticketId, status: 'running', ...(runId && { id: runId }) },
           orderBy: { startedAt: 'desc' },
-          select: { id: true, action: true, startedAt: true, ticket: { select: agentRunNotifySelect } },
+          select: { id: true, action: true, startedAt: true },
         })
       : null
     // runId を指定した報告は、その実行を閉じられないなら何も変えない(自動運用の設定が消えていても同じ)
@@ -560,12 +560,14 @@ export const finishAgentTask = async (
     if ((await writeAgentState(tx, { ticketIds: [ticketId] }, state, stateOptions)).length === 0) {
       throw errInvalidOperation()
     }
+    // 状態の更新でチケット行をロックした後に読み、先に確定したタイトル編集を通知に反映する
+    const ticket = await tx.ticket.findUniqueOrThrow({ where: { id: ticketId }, select: agentRunNotifySelect })
     await writeAgentCriteria(tx, criteria)
 
     const notification = buildAgentRunNotification({
       runId: open.id,
       agentName: runner.user.name,
-      ticket: open.ticket,
+      ticket,
       // 実際に記録した処理へ寄せる(revise のまま通知すると履歴と食い違う)
       action: settled ?? open.action,
       status: run,
