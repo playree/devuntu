@@ -1098,4 +1098,12 @@ describe('finishAgentTask', () => {
     expect(writeAgentState).not.toHaveBeenCalled()
     expect(ticketCriterion.update).not.toHaveBeenCalled()
   })
+
+  it('実行を引いた後にチケットが消えていたら、通知せずにエラーにする(実行を閉じたのも戻す)', async () => {
+    agentRun.findFirst.mockResolvedValueOnce({ id: 'run1', action: 'execute', ticket: notifyTicket() } as never)
+    vi.mocked(writeAgentState).mockResolvedValueOnce([])
+
+    await expect(finishAgentTask(runner(), 't1', 'completed', '要約')).rejects.toBeInstanceOf(ClientError)
+    expect(notifyMock).not.toHaveBeenCalled()
+  })
 })

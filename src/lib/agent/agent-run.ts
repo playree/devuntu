@@ -556,7 +556,10 @@ export const finishAgentTask = async (
       return runId ? { state: current, stale: true as const } : { state: current }
     }
 
-    await writeAgentState(tx, { ticketIds: [ticketId] }, state, stateOptions)
+    // 実行を引いた後にチケットが消えていたら、閉じた実行ごと戻す
+    if ((await writeAgentState(tx, { ticketIds: [ticketId] }, state, stateOptions)).length === 0) {
+      throw errInvalidOperation()
+    }
     await writeAgentCriteria(tx, criteria)
 
     const notification = buildAgentRunNotification({
