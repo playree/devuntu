@@ -5,15 +5,13 @@
 import { el } from '@/locale'
 import { z } from 'zod'
 import { AUTO_REVISE_LIMIT_MAX, AUTO_REVISE_LIMIT_MIN, AUTO_REVISE_REVIEWERS_MAX } from '../agent/agent'
-import { MAX_TAGS_PER_SCOPE } from '../board/tag-rule'
-import { BOARD_KEY_PATTERN, isReservedBoardKey, MAX_BOARD_KEY, PRIVATE_BOARD_KEY_PREFIX } from '../board/ticket-id'
+import { BOARD_KEY_PATTERN, isReservedBoardKey, MAX_BOARD_KEY } from '../board/ticket-id'
 import { GIT_PROVIDERS, GIT_WEBHOOK_AUTHS, MERGE_CRITERIA_CHECKS } from '../git/git'
 import { normalizeGithubRepo } from '../github/github'
 import { GITLAB_SIGNING_TOKEN_PATTERN, GITLAB_USERNAME_PATTERN, normalizeGitlabProjectPath } from '../gitlab/gitlab'
 import { CHANNEL_NOTIFY_EVENTS } from '../notify/notify'
 import { SLACK_CHANNEL_ID_PATTERN } from '../slack/slack'
 import { zName } from './schema'
-import { zTagColor, zTagName } from './schema-ticket'
 
 export const zBoardDescription = z.string().max(200, el('@invalid_description')).optional()
 
@@ -22,7 +20,7 @@ export const zBoardDescription = z.string().max(200, el('@invalid_description'))
  * 変更すると共有済みの表示IDが解決できなくなるため、変更できるのは owner と管理者に限る。
  * プライベートボードの採番領域(PRV)は `isReservedBoardKey` で塞ぐ。
  */
-const boardKeySchema = (invalid: string, reserved: string) =>
+export const boardKeySchema = (invalid: string, reserved: string) =>
   z
     .string()
     .trim()
@@ -32,10 +30,6 @@ const boardKeySchema = (invalid: string, reserved: string) =>
     .refine((key) => !isReservedBoardKey(key), reserved)
 
 export const zBoardKey = boardKeySchema(el('@invalid_board_key'), el('@reserved_board_key'))
-export const zMcpBoardKey = boardKeySchema(
-  `Use 2-${MAX_BOARD_KEY} letters or digits, starting with a letter`,
-  `Keys starting with ${PRIVATE_BOARD_KEY_PREFIX} are reserved by the system. Choose another key`,
-)
 /** ボードのロール。Prisma の BoardMemberRole / ticket-permission.ts の BoardRole と一致させる */
 export const zBoardRole = z.enum(['owner', 'member'])
 
@@ -45,16 +39,6 @@ export const scCreateBoard = z.object({
   description: zBoardDescription,
 })
 export type CreateBoard = z.infer<typeof scCreateBoard>
-
-/**
- * ボード作成と同時に作るタグ(MCP の create_board 用)。同名は一意制約に当たるため入力の時点で弾く。
- * 文言は MCP の AI が読むので英語にしている(画面で使うならロケールの文言に替える)
- */
-export const zInitialBoardTags = z
-  .array(z.object({ name: zTagName, color: zTagColor.default('gray') }))
-  .max(MAX_TAGS_PER_SCOPE)
-  .refine((tags) => new Set(tags.map((tag) => tag.name)).size === tags.length, 'Tag names must be unique')
-export type InitialBoardTags = z.infer<typeof zInitialBoardTags>
 
 export const scUpdateBoard = z.object({
   id: z.uuidv7(),
@@ -74,9 +58,9 @@ export const scSetBoardArchived = z.object({
 })
 export type SetBoardArchived = z.infer<typeof scSetBoardArchived>
 
-/** ボードの AI 向けコンテキスト(Markdown)。空文字は未設定として保存する */
 export const zBoardAiContext = z.string().max(8000)
 
+/** ボードの AI 向けコンテキスト(Markdown)。空文字は未設定として保存する */
 export const scSetBoardAiContext = z.object({
   id: z.uuidv7(),
   aiContext: zBoardAiContext,
