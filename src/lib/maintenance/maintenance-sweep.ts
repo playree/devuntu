@@ -9,11 +9,11 @@
  */
 
 import { type CommandRunStatus } from '@/generated/prisma/enums'
-import { TICKET_EVENT_RETENTION_DAYS } from '../board/ticket-event'
 import { DAY_MS, msBefore, nowDate } from '../day'
 import { envu } from '../env-util'
 import { logger } from '../logger'
 import { prisma } from '../prisma'
+import { TICKET_EVENT_RETENTION_DAYS } from '../ticket-event/ticket-event'
 import { wikiRevisionCutoff } from '../wiki/wiki-revision'
 import {
   DUE_REMINDER_RETENTION_MS,

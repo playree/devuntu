@@ -64,11 +64,11 @@ SDK は v2 系(`@modelcontextprotocol/server`)。1 つのエンドポイント(`
 
 3 つの層に分けてあり、記録と読み出しは配信手段に依存しない。かんばんの自動更新や外向きの Webhook を足すときも、読み出しの層をそのまま使える。
 
-| 層       | ファイル                                                 | 役割                                                                |
-| -------- | -------------------------------------------------------- | ------------------------------------------------------------------- |
-| 記録     | `src/lib/board/ticket-event.ts` / `agent/agent-state.ts` | 変更と同じトランザクションで `TicketEvent` に 1 行書く              |
-| 読み出し | `src/lib/board/ticket-event-feed.ts`                     | カーソルより後の行を、権限と絞り込みを掛けて順に返す                |
-| 配信     | `src/lib/mcp/mcp-events.ts`                              | `events/list` / `events/poll` / `events/stream`(webhook は持たない) |
+| 層       | ファイル                                                        | 役割                                                                |
+| -------- | --------------------------------------------------------------- | ------------------------------------------------------------------- |
+| 記録     | `src/lib/ticket-event/ticket-event.ts` / `agent/agent-state.ts` | 変更と同じトランザクションで `TicketEvent` に 1 行書く              |
+| 読み出し | `src/lib/ticket-event/ticket-event-feed.ts`                     | カーソルより後の行を、権限と絞り込みを掛けて順に返す                |
+| 配信     | `src/lib/mcp/mcp-events.ts`                                     | `events/list` / `events/poll` / `events/stream`(webhook は持たない) |
 
 ### 記録
 

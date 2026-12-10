@@ -2,11 +2,11 @@
  * チケットのイベントの記録(ticket-event.ts)の単体テスト
  */
 
-import { recordTicketEvents } from '@/lib/board/ticket-event'
-import { signalTicketEvents } from '@/lib/board/ticket-event-signal'
+import { recordTicketEvents } from '@/lib/ticket-event/ticket-event'
+import { signalTicketEvents } from '@/lib/ticket-event/ticket-event-signal'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/lib/board/ticket-event-signal', () => ({ signalTicketEvents: vi.fn() }))
+vi.mock('@/lib/ticket-event/ticket-event-signal', () => ({ signalTicketEvents: vi.fn() }))
 
 const tx = { ticketEvent: { createMany: vi.fn() } }
 

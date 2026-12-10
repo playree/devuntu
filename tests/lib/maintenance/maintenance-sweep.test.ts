@@ -5,7 +5,6 @@
  * prisma を差し替えて `deleteMany` へ渡る `where` の形を検証する。
  */
 
-import { TICKET_EVENT_RETENTION_DAYS } from '@/lib/board/ticket-event'
 import { DAY_MS, msBefore } from '@/lib/day'
 import {
   DUE_REMINDER_RETENTION_MS,
@@ -34,6 +33,7 @@ import {
   sweepWikiPageRevisions,
 } from '@/lib/maintenance/maintenance-sweep'
 import { prisma } from '@/lib/prisma'
+import { TICKET_EVENT_RETENTION_DAYS } from '@/lib/ticket-event/ticket-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // 保持の設定は環境変数から読むので、既定値に引きずられないよう固定値を入れる

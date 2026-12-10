@@ -11,10 +11,10 @@ import { nowDate } from '../day'
 import { errInvalidOperation } from '../error'
 import { type Db } from '../prisma'
 import { extractUploadKeys, toUploadUrl } from '../storage/upload'
+import { recordTicketEvents } from '../ticket-event/ticket-event'
 import type { Actor, TicketAccess } from './board-access'
 import { insertAt, kanbanDoneSince, kanbanLaneWhere, reindexLane } from './kanban'
 import { type ActivityBy, recordTicketActivities } from './ticket-activity'
-import { recordTicketEvents } from './ticket-event'
 
 /**
  * ボード内のチケット番号を 1 つ払い出す。

@@ -6,6 +6,12 @@
  * 仕様の正本は modelcontextprotocol/ext-events の `specification/beta/events/events.mdx`。
  */
 
+import { ClientError } from '@/lib/error'
+import { logger } from '@/lib/logger'
+import { resolveBoardId } from '@/lib/mcp/mcp-board'
+import { zMcpBoardRef } from '@/lib/mcp/mcp-schema'
+import { resolveTicketId } from '@/lib/mcp/mcp-ticket'
+import type { ResourceAuth } from '@/lib/oauth/oauth-resource'
 import {
   assertTicketEventScope,
   currentTicketEventCursor,
@@ -17,14 +23,8 @@ import {
   type TicketEventFilter,
   type TicketEventItem,
   type TicketEventScope,
-} from '@/lib/board/ticket-event-feed'
-import { waitForTicketEvents } from '@/lib/board/ticket-event-signal'
-import { ClientError } from '@/lib/error'
-import { logger } from '@/lib/logger'
-import { resolveBoardId } from '@/lib/mcp/mcp-board'
-import { zMcpBoardRef } from '@/lib/mcp/mcp-schema'
-import { resolveTicketId } from '@/lib/mcp/mcp-ticket'
-import type { ResourceAuth } from '@/lib/oauth/oauth-resource'
+} from '@/lib/ticket-event/ticket-event-feed'
+import { waitForTicketEvents } from '@/lib/ticket-event/ticket-event-signal'
 import {
   ProtocolError,
   SUBSCRIPTION_ID_META_KEY,

@@ -20,7 +20,6 @@ import { lockTicketCommentRow, lockTicketRow } from '@/lib/board/row-lock'
 import { assertTagIdsInBoard, syncTicketTags } from '@/lib/board/tag'
 import { recordTicketActivities } from '@/lib/board/ticket-activity'
 import { syncTicketCriteria } from '@/lib/board/ticket-criterion'
-import { recordTicketEvents } from '@/lib/board/ticket-event'
 import {
   addComment,
   type AddCommentInput,
@@ -59,6 +58,7 @@ import {
 } from '@/lib/notify/notify-trigger'
 import type { ResourceAuth } from '@/lib/oauth/oauth-resource'
 import { prisma } from '@/lib/prisma'
+import { recordTicketEvents } from '@/lib/ticket-event/ticket-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { agentAuth, oauthAuth, patAuth } from '../../helpers/resource-auth'
 
@@ -121,7 +121,7 @@ vi.mock('@/lib/board/ticket-criterion', () => ({
 
 vi.mock('@/lib/board/ticket-activity', () => ({ hasMergeHeld: vi.fn(), recordTicketActivities: vi.fn() }))
 
-vi.mock('@/lib/board/ticket-event', () => ({ recordTicketEvents: vi.fn() }))
+vi.mock('@/lib/ticket-event/ticket-event', () => ({ recordTicketEvents: vi.fn() }))
 
 vi.mock('@/lib/agent/agent-auto-revise', () => ({ discardAutoReviseTriggers: vi.fn() }))
 

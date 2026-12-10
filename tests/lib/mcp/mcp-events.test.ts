@@ -5,30 +5,30 @@
  * (active → event → heartbeat、権限を失ったときの terminated、本数の上限)を確かめる。
  */
 
+import { errInvalidOperation } from '@/lib/error'
+import { resolveBoardId } from '@/lib/mcp/mcp-board'
+import { type McpEventsOptions, ticketEventsExtension } from '@/lib/mcp/mcp-events'
+import { resolveTicketId } from '@/lib/mcp/mcp-ticket'
 import {
   assertTicketEventScope,
   currentTicketEventCursor,
   readTicketEventFeed,
   TicketEventAccessError,
   type TicketEventPage,
-} from '@/lib/board/ticket-event-feed'
-import { errInvalidOperation } from '@/lib/error'
-import { resolveBoardId } from '@/lib/mcp/mcp-board'
-import { type McpEventsOptions, ticketEventsExtension } from '@/lib/mcp/mcp-events'
-import { resolveTicketId } from '@/lib/mcp/mcp-ticket'
+} from '@/lib/ticket-event/ticket-event-feed'
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
 import { createMcpHandler, McpServer } from '@modelcontextprotocol/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { oauthAuth } from '../../helpers/resource-auth'
 
-vi.mock('@/lib/board/ticket-event-feed', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/board/ticket-event-feed')>()),
+vi.mock('@/lib/ticket-event/ticket-event-feed', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/ticket-event/ticket-event-feed')>()),
   assertTicketEventScope: vi.fn(),
   currentTicketEventCursor: vi.fn(),
   readTicketEventFeed: vi.fn(),
 }))
-vi.mock('@/lib/board/ticket-event-signal', () => ({
+vi.mock('@/lib/ticket-event/ticket-event-signal', () => ({
   waitForTicketEvents: vi.fn((ms: number) => new Promise((resolve) => setTimeout(resolve, Math.min(ms, 5)))),
 }))
 vi.mock('@/lib/mcp/mcp-board', () => ({ resolveBoardId: vi.fn(async (id: string) => `id-${id}`) }))

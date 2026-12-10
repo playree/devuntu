@@ -5,10 +5,10 @@
  */
 
 import { writeAgentState } from '@/lib/agent/agent-state'
-import { recordTicketEvents } from '@/lib/board/ticket-event'
+import { recordTicketEvents } from '@/lib/ticket-event/ticket-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/lib/board/ticket-event', () => ({ recordTicketEvents: vi.fn() }))
+vi.mock('@/lib/ticket-event/ticket-event', () => ({ recordTicketEvents: vi.fn() }))
 
 const AT = new Date('2026-12-01T00:00:00Z')
 
