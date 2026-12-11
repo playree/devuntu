@@ -4,11 +4,11 @@
 
 import { Prisma } from '@/generated/prisma/client'
 import type { AgentRunAction, AgentTaskMode, AgentTaskState } from '@/generated/prisma/enums'
-import { findWaitingTicketIds } from '../board/ticket-sequence'
 import { prisma, type Db } from '../prisma'
 import { OPEN_TICKET_STATUSES } from '../ticket/ticket-enum'
 import { ticketDisplayId } from '../ticket/ticket-id'
 import { boardVisibleWhere } from '../ticket/ticket-permission'
+import { findWaitingTicketIds } from '../ticket/ticket-sequence'
 import { hasSettledAutoRevise } from './agent-auto-revise'
 import type { AgentRunnerRow } from './agent-runner'
 

@@ -3,8 +3,6 @@
  */
 
 import { isHumanOrDelegated } from '@/lib/agent/agent-proxy'
-import { TICKET_CHILD_ADVANCES, TICKET_RELATION_FILTERS } from '@/lib/board/ticket-relation-rule'
-import { ASSIGNEE_NONE } from '@/lib/board/ticket-search'
 import {
   ACCEPTANCE_CRITERIA_GUIDE,
   agentAnnouncementGuide,
@@ -49,6 +47,8 @@ import {
   zTicketPriority,
   zTicketStatus,
 } from '@/lib/schema/schema-ticket'
+import { TICKET_CHILD_ADVANCES, TICKET_RELATION_FILTERS } from '@/lib/ticket/ticket-relation-rule'
+import { ASSIGNEE_NONE } from '@/lib/ticket/ticket-search'
 import type { McpServer } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 import { jsonResult, TOOL_ANNOTATIONS } from './mcp'

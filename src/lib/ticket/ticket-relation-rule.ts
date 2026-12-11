@@ -6,7 +6,7 @@
 
 import type { AgentTaskState, TicketChildAdvance, TicketStatus } from '@/generated/prisma/enums'
 import type { LocaleItemBase } from '@/locale'
-import { TICKET_STATUSES } from '../ticket/ticket-enum'
+import { TICKET_STATUSES } from './ticket-enum'
 
 /**
  * 関係を追加するときの向き(操作するチケットから見た相手の立場)。

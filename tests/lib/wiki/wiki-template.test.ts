@@ -6,9 +6,9 @@
  */
 
 import type { WikiSpaceType } from '@/generated/prisma/enums'
-import { DUPLICATED_TEMPLATE_NAME } from '@/lib/board/ticket-template-rule'
 import { INVALID_OPERATION, VALIDATION_ERROR } from '@/lib/error'
 import { prisma } from '@/lib/prisma'
+import { DUPLICATED_TEMPLATE_NAME } from '@/lib/ticket/ticket-template-rule'
 import { assertWikiSpaceAccess } from '@/lib/wiki/wiki-access'
 import { MAX_WIKI_CONTENT, MAX_WIKI_TITLE, WIKI_PAGE_TYPE_NOT_ALLOWED } from '@/lib/wiki/wiki-rule'
 import {

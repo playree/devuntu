@@ -6,14 +6,14 @@
  */
 
 import type { TicketPriority } from '@/generated/prisma/enums'
+import { assertBoardAccess, type Actor } from '../board/board-access'
+import { assertBoardContentManageable } from '../board/board-setting'
+import { lockBoardRow } from '../board/row-lock'
+import { assertTagIdsInBoard } from '../board/tag'
 import { errInvalidOperation } from '../error'
 import { logger } from '../logger'
 import { prisma, rethrowUniqueViolation, type Db } from '../prisma'
 import type { CreateTicketTemplate, UpdateTicketTemplate } from '../schema/schema-ticket-template'
-import { assertBoardAccess, type Actor } from './board-access'
-import { assertBoardContentManageable } from './board-setting'
-import { lockBoardRow } from './row-lock'
-import { assertTagIdsInBoard } from './tag'
 import {
   errDuplicatedTemplateName,
   filterTemplateTagIds,

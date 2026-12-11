@@ -18,26 +18,6 @@ import {
 import { assertBoardAssignee, getBoardMentionCandidates, getTicketMentionCandidates } from '@/lib/board/board-member'
 import { lockTicketCommentRow, lockTicketRow } from '@/lib/board/row-lock'
 import { assertTagIdsInBoard, syncTicketTags } from '@/lib/board/tag'
-import { recordTicketActivities } from '@/lib/board/ticket-activity'
-import { syncTicketCriteria } from '@/lib/board/ticket-criterion'
-import {
-  addComment,
-  type AddCommentInput,
-  changeTicketStatus,
-  createTicket,
-  type CreateTicketInput,
-  deleteComment,
-  deleteTicket,
-  updateComment,
-  updateTicket,
-  type UpdateTicketInput,
-} from '@/lib/board/ticket-mutation'
-import {
-  assertReplyTarget,
-  lockKanbanLane,
-  moveTicketToLane,
-  reassignContentAttachments,
-} from '@/lib/board/ticket-write'
 import { ClientError, errInvalidOperation } from '@/lib/error'
 import { resolveBoardId } from '@/lib/mcp/mcp-board'
 import {
@@ -58,7 +38,27 @@ import {
 import type { ResourceAuth } from '@/lib/oauth/oauth-resource'
 import { prisma } from '@/lib/prisma'
 import { recordTicketEvents } from '@/lib/ticket-event/ticket-event'
+import { recordTicketActivities } from '@/lib/ticket/ticket-activity'
+import { syncTicketCriteria } from '@/lib/ticket/ticket-criterion'
+import {
+  addComment,
+  type AddCommentInput,
+  changeTicketStatus,
+  createTicket,
+  type CreateTicketInput,
+  deleteComment,
+  deleteTicket,
+  updateComment,
+  updateTicket,
+  type UpdateTicketInput,
+} from '@/lib/ticket/ticket-mutation'
 import { COMMENT_HAS_OTHERS_REPLIES } from '@/lib/ticket/ticket-permission'
+import {
+  assertReplyTarget,
+  lockKanbanLane,
+  moveTicketToLane,
+  reassignContentAttachments,
+} from '@/lib/ticket/ticket-write'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { agentAuth, oauthAuth, patAuth } from '../../helpers/resource-auth'
 
@@ -101,7 +101,7 @@ vi.mock('@/lib/board/board-member', () => ({
 
 vi.mock('@/lib/board/row-lock', () => ({ lockTicketRow: vi.fn(), lockTicketCommentRow: vi.fn() }))
 
-vi.mock('@/lib/board/ticket-write', () => ({
+vi.mock('@/lib/ticket/ticket-write', () => ({
   assertReplyTarget: vi.fn(),
   lockKanbanLane: vi.fn(),
   moveTicketToLane: vi.fn(),
@@ -114,12 +114,12 @@ vi.mock('@/lib/board/tag', () => ({
   syncTicketTags: vi.fn(),
 }))
 
-vi.mock('@/lib/board/ticket-criterion', () => ({
+vi.mock('@/lib/ticket/ticket-criterion', () => ({
   listTicketCriteria: vi.fn(),
   syncTicketCriteria: vi.fn(async () => ({ removed: [], added: [] })),
 }))
 
-vi.mock('@/lib/board/ticket-activity', () => ({ hasMergeHeld: vi.fn(), recordTicketActivities: vi.fn() }))
+vi.mock('@/lib/ticket/ticket-activity', () => ({ hasMergeHeld: vi.fn(), recordTicketActivities: vi.fn() }))
 
 vi.mock('@/lib/ticket-event/ticket-event', () => ({ recordTicketEvents: vi.fn() }))
 

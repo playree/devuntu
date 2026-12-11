@@ -5,18 +5,18 @@
  */
 
 import { lockTicketRow } from '@/lib/board/row-lock'
-import { hasMergeHeld, recordTicketActivities } from '@/lib/board/ticket-activity'
-import { completeTicketByMerge } from '@/lib/board/ticket-mutation'
-import { lockKanbanLane, moveTicketToLane } from '@/lib/board/ticket-write'
 import { enqueueTicketCompletedByMerge, enqueueTicketMergeHeld } from '@/lib/notify/notify-trigger'
 import { prisma } from '@/lib/prisma'
+import { hasMergeHeld, recordTicketActivities } from '@/lib/ticket/ticket-activity'
+import { completeTicketByMerge } from '@/lib/ticket/ticket-mutation'
+import { lockKanbanLane, moveTicketToLane } from '@/lib/ticket/ticket-write'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/prisma', async () => (await import('../../helpers/prisma')).mockPrisma({ ticket: ['findUnique'] }))
 
 vi.mock('@/lib/board/row-lock', () => ({ lockTicketRow: vi.fn() }))
 
-vi.mock('@/lib/board/ticket-write', () => ({
+vi.mock('@/lib/ticket/ticket-write', () => ({
   assertReplyTarget: vi.fn(),
   lockKanbanLane: vi.fn(),
   moveTicketToLane: vi.fn(),
@@ -24,7 +24,7 @@ vi.mock('@/lib/board/ticket-write', () => ({
   reassignContentAttachments: vi.fn(),
 }))
 
-vi.mock('@/lib/board/ticket-activity', () => ({ hasMergeHeld: vi.fn(), recordTicketActivities: vi.fn() }))
+vi.mock('@/lib/ticket/ticket-activity', () => ({ hasMergeHeld: vi.fn(), recordTicketActivities: vi.fn() }))
 
 vi.mock('@/lib/notify/notify-trigger', () => ({
   enqueueTicketCommented: vi.fn(),

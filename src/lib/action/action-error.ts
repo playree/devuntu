@@ -12,7 +12,6 @@ import {
   DUPLICATED_BOARD_NOTE_NAME,
 } from '../board-note/board-note-rule'
 import { DUPLICATED_TAG_NAME } from '../board/tag-rule'
-import { DUPLICATED_TEMPLATE_NAME } from '../board/ticket-template-rule'
 import {
   COMMAND_ALREADY_RUNNING,
   COMMAND_DEF_CONFLICT,
@@ -34,6 +33,7 @@ import {
 import { DUPLICATED_MCP_TOKEN_NAME } from '../mcp/mcp'
 import { DUPLICATED_BOARD_KEY } from '../ticket/ticket-id'
 import { COMMENT_HAS_OTHERS_REPLIES } from '../ticket/ticket-permission'
+import { DUPLICATED_TEMPLATE_NAME } from '../ticket/ticket-template-rule'
 import {
   WIKI_ANNOUNCE_INVALID_SCHEDULE,
   WIKI_ANNOUNCE_NOT_SCHEDULED,

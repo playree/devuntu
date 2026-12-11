@@ -1,7 +1,7 @@
 'use client'
 
 import type { MentionCandidate } from '@/components/markdown/mention-menu'
-import type { PrintableComment } from '@/lib/board/ticket-print'
+import type { PrintableComment } from '@/lib/ticket/ticket-print'
 import { FC } from 'react'
 import {
   CommentMeta,

@@ -57,7 +57,7 @@ devuntu_agent.py
 チケットは、担当・`agentMode` が揃っていても拾わない(エージェントはそのチケットを読み書きできないため)。
 
 承認は「そのエージェントに任せる」判断なので、**担当を付け替えると `agentMode` / `agentState` は消える**
-(付け替え先が人間・別のエージェント・未割り当てのいずれでも。Web / MCP 共通で `src/lib/board/ticket-mutation.ts` の `updateTicket` が行う)。
+(付け替え先が人間・別のエージェント・未割り当てのいずれでも。Web / MCP 共通で `src/lib/ticket/ticket-mutation.ts` の `updateTicket` が行う)。
 別のエージェントに任せる場合は、そのエージェントの承認者が改めて選び直す。
 
 | 方式               | 動き                                                                                                                |
@@ -128,7 +128,7 @@ revise の実行中(`task.decision` を引くとき)や再実行で、返答待�
   (失敗した実行の申告が「充足」として残らないようにする)
 - 自己申告は最新の1件だけを持つ(経緯は report のコメントに残る)
 
-実装は `src/lib/board/ticket-criterion.ts`。
+実装は `src/lib/ticket/ticket-criterion.ts`。
 
 ## 承認 / 差し戻し
 
@@ -237,7 +237,7 @@ CodeRabbit は push のたびに再レビューするので、指摘が続くと
 3. 差し戻し・ボタンを使わない返信は、通常の plan と同じく revise で拾われ、エージェントが起票案を直す
 
 **順番待ち。** 子チケットは、同じ親の下で自分より `order` が小さい兄弟が**済む**まで待ち行列に載らない
-(`pickAgentTasks` が `src/lib/board/ticket-sequence.ts` の `findWaitingTicketIds` で外す)。
+(`pickAgentTasks` が `src/lib/ticket/ticket-sequence.ts` の `findWaitingTicketIds` で外す)。
 
 - `order` が同じ兄弟は待たない(並行して処理してよい)
 - 兄弟の担当がエージェントか人かは問わない。人が担当する前の順番の子も、済むまで待つ

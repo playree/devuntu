@@ -22,14 +22,14 @@ vi.mock('@/lib/board/board-access', () => ({
   findTicketIdByDisplayId: vi.fn(),
 }))
 
-vi.mock('@/lib/board/ticket-link', () => ({ listTicketLinks: vi.fn(async () => []) }))
-vi.mock('@/lib/board/ticket-criterion', () => ({ listTicketCriteria: vi.fn(async () => []) }))
-vi.mock('@/lib/board/ticket-activity', () => ({ listTicketActivities: vi.fn(async () => []) }))
-vi.mock('@/lib/board/ticket-relation', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/board/ticket-relation')>()
+vi.mock('@/lib/ticket/ticket-link', () => ({ listTicketLinks: vi.fn(async () => []) }))
+vi.mock('@/lib/ticket/ticket-criterion', () => ({ listTicketCriteria: vi.fn(async () => []) }))
+vi.mock('@/lib/ticket/ticket-activity', () => ({ listTicketActivities: vi.fn(async () => []) }))
+vi.mock('@/lib/ticket/ticket-relation', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/ticket/ticket-relation')>()
   return { ...actual, listTicketRelations: vi.fn(async () => actual.EMPTY_TICKET_RELATIONS) }
 })
-vi.mock('@/lib/board/ticket-sequence', () => ({ findWaitingTicketIds: vi.fn(async () => new Set()) }))
+vi.mock('@/lib/ticket/ticket-sequence', () => ({ findWaitingTicketIds: vi.fn(async () => new Set()) }))
 vi.mock('@/lib/board-note/board-note', () => ({ findBoardNoteIndex: vi.fn(async () => ({})) }))
 vi.mock('@/lib/wiki/wiki-space', () => ({ findBoardWikiSpaceIndex: vi.fn(async () => ({})) }))
 vi.mock('@/lib/notify/notify-board-setting', () => ({ isChannelNotifyEnabled: vi.fn(async () => false) }))

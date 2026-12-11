@@ -6,8 +6,8 @@ import { WikiAnnouncementNotifyKind } from '@/generated/prisma/enums'
 import { el } from '@/locale'
 import { z } from 'zod'
 import { MAX_TAG_NAME } from '../board/tag-rule'
-import { MAX_TEMPLATE_NAME } from '../board/ticket-template-rule'
 import { SLACK_CHANNEL_ID_PATTERN } from '../slack/slack'
+import { MAX_TEMPLATE_NAME } from '../ticket/ticket-template-rule'
 import { MAX_WIKI_ANNOUNCE_MESSAGE } from '../wiki/wiki-announcement-notify-rule'
 import {
   MAX_WIKI_ANNOUNCEMENT_PAGE_SIZE,

@@ -1,7 +1,7 @@
 /** マージによる自動完了の保留済みの判定(hasMergeHeld)と、履歴の一覧(listTicketActivities) */
 
-import { hasMergeHeld, listTicketActivities } from '@/lib/board/ticket-activity'
 import { prisma } from '@/lib/prisma'
+import { hasMergeHeld, listTicketActivities } from '@/lib/ticket/ticket-activity'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/prisma', async () =>

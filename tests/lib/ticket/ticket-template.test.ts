@@ -1,8 +1,8 @@
 /** テンプレートの引き当て(ID / 名前)と、削除済みタグの除外、件数上限を検証する */
 
-import { createTicketTemplate, findTicketTemplate, listTicketTemplates } from '@/lib/board/ticket-template'
-import { MAX_TEMPLATES_PER_BOARD } from '@/lib/board/ticket-template-rule'
 import { prisma } from '@/lib/prisma'
+import { createTicketTemplate, findTicketTemplate, listTicketTemplates } from '@/lib/ticket/ticket-template'
+import { MAX_TEMPLATES_PER_BOARD } from '@/lib/ticket/ticket-template-rule'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/prisma', async () =>

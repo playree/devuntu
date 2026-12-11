@@ -8,8 +8,6 @@
 import { Prisma } from '@/generated/prisma/client'
 import type { AgentRunAction, AgentRunStatus, AgentTaskState, TicketStatus } from '@/generated/prisma/enums'
 import { lockTicketRow } from '../board/row-lock'
-import { type AgentCriterionReport, assertAgentCriteria, writeAgentCriteria } from '../board/ticket-criterion'
-import { lockKanbanLane, moveTicketToLane } from '../board/ticket-write'
 import { MINUTE_MS, msBefore, nowDate } from '../day'
 import { envu } from '../env-util'
 import { errInvalidOperation } from '../error'
@@ -18,7 +16,9 @@ import { MAX_NOTIFY_RECIPIENTS } from '../notify/notify'
 import type { AgentRunNotifyState } from '../notify/notify-payload'
 import { type AgentRunNotification, enqueueAgentRunFinished, enqueueTicketMoved } from '../notify/notify-trigger'
 import { isUniqueViolation, prisma } from '../prisma'
+import { type AgentCriterionReport, assertAgentCriteria, writeAgentCriteria } from '../ticket/ticket-criterion'
 import { ticketDisplayId } from '../ticket/ticket-id'
+import { lockKanbanLane, moveTicketToLane } from '../ticket/ticket-write'
 import { AGENT_UNLIMITED_DAILY_RUNS } from './agent'
 import {
   type AgentBudgetUsage,

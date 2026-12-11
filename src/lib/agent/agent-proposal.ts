@@ -8,12 +8,12 @@
 
 import type { Prisma } from '@/generated/prisma/client'
 import { assertTicketAccess, type Actor, type TicketAccess } from '../board/board-access'
-import { recordTicketActivities } from '../board/ticket-activity'
-import { agentModeActivity } from '../board/ticket-activity-rule'
-import { insertComment, insertTicket } from '../board/ticket-mutation'
 import { nowDate } from '../day'
 import { prisma } from '../prisma'
 import type { ChildProposal } from '../schema/schema-ticket'
+import { recordTicketActivities } from '../ticket/ticket-activity'
+import { agentModeActivity } from '../ticket/ticket-activity-rule'
+import { insertComment, insertTicket } from '../ticket/ticket-mutation'
 import { writeAgentState } from './agent-state'
 
 /** 起票案付きの plan を投稿する。担当・オプトインの確認は呼び出し側(MCP ツール)で済ませる */

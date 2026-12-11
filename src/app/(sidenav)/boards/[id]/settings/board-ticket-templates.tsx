@@ -20,12 +20,12 @@ import {
 import { PriorityChip } from '@/components/ticket/ticket-chip'
 import { useTicketOptions } from '@/components/ticket/ticket-options'
 import { parseAction, useActionData } from '@/lib/action/action-client'
-import { MAX_TEMPLATES_PER_BOARD } from '@/lib/board/ticket-template-rule'
 import {
   scTicketTemplateFields,
   type TicketTemplateFields,
   type TicketTemplateFieldsIn,
 } from '@/lib/schema/schema-ticket-template'
+import { MAX_TEMPLATES_PER_BOARD } from '@/lib/ticket/ticket-template-rule'
 import { useLocale } from '@/locale/client'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { FC, useState } from 'react'

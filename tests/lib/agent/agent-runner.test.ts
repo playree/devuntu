@@ -24,24 +24,24 @@ import {
 import { type AgentRunnerRow } from '@/lib/agent/agent-runner'
 import { writeAgentState } from '@/lib/agent/agent-state'
 import { pickAgentTasks, resolveAgentTask } from '@/lib/agent/agent-task'
-import { findWaitingTicketIds } from '@/lib/board/ticket-sequence'
-import { lockKanbanLane, moveTicketToLane } from '@/lib/board/ticket-write'
 import { ClientError } from '@/lib/error'
 import { enqueueAgentRunFinished, enqueueTicketMoved } from '@/lib/notify/notify-trigger'
 import { prisma } from '@/lib/prisma'
+import { findWaitingTicketIds } from '@/lib/ticket/ticket-sequence'
+import { lockKanbanLane, moveTicketToLane } from '@/lib/ticket/ticket-write'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // 通知は実行を閉じたことの副作用。ここでは「どう呼ばれたか」だけを見る
 vi.mock('@/lib/notify/notify-trigger', () => ({ enqueueAgentRunFinished: vi.fn(), enqueueTicketMoved: vi.fn() }))
 
 // レーンの再採番と変更履歴の記録は ticket-write.test.ts で見る。ここでは開始時に対応中へ移すかだけを確かめる
-vi.mock('@/lib/board/ticket-write', () => ({
+vi.mock('@/lib/ticket/ticket-write', () => ({
   lockKanbanLane: vi.fn(),
   moveTicketToLane: vi.fn(async (_tx, { access, status }) => ({ id: access.ticketId, status, order: 0 })),
 }))
 
 // 順番待ちの判定は ticket-sequence.test.ts で見る。ここでは結果を待ち行列から外すことだけを確かめる
-vi.mock('@/lib/board/ticket-sequence', () => ({ findWaitingTicketIds: vi.fn(async () => new Set()) }))
+vi.mock('@/lib/ticket/ticket-sequence', () => ({ findWaitingTicketIds: vi.fn(async () => new Set()) }))
 
 // 自動差し戻しの判定は agent-auto-revise.test.ts で見る。ここでは結果の使われ方だけを確かめる
 vi.mock('@/lib/agent/agent-auto-revise', () => ({

@@ -16,7 +16,7 @@ import {
   MAX_POLL_INTERVAL_SEC,
   MIN_POLL_INTERVAL_SEC,
 } from '../agent/agent'
-import { TICKET_SORT_COLUMNS } from '../board/ticket-search'
+import { TICKET_SORT_COLUMNS } from '../ticket/ticket-search'
 import { TOKEN_EXPIRES } from '../token-expires'
 import { zName, zPagingFields } from './schema'
 

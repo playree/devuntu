@@ -18,37 +18,6 @@ import {
   getTicketAccess,
   type TicketAccess,
 } from '@/lib/board/board-access'
-import { listTicketActivities } from '@/lib/board/ticket-activity'
-import { TICKET_ACTIVITY_MCP_LIMIT } from '@/lib/board/ticket-activity-rule'
-import {
-  type AgentCriterionReport,
-  assertAgentCriteria,
-  listTicketCriteria,
-  writeAgentCriteria,
-} from '@/lib/board/ticket-criterion'
-import { addTicketLink, listTicketLinks, removeTicketLink } from '@/lib/board/ticket-link'
-import {
-  addComment,
-  type CreateTicketInput,
-  deleteComment,
-  deleteTicket,
-  insertTicket,
-  type TicketAuthorize,
-  updateComment,
-  updateTicket,
-  type UpdateTicketInput,
-} from '@/lib/board/ticket-mutation'
-import {
-  addTicketRelation,
-  EMPTY_TICKET_RELATIONS,
-  listTicketRelations,
-  removeTicketRelation,
-} from '@/lib/board/ticket-relation'
-import type { TicketRelationFilter } from '@/lib/board/ticket-relation-rule'
-import { buildTicketWhere, ticketListOrderBy } from '@/lib/board/ticket-search'
-import { findWaitingTicketIds } from '@/lib/board/ticket-sequence'
-import { findTicketTemplate } from '@/lib/board/ticket-template'
-import { applyTicketTemplate } from '@/lib/board/ticket-template-rule'
 import { ClientError, errInvalidOperation } from '@/lib/error'
 import { MERGE_COMPLETION_SELECT, mergeCompletionOf } from '@/lib/git/git'
 import { logger } from '@/lib/logger'
@@ -61,8 +30,39 @@ import { parseChildProposal } from '@/lib/schema/schema-ticket'
 import { makeUrl } from '@/lib/server-utils'
 import { listContentAttachments } from '@/lib/storage/attachment'
 import { extractUploadKeys } from '@/lib/storage/upload'
+import { listTicketActivities } from '@/lib/ticket/ticket-activity'
+import { TICKET_ACTIVITY_MCP_LIMIT } from '@/lib/ticket/ticket-activity-rule'
+import {
+  type AgentCriterionReport,
+  assertAgentCriteria,
+  listTicketCriteria,
+  writeAgentCriteria,
+} from '@/lib/ticket/ticket-criterion'
 import { parseTicketDisplayId, ticketDisplayId, ticketShortPath } from '@/lib/ticket/ticket-id'
+import { addTicketLink, listTicketLinks, removeTicketLink } from '@/lib/ticket/ticket-link'
+import {
+  addComment,
+  type CreateTicketInput,
+  deleteComment,
+  deleteTicket,
+  insertTicket,
+  type TicketAuthorize,
+  updateComment,
+  updateTicket,
+  type UpdateTicketInput,
+} from '@/lib/ticket/ticket-mutation'
 import { canMcpDeleteTicket, canMcpUpdateTicket } from '@/lib/ticket/ticket-permission'
+import {
+  addTicketRelation,
+  EMPTY_TICKET_RELATIONS,
+  listTicketRelations,
+  removeTicketRelation,
+} from '@/lib/ticket/ticket-relation'
+import type { TicketRelationFilter } from '@/lib/ticket/ticket-relation-rule'
+import { buildTicketWhere, ticketListOrderBy } from '@/lib/ticket/ticket-search'
+import { findWaitingTicketIds } from '@/lib/ticket/ticket-sequence'
+import { findTicketTemplate } from '@/lib/ticket/ticket-template'
+import { applyTicketTemplate } from '@/lib/ticket/ticket-template-rule'
 import { findBoardWikiSpaceIndex } from '@/lib/wiki/wiki-space'
 
 /** 表示ID(ABC-42)でもチケットIDでも受け取れるようにする。エージェント向けツールからも使う */

@@ -17,6 +17,8 @@ import { notify } from '@/components/notify'
 import { StatusChip, TicketIdText } from '@/components/ticket/ticket-chip'
 import { TicketSelectField, useTicketCandidates } from '@/components/ticket/ticket-select'
 import { parseAction } from '@/lib/action/action-client'
+import { ClientError } from '@/lib/error'
+import { zRelationTarget } from '@/lib/schema/schema-ticket'
 import {
   relatedTicketListPath,
   RELATION_ALREADY_EXISTS,
@@ -28,9 +30,7 @@ import {
   TICKET_RELATION_KINDS,
   type TicketRelationFilter,
   type TicketRelationKind,
-} from '@/lib/board/ticket-relation-rule'
-import { ClientError } from '@/lib/error'
-import { zRelationTarget } from '@/lib/schema/schema-ticket'
+} from '@/lib/ticket/ticket-relation-rule'
 import { useLocale } from '@/locale/client'
 import Link from 'next/link'
 import { FC, ReactNode, useCallback, useState } from 'react'

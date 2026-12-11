@@ -1,5 +1,5 @@
 /**
- * チケット検索の条件組み立て(`board/ticket-search.ts`)の単体テスト
+ * チケット検索の条件組み立て(`ticket/ticket-search.ts`)の単体テスト
  *
  * prisma を型のみ参照する純粋関数なので、DB を起動せずに検証できる。
  */
@@ -16,7 +16,7 @@ import {
   ticketListOrderBy,
   ticketScopeWhere,
   type TicketSearchParams,
-} from '@/lib/board/ticket-search'
+} from '@/lib/ticket/ticket-search'
 import { describe, expect, it } from 'vitest'
 
 /* -------------------------------------------------------------------------------------------------

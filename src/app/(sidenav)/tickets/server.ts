@@ -5,7 +5,12 @@ import { ensurePrivateBoard } from '@/lib/board/board'
 import { assertBoardAccess, getAccessibleBoardIds } from '@/lib/board/board-access'
 import { getBoardMemberUsers, getBoardsMemberUsers } from '@/lib/board/board-member'
 import { insertBoardTag, listVisibleTags, rethrowDuplicatedTagName, TAG_SELECT } from '@/lib/board/tag'
-import { createTicket as createTicketCore, deleteTicket as deleteTicketCore } from '@/lib/board/ticket-mutation'
+import { logger } from '@/lib/logger'
+import { prisma } from '@/lib/prisma'
+import { scUUID } from '@/lib/schema/schema'
+import { scCreateTag, scCreateTicket, scSearchTicketCandidates, scTicketListQuery } from '@/lib/schema/schema-ticket'
+import { ticketDisplayId } from '@/lib/ticket/ticket-id'
+import { createTicket as createTicketCore, deleteTicket as deleteTicketCore } from '@/lib/ticket/ticket-mutation'
 import {
   buildTicketWhere,
   MAX_TICKET_CANDIDATES,
@@ -13,13 +18,8 @@ import {
   ticketCandidateWhere,
   ticketListOrderBy,
   ticketScopeWhere,
-} from '@/lib/board/ticket-search'
-import { listBoardTicketTemplates } from '@/lib/board/ticket-template'
-import { logger } from '@/lib/logger'
-import { prisma } from '@/lib/prisma'
-import { scUUID } from '@/lib/schema/schema'
-import { scCreateTag, scCreateTicket, scSearchTicketCandidates, scTicketListQuery } from '@/lib/schema/schema-ticket'
-import { ticketDisplayId } from '@/lib/ticket/ticket-id'
+} from '@/lib/ticket/ticket-search'
+import { listBoardTicketTemplates } from '@/lib/ticket/ticket-template'
 
 /** チケット一覧・詳細で共有する select。TicketTag を平坦化するために使う */
 const TICKET_TAGS_SELECT = { select: { tag: { select: TAG_SELECT } }, orderBy: { tag: { order: 'asc' } } } as const

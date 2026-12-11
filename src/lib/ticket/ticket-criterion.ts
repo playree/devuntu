@@ -6,11 +6,11 @@
  */
 
 import { Prisma } from '@/generated/prisma/client'
+import { assertTicketAccess, type Actor } from '../board/board-access'
 import { nowDate } from '../day'
 import { errInvalidOperation } from '../error'
 import { prisma, type Db } from '../prisma'
 import type { CriterionItem } from '../schema/schema-ticket'
-import { assertTicketAccess, type Actor } from './board-access'
 
 /** 画面・MCP で共通に返す項目 */
 const criterionSelect = {

@@ -9,7 +9,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/prisma', () => ({ prisma: {} }))
 vi.mock('@/lib/board/board-repository', () => ({ gitlabBaseUrls: () => [] }))
-vi.mock('@/lib/board/ticket-mutation', () => ({ completeTicketByMerge: vi.fn() }))
+vi.mock('@/lib/ticket/ticket-mutation', () => ({ completeTicketByMerge: vi.fn() }))
 
 describe('toGitLinkedBoard', () => {
   it('設定の行があればその値を使う', () => {

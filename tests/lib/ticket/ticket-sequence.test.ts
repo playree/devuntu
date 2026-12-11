@@ -2,9 +2,9 @@
  * 子チケットの順番待ちの判定(ticket-relation-rule.ts / ticket-sequence.ts)の単体テスト
  */
 
-import { isSiblingSettled, isWaitingForSiblings, type SequenceSibling } from '@/lib/board/ticket-relation-rule'
-import { findWaitingTicketIds } from '@/lib/board/ticket-sequence'
 import { prisma } from '@/lib/prisma'
+import { isSiblingSettled, isWaitingForSiblings, type SequenceSibling } from '@/lib/ticket/ticket-relation-rule'
+import { findWaitingTicketIds } from '@/lib/ticket/ticket-sequence'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/prisma', async () =>

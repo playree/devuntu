@@ -6,11 +6,11 @@
  */
 
 import type { GitProvider } from '@/generated/prisma/enums'
+import { type Actor, assertTicketAccess } from '../board/board-access'
+import { gitlabBaseUrls } from '../board/board-repository'
 import { errInvalidOperation, errValidation } from '../error'
 import { parseGitUrl, summarizeCheckSuites } from '../git/git'
 import { type Db, isUniqueViolation, prisma } from '../prisma'
-import { type Actor, assertTicketAccess } from './board-access'
-import { gitlabBaseUrls } from './board-repository'
 
 /** 1チケットに紐付けられる上限。Webhook の自動紐付けとは別に、手での登録の暴走を止める */
 export const MAX_TICKET_LINKS = 50

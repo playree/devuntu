@@ -13,11 +13,11 @@ vi.mock('@/lib/board/board-access', () => ({
   getAccessibleBoardIds: vi.fn(),
 }))
 
-vi.mock('@/lib/board/ticket-mutation', () => ({
+vi.mock('@/lib/ticket/ticket-mutation', () => ({
   insertTicket: vi.fn(async () => ({ id: 't1' })),
 }))
 
-vi.mock('@/lib/board/ticket-template', () => ({
+vi.mock('@/lib/ticket/ticket-template', () => ({
   findTicketTemplate: vi.fn(),
 }))
 
@@ -26,8 +26,8 @@ vi.mock('@/lib/mcp/mcp-board', () => ({
 }))
 
 const { assertBoardAccess } = await import('@/lib/board/board-access')
-const { insertTicket } = await import('@/lib/board/ticket-mutation')
-const { findTicketTemplate } = await import('@/lib/board/ticket-template')
+const { insertTicket } = await import('@/lib/ticket/ticket-mutation')
+const { findTicketTemplate } = await import('@/lib/ticket/ticket-template')
 
 const auth = oauthAuth()
 const BOARD_ID = '0195c1e0-0000-7000-8000-000000000001'

@@ -4,7 +4,6 @@
  * 既定値・必須の境界だけを対象にする(項目ごとの文字数制限は UI の constraintSchema が担う)。
  */
 
-import { ASSIGNEE_NONE } from '@/lib/board/ticket-search'
 import { DM_NOTIFY_EVENTS } from '@/lib/notify/notify'
 import { zPassword } from '@/lib/schema/schema'
 import { scCreateUser, scUpdateIntegrationSettings, scUpdateUser } from '@/lib/schema/schema-admin'
@@ -25,6 +24,7 @@ import {
   scTicketSearch,
   scUpdateTicketAgentMode,
 } from '@/lib/schema/schema-ticket'
+import { ASSIGNEE_NONE } from '@/lib/ticket/ticket-search'
 import { describe, expect, it } from 'vitest'
 
 const boardId = '01920000-0000-7000-8000-000000000001'

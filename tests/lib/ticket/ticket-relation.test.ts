@@ -6,6 +6,7 @@
  */
 
 import { assertTicketAccess } from '@/lib/board/board-access'
+import { ClientError } from '@/lib/error'
 import {
   addTicketRelation,
   assignTicketParent,
@@ -14,9 +15,8 @@ import {
   removeTicketRelation,
   resolveRelationTarget,
   writeTicketParent,
-} from '@/lib/board/ticket-relation'
-import { RELATION_ALREADY_EXISTS, RELATION_CYCLE, RELATION_TARGET_INVALID } from '@/lib/board/ticket-relation-rule'
-import { ClientError } from '@/lib/error'
+} from '@/lib/ticket/ticket-relation'
+import { RELATION_ALREADY_EXISTS, RELATION_CYCLE, RELATION_TARGET_INVALID } from '@/lib/ticket/ticket-relation-rule'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const fakeTx = vi.hoisted(() => ({

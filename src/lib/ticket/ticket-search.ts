@@ -4,8 +4,8 @@
 
 import type { TicketPriority, TicketStatus } from '@/generated/prisma/enums'
 import type { TicketOrderByWithRelationInput, TicketWhereInput } from '@/generated/prisma/models'
-import { parseTicketDisplayId, parseTicketNumber } from '../ticket/ticket-id'
-import { dedupeTagNames } from './tag-rule'
+import { dedupeTagNames } from '../board/tag-rule'
+import { parseTicketDisplayId, parseTicketNumber } from './ticket-id'
 import type { TicketRelationFilter } from './ticket-relation-rule'
 
 /**

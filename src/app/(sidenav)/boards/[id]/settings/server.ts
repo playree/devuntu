@@ -36,12 +36,6 @@ import {
   listBoardTagsForManage,
   updateBoardTag as updateBoardTagCore,
 } from '@/lib/board/tag'
-import {
-  createTicketTemplate as createTicketTemplateCore,
-  deleteTicketTemplate as deleteTicketTemplateCore,
-  listBoardTicketTemplates,
-  updateTicketTemplate as updateTicketTemplateCore,
-} from '@/lib/board/ticket-template'
 import { logger } from '@/lib/logger'
 import { prisma } from '@/lib/prisma'
 import { scUUID } from '@/lib/schema/schema'
@@ -63,6 +57,12 @@ import {
 import { scCreateTag, scUpdateTag } from '@/lib/schema/schema-ticket'
 import { scCreateTicketTemplate, scUpdateTicketTemplate } from '@/lib/schema/schema-ticket-template'
 import { listSlackChannelsWithRefreshLimit } from '@/lib/slack/slack-server'
+import {
+  createTicketTemplate as createTicketTemplateCore,
+  deleteTicketTemplate as deleteTicketTemplateCore,
+  listBoardTicketTemplates,
+  updateTicketTemplate as updateTicketTemplateCore,
+} from '@/lib/ticket/ticket-template'
 
 /**
  * ボード設定画面の Server Action。

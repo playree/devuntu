@@ -6,10 +6,10 @@
  */
 
 import { type TicketAccess } from '@/lib/board/board-access'
-import { reassignContentAttachments } from '@/lib/board/ticket-write'
 import { updateTicketCommentForMcp } from '@/lib/mcp/mcp-ticket'
 import { enqueueTicketCommented } from '@/lib/notify/notify-trigger'
 import { prisma } from '@/lib/prisma'
+import { reassignContentAttachments } from '@/lib/ticket/ticket-write'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { oauthAuth } from '../../helpers/resource-auth'
 
@@ -23,7 +23,7 @@ vi.mock('@/lib/board/board-member', () => ({
   getTicketMentionCandidates: vi.fn(),
 }))
 
-vi.mock('@/lib/board/ticket-write', () => ({
+vi.mock('@/lib/ticket/ticket-write', () => ({
   reassignContentAttachments: vi.fn(),
 }))
 

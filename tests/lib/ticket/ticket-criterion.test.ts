@@ -5,8 +5,8 @@
  */
 
 import { assertTicketAccess } from '@/lib/board/board-access'
-import { assertAgentCriteria, checkTicketCriterion, syncTicketCriteria } from '@/lib/board/ticket-criterion'
 import { ClientError } from '@/lib/error'
+import { assertAgentCriteria, checkTicketCriterion, syncTicketCriteria } from '@/lib/ticket/ticket-criterion'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const fakeTx = vi.hoisted(() => ({

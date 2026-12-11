@@ -158,7 +158,7 @@ SDK は v2 系(`@modelcontextprotocol/server`)。1 つのエンドポイント(`
   [mcp-tools.md](mcp-tools.md#ツールの注釈annotations) を参照
 - MCP 経由の追加の権限制限は `src/lib/ticket/ticket-permission.ts` の `canMcpUpdateTicket` / `canMcpDeleteTicket`
   - `canMcpUpdateTicket` で弾いたときは `TICKET_ASSIGNED_TO_OTHER`(`src/lib/mcp/mcp-ticket.ts`)。関係への掛け方は
-    `src/lib/board/ticket-relation.ts` の `authorizeRelation`(親子は子、関連はどちらか一端)
+    `src/lib/ticket/ticket-relation.ts` の `authorizeRelation`(親子は子、関連はどちらか一端)
 
 ツールの title / description・入力の説明・サーバーの instructions・エラーメッセージなど、MCP 経由で返す文字列は
 英語に統一している。読むのは主に AIエージェントで、接続時に一度だけ渡すものなのでロケールでは切り替えない。

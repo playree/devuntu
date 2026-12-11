@@ -13,10 +13,10 @@ import {
 import { applyChildProposal } from '@/lib/agent/agent-proposal'
 import { writeAgentState } from '@/lib/agent/agent-state'
 import { assertTicketAccess, type TicketAccess } from '@/lib/board/board-access'
-import { insertComment } from '@/lib/board/ticket-mutation'
-import { lockKanbanLane, moveTicketToLane } from '@/lib/board/ticket-write'
 import { ClientError, errInvalidOperation } from '@/lib/error'
 import { enqueueTicketMoved } from '@/lib/notify/notify-trigger'
+import { insertComment } from '@/lib/ticket/ticket-mutation'
+import { lockKanbanLane, moveTicketToLane } from '@/lib/ticket/ticket-write'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const fakeTx = vi.hoisted(() => ({
@@ -29,8 +29,8 @@ vi.mock('@/lib/prisma', async () => (await import('../../helpers/prisma')).mockP
 
 vi.mock('@/lib/board/board-access', () => ({ assertTicketAccess: vi.fn() }))
 vi.mock('@/lib/agent/agent-state', () => ({ writeAgentState: vi.fn() }))
-vi.mock('@/lib/board/ticket-mutation', () => ({ insertComment: vi.fn(async () => ({ id: 'reply-1' })) }))
-vi.mock('@/lib/board/ticket-write', () => ({
+vi.mock('@/lib/ticket/ticket-mutation', () => ({ insertComment: vi.fn(async () => ({ id: 'reply-1' })) }))
+vi.mock('@/lib/ticket/ticket-write', () => ({
   lockKanbanLane: vi.fn(),
   moveTicketToLane: vi.fn(async () => ({ status: 'done' })),
 }))

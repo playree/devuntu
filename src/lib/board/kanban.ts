@@ -8,8 +8,8 @@ import type { TicketPriority, TicketStatus } from '@/generated/prisma/enums'
 import type { TicketWhereInput } from '@/generated/prisma/models'
 import { DAY_MS, msBefore, nowDate, utcToDateOnly } from '../day'
 import { isTicketStatus, TICKET_STATUSES } from '../ticket/ticket-enum'
-import type { TicketRelationFilter } from './ticket-relation-rule'
-import { ASSIGNEE_NONE } from './ticket-search'
+import type { TicketRelationFilter } from '../ticket/ticket-relation-rule'
+import { ASSIGNEE_NONE } from '../ticket/ticket-search'
 
 /**
  * かんばんのレーン表示順。todo/doing/done を横3列、その下に backlog を配置する。

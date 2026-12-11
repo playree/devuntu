@@ -4,8 +4,8 @@
  * 他人のボードのチケットを出さないことは、可視スコープが本人の getAccessibleBoardIds の結果だけになることで確かめる。
  */
 
-import { countMyTicketsByStatus, listDueSoonTickets, listMyTickets, MY_TICKETS_LIMIT } from '@/lib/board/ticket-widget'
 import { prisma } from '@/lib/prisma'
+import { countMyTicketsByStatus, listDueSoonTickets, listMyTickets, MY_TICKETS_LIMIT } from '@/lib/ticket/ticket-widget'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/prisma', async () =>
