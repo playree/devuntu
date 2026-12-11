@@ -4,7 +4,7 @@
 
 import { el } from '@/locale'
 import { z } from 'zod'
-import { MAX_TEMPLATE_NAME } from '../board/ticket-template-rule'
+import { MAX_TEMPLATE_NAME } from '../ticket/ticket-template-rule'
 import { MAX_TICKET_CRITERIA, zCriterionText, zTagIds, zTicketContent, zTicketPriority } from './schema-ticket'
 
 export const zTemplateName = z

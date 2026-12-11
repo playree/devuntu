@@ -6,9 +6,9 @@
  */
 
 import { requestAutoRevise } from '@/lib/agent/agent-auto-revise'
-import { completeTicketByMerge } from '@/lib/board/ticket-mutation'
 import { handleGitlabEvent, parseGitlabTime } from '@/lib/gitlab/gitlab-webhook'
 import { prisma } from '@/lib/prisma'
+import { completeTicketByMerge } from '@/lib/ticket/ticket-mutation'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/prisma', async () =>
@@ -24,7 +24,7 @@ vi.mock('@/lib/board/board-repository', () => ({
   gitlabBaseUrls: () => ['https://example.com/gitlab'],
 }))
 
-vi.mock('@/lib/board/ticket-mutation', () => ({
+vi.mock('@/lib/ticket/ticket-mutation', () => ({
   completeTicketByMerge: vi.fn(async () => true),
 }))
 

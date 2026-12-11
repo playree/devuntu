@@ -6,16 +6,16 @@
 
 import { resolveDelegateForWrite } from '@/lib/agent/agent-proxy'
 import { getTicketAccess } from '@/lib/board/board-access'
-import { addComment } from '@/lib/board/ticket-mutation'
 import { ClientError } from '@/lib/error'
 import { addTicketCommentForMcp, ANNOUNCEMENT_DENIED } from '@/lib/mcp/mcp-ticket'
 import { prisma } from '@/lib/prisma'
+import { addComment } from '@/lib/ticket/ticket-mutation'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { agentAuth, oauthAuth, patAuth } from '../../helpers/resource-auth'
 
 // エージェントの報告書はプランへの返信待ちかを引く(mcp-ticket-agent-plan.test.ts)。ここでは自動運用の設定が無い
 vi.mock('@/lib/prisma', async () => (await import('../../helpers/prisma')).mockPrisma({ agentRunner: ['findUnique'] }))
-vi.mock('@/lib/board/ticket-mutation', () => ({ addComment: vi.fn() }))
+vi.mock('@/lib/ticket/ticket-mutation', () => ({ addComment: vi.fn() }))
 vi.mock('@/lib/agent/agent-proxy', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/agent/agent-proxy')>()),
   resolveDelegateForWrite: vi.fn(),

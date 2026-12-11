@@ -11,11 +11,11 @@ import type { BoardNoteKind } from '@/generated/prisma/enums'
 import { assertDelegateAccess } from '../agent/agent-proxy'
 import { assertBoardAccess, type Actor } from '../board/board-access'
 import { lockBoardRow } from '../board/row-lock'
-import { splitKeywords } from '../board/ticket-search'
 import { envu } from '../env-util'
 import { ClientError, errInvalidOperation, errValidation } from '../error'
 import { logger } from '../logger'
 import { isUniqueViolation, prisma, type Db } from '../prisma'
+import { splitKeywords } from '../ticket/ticket-search'
 import { writeBoardNoteRevision } from './board-note-revision'
 import {
   BOARD_NOTE_CONFLICT,

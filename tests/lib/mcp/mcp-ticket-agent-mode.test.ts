@@ -2,10 +2,10 @@
 
 import { setTicketAgentMode } from '@/lib/agent/agent-mode'
 import { requireDelegateIfAgent } from '@/lib/agent/agent-proxy'
-import { insertTicket } from '@/lib/board/ticket-mutation'
 import { ClientError } from '@/lib/error'
 import { createTicketForMcp, setAgentModeForMcp } from '@/lib/mcp/mcp-ticket'
 import { prisma } from '@/lib/prisma'
+import { insertTicket } from '@/lib/ticket/ticket-mutation'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { agentAuth, oauthAuth } from '../../helpers/resource-auth'
 
@@ -18,7 +18,7 @@ vi.mock('@/lib/board/board-access', () => ({
   findTicketIdByDisplayId: vi.fn(async () => TICKET_ID),
   getAccessibleBoardIds: vi.fn(),
 }))
-vi.mock('@/lib/board/ticket-mutation', () => ({ insertTicket: vi.fn(async () => ({ id: TICKET_ID })) }))
+vi.mock('@/lib/ticket/ticket-mutation', () => ({ insertTicket: vi.fn(async () => ({ id: TICKET_ID })) }))
 vi.mock('@/lib/agent/agent-mode', () => ({ setTicketAgentMode: vi.fn() }))
 vi.mock('@/lib/agent/agent-proxy', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/agent/agent-proxy')>()),

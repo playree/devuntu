@@ -1,8 +1,13 @@
 /**
- * チケットの印刷用ページ(`board/ticket-print.ts`)の単体テスト
+ * チケットの印刷用ページ(`ticket/ticket-print.ts`)の単体テスト
  */
 
-import { findPrintableComment, ticketExportFileName, ticketPrintPath, ticketPrintTitle } from '@/lib/board/ticket-print'
+import {
+  findPrintableComment,
+  ticketExportFileName,
+  ticketPrintPath,
+  ticketPrintTitle,
+} from '@/lib/ticket/ticket-print'
 import { describe, expect, it } from 'vitest'
 
 describe('ticketPrintPath: 印刷用ページのパス', () => {

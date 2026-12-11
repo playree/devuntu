@@ -5,8 +5,8 @@
 import { applyChildProposal } from '@/lib/agent/agent-proposal'
 import { writeAgentState } from '@/lib/agent/agent-state'
 import type { TicketAccess } from '@/lib/board/board-access'
-import { insertTicket } from '@/lib/board/ticket-mutation'
 import { parseChildProposal, type ChildProposal } from '@/lib/schema/schema-ticket'
+import { insertTicket } from '@/lib/ticket/ticket-mutation'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const fakeTx = vi.hoisted(() => ({
@@ -17,7 +17,7 @@ const fakeTx = vi.hoisted(() => ({
 vi.mock('@/lib/prisma', async () => (await import('../../helpers/prisma')).mockPrisma({}, { tx: fakeTx }))
 vi.mock('@/lib/board/board-access', () => ({ assertTicketAccess: vi.fn() }))
 vi.mock('@/lib/agent/agent-state', () => ({ writeAgentState: vi.fn() }))
-vi.mock('@/lib/board/ticket-mutation', () => ({
+vi.mock('@/lib/ticket/ticket-mutation', () => ({
   insertComment: vi.fn(),
   insertTicket: vi.fn(async (_tx, _actor, input: { title: string }) => ({ id: `id-${input.title}` })),
 }))

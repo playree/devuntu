@@ -27,7 +27,7 @@ vi.mock('@/lib/board/tag', () => ({
   listBoardTags: vi.fn(),
 }))
 
-vi.mock('@/lib/board/ticket-template', () => ({
+vi.mock('@/lib/ticket/ticket-template', () => ({
   listTicketTemplates: vi.fn().mockResolvedValue([]),
 }))
 
@@ -51,7 +51,7 @@ const { assertBoardAccess } = await import('@/lib/board/board-access')
 const { countTicketsByBoard, listAccessibleBoards } = await import('@/lib/board/board')
 const { getBoardMemberUsers } = await import('@/lib/board/board-member')
 const { listBoardTags } = await import('@/lib/board/tag')
-const { listTicketTemplates } = await import('@/lib/board/ticket-template')
+const { listTicketTemplates } = await import('@/lib/ticket/ticket-template')
 const { findBoardNoteIndex } = await import('@/lib/board-note/board-note')
 const { findBoardWikiSpaceIndex } = await import('@/lib/wiki/wiki-space')
 const { isChannelNotifyEnabled } = await import('@/lib/notify/notify-board-setting')

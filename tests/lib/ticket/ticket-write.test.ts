@@ -1,13 +1,13 @@
 import { assertBoardAccess } from '@/lib/board/board-access'
 import { kanbanDoneSince, kanbanLaneWhere } from '@/lib/board/kanban'
+import { ClientError } from '@/lib/error'
+import { toUploadUrl } from '@/lib/storage/upload'
 import {
   assertReplyTarget,
   lockKanbanLane,
   moveTicketToLane,
   reassignContentAttachments,
-} from '@/lib/board/ticket-write'
-import { ClientError } from '@/lib/error'
-import { toUploadUrl } from '@/lib/storage/upload'
+} from '@/lib/ticket/ticket-write'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const fakeTx = (parent: { ticketId: string; parentId: string | null } | null) =>

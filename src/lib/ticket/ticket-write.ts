@@ -7,13 +7,13 @@
 
 import { Prisma } from '@/generated/prisma/client'
 import type { TicketStatus } from '@/generated/prisma/enums'
+import type { Actor, TicketAccess } from '../board/board-access'
+import { insertAt, kanbanDoneSince, kanbanLaneWhere, reindexLane } from '../board/kanban'
 import { nowDate } from '../day'
 import { errInvalidOperation } from '../error'
 import { type Db } from '../prisma'
 import { extractUploadKeys, toUploadUrl } from '../storage/upload'
 import { recordTicketEvents } from '../ticket-event/ticket-event'
-import type { Actor, TicketAccess } from './board-access'
-import { insertAt, kanbanDoneSince, kanbanLaneWhere, reindexLane } from './kanban'
 import { type ActivityBy, recordTicketActivities } from './ticket-activity'
 
 /**

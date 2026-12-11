@@ -5,13 +5,6 @@
 import { el } from '@/locale'
 import { z } from 'zod'
 import { MAX_TAG_NAME, MAX_TICKET_TAGS, TAG_COLORS } from '../board/tag-rule'
-import {
-  MAX_CHILD_ORDER,
-  TICKET_CHILD_ADVANCES,
-  TICKET_RELATION_FILTERS,
-  TICKET_RELATION_KINDS,
-} from '../board/ticket-relation-rule'
-import { ASSIGNEE_NONE, TICKET_SORT_COLUMNS } from '../board/ticket-search'
 import { looksLikeGitUrl } from '../git/git'
 import {
   TICKET_COMMENT_DECISIONS,
@@ -20,6 +13,13 @@ import {
   TICKET_STATUSES,
 } from '../ticket/ticket-enum'
 import { parseTicketDisplayId } from '../ticket/ticket-id'
+import {
+  MAX_CHILD_ORDER,
+  TICKET_CHILD_ADVANCES,
+  TICKET_RELATION_FILTERS,
+  TICKET_RELATION_KINDS,
+} from '../ticket/ticket-relation-rule'
+import { ASSIGNEE_NONE, TICKET_SORT_COLUMNS } from '../ticket/ticket-search'
 import { zPagingFields } from './schema'
 import { zAgentMode } from './schema-agent'
 

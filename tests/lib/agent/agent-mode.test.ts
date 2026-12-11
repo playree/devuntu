@@ -6,13 +6,13 @@ import { setTicketAgentMode } from '@/lib/agent/agent-mode'
 import { writeAgentState } from '@/lib/agent/agent-state'
 import { pickAgentTasks } from '@/lib/agent/agent-task'
 import { getTicketAccess, type TicketAccess } from '@/lib/board/board-access'
-import { findWaitingTicketIds } from '@/lib/board/ticket-sequence'
 import { ClientError, INVALID_OPERATION } from '@/lib/error'
 import { prisma } from '@/lib/prisma'
+import { findWaitingTicketIds } from '@/lib/ticket/ticket-sequence'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/board/board-access', () => ({ getTicketAccess: vi.fn() }))
-vi.mock('@/lib/board/ticket-sequence', () => ({ findWaitingTicketIds: vi.fn() }))
+vi.mock('@/lib/ticket/ticket-sequence', () => ({ findWaitingTicketIds: vi.fn() }))
 vi.mock('@/lib/agent/agent-approver', () => ({ lockAgentApprover: vi.fn() }))
 vi.mock('@/lib/agent/agent-state', () => ({ writeAgentState: vi.fn() }))
 vi.mock('@/lib/prisma', async () => (await import('../../helpers/prisma')).mockPrisma({ ticket: ['findMany'] }))

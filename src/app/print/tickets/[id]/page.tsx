@@ -1,5 +1,5 @@
-import { PRINT_COMMENT_PARAM } from '@/lib/board/ticket-print'
 import { PRINT_FORMAT_PARAM, parsePrintFormat } from '@/lib/print-export'
+import { PRINT_COMMENT_PARAM } from '@/lib/ticket/ticket-print'
 import { en } from '@/locale/lang-en'
 import { type Metadata } from 'next'
 import { FC } from 'react'

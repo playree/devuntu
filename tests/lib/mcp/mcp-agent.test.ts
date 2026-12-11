@@ -17,10 +17,10 @@ import { findAgentTicket, pickAgentTasks, resolveAgentTask } from '@/lib/agent/a
 import { findBoardNoteIndex } from '@/lib/board-note/board-note'
 import { assertTicketAccess, getTicketAccess } from '@/lib/board/board-access'
 import { findBoardAiContext } from '@/lib/board/board-setting'
-import { listTicketCriteria } from '@/lib/board/ticket-criterion'
 import { errInvalidOperation } from '@/lib/error'
 import { resolveTicketId } from '@/lib/mcp/mcp-ticket'
 import { prisma } from '@/lib/prisma'
+import { listTicketCriteria } from '@/lib/ticket/ticket-criterion'
 import { findBoardWikiSpaceIndex } from '@/lib/wiki/wiki-space'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { connectDevuntuMcp } from '../../helpers/mcp-client'
@@ -70,7 +70,7 @@ vi.mock('@/lib/wiki/wiki-space', () => ({
   findBoardWikiSpaceIndex: vi.fn(),
 }))
 
-vi.mock('@/lib/board/ticket-criterion', () => ({
+vi.mock('@/lib/ticket/ticket-criterion', () => ({
   listTicketCriteria: vi.fn(),
 }))
 

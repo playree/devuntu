@@ -8,9 +8,9 @@
 import type { GitProvider, MergeCriteriaCheck, PullRequestState } from '@/generated/prisma/enums'
 import { isFailedConclusion, requestAutoRevise } from '../agent/agent-auto-revise'
 import { gitlabBaseUrls } from '../board/board-repository'
-import { completeTicketByMerge } from '../board/ticket-mutation'
 import { logger } from '../logger'
 import { prisma } from '../prisma'
+import { completeTicketByMerge } from '../ticket/ticket-mutation'
 import {
   type BoardGitSettingValue,
   DEFAULT_BOARD_GIT_SETTING,

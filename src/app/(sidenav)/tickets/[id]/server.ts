@@ -10,24 +10,6 @@ import {
 } from '@/lib/agent/agent-run-recovery'
 import { assertTicketAccess } from '@/lib/board/board-access'
 import { TAG_SELECT } from '@/lib/board/tag'
-import { listTicketActivities } from '@/lib/board/ticket-activity'
-import { TICKET_ACTIVITY_LIMIT } from '@/lib/board/ticket-activity-rule'
-import { checkTicketCriterion as checkTicketCriterionCore, listTicketCriteria } from '@/lib/board/ticket-criterion'
-import {
-  addTicketLink as addTicketLinkCore,
-  listTicketLinks,
-  removeTicketLink as removeTicketLinkCore,
-} from '@/lib/board/ticket-link'
-import { addComment, changeTicketStatus, deleteComment, updateComment, updateTicket } from '@/lib/board/ticket-mutation'
-import {
-  addTicketRelation as addTicketRelationCore,
-  EMPTY_TICKET_RELATIONS,
-  listTicketRelations,
-  moveTicketChild as moveTicketChildCore,
-  removeTicketRelation as removeTicketRelationCore,
-} from '@/lib/board/ticket-relation'
-import { MAX_TICKET_CANDIDATES, TICKET_CANDIDATE_ORDER_BY, ticketCandidateWhere } from '@/lib/board/ticket-search'
-import { findWaitingTicketIds } from '@/lib/board/ticket-sequence'
 import { errInvalidOperation } from '@/lib/error'
 import { logger } from '@/lib/logger'
 import { prisma } from '@/lib/prisma'
@@ -50,7 +32,31 @@ import {
 import { makeUrl } from '@/lib/server-utils'
 import { listContentAttachments } from '@/lib/storage/attachment'
 import { extractUploadKeys } from '@/lib/storage/upload'
+import { listTicketActivities } from '@/lib/ticket/ticket-activity'
+import { TICKET_ACTIVITY_LIMIT } from '@/lib/ticket/ticket-activity-rule'
+import { checkTicketCriterion as checkTicketCriterionCore, listTicketCriteria } from '@/lib/ticket/ticket-criterion'
 import { ticketDisplayId, ticketShortPath } from '@/lib/ticket/ticket-id'
+import {
+  addTicketLink as addTicketLinkCore,
+  listTicketLinks,
+  removeTicketLink as removeTicketLinkCore,
+} from '@/lib/ticket/ticket-link'
+import {
+  addComment,
+  changeTicketStatus,
+  deleteComment,
+  updateComment,
+  updateTicket,
+} from '@/lib/ticket/ticket-mutation'
+import {
+  addTicketRelation as addTicketRelationCore,
+  EMPTY_TICKET_RELATIONS,
+  listTicketRelations,
+  moveTicketChild as moveTicketChildCore,
+  removeTicketRelation as removeTicketRelationCore,
+} from '@/lib/ticket/ticket-relation'
+import { MAX_TICKET_CANDIDATES, TICKET_CANDIDATE_ORDER_BY, ticketCandidateWhere } from '@/lib/ticket/ticket-search'
+import { findWaitingTicketIds } from '@/lib/ticket/ticket-sequence'
 
 /**
  * チケット詳細取得(本文 + コメント + 権限)

@@ -1,8 +1,8 @@
 /** チケットへのリンク登録(同じものの同時登録) */
 
 import { assertTicketAccess } from '@/lib/board/board-access'
-import { addTicketLink, listTicketLinks } from '@/lib/board/ticket-link'
 import { prisma } from '@/lib/prisma'
+import { addTicketLink, listTicketLinks } from '@/lib/ticket/ticket-link'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const tx = {

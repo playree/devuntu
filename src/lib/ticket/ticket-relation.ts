@@ -7,11 +7,11 @@
 
 import type { Prisma } from '@/generated/prisma/client'
 import type { TicketRelationType } from '@/generated/prisma/enums'
+import { assertTicketAccess, type Actor, type TicketAccess } from '../board/board-access'
+import { lockTicketRow } from '../board/row-lock'
 import { ClientError, errClient, errInvalidOperation } from '../error'
 import { isUniqueViolation, prisma, type Db } from '../prisma'
-import { isTicketUuid, parseTicketDisplayId, parseTicketNumber, ticketDisplayId } from '../ticket/ticket-id'
-import { assertTicketAccess, type Actor, type TicketAccess } from './board-access'
-import { lockTicketRow } from './row-lock'
+import { isTicketUuid, parseTicketDisplayId, parseTicketNumber, ticketDisplayId } from './ticket-id'
 import type { TicketAuthorize } from './ticket-mutation'
 import {
   childProgress,

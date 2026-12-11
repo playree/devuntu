@@ -5,10 +5,10 @@
  */
 
 import { AGENT_PLAN_ONLY } from '@/lib/agent/agent-plan-guard'
-import { addComment } from '@/lib/board/ticket-mutation'
 import { ClientError } from '@/lib/error'
 import { addTicketCommentForMcp } from '@/lib/mcp/mcp-ticket'
 import { prisma } from '@/lib/prisma'
+import { addComment } from '@/lib/ticket/ticket-mutation'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { agentAuth, oauthAuth } from '../../helpers/resource-auth'
 
@@ -19,7 +19,7 @@ vi.mock('@/lib/prisma', async () =>
     ticket: ['findUnique'],
   }),
 )
-vi.mock('@/lib/board/ticket-mutation', () => ({ addComment: vi.fn() }))
+vi.mock('@/lib/ticket/ticket-mutation', () => ({ addComment: vi.fn() }))
 
 const TICKET_ID = '0195c1e0-0000-7000-8000-0000000000aa'
 const COMMENT_ID = '0195c1e0-0000-7000-8000-0000000000cc'

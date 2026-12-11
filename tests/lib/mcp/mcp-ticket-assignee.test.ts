@@ -13,7 +13,7 @@ vi.mock('@/lib/board/board-access', () => ({
   getAccessibleBoardIds: vi.fn(),
 }))
 
-vi.mock('@/lib/board/ticket-mutation', () => ({
+vi.mock('@/lib/ticket/ticket-mutation', () => ({
   insertTicket: vi.fn(async () => ({ id: 't1' })),
   updateTicket: vi.fn(async () => ({ id: 't1' })),
 }))
@@ -22,7 +22,7 @@ vi.mock('@/lib/mcp/mcp-board', () => ({
   resolveBoardId: vi.fn(async () => BOARD_ID),
 }))
 
-const { insertTicket, updateTicket } = await import('@/lib/board/ticket-mutation')
+const { insertTicket, updateTicket } = await import('@/lib/ticket/ticket-mutation')
 
 const auth = oauthAuth()
 const BOARD_ID = '0195c1e0-0000-7000-8000-000000000001'

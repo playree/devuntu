@@ -1,4 +1,4 @@
-import { applyTicketTemplate, filterTemplateTagIds } from '@/lib/board/ticket-template-rule'
+import { applyTicketTemplate, filterTemplateTagIds } from '@/lib/ticket/ticket-template-rule'
 import { describe, expect, it } from 'vitest'
 
 const template = {

@@ -1,8 +1,8 @@
 'use client'
 
 import { AGENT_TASK_MODE_LOCALE } from '@/lib/agent/agent'
-import { TICKET_CHILD_ADVANCE_LOCALE } from '@/lib/board/ticket-relation-rule'
 import type { ChildProposal } from '@/lib/schema/schema-ticket'
+import { TICKET_CHILD_ADVANCE_LOCALE } from '@/lib/ticket/ticket-relation-rule'
 import { useLocale } from '@/locale/client'
 import { FC } from 'react'
 

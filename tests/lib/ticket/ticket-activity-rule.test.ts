@@ -6,7 +6,7 @@ import {
   excerptContent,
   mergeHeldActivity,
   type TicketActivitySnapshot,
-} from '@/lib/board/ticket-activity-rule'
+} from '@/lib/ticket/ticket-activity-rule'
 import { describe, expect, it } from 'vitest'
 
 const before: TicketActivitySnapshot = {

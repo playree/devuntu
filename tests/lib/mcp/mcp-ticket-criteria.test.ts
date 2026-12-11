@@ -1,8 +1,8 @@
 /** 人の経路の MCP から受け入れ条件の自己申告を記録する */
 
 import { assertTicketAccess, type TicketAccess } from '@/lib/board/board-access'
-import { assertAgentCriteria, listTicketCriteria, writeAgentCriteria } from '@/lib/board/ticket-criterion'
 import { reportTicketCriteriaForMcp } from '@/lib/mcp/mcp-ticket'
+import { assertAgentCriteria, listTicketCriteria, writeAgentCriteria } from '@/lib/ticket/ticket-criterion'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { oauthAuth } from '../../helpers/resource-auth'
 
@@ -13,7 +13,7 @@ vi.mock('@/lib/board/board-access', () => ({
   findTicketIdByDisplayId: vi.fn(),
 }))
 
-vi.mock('@/lib/board/ticket-criterion', () => ({
+vi.mock('@/lib/ticket/ticket-criterion', () => ({
   assertAgentCriteria: vi.fn(),
   writeAgentCriteria: vi.fn(),
   listTicketCriteria: vi.fn(),

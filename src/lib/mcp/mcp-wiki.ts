@@ -20,12 +20,12 @@ import {
   type ResolveWriteDelegate,
 } from '../agent/agent-proxy'
 import { MAX_TAG_NAME } from '../board/tag-rule'
-import { MAX_TEMPLATE_NAME } from '../board/ticket-template-rule'
 import { ClientError, errValidation } from '../error'
 import type { ResourceAuth } from '../oauth/oauth-resource'
 import { zWikiPageType } from '../schema/schema-wiki'
 import { makeUrl } from '../server-utils'
 import { extractUploadKeys } from '../storage/upload'
+import { MAX_TEMPLATE_NAME } from '../ticket/ticket-template-rule'
 import { assertWikiSpaceAccess, type WikiSpaceAccess } from '../wiki/wiki-access'
 import { listRecentWikiAnnouncements } from '../wiki/wiki-announcement'
 import { MAX_WIKI_ANNOUNCEMENT_TREE } from '../wiki/wiki-announcement-rule'
