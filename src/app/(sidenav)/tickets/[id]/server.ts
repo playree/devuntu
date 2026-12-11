@@ -13,7 +13,6 @@ import { TAG_SELECT } from '@/lib/board/tag'
 import { listTicketActivities } from '@/lib/board/ticket-activity'
 import { TICKET_ACTIVITY_LIMIT } from '@/lib/board/ticket-activity-rule'
 import { checkTicketCriterion as checkTicketCriterionCore, listTicketCriteria } from '@/lib/board/ticket-criterion'
-import { ticketDisplayId, ticketShortPath } from '@/lib/board/ticket-id'
 import {
   addTicketLink as addTicketLinkCore,
   listTicketLinks,
@@ -51,6 +50,7 @@ import {
 import { makeUrl } from '@/lib/server-utils'
 import { listContentAttachments } from '@/lib/storage/attachment'
 import { extractUploadKeys } from '@/lib/storage/upload'
+import { ticketDisplayId, ticketShortPath } from '@/lib/ticket/ticket-id'
 
 /**
  * チケット詳細取得(本文 + コメント + 権限)

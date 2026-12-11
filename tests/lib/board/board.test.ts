@@ -5,9 +5,9 @@
  */
 
 import { createTeamBoard, ensurePrivateBoard } from '@/lib/board/board'
-import { PRIVATE_BOARD_NAME } from '@/lib/board/ticket-id'
 import { ClientError } from '@/lib/error'
 import { prisma } from '@/lib/prisma'
+import { PRIVATE_BOARD_NAME } from '@/lib/ticket/ticket-id'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const fakeTx = vi.hoisted(() => ({

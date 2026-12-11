@@ -4,7 +4,6 @@ import { requireDelegate } from '@/lib/agent/agent-proxy'
 import { createTeamBoard } from '@/lib/board/board'
 import { assertBoardAccess } from '@/lib/board/board-access'
 import { patchBoardSettings } from '@/lib/board/board-setting'
-import { boardVisibleWhere } from '@/lib/board/ticket-permission'
 import { ClientError } from '@/lib/error'
 import { resolveBoardId } from '@/lib/mcp/mcp-board'
 import {
@@ -15,6 +14,7 @@ import {
   updateBoardForMcp,
 } from '@/lib/mcp/mcp-board-manage'
 import { prisma } from '@/lib/prisma'
+import { boardVisibleWhere } from '@/lib/ticket/ticket-permission'
 import { McpServer } from '@modelcontextprotocol/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { connectMcpServer, jsonOf } from '../../helpers/mcp-client'

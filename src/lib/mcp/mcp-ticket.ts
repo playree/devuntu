@@ -26,7 +26,6 @@ import {
   listTicketCriteria,
   writeAgentCriteria,
 } from '@/lib/board/ticket-criterion'
-import { parseTicketDisplayId, ticketDisplayId, ticketShortPath } from '@/lib/board/ticket-id'
 import { addTicketLink, listTicketLinks, removeTicketLink } from '@/lib/board/ticket-link'
 import {
   addComment,
@@ -39,7 +38,6 @@ import {
   updateTicket,
   type UpdateTicketInput,
 } from '@/lib/board/ticket-mutation'
-import { canMcpDeleteTicket, canMcpUpdateTicket } from '@/lib/board/ticket-permission'
 import {
   addTicketRelation,
   EMPTY_TICKET_RELATIONS,
@@ -63,6 +61,8 @@ import { parseChildProposal } from '@/lib/schema/schema-ticket'
 import { makeUrl } from '@/lib/server-utils'
 import { listContentAttachments } from '@/lib/storage/attachment'
 import { extractUploadKeys } from '@/lib/storage/upload'
+import { parseTicketDisplayId, ticketDisplayId, ticketShortPath } from '@/lib/ticket/ticket-id'
+import { canMcpDeleteTicket, canMcpUpdateTicket } from '@/lib/ticket/ticket-permission'
 import { findBoardWikiSpaceIndex } from '@/lib/wiki/wiki-space'
 
 /** 表示ID(ABC-42)でもチケットIDでも受け取れるようにする。エージェント向けツールからも使う */

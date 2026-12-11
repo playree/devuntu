@@ -1,5 +1,5 @@
 /**
- * チケットの表示ID・URL・ボードキー採番(`board/ticket-id.ts`)の単体テスト
+ * チケットの表示ID・URL・ボードキー採番(`ticket/ticket-id.ts`)の単体テスト
  *
  * prisma を型のみ参照する純粋関数なので、DB を起動せずに検証できる。
  */
@@ -13,7 +13,7 @@ import {
   parseTicketUrl,
   ticketDisplayId,
   ticketShortPath,
-} from '@/lib/board/ticket-id'
+} from '@/lib/ticket/ticket-id'
 import { describe, expect, it } from 'vitest'
 
 /* -------------------------------------------------------------------------------------------------

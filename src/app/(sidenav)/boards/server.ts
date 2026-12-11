@@ -2,8 +2,8 @@
 
 import { safeAuthAction } from '@/lib/action/action-server'
 import { countTicketsByBoard, createTeamBoard, listAccessibleBoards } from '@/lib/board/board'
-import { TICKET_STATUSES } from '@/lib/board/ticket-enum'
 import { scCreateBoard } from '@/lib/schema/schema-board'
+import { TICKET_STATUSES } from '@/lib/ticket/ticket-enum'
 
 /**
  * ボード一覧取得(自分がアサインされているボードのみ)

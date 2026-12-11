@@ -13,11 +13,11 @@
 import type { Prisma } from '@/generated/prisma/client'
 import type { AgentAutoReviseSource } from '@/generated/prisma/enums'
 import { lockTicketRow } from '../board/row-lock'
-import { OPEN_TICKET_STATUSES } from '../board/ticket-enum'
 import { MINUTE_MS, msBefore, nowDate } from '../day'
 import type { GitLinkedBoard, GitRepoKey } from '../git/git-webhook'
 import { logger } from '../logger'
 import { prisma, type Db } from '../prisma'
+import { OPEN_TICKET_STATUSES } from '../ticket/ticket-enum'
 import { writeAgentState } from './agent-state'
 
 /** 最後のきっかけから、エージェントに拾わせるまでの待ち時間 */

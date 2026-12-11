@@ -5,12 +5,12 @@
 import { el } from '@/locale'
 import { z } from 'zod'
 import { AUTO_REVISE_LIMIT_MAX, AUTO_REVISE_LIMIT_MIN, AUTO_REVISE_REVIEWERS_MAX } from '../agent/agent'
-import { BOARD_KEY_PATTERN, isReservedBoardKey, MAX_BOARD_KEY } from '../board/ticket-id'
 import { GIT_PROVIDERS, GIT_WEBHOOK_AUTHS, MERGE_CRITERIA_CHECKS } from '../git/git'
 import { normalizeGithubRepo } from '../github/github'
 import { GITLAB_SIGNING_TOKEN_PATTERN, GITLAB_USERNAME_PATTERN, normalizeGitlabProjectPath } from '../gitlab/gitlab'
 import { CHANNEL_NOTIFY_EVENTS } from '../notify/notify'
 import { SLACK_CHANNEL_ID_PATTERN } from '../slack/slack'
+import { BOARD_KEY_PATTERN, isReservedBoardKey, MAX_BOARD_KEY } from '../ticket/ticket-id'
 import { zName } from './schema'
 
 export const zBoardDescription = z.string().max(200, el('@invalid_description')).optional()

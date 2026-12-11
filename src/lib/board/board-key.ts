@@ -5,7 +5,7 @@
 import { Prisma } from '@/generated/prisma/client'
 import { ClientError, errInvalidOperation } from '../error'
 import { isUniqueViolation } from '../prisma'
-import { DUPLICATED_BOARD_KEY, nextSequentialKey, PRIVATE_BOARD_KEY_PREFIX } from './ticket-id'
+import { DUPLICATED_BOARD_KEY, nextSequentialKey, PRIVATE_BOARD_KEY_PREFIX } from '../ticket/ticket-id'
 
 /** 画面は errorType から文言を引き、MCP はこの message を AI へそのまま返す */
 const errDuplicatedBoardKey = () =>

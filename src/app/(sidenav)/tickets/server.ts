@@ -5,7 +5,6 @@ import { ensurePrivateBoard } from '@/lib/board/board'
 import { assertBoardAccess, getAccessibleBoardIds } from '@/lib/board/board-access'
 import { getBoardMemberUsers, getBoardsMemberUsers } from '@/lib/board/board-member'
 import { insertBoardTag, listVisibleTags, rethrowDuplicatedTagName, TAG_SELECT } from '@/lib/board/tag'
-import { ticketDisplayId } from '@/lib/board/ticket-id'
 import { createTicket as createTicketCore, deleteTicket as deleteTicketCore } from '@/lib/board/ticket-mutation'
 import {
   buildTicketWhere,
@@ -20,6 +19,7 @@ import { logger } from '@/lib/logger'
 import { prisma } from '@/lib/prisma'
 import { scUUID } from '@/lib/schema/schema'
 import { scCreateTag, scCreateTicket, scSearchTicketCandidates, scTicketListQuery } from '@/lib/schema/schema-ticket'
+import { ticketDisplayId } from '@/lib/ticket/ticket-id'
 
 /** チケット一覧・詳細で共有する select。TicketTag を平坦化するために使う */
 const TICKET_TAGS_SELECT = { select: { tag: { select: TAG_SELECT } }, orderBy: { tag: { order: 'asc' } } } as const

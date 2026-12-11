@@ -1,7 +1,7 @@
 import { getServerSession } from '@/lib/auth/auth'
 import { ensurePrivateBoard } from '@/lib/board/board'
-import { isTicketStatus } from '@/lib/board/ticket-enum'
 import { scTicketSearch } from '@/lib/schema/schema-ticket'
+import { isTicketStatus } from '@/lib/ticket/ticket-enum'
 import { en } from '@/locale/lang-en'
 import { type Metadata } from 'next'
 import { TicketsClient } from './client'

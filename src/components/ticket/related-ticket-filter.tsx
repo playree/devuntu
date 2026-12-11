@@ -2,13 +2,13 @@
 
 import { SingleSelectField } from '@/components/general/select'
 import { TicketSelectField, TicketSelectOption, useTicketCandidates } from '@/components/ticket/ticket-select'
-import { parseTicketDisplayId, ticketDisplayId } from '@/lib/board/ticket-id'
 import {
   TICKET_RELATION_FILTER_LOCALE,
   TICKET_RELATION_FILTERS,
   TicketRelationFilter,
 } from '@/lib/board/ticket-relation-rule'
 import { zRelatedTo } from '@/lib/schema/schema-ticket'
+import { parseTicketDisplayId, ticketDisplayId } from '@/lib/ticket/ticket-id'
 import { useLocale } from '@/locale/client'
 import { FC, useState } from 'react'
 

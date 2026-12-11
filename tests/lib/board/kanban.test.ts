@@ -28,7 +28,7 @@ import {
   type LaneMap,
 } from '@/lib/board/kanban'
 import { nextOrder } from '@/lib/board/tag-rule'
-import { TICKET_STATUSES } from '@/lib/board/ticket-enum'
+import { TICKET_STATUSES } from '@/lib/ticket/ticket-enum'
 import { describe, expect, it } from 'vitest'
 
 /* -------------------------------------------------------------------------------------------------
