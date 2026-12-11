@@ -73,7 +73,7 @@
     "framer-motion": "^15.0.1",
     "jose": "^6.3.0",
     "lexical": "0.48.0",
-    "markdown-design-doc-viewer-embed": "^1.6.1",
+    "markdown-design-doc-viewer-embed": "^1.6.2",
     "mdast-util-gfm-footnote": "^2.1.0",
     "mermaid": "^12.4.1",
     "micromark-extension-gfm-footnote": "^2.1.0",

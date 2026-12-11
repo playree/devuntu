@@ -6,7 +6,7 @@ allowBuilds:
   unrs-resolver: true
 # 公開直後に取り込んだ版だけを除外する。公開から24時間を過ぎた項目は次回の依存更新で削除する
 minimumReleaseAgeExclude:
-  - markdown-design-doc-viewer-embed@1.6.1
+  - markdown-design-doc-viewer-embed@1.6.1 || 1.6.2
   - '@aws-sdk/client-s3@3.1186.0'
   - '@better-auth/core@1.7.30'
   - '@better-auth/drizzle-adapter@1.7.30'
