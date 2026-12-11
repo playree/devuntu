@@ -13,14 +13,14 @@ import type { BoardKind, TicketStatus } from '@/generated/prisma/enums'
 import { isAgentApprover } from '../agent/agent-approver'
 import { errInvalidOperation } from '../error'
 import { prisma, type Db } from '../prisma'
-import { parseTicketDisplayId } from './ticket-id'
+import { parseTicketDisplayId } from '../ticket/ticket-id'
 import {
   boardVisibleWhere,
   evaluateTicketAccess,
   resolveBoardRole,
   type BoardRole,
   type TicketPermission,
-} from './ticket-permission'
+} from '../ticket/ticket-permission'
 
 /** Server Action の `ctx.user` をそのまま渡せる最小形 */
 export type Actor = { id: string; role?: string | null }

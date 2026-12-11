@@ -32,7 +32,6 @@ import {
   updateTicket,
   type UpdateTicketInput,
 } from '@/lib/board/ticket-mutation'
-import { COMMENT_HAS_OTHERS_REPLIES } from '@/lib/board/ticket-permission'
 import {
   assertReplyTarget,
   lockKanbanLane,
@@ -59,6 +58,7 @@ import {
 import type { ResourceAuth } from '@/lib/oauth/oauth-resource'
 import { prisma } from '@/lib/prisma'
 import { recordTicketEvents } from '@/lib/ticket-event/ticket-event'
+import { COMMENT_HAS_OTHERS_REPLIES } from '@/lib/ticket/ticket-permission'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { agentAuth, oauthAuth, patAuth } from '../../helpers/resource-auth'
 

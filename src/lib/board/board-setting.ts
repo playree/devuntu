@@ -14,12 +14,12 @@ import { prisma, type Db } from '../prisma'
 import { getSlackSettings, hasSlackCredentials } from '../slack/slack-account'
 import { assertSlackChannelExists } from '../slack/slack-server'
 import { detachAttachmentsOf, listAttachmentKeysOf, removeAttachmentByKey } from '../storage/attachment'
+import { TICKET_STATUSES } from '../ticket/ticket-enum'
 import { countTicketsByBoard, normalizeAiContext } from './board'
 import { assertBoardAccess, assertTeamBoard, isAdminActor, type Actor, type BoardAccess } from './board-access'
 import { reserveBoardKey, rethrowDuplicatedBoardKey } from './board-key'
 import { isGitlabVisible } from './board-repository'
 import { lockBoardRow } from './row-lock'
-import { TICKET_STATUSES } from './ticket-enum'
 
 /**
  * ボード詳細(概要 + 権限)

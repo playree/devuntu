@@ -8,9 +8,9 @@
 import type { WikiSpaceType, WikiVisibility } from '@/generated/prisma/enums'
 import type { WikiSpaceWhereInput } from '@/generated/prisma/models'
 import { isAdminActor, type Actor } from '../board/board-access'
-import { boardVisibleWhere } from '../board/ticket-permission'
 import { errInvalidOperation } from '../error'
 import { prisma, type Db } from '../prisma'
+import { boardVisibleWhere } from '../ticket/ticket-permission'
 import { evaluateWikiAccess, resolveWikiRole, type WikiPermission, type WikiRole } from './wiki-rule'
 
 export type WikiSpaceAccess = WikiPermission & {

@@ -6,8 +6,8 @@ import { Prisma } from '@/generated/prisma/client'
 import { errInvalidOperation } from '../error'
 import { mergeMemberUsers } from '../group'
 import { prisma, type Db } from '../prisma'
+import { type BoardRole } from '../ticket/ticket-permission'
 import type { TicketAccess } from './board-access'
-import { type BoardRole } from './ticket-permission'
 
 /** ボードのメンバーとして返すユーザーの列。担当者・メンション候補・メンバー設定で共有する */
 export const BOARD_USER_SELECT = { id: true, name: true, email: true, image: true, isAgent: true } as const

@@ -10,7 +10,7 @@ import { RevisionChanges, RevisionContentView, type RevisionChange } from '@/com
 import { TextDiffView } from '@/components/text-diff-view'
 import { UpdatedBy } from '@/components/updated-by'
 import { parseAction, useActionData } from '@/lib/action/action-client'
-import { ticketShortPath } from '@/lib/board/ticket-id'
+import { ticketShortPath } from '@/lib/ticket/ticket-id'
 import { useConfirmAction } from '@/lib/use-confirm-action'
 import { useLocale } from '@/locale/client'
 import { cn } from '@heroui/react'

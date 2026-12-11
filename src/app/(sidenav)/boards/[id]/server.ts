@@ -3,7 +3,6 @@
 import { safeAuthAction } from '@/lib/action/action-server'
 import { assertBoardAccess, isAdminActor } from '@/lib/board/board-access'
 import { groupByLane, kanbanDoneSince, kanbanTicketWhere, MAX_KANBAN_CARDS } from '@/lib/board/kanban'
-import { ticketDisplayId } from '@/lib/board/ticket-id'
 import { changeTicketStatus } from '@/lib/board/ticket-mutation'
 import { childProgress } from '@/lib/board/ticket-relation-rule'
 import { findWaitingTicketIds } from '@/lib/board/ticket-sequence'
@@ -13,6 +12,7 @@ import { logger } from '@/lib/logger'
 import { prisma } from '@/lib/prisma'
 import { scUUID } from '@/lib/schema/schema'
 import { scMoveTicket } from '@/lib/schema/schema-ticket'
+import { ticketDisplayId } from '@/lib/ticket/ticket-id'
 
 /**
  * かんばん表示用のボード + レーン別カード

@@ -10,11 +10,11 @@
  */
 
 import type { DueRemindKind } from '@/generated/prisma/enums'
-import { ticketDisplayId } from '../board/ticket-id'
 import { addDaysDateOnly, DAY_MS, nowDate, toZone, utcToDateOnly, zonedMinutes } from '../day'
 import { envu } from '../env-util'
 import { logger } from '../logger'
 import { prisma } from '../prisma'
+import { ticketDisplayId } from '../ticket/ticket-id'
 import { DUE_REMIND_BATCH, DUE_REMIND_MINUTES } from './notify'
 import { enqueueNotify } from './notify-enqueue'
 import { ticketOwnerIds } from './notify-recipient'

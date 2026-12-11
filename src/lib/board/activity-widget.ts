@@ -7,8 +7,8 @@
 
 import type { TicketStatus } from '@/generated/prisma/enums'
 import { prisma } from '../prisma'
+import { commentAnchorId, ticketDisplayId, ticketShortPath } from '../ticket/ticket-id'
 import { getAccessibleBoardIds } from './board-access'
-import { commentAnchorId, ticketDisplayId, ticketShortPath } from './ticket-id'
 import { ticketScopeWhere } from './ticket-search'
 
 /** 自分宛てのメンションの表示件数 */

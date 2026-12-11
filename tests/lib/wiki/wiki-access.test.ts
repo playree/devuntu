@@ -5,9 +5,9 @@
  * prisma は割り当てを絞り込んだ後の行(wikiRoleSelect の結果)を返す形で差し替える。
  */
 
-import { boardVisibleWhere } from '@/lib/board/ticket-permission'
 import { ClientError } from '@/lib/error'
 import { prisma } from '@/lib/prisma'
+import { boardVisibleWhere } from '@/lib/ticket/ticket-permission'
 import {
   assertWikiSpaceAccess,
   getAccessibleWikiSpaceIds,

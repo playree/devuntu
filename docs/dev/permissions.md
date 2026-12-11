@@ -40,7 +40,7 @@ updated: 2026-12-09
   - write: M かつ未arch
   - manage: O または A。A はメンバーでないボードでも通る。アーカイブは見ない
 - チームボード限定の操作は `assertTeamBoard`。プライベートボードの boardContext・テンプレートは所有者本人だけ(A も不可。`assertBoardContentManageable`)
-- チケットの権限は `evaluateTicketAccess`(`src/lib/board/ticket-permission.ts`)
+- チケットの権限は `evaluateTicketAccess`(`src/lib/ticket/ticket-permission.ts`)
   - view: M または承認者
   - edit: M かつ未arch
   - delete: edit かつ(O または作成者)

@@ -14,10 +14,10 @@
  */
 
 import { type Actor } from '../board/board-access'
-import { resolveBoardRole } from '../board/ticket-permission'
 import { envu } from '../env-util'
 import { errInvalidOperation } from '../error'
 import { prisma } from '../prisma'
+import { resolveBoardRole } from '../ticket/ticket-permission'
 import { type CommandDef, type CommandTarget, type CommandTargetRole, compareCommandDefs } from './command'
 import {
   buildCommandTargetStatus,

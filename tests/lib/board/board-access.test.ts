@@ -14,10 +14,10 @@ import {
   getBoardAccess,
   getTicketAccess,
 } from '@/lib/board/board-access'
-import { boardVisibleWhere } from '@/lib/board/ticket-permission'
 import { ClientError } from '@/lib/error'
 import { prisma } from '@/lib/prisma'
 import { canViewAttachment } from '@/lib/storage/attachment-access'
+import { boardVisibleWhere } from '@/lib/ticket/ticket-permission'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/prisma', async () =>

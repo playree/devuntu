@@ -14,8 +14,8 @@ import type {
 } from '@/generated/prisma/enums'
 import { z } from 'zod'
 import { MAX_TAG_NAME, MAX_TICKET_TAGS } from '../board/tag-rule'
-import { BOARD_KEY_PATTERN, MAX_BOARD_KEY } from '../board/ticket-id'
 import { isSameSet } from '../list-compare'
+import { BOARD_KEY_PATTERN, MAX_BOARD_KEY } from '../ticket/ticket-id'
 
 /** スペースキーの形式。ボードキーと同じ(大文字英字始まりの大文字英数 2〜8 字) */
 export const WIKI_SPACE_KEY_PATTERN = BOARD_KEY_PATTERN

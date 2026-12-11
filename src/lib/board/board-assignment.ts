@@ -10,10 +10,10 @@ import { errInvalidOperation } from '../error'
 import { listGroupOptions } from '../group'
 import { logger } from '../logger'
 import { prisma } from '../prisma'
+import { canApplyAssignments, type BoardRole } from '../ticket/ticket-permission'
 import { assertBoardAccess, assertTeamBoard, isAdminActor, type Actor } from './board-access'
 import { assertBoardAssignmentTargets, BOARD_USER_SELECT, syncBoardGroups } from './board-member'
 import { lockBoardRow } from './row-lock'
-import { canApplyAssignments, type BoardRole } from './ticket-permission'
 
 /** アサイン編集フォームの初期値(直接メンバー + グループ + 選択肢) */
 export const getBoardAssignments = async (actor: Actor, id: string) => {

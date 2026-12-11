@@ -13,11 +13,11 @@ import { Prisma } from '@/generated/prisma/client'
 import type { TicketCommentType, TicketEventKind } from '@/generated/prisma/enums'
 import { z } from 'zod'
 import { type Actor, getAccessibleBoardIds, getBoardAccess, getTicketAccess } from '../board/board-access'
-import { TICKET_COMMENT_TYPES } from '../board/ticket-enum'
-import { ticketDisplayId } from '../board/ticket-id'
 import { DAY_MS } from '../day'
 import { errInvalidOperation } from '../error'
 import { prisma } from '../prisma'
+import { TICKET_COMMENT_TYPES } from '../ticket/ticket-enum'
+import { ticketDisplayId } from '../ticket/ticket-id'
 import { TICKET_EVENT_RETENTION_DAYS } from './ticket-event'
 
 export const TICKET_EVENT_KINDS = [

@@ -8,9 +8,9 @@ import type { BoardKind, TagColor, TicketStatus } from '@/generated/prisma/enums
 import type { ResolveWriteDelegate } from '../agent/agent-proxy'
 import { logger } from '../logger'
 import { isUniqueViolation, prisma } from '../prisma'
+import { PRIVATE_BOARD_NAME } from '../ticket/ticket-id'
+import { boardVisibleWhere, resolveBoardRole, type BoardRole } from '../ticket/ticket-permission'
 import { nextPrivateBoardKey, reserveBoardKey, rethrowDuplicatedBoardKey } from './board-key'
-import { PRIVATE_BOARD_NAME } from './ticket-id'
-import { boardVisibleWhere, resolveBoardRole, type BoardRole } from './ticket-permission'
 
 /** ensurePrivateBoard のキー競合によるリトライ回数。キーの取り合いは同時実行数ぶんしか起きない */
 const PRIVATE_BOARD_CREATE_RETRY = 3

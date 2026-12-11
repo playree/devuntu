@@ -8,13 +8,13 @@ import { findPendingAgentDecisions } from '@/lib/agent/agent-decision'
 import { findAgentProxy } from '@/lib/agent/agent-proxy'
 import { createAgentRunnerActions } from '@/lib/agent/agent-runner-action'
 import { getAccessibleBoardIds } from '@/lib/board/board-access'
-import { OPEN_TICKET_STATUSES } from '@/lib/board/ticket-enum'
-import { ticketDisplayId } from '@/lib/board/ticket-id'
 import { ticketListOrderBy } from '@/lib/board/ticket-search'
 import { errInvalidOperation } from '@/lib/error'
 import { prisma } from '@/lib/prisma'
 import { scUUID } from '@/lib/schema/schema'
 import { scAgentTicketListQuery } from '@/lib/schema/schema-agent'
+import { OPEN_TICKET_STATUSES } from '@/lib/ticket/ticket-enum'
+import { ticketDisplayId } from '@/lib/ticket/ticket-id'
 
 /**
  * 承認者以外を弾く。

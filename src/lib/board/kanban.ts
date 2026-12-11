@@ -7,7 +7,7 @@
 import type { TicketPriority, TicketStatus } from '@/generated/prisma/enums'
 import type { TicketWhereInput } from '@/generated/prisma/models'
 import { DAY_MS, msBefore, nowDate, utcToDateOnly } from '../day'
-import { isTicketStatus, TICKET_STATUSES } from './ticket-enum'
+import { isTicketStatus, TICKET_STATUSES } from '../ticket/ticket-enum'
 import type { TicketRelationFilter } from './ticket-relation-rule'
 import { ASSIGNEE_NONE } from './ticket-search'
 

@@ -8,10 +8,10 @@
 import type { Prisma } from '@/generated/prisma/client'
 import type { BoardNoteKind, BoardNoteRevisionAction, BoardNoteVia } from '@/generated/prisma/enums'
 import { assertBoardAccess, type Actor } from '../board/board-access'
-import { ticketDisplayId } from '../board/ticket-id'
 import { envu } from '../env-util'
 import { errInvalidOperation } from '../error'
 import { prisma, type Db } from '../prisma'
+import { ticketDisplayId } from '../ticket/ticket-id'
 import type { BoardNoteSnapshot } from './board-note-rule'
 
 export type WriteBoardNoteRevision = {

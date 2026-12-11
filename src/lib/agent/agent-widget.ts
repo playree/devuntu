@@ -5,9 +5,9 @@
  * 承認者でなければ DB のチケット・実行履歴を引かずに空を返す。
  */
 
-import { OPEN_TICKET_STATUSES } from '../board/ticket-enum'
-import { ticketDisplayId } from '../board/ticket-id'
 import { prisma } from '../prisma'
+import { OPEN_TICKET_STATUSES } from '../ticket/ticket-enum'
+import { ticketDisplayId } from '../ticket/ticket-id'
 import { listApprovableAgents } from './agent-approver'
 
 /** 承認待ちの表示件数 */

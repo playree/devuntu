@@ -6,7 +6,7 @@
  * 引数の組み立ては `command-args.ts` に置く。
  */
 
-import type { BoardRole } from '../board/ticket-permission'
+import type { BoardRole } from '../ticket/ticket-permission'
 
 /** 定義ファイルの形式バージョン。互換性を壊す変更を入れるときに上げる */
 export const COMMAND_DEF_VERSION = 1

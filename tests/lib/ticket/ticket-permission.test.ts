@@ -1,5 +1,5 @@
 /**
- * ボードのロールとチケット権限の判定(`board/ticket-permission.ts`)の単体テスト
+ * ボードのロールとチケット権限の判定(`ticket/ticket-permission.ts`)の単体テスト
  *
  * prisma を型のみ参照する純粋関数なので、DB を起動せずに検証できる。
  */
@@ -12,7 +12,7 @@ import {
   evaluateTicketAccess,
   resolveBoardRole,
   type BoardRole,
-} from '@/lib/board/ticket-permission'
+} from '@/lib/ticket/ticket-permission'
 import { describe, expect, it } from 'vitest'
 
 /* -------------------------------------------------------------------------------------------------
