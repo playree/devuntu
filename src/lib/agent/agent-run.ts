@@ -556,7 +556,11 @@ export const finishAgentTask = async (
       return runId ? { state: current, stale: true as const } : { state: current }
     }
 
-    await writeAgentState(tx, { ticketIds: [ticketId] }, state, stateOptions)
+    // 実行を引いた後にチケットが消えていたら、閉じた実行ごと戻す
+    if ((await writeAgentState(tx, { ticketIds: [ticketId] }, state, stateOptions)).length === 0) {
+      throw errInvalidOperation()
+    }
+    // 状態の更新でチケット行をロックした後に読み、先に確定したタイトル編集を通知に反映する
     const ticket = await tx.ticket.findUniqueOrThrow({ where: { id: ticketId }, select: agentRunNotifySelect })
     await writeAgentCriteria(tx, criteria)
 

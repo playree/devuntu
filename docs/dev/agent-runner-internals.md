@@ -72,7 +72,7 @@ devuntu_agent.py
 - revise で質問(通常コメント)を投稿して `planned` で終えた場合は、その質問が起点になる。質問への返信が来るまで再開しない
 - `agentStateAt` が無い(導入前の)チケットは、エージェントの最新コメントを起点にする
 
-`agentStateAt` は `agentState` を書く全箇所で一緒に更新する(`agent.ts` の `agentStateData()` を使う)。
+`agentStateAt` は `agentState` と一緒に、`agent-state.ts` の `writeAgentState()` が書く(処理状態の書き込みは必ずここを通す)。
 ただし実行の開始と、実行の失敗・見送り(`running` / `failed` / `skipped`)へ移すときは動かさない。
 revise の実行中(`task.decision` を引くとき)や再実行で、返答待ちだった間に付いた返信・返答を、その後のエージェントのコメントに埋もれさせないため。
 アナウンス(`type=announcement`)はボード全体への告知なので返信に数えない(条件は `agent-task.ts` の `agentReplyWhere()`)。

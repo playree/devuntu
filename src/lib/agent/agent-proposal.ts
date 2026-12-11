@@ -61,16 +61,20 @@ export const applyChildProposal = async (
       childOrder: child.order,
     })
     if (child.mode && access.canEditAgentMode) {
-      await tx.ticket.update({ where: { id: ticket.id }, data: { agentMode: child.mode } })
-      await writeAgentState(tx, { ticketIds: [ticket.id] }, null, { at: now, actorId: actor.id })
+      await writeAgentState(tx, { ticketIds: [ticket.id] }, null, {
+        at: now,
+        actorId: actor.id,
+        data: { agentMode: child.mode },
+      })
       await recordTicketActivities(tx, ticket.id, { actorId: actor.id }, [agentModeActivity(null, child.mode)])
     }
     created.push(ticket)
   }
 
-  if (proposal.advance) {
-    await tx.ticket.update({ where: { id: access.ticketId }, data: { childAdvance: proposal.advance } })
-  }
-  await writeAgentState(tx, { ticketIds: [access.ticketId] }, 'done', { at: now, actorId: actor.id })
+  await writeAgentState(tx, { ticketIds: [access.ticketId] }, 'done', {
+    at: now,
+    actorId: actor.id,
+    data: proposal.advance && { childAdvance: proposal.advance },
+  })
   return created
 }

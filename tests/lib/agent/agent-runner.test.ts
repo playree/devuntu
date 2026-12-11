@@ -110,8 +110,6 @@ beforeEach(() => {
   // 競合を再現するテストだけ count: 0 を返させる
   agentRun.updateMany.mockResolvedValue({ count: 1 } as never)
   vi.mocked(writeAgentState).mockImplementation(async (_tx, { ticketIds }) => ticketIds)
-  // 報告で状態を進めた後に、通知の見出しに使うチケットを読み直す
-  ticket.findUniqueOrThrow.mockResolvedValue(notifyTicket() as never)
 })
 
 /** 処理状態を書き換えたチケット(空の対象での呼び出しは数えない) */
@@ -889,6 +887,10 @@ describe('startAgentRun', () => {
 })
 
 describe('finishAgentTask', () => {
+  beforeEach(() => {
+    ticket.findUniqueOrThrow.mockResolvedValue(notifyTicket() as never)
+  })
+
   it.each([
     ['planned', 'planned', 'succeeded'],
     ['completed', 'done', 'succeeded'],
@@ -907,8 +909,28 @@ describe('finishAgentTask', () => {
       }),
     )
     expect(notifyMock, '通知の文面で次にすることを示すため、実行後の状態を渡す').toHaveBeenCalledWith(
-      expect.objectContaining({ status: runStatus, state }),
+      expect.objectContaining({ status: runStatus, state, ticket: expect.objectContaining({ displayId: 'ABC-42' }) }),
       expect.anything(),
+    )
+  })
+
+  it('実行を読み出した後のタイトル変更を終了通知に反映する', async () => {
+    agentRun.findFirst.mockResolvedValueOnce({
+      id: 'run1',
+      action: 'execute',
+      ticket: notifyTicket(),
+    } as never)
+    // チケット行のロック待ちの間にタイトル編集が確定する
+    vi.mocked(writeAgentState).mockImplementationOnce(async (_tx, { ticketIds }) => {
+      ticket.findUniqueOrThrow.mockResolvedValue({ ...notifyTicket(), title: '変更後のタイトル' } as never)
+      return ticketIds
+    })
+
+    await finishAgentTask(runner(), 't1', 'completed')
+
+    expect(notifyMock).toHaveBeenCalledWith(
+      expect.objectContaining({ ticket: expect.objectContaining({ title: '変更後のタイトル' }) }),
+      prisma,
     )
   })
 
@@ -1097,5 +1119,14 @@ describe('finishAgentTask', () => {
     expect(agentRun.updateMany).not.toHaveBeenCalled()
     expect(writeAgentState).not.toHaveBeenCalled()
     expect(ticketCriterion.update).not.toHaveBeenCalled()
+  })
+
+  it('実行を引いた後にチケットが消えていたら、通知せずにエラーにする(実行を閉じたのも戻す)', async () => {
+    agentRun.findFirst.mockResolvedValueOnce({ id: 'run1', action: 'execute' } as never)
+    vi.mocked(writeAgentState).mockResolvedValueOnce([])
+
+    await expect(finishAgentTask(runner(), 't1', 'completed', '要約')).rejects.toBeInstanceOf(ClientError)
+    expect(ticket.findUniqueOrThrow).not.toHaveBeenCalled()
+    expect(notifyMock).not.toHaveBeenCalled()
   })
 })

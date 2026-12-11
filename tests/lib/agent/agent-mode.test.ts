@@ -73,12 +73,8 @@ describe('setTicketAgentMode', () => {
   it('plan の返信待ちから auto に切り替えると、次の待ち行列では execute になる', async () => {
     current('plan', 'planned')
     const written: Record<string, unknown> = {}
-    tx.ticket.update.mockImplementation(async ({ data }) => {
-      Object.assign(written, data)
-      return { id: TICKET_ID }
-    })
-    vi.mocked(writeAgentState).mockImplementation(async (_tx, { ticketIds }, agentState) => {
-      Object.assign(written, { agentState })
+    vi.mocked(writeAgentState).mockImplementation(async (_tx, { ticketIds }, agentState, { data }) => {
+      Object.assign(written, data, { agentState })
       return ticketIds
     })
     vi.mocked(findWaitingTicketIds).mockResolvedValue(new Set())
@@ -88,11 +84,13 @@ describe('setTicketAgentMode', () => {
       { id: TICKET_ID, number: 1, title: '確認', board: { key: 'AB' }, ...written },
     ] as never)
 
-    expect(tx.ticket.update).toHaveBeenCalledWith(expect.objectContaining({ data: { agentMode: 'auto' } }))
+    // モードと処理状態を 1 回の更新で書く
     expect(writeAgentState).toHaveBeenCalledWith(tx, { ticketIds: [TICKET_ID] }, 'queued', {
       at: expect.any(Date),
       actorId: actor.id,
+      data: { agentMode: 'auto' },
     })
+    expect(tx.ticket.update).not.toHaveBeenCalled()
     expect(await pickAgentTasks({ userId: AGENT } as never)).toMatchObject([
       { ticketId: TICKET_ID, mode: 'auto', action: 'execute', state: 'queued' },
     ])
@@ -101,11 +99,12 @@ describe('setTicketAgentMode', () => {
   it.each(['auto', null] as const)('モードが %s でも null を指定すると処理状態を消す', async (mode) => {
     current(mode, 'done')
     await call(null)
-    expect(tx.ticket.update).toHaveBeenCalledWith({ where: target, data: { agentMode: null }, select: { id: true } })
     expect(writeAgentState).toHaveBeenCalledWith(tx, { ticketIds: [TICKET_ID] }, null, {
       at: expect.any(Date),
       actorId: actor.id,
+      data: { agentMode: null },
     })
+    expect(tx.ticket.update).not.toHaveBeenCalled()
   })
 
   it.each(['auto', null] as const)('同じモード(%s)なら書き込まず成功する', async (mode) => {

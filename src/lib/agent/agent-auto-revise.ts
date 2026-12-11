@@ -99,11 +99,10 @@ const applyTrigger = async (
     return 'ignored'
   }
   await tx.agentAutoReviseTrigger.create({ data: { ...data, ticketId } })
-  await writeAgentState(tx, { ticketIds: [ticketId] }, 'planned', { at: nowDate(), actorId: null })
-  await tx.ticket.update({
-    where: { id: ticketId },
+  await writeAgentState(tx, { ticketIds: [ticketId] }, 'planned', {
+    at: nowDate(),
+    actorId: null,
     data: { agentAutoReviseCount: { increment: 1 } },
-    select: { id: true },
   })
   return 'revised'
 }

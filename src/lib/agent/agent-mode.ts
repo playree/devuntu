@@ -88,12 +88,14 @@ export const setTicketAgentMode = async (
   const clearState = agentMode === null && current.agentState !== null
   if (current.agentMode !== agentMode || clearState) {
     const resume = current.agentMode === 'plan' && current.agentState === 'planned' && agentMode === 'auto'
-    await tx.ticket.update({ where: target, data: { agentMode }, select: { id: true } })
     if (agentMode === null || resume) {
       await writeAgentState(tx, { ticketIds: [ticketId] }, resume ? 'queued' : null, {
         at: nowDate(),
         actorId: actor.id,
+        data: { agentMode },
       })
+    } else {
+      await tx.ticket.update({ where: target, data: { agentMode }, select: { id: true } })
     }
     if (current.agentMode !== agentMode) {
       await recordTicketActivities(tx, ticketId, { actorId: actor.id, onBehalfOfId: onBehalfOf?.id }, [
