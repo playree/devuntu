@@ -327,9 +327,10 @@ describe('patchBoardSettings', () => {
     expect(board.update).toHaveBeenCalledWith(expect.objectContaining({ data: { aiContext: null } }))
   })
 
-  it('名前と AI 向けコンテキストを同じ書き込みで変える', async () => {
+  it('名前と AI 向けコンテキストを同じ書き込みで変え、manage の確認は 1 回だけ', async () => {
     await patchBoardSettings(user, 'b1', { name: '新名', aiContext: '## 前提' })
 
+    expect(mocks.assertBoardAccess).toHaveBeenCalledTimes(1)
     expect(board.update).toHaveBeenCalledTimes(1)
     expect(board.update).toHaveBeenCalledWith(expect.objectContaining({ data: { name: '新名', aiContext: '## 前提' } }))
   })
