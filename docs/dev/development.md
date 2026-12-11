@@ -371,7 +371,7 @@ pnpm v12 の `pnpm-lock.yaml` は YAML の2ドキュメント構成(1つ目が p
 
 ### 上げるときに揃えるもの
 
-- **`tailwind-variants`** … `@heroui/react` / `@heroui/styles` が依存の`tailwind-variants`をバージョン固定で持つ(3.2.8 時点で 4.0.2)。ルートの`tailwind-variants`は HeroUI が固定している版に合わせて上げ下げする。ずれると自前の`tv`と HeroUI 内部(`cn`もここから import している)で別バージョンが併存する
+- **`tailwind-variants`** … `@heroui/react` / `@heroui/styles` が依存の`tailwind-variants`をバージョン固定で持つ(3.2.9 時点で 4.1.0)。ルートの`tailwind-variants`は HeroUI が固定している版に合わせて上げ下げする。ずれると自前の`tv`と HeroUI 内部(`cn`もここから import している)で別バージョンが併存する
 - **`@types/web-push`** … `web-push` 4.0.0 は型を同梱しないので、3 系向けの`@types/web-push`を使っている。4.0.0 では default export と`supportedUrgency`が無くなっており、型が通っても実行時に`undefined`になる。名前付き import(`setVapidDetails` / `sendNotification` / `WebPushError`)だけを使う
 - **`sharp`** … Next.js が要求するバージョンに揃える(`pnpm why sharp`で確認)。固定は[パッケージのバージョン上書き](#パッケージのバージョン上書き)の`overrides`で行う
 
