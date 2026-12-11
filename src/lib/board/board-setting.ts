@@ -15,7 +15,7 @@ import { getSlackSettings, hasSlackCredentials } from '../slack/slack-account'
 import { assertSlackChannelExists } from '../slack/slack-server'
 import { detachAttachmentsOf, listAttachmentKeysOf, removeAttachmentByKey } from '../storage/attachment'
 import { countTicketsByBoard, normalizeAiContext } from './board'
-import { assertBoardAccess, assertTeamBoard, isAdminActor, type Actor } from './board-access'
+import { assertBoardAccess, assertTeamBoard, isAdminActor, type Actor, type BoardAccess } from './board-access'
 import { reserveBoardKey, rethrowDuplicatedBoardKey } from './board-key'
 import { isGitlabVisible } from './board-repository'
 import { lockBoardRow } from './row-lock'
@@ -100,11 +100,17 @@ export const updateBoardProfile = async (
  */
 export const assertBoardContentManageable = async (actor: Actor, id: string, tx: Db) => {
   const access = await assertBoardAccess(actor, id, 'manage', tx)
-  if (access.kind === 'private') {
-    const board = await tx.board.findUnique({ where: { id }, select: { privateOwnerId: true } })
-    if (board?.privateOwnerId !== actor.id) {
-      throw errInvalidOperation()
-    }
+  await assertPrivateBoardOwner(actor, id, access, tx)
+}
+
+/** {@link assertBoardContentManageable} のうち、manage を確かめた後の所有者の判定 */
+const assertPrivateBoardOwner = async (actor: Actor, id: string, access: BoardAccess, tx: Db) => {
+  if (access.kind !== 'private') {
+    return
+  }
+  const board = await tx.board.findUnique({ where: { id }, select: { privateOwnerId: true } })
+  if (board?.privateOwnerId !== actor.id) {
+    throw errInvalidOperation()
   }
 }
 
@@ -146,12 +152,12 @@ export const patchBoardSettings = async (
     }
     const delegate = await opts?.resolveDelegate?.(tx)
     const manager = delegate ?? actor
-    await assertBoardAccess(manager, id, 'manage', tx)
+    const access = await assertBoardAccess(manager, id, 'manage', tx)
     if (profileChanged) {
       await assertTeamBoard(tx, id)
     }
     if (aiContext !== undefined) {
-      await assertBoardContentManageable(manager, id, tx)
+      await assertPrivateBoardOwner(manager, id, access, tx)
     }
     await tx.board.update({
       where: { id },

@@ -130,7 +130,10 @@ const rethrowAccessError = (e: unknown): never => {
   throw e
 }
 
-/** 購読の対象と絞り込みを解く。誤りは仕様のエラーにして投げる */
+/**
+ * 購読の対象と絞り込みを解く。誤りは仕様のエラーにして投げる。
+ * 範囲にアクセスできるかは見ない(読み出しの {@link readTicketEventFeed} が毎回確かめる)
+ */
 const resolveSubscription = async (
   auth: ResourceAuth,
   params: { name: string; arguments?: Record<string, unknown>; cursor?: string | null },
@@ -151,7 +154,6 @@ const resolveSubscription = async (
       boardId: args.boardId ? await resolveBoardId(args.boardId) : undefined,
       ticketId: args.ticketId ? await resolveTicketId(auth, args.ticketId) : undefined,
     }
-    await assertTicketEventScope(auth.user, scope)
     return {
       scope,
       filter: {
@@ -238,6 +240,8 @@ const streamEvents = async (
 ) => {
   let lastVerifiedAt = Date.now()
   const { scope, filter } = await resolveSubscription(auth, params)
+  // 読み出しで弾くと terminated になるので、開始前に確かめてエラーで返す
+  await assertTicketEventScope(auth.user, scope).catch(rethrowAccessError)
   const release = acquireStream(auth.user.id)
   const meta = { [SUBSCRIPTION_ID_META_KEY]: ctx.mcpReq.id }
   const complete = { resultType: 'complete' as const, _meta: meta }

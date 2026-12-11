@@ -91,6 +91,7 @@ const errorOf = (promise: Promise<unknown>) =>
 beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(readTicketEventFeed).mockResolvedValue(page())
+  vi.mocked(assertTicketEventScope).mockResolvedValue()
   vi.mocked(currentTicketEventCursor).mockResolvedValue('c-now')
 })
 
@@ -123,7 +124,7 @@ describe('events/list', () => {
 })
 
 describe('events/poll', () => {
-  it('ボード・チケットを ID に解いて範囲を確かめ、絞り込みと件数の上限を渡す', async () => {
+  it('ボード・チケットを ID に解き、絞り込みと件数の上限を渡す(範囲の確認は読み出しの 1 回だけ)', async () => {
     const client = await connect({})
     vi.mocked(readTicketEventFeed).mockResolvedValue(
       page({ events: [item('e1', 'c1')], cursor: 'c1', hasMore: true, truncated: true }),
@@ -139,7 +140,7 @@ describe('events/poll', () => {
     expect(resolveBoardId).toHaveBeenCalledWith('ABC')
     expect(resolveTicketId).toHaveBeenCalledWith(auth, 'ABC-1')
     const scope = { boardId: 'id-ABC', ticketId: 'id-ABC-1' }
-    expect(assertTicketEventScope).toHaveBeenCalledWith(auth.user, scope)
+    expect(assertTicketEventScope).not.toHaveBeenCalled()
     expect(readTicketEventFeed).toHaveBeenCalledWith({
       actor: auth.user,
       scope,
@@ -191,19 +192,16 @@ describe('events/poll', () => {
     expect(await errorOf(poll(client, { cursor: 'broken' }))).toMatchObject({ code: -32602 })
   })
 
-  it('アクセスできない・存在しないボードは、区別せず Forbidden', async () => {
+  it('存在しないボードも、アクセスできないものと区別せず Forbidden', async () => {
     const client = await connect({})
-    vi.mocked(assertTicketEventScope).mockRejectedValueOnce(new TicketEventAccessError())
-    expect(await errorOf(poll(client, { arguments: { boardId: 'ABC' } }))).toMatchObject({ code: -32024 })
-
     vi.mocked(resolveBoardId).mockRejectedValueOnce(errInvalidOperation())
     expect(await errorOf(poll(client, { arguments: { boardId: 'NONE' } }))).toMatchObject({ code: -32024 })
   })
 
-  it('読む時点で権限を失っていれば Forbidden', async () => {
+  it('アクセスできない(読む時点で権限を失っている)範囲は Forbidden', async () => {
     const client = await connect({})
     vi.mocked(readTicketEventFeed).mockRejectedValueOnce(new TicketEventAccessError())
-    expect(await errorOf(poll(client, {}))).toMatchObject({ code: -32024 })
+    expect(await errorOf(poll(client, { arguments: { boardId: 'ABC' } }))).toMatchObject({ code: -32024 })
   })
 })
 
@@ -292,6 +290,25 @@ describe('events/stream', () => {
     await stream(client, { heartbeatMs: 1 })
 
     expect(received[0][1]).toMatchObject({ heartbeatMs: 20 })
+  })
+
+  it('開始時に範囲を確かめ、アクセスできなければ配信を始めず Forbidden を返す', async () => {
+    const client = await connect({ timing })
+    const received = collect(client)
+    vi.mocked(assertTicketEventScope).mockRejectedValueOnce(new TicketEventAccessError())
+
+    expect(await errorOf(stream(client, { arguments: { boardId: 'ABC' } }))).toMatchObject({ code: -32024 })
+    expect(assertTicketEventScope).toHaveBeenCalledWith(auth.user, { boardId: 'id-ABC', ticketId: undefined })
+    expect(readTicketEventFeed).not.toHaveBeenCalled()
+    expect(received).toEqual([])
+  })
+
+  it('開始時の範囲の確認そのものが失敗したら、Forbidden にせずエラーのまま返す', async () => {
+    const client = await connect({ timing })
+    vi.mocked(assertTicketEventScope).mockRejectedValueOnce(new Error('db down'))
+
+    expect(await errorOf(stream(client))).toMatchObject({ code: -32603 })
+    expect(readTicketEventFeed).not.toHaveBeenCalled()
   })
 
   it('読む時点で権限を失っていれば terminated(Forbidden)で終える', async () => {
