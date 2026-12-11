@@ -130,16 +130,19 @@ SDK は v2 系(`@modelcontextprotocol/server`)。1 つのエンドポイント(`
 
 ## ツールの登録
 
-登録は `src/lib/mcp/mcp-server.ts` で `auth.kind` ごとに切り替える。
+登録は `src/lib/mcp/mcp-server.ts` で `auth.kind` ごとに切り替える。`mcp-server.ts` はサーバーの組み立てとツール群の選択だけを持ち、
+ツールの定義は機能ごとのファイルの `register*` に置く。
 
-- 共通のツールと、画像・ファイルの添付(`registerImageTools` / `registerFileTools`)、ボードノート(`registerBoardNoteTools`)、
+- 疎通確認とボードの参照(`ping` / `echo` / `list_boards` / `get_board`。`registerCommonTools`、`src/lib/mcp/mcp-common-tools.ts`)、
+  チケット(`registerTicketTools`、`src/lib/mcp/mcp-ticket-tools.ts`。処理の本体は `mcp-ticket.ts`)、
+  画像・ファイルの添付(`registerImageTools` / `registerFileTools`)、ボードノート(`registerBoardNoteTools`)、
   Wiki(`registerWikiTools`)、セットアップ手順(`registerAgentSetupTool`)のツールは、接続の種類を問わず登録する。
   人間の2経路は登録するツールも権限も同じ
-- `report_acceptance_criteria` は人間の経路だけ。エージェントは受け入れ条件の結果を `finish_agent_task` の `criteria` で
+- `report_acceptance_criteria`(`registerReportCriteriaTool`)は人間の経路だけ。エージェントは受け入れ条件の結果を `finish_agent_task` の `criteria` で
   申告するので、一覧に出すと誤用のもとになる
 - `get_skill_install_guide`(`registerSkillTools`)も人間の経路だけ。スキルを入れる場所を利用者に確かめさせる手順なので、
   利用者のいないエージェントには出さない
-- `create_board` / `update_board`(`registerCreateBoardTool` / `registerUpdateBoardTool`、`src/lib/mcp/mcp-board-manage.ts`)と `set_agent_mode` は人間の経路の操作。
+- `create_board` / `update_board`(`registerCreateBoardTool` / `registerUpdateBoardTool`、`src/lib/mcp/mcp-board-manage.ts`)と `set_agent_mode`(`registerSetAgentModeTool`)は人間の経路の操作。
   ボードを持つのも、エージェントモードを付けて自動実行を承認するのも人なので、エージェントには既定では出さない。
   エージェントの `create_ticket` には `agentMode` を出さず、`get_ticket` / `get_board` にも `canSetAgentMode` を載せない
 - 管理者がエージェントに代理ユーザーと機能グループを委任したときだけ、その機能グループのツール・入力をエージェントにも出す。
