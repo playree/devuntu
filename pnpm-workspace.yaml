@@ -6,33 +6,8 @@ allowBuilds:
   unrs-resolver: true
 # 公開直後に取り込んだ版だけを除外する。公開から24時間を過ぎた項目は次回の依存更新で削除する
 minimumReleaseAgeExclude:
-  - markdown-design-doc-viewer-embed@1.6.1
-  - '@aws-sdk/client-s3@3.1186.0'
-  - '@better-auth/core@1.7.30'
-  - '@better-auth/drizzle-adapter@1.7.30'
-  - '@better-auth/kysely-adapter@1.7.30'
-  - '@better-auth/memory-adapter@1.7.30'
-  - '@better-auth/mongo-adapter@1.7.30'
-  - '@better-auth/oauth-provider@1.7.30'
-  - '@better-auth/passkey@1.7.30'
-  - '@better-auth/prisma-adapter@1.7.30'
-  - '@better-auth/telemetry@1.7.30'
-  - better-auth@1.7.30
-  - '@next/env@16.5.1'
-  - '@next/eslint-plugin-next@16.5.1'
-  - '@next/swc-darwin-arm64@16.5.1'
-  - '@next/swc-darwin-x64@16.5.1'
-  - '@next/swc-linux-arm64-gnu@16.5.1'
-  - '@next/swc-linux-arm64-musl@16.5.1'
-  - '@next/swc-linux-x64-gnu@16.5.1'
-  - '@next/swc-linux-x64-musl@16.5.1'
-  - '@next/swc-win32-arm64-msvc@16.5.1'
-  - '@next/swc-win32-x64-msvc@16.5.1'
-  - eslint-config-next@16.5.1
-  - next@16.5.1
-  - '@modelcontextprotocol/core@2.5.0'
-  - '@modelcontextprotocol/server@2.5.0'
-  - '@modelcontextprotocol/client@2.5.0'
+  - markdown-design-doc-viewer-embed@1.6.2
+  - '@mdxeditor/editor@4.6.3'
 onlyBuiltDependencies:
   - '@heroui/shared-utils'
   - '@prisma/client'
@@ -44,9 +19,7 @@ overrides:
   sharp: '0.35.6'
   # @prisma/config が effect を 3.22.1 以上(GHSA-7589-6fvf-x4pw の修正版)に上げたら削除する。docker/Dockerfile の Prisma Migrate 用にも同じ上書きがある
   '@prisma/config>effect': '^3.22.1'
-# 各プラグインが peerDependencies に eslint@10 を載せたら削除する
-peerDependencyRules:
-  allowedVersions:
-    eslint-plugin-import>eslint: '10'
-    eslint-plugin-jsx-a11y>eslint: '10'
-    eslint-plugin-react>eslint: '10'
+  # 各プラグインが peerDependencies に eslint@10 を載せたら削除する
+  'eslint-plugin-import>eslint:peer': '^10.0.0'
+  'eslint-plugin-jsx-a11y>eslint:peer': '^10.0.0'
+  'eslint-plugin-react>eslint:peer': '^10.0.0'
