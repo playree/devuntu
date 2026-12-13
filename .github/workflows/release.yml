@@ -29,15 +29,8 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
-      # main に無いマイグレーションは edge に含まれていない前提で、リリース前に統合する。
-      # promote をやり直すためにタグ v<version> から作り直す場合も、その commit は main にある。
-      # fetch-depth: 0 で origin/main も取得されている
-      - name: Verify commit is on main
-        run: |
-          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
-            echo "edge is built only from commits on main, not $GITHUB_REF ($GITHUB_SHA)" >&2
-            exit 1
-          fi
+      - name: Verify edge source
+        run: bash .github/scripts/verify-edge-source.sh "$GITHUB_REF" "$GITHUB_SHA"
 
       - uses: actions/setup-node@v7
         with:

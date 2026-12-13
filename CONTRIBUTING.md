@@ -25,7 +25,7 @@ Devuntu への Issue・Pull Request を歓迎します。
 
 - `develop`(デフォルトブランチ)から切って、`develop` へ Pull Request を出します
 - `main` はリリース候補とリリース済みの版を置くブランチで、リリースのときに `develop` からまとめて取り込みます
-- リリース済みの版への緊急修正だけは、`main` から `hotfix/<チケットID>` を切って `main` へ出します
+- リリース済みの版への緊急修正は `hotfix/<チケットID>` で対応します。`main` が直近の公開タグと同じときは `main` を、未公開候補があるときは公開タグから作った `maintenance/v<version>` を切り元と PR 先にします
 - 運用の詳細(リリース PR・hotfix の戻し方)は [ブランチ運用](docs/dev/development.md#ブランチ運用) を参照してください
 - Devuntu のチケットに対応する場合は、チケットIDをブランチ名にします(例: `feature/DEVUNTU-1`)
 - チケットが無い場合は `feature/<内容>` / `fix/<内容>` のように内容が分かる名前にします
@@ -41,7 +41,7 @@ Devuntu への Issue・Pull Request を歓迎します。
 - 内容は箇条書き程度に簡潔にまとめます
 - 対象ファイルは 100 以下にします(`src/generated/**` / `prisma/migrations/**` / `pnpm-lock.yaml` / `skills-lock.json` / `*.lock` / `.claude/**` は数えません)。超える場合は機能単位などで Pull Request を分けてください
   - 取りまとめ用のブランチ(例: `feature/wiki`。ここからチケットのブランチを切り、取りまとめ用のブランチへの Pull Request でレビューする)から `develop` への Pull Request と、`develop` から `main` へのリリースの Pull Request は対象外です
-  - `<base>` は Pull Request のマージ先ブランチ(`develop`、取りまとめ用のブランチ、hotfix なら `main`)です
+  - `<base>` は Pull Request のマージ先ブランチです
 
   ```sh
   git diff --name-only <base>...HEAD -- . ':!src/generated/**' ':!prisma/migrations/**' ':!pnpm-lock.yaml' ':!skills-lock.json' ':!**/*.lock' ':!.claude/**' | wc -l
