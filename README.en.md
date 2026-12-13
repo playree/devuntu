@@ -100,6 +100,8 @@ docker compose up -d --wait
   - Per-board AI context (target repository, conventions, terms) delivered to MCP clients and agents as `boardContext`
   - Per-board knowledge (curated by users) and memory (recorded by AI while working), shared by members and AI:
     only an index is delivered and AI reads the content it needs
+  - Administrators can delegate permissions to an agent through a proxy user (a human user), letting it create boards and change their settings,
+    change the agent mode, edit knowledge, post announcements and delete Wiki pages with their subpages, each checked against the proxy user's permissions
 - Link GitHub / GitLab (including self-hosted) branches, pull requests and commits to tickets,
   showing the PR status and CI results. Tickets can be completed automatically on merge
   (held while acceptance criteria are unmet),
