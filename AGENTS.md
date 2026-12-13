@@ -86,18 +86,24 @@ Keep in sync with `path_filters` in `.coderabbit.yaml`.
 - `pnpm-lock.yaml` / `skills-lock.json` / `**/*.lock`
 - `.claude/**`
 
+# Branches
+
+- Branch from `develop` (the default branch) and open PRs into `develop`. `main` holds release candidates and released versions and is the usual source for edge builds
+- For urgent fixes to a released version, branch as `hotfix/<ticket ID>` from `main` when it matches the latest release tag. If `main` has an unpublished candidate, use `maintenance/v<version>` based on the latest release tag as the hotfix base and PR target. Maintenance edge builds preserve the released schema and migrations
+- Details (release PRs, merging a hotfix back into develop) are in [branch workflow](docs/dev/development.md#ブランチ運用)
+
 # Versioning and releases
 
 - The released version is defined by the remote tags (`v<version>` / `stable`). Check with `pnpm release:version`
 - After creating a feature branch, run `pnpm release:version --bump`. If the version was bumped, make that alone the first commit (e.g. `v1.0.2 start (DEVUNTU-1)`)
-  - With an already-released version, PR CI and the edge build fail
+  - With an already-released version, PR CI and the edge build fail (except the PR that merges this repository's main back into develop)
 - The edge build is done by a human
 
 # Self-review before creating a PR
 
 - Before creating a PR, check that it changes 100 files or fewer against its base branch, not counting the files excluded from code review (command in CONTRIBUTING.md). If it exceeds 100, split it into multiple PRs
-  - PRs from an integration branch (e.g. `feature/wiki`, whose changes were already reviewed in ticket-branch PRs into it) to main are exempt
-- Before creating a PR, self-review the diff against its base branch (main, or the integration branch it targets)
+  - PRs from an integration branch (e.g. `feature/wiki`, whose changes were already reviewed in ticket-branch PRs into it) to develop, and release PRs from develop to main, are exempt
+- Before creating a PR, self-review the diff against its base branch, including `main` or the maintenance branch for a hotfix. Release PRs from develop to main need no self-review
 - Fix each finding, or decide why not to, before opening the PR. List unfixed findings and the reasons in the PR description
 - If you fixed anything during self-review, re-run `pnpm lint` / `pnpm typecheck` / `pnpm test` before opening the PR
 - Skip the files excluded from code review (above)

@@ -27,8 +27,8 @@ pnpm release:version          # version / released / latest / stable / bumpTo
 
 ### 1-1. 前提の確認
 
-1. `pnpm release:version` の `released` が false であること(以下、この version を V、`latest` を前回の版 P とする)
-2. edge のビルド元の commit(S)を調べる
+1. `pnpm release:version` の `latest` を前回の版 P とする。
+2. edge のビルド元の commit(S)と ref を調べる
 
    ```sh
    gh run list --workflow release.yml --event workflow_dispatch -L 5 \
@@ -39,16 +39,31 @@ pnpm release:version          # version / released / latest / stable / bumpTo
    - 最新の run が失敗していれば止めて報告する
    - 最新の成功した run の `headSha` を S とする
 
-3. S について確認する
-   - `git show S:package.json` の version が V であること
-   - `git merge-base --is-ancestor S origin/main` が成功すること(main 上の commit であること)
-4. S が origin/main の HEAD と異なる場合は、edge に含まれない commit を `git log --oneline S..origin/main` で示し、S のまま進めるかユーザーに確認する
+3. `git show S:package.json` の version を V とする。V が P より新しく、タグ `vV` が未作成であることを確認する。
+4. run の ref が `maintenance/vP` なら、S がそのリモートブランチの先端と一致することを確認する。`bash .github/scripts/verify-edge-source.sh refs/heads/maintenance/vP S` で起点と差分を検証する。
+   通常のリリースでは `git merge-base --is-ancestor S origin/main` が成功し、V が main の `package.json` と一致することを確認する。S が origin/main の先端と異なる場合は、edge に含まれない commit を `git log --oneline S..origin/main` で示し、S のまま進めるかユーザーに確認する。
 5. docker が使える環境なら、`.github/scripts/image-revision.sh playree/devuntu:edge` が S と一致することも確かめる(使えなければ省略してよい。promote ジョブでも同じ検査をする)
 
 ### 1-2. 変更内容を集める
 
-- **PR**: `git log --first-parent --format='%h %s' vP..S` からマージした PR の番号を拾い、`gh pr view <番号> --json title,body` で内容を見る
+- **PR**: develop、main、今回の保守ブランチへマージされた PR のうち、マージコミットが vP..S にあるものを拾い、`gh pr view <番号> --json title,body` で内容を見る
+
+  ```sh
+  for base in develop main maintenance/vP; do
+    gh pr list --state merged --base "$base" --limit 200 \
+      --json number,headRefName,baseRefName,isCrossRepository,mergeCommit \
+      --jq '.[] | select(.isCrossRepository or (
+        ((.baseRefName == "main" and (.headRefName == "develop" or (.headRefName | startswith("merge-hotfix/"))))
+          or (.baseRefName == "develop" and .headRefName == "main")) | not
+      )) | "\(.number) \(.mergeCommit.oid)"'
+  done | while read -r n oid; do
+    git merge-base --is-ancestor "$oid" S && ! git merge-base --is-ancestor "$oid" vP && echo "$n"
+  done
+  ```
+
+  - このリポジトリの develop → main、main → develop、`merge-hotfix/v<version>` → main は、中身の PR と重なるので除いている
   - `vX.Y.Z start` のような version を上げるだけのコミットはノートに書かない
+
 - **チケット**:
   1. 「vVリリース」チケットを探す: `search_tickets`(boardId: DEVUNTU / tags: リリース / keyword: `vVリリース`)
   2. 関連付いたチケットを集める: `search_tickets`(relatedTo: そのチケット / relation: related)
@@ -142,7 +157,7 @@ gh release edit vV --draft=false --latest
 - **失敗した場合は、Release やタグを勝手に消さない**
   - ジョブのログから原因(edge のビルド元とタグの commit の不一致、version の不一致など)を調べて報告する
   - やり直し方はユーザーと決める。次の2通りがある
-    - edge を S から作り直す(人が `Release` を ref `vV` で手動実行する。タグが S を指すので version のチェックは通る)。その後、失敗した promote の run を `gh run rerun <id>` でやり直す
+    - edge を S から作り直す。人が `Release` を ref `vV` で手動実行する。保守ブランチから公開し、S がまだ main に入っていない場合は、先端が S の保守ブランチを選ぶ。その後、失敗した promote の run を `gh run rerun <id>` でやり直す
     - Release とタグを消して作り直す
 
 ### 1-7. リリースチケットを完了にする
@@ -158,6 +173,20 @@ gh release edit vV --draft=false --latest
 3. `update_ticket` で status を done にする
 
 次の version へ上げるのは、次のチケットに着手するときに行う(ここでは上げない。AGENTS.md の「Versioning and releases」)。
+
+### 1-7b. hotfix を develop へ戻す
+
+保守ブランチから hotfix を公開した場合は、先に[緊急修正の手順](../../../docs/dev/development.md#リリース済みの版への緊急修正hotfix)に従い、`merge-hotfix/vV` → main の PR で公開タグを取り込む。その PR のマージ後に main → develop の PR を作る。
+main から hotfix を公開した場合は、直接 main → develop の PR を作る。
+
+```sh
+gh pr create --base develop --head main --title 'vV の hotfix を develop へ戻す' --body '<含まれる hotfix の PR>'
+```
+
+- マージはマージコミットで行うようユーザーに伝える(squash しない)
+- `package.json` の `version` が衝突する場合は、未公開で先の version を残すよう伝える
+- 戻し PR のマージ後も develop の version が公開済みの場合は、develop から切ったブランチで `pnpm release:version --bump` だけの PR を出すようユーザーに伝える
+- develop 側の未リリースの対応が「vVリリース」チケットに関連付いていないか確かめ、あれば次の版のリリースチケットへ移すかをユーザーに確認する
 
 ### 1-8. stable 作業のチケットを登録する
 

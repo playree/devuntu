@@ -1,11 +1,11 @@
 name: Dependency submission
 
 # pnpm v12 のロックファイルは Dependency graph が読み切れないため、依存を API で送る。
-# 仕組みは scripts/submit-dependencies.mjs を参照
+# 仕組みは scripts/submit-dependencies.mjs を参照。Dependency graph はデフォルトブランチ(develop)を見る
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [develop]
     paths:
       - pnpm-lock.yaml
       - scripts/submit-dependencies.mjs
