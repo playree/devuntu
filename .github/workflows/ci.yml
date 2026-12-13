@@ -28,9 +28,12 @@ jobs:
           cache: 'pnpm'
 
       # リリース済みの version のまま main に入ると、その変更をリリースするタグが打てない。
-      # main を develop へ戻す PR はリリース済みの version のまま入れるので対象外
+      # このリポジトリの main を develop へ戻す PR は、リリース済みの version のまま入れるので対象外
       - name: Verify version is not released
-        if: github.event_name == 'pull_request' && github.head_ref != 'main'
+        if: >-
+          github.event_name == 'pull_request' &&
+          !(github.head_ref == 'main' && github.base_ref == 'develop' &&
+          github.event.pull_request.head.repo.full_name == github.repository)
         run: node scripts/release-version.mjs --check
 
       - name: Install dependencies

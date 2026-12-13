@@ -100,6 +100,7 @@ Prismaスキーマは `prisma/schema/` 配下にドメインごとのファイ�
 
 公開済みの edge に一度も含まれていない差分マイグレーションは、develop → main のリリース PR を出す前に 1 つへまとめてよい。公開済みの edge を取得した環境では、マイグレーションが適用済みの可能性がある。
 edge は main からだけビルドする(`Release` の verify が main に含まれない commit を止める)ため、`origin/main` に無いマイグレーションはどの edge にも含まれていない。
+この検査を入れる前の edge(`Release` の手動実行 34 件)も、すべて main からビルドしたことを確認済み。
 統合はチケットのブランチ(develop から切る)で行い、develop への PR にする。
 
 ```sh
@@ -507,7 +508,7 @@ pnpm release:version --bump    # リリース済みなら package.json を次の
 公開済みのタグがビルドする commit を指す場合(promote が失敗し、同じ commit から edge を作り直すとき)は通す。
 
 hotfix の version が develop の version と同じになると、hotfix のリリースで develop の version もリリース済みになる。
-戻し PR の後に develop から切るブランチの `--bump` で次のパッチへ上がる。その版で develop 側の未リリースの対応を関連付けていたリリースチケットは
+戻し PR の後、develop へ `--bump` だけの PR を出して次のパッチへ上げる(上げないと develop → main のリリース PR が CI で止まる)。その版で develop 側の未リリースの対応を関連付けていたリリースチケットは
 hotfix のリリースに使われるため、関連付けを次の版のリリースチケットへ移す。
 develop が先の version(マイナーを上げた場合など)なら、戻し PR で `package.json` の `version` が衝突するので develop 側を残す。
 
