@@ -47,7 +47,9 @@ pnpm release:version          # version / released / latest / stable / bumpTo
 
 ### 1-2. 変更内容を集める
 
-- **PR**: `git log --first-parent --format='%h %s' vP..S` からマージした PR の番号を拾い、`gh pr view <番号> --json title,body` で内容を見る
+- **PR**: `git log --merges --format='%h %s' vP..S` の `Merge pull request #<番号> from <owner>/<ブランチ>` から PR の番号を拾い、`gh pr view <番号> --json title,body` で内容を見る
+  - ブランチが `develop`(リリース PR)と `main`(hotfix の戻し PR)のものは中身の PR と重なるので除く
+  - 取りまとめ用のブランチ(`feature/wiki` など)の PR は、そこへ入ったチケットのブランチの PR も拾われる。重複しないようにまとめる
   - `vX.Y.Z start` のような version を上げるだけのコミットはノートに書かない
 - **チケット**:
   1. 「vVリリース」チケットを探す: `search_tickets`(boardId: DEVUNTU / tags: リリース / keyword: `vVリリース`)
@@ -158,6 +160,19 @@ gh release edit vV --draft=false --latest
 3. `update_ticket` で status を done にする
 
 次の version へ上げるのは、次のチケットに着手するときに行う(ここでは上げない。AGENTS.md の「Versioning and releases」)。
+
+### 1-7b. hotfix を develop へ戻す
+
+`git fetch origin && git log --no-merges --oneline origin/develop..origin/main` に commit があれば(hotfix をリリースした場合)、
+main → develop の PR を作って develop へ戻す。
+
+```sh
+gh pr create --base develop --head main --title 'vV の hotfix を develop へ戻す' --body '<含まれる hotfix の PR>'
+```
+
+- マージはマージコミットで行うようユーザーに伝える(squash しない)
+- `package.json` の `version` が衝突する場合(develop が先の version のとき)は、develop 側を残すよう伝える
+- develop の version が V と同じだった場合は、develop 側の未リリースの対応が「vVリリース」チケットに関連付いていないか確かめ、あれば次の版のリリースチケットへ移すかをユーザーに確認する
 
 ### 1-8. stable 作業のチケットを登録する
 

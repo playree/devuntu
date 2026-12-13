@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: 開発
-updated: 2026-12-01
+updated: 2026-12-13
 ---
 
 # 開発
@@ -94,24 +94,21 @@ Prismaスキーマは `prisma/schema/` 配下にドメインごとのファイ�
 
 `prisma/migrations` は Prismaスキーマから生成したフルDDL(`0_init`)をベースラインに、以降のスキーマ変更を差分マイグレーションとして積む。
 ベースラインへの統合は一般公開前(v0.9.1)に行ったものが最後で、今後は行わない。
-リリース済みのマイグレーションは編集・削除せず、スキーマの変更は `pnpm migrate` で新しい差分マイグレーションを作って追加する。
+リリース済み(main に入ったもの)のマイグレーションは編集・削除せず、スキーマの変更は `pnpm migrate` で新しい差分マイグレーションを作って追加する。
 
 #### 未リリースのマイグレーションの統合
 
-最新の `v*` タグより後に追加し、公開済みの edge に一度も含まれていない差分マイグレーションは、edge のビルド前に 1 つへまとめてよい。公開済みの edge を取得した環境では、マイグレーションが適用済みの可能性がある。
-`Release` の手動実行をすべて列挙し、ビルド元コミットで統合対象のディレクトリが存在した実行を調べる。
+公開済みの edge に一度も含まれていない差分マイグレーションは、develop → main のリリース PR を出す前に 1 つへまとめてよい。公開済みの edge を取得した環境では、マイグレーションが適用済みの可能性がある。
+edge は main からだけビルドする(`Release` の verify が main に含まれない commit を止める)ため、`origin/main` に無いマイグレーションはどの edge にも含まれていない。
+統合はチケットのブランチ(develop から切る)で行い、develop への PR にする。
 
 ```sh
-gh api --paginate 'repos/{owner}/{repo}/actions/workflows/release.yml/runs?per_page=100' \
-  --jq '.workflow_runs[] | select(.event == "workflow_dispatch") | [.id, .head_sha, .status] | @tsv'
-git ls-tree --name-only '<ビルド元SHA>' -- 'prisma/migrations/<統合対象のディレクトリ名>'
-
-# 対象ディレクトリが見つかった実行では、再実行前の試行も含めて公開ステップを確認する
-gh api --paginate 'repos/{owner}/{repo}/actions/runs/<実行ID>/jobs?filter=all&per_page=100' \
-  --jq '.jobs[] | select(.name == "edge") | .steps[] | select(.name == "Create manifest list") | [.status, .conclusion] | @tsv'
+git fetch origin
+# develop にあって main に無いマイグレーション(= 統合してよい候補)
+git diff --name-only --diff-filter=A origin/main...origin/develop -- prisma/migrations
+# 個別に確かめる場合。出力が空なら main に無い
+git ls-tree --name-only origin/main -- 'prisma/migrations/<統合対象のディレクトリ名>'
 ```
-
-`Create manifest list` が一度でも成功した実行に対象が含まれていれば、統合対象から外す。公開ステップはタグを更新した後に検査も行うため、失敗やキャンセルで終わったときもログでタグの更新有無を確認する。ビルド元コミットや公開状況を確認できない場合は、判断を保留する。
 
 統合前に元の `migration.sql` を読み、Prisma のスキーマ差分で再現できる変更だけを対象にする。既存行のバックフィル、列名変更でのデータ引き継ぎ、トリガーなど、この差分で保持できない処理があれば、元のマイグレーションを残す。空の DB への適用とスキーマ差分の確認では、こうした処理の欠落は検出できない。
 enum に足した値を別のマイグレーションで既定値などに使っている場合も、PostgreSQL では追加をコミットしてから利用する必要があるため、別々に適用する。
@@ -362,7 +359,7 @@ pnpm up -i -L
 
 間接依存の修正版が依存元の許容範囲に入る場合は、`pnpm update <パッケージ名> --depth 100 --lockfile-only` で解決し直せる。差分が対象パッケージの解決に収まっていることを確認し、`pnpm install --frozen-lockfile` で更新後の依存をインストールする。その後、`pnpm audit` を再実行し、新しい依存でテストとビルドを確認する。
 
-pnpm v12 の `pnpm-lock.yaml` は YAML の2ドキュメント構成(1つ目が pnpm 本体、2つ目がアプリの依存)で、GitHub の Dependency graph は1つ目しか読まない。そのため `main` のロックファイルが変わるたびに、`.github/workflows/dependency-submission.yml` が `scripts/submit-dependencies.mjs` で2つ目の依存を Dependency submission API へ送っている。送る内容は `node scripts/submit-dependencies.mjs --dry-run` で件数を確認できる。
+pnpm v12 の `pnpm-lock.yaml` は YAML の2ドキュメント構成(1つ目が pnpm 本体、2つ目がアプリの依存)で、GitHub の Dependency graph は1つ目しか読まない。そのためデフォルトブランチ(`develop`)のロックファイルが変わるたびに、`.github/workflows/dependency-submission.yml` が `scripts/submit-dependencies.mjs` で2つ目の依存を Dependency submission API へ送っている。送る内容は `node scripts/submit-dependencies.mjs --dry-run` で件数を確認できる。
 
 ### `pnpm outdated`に出るが上げないもの
 
@@ -452,6 +449,23 @@ better-auth を上げたら、ライブラリが要求するテーブル定義�
 pnpm dlx auth@latest generate --config src/lib/auth/auth.ts
 ```
 
+## ブランチ運用
+
+| ブランチ                          | 役割                                                           | 切り元 → PR 先    |
+| --------------------------------- | -------------------------------------------------------------- | ----------------- |
+| `develop`                         | 開発の集約先。GitHub のデフォルトブランチ                      | -                 |
+| `main`                            | リリース候補とリリース済みの版。edge のビルド元                | -                 |
+| `feature/<チケットID>` など       | 通常の対応                                                     | develop → develop |
+| 取りまとめ用(`feature/wiki` など) | 大きな機能をチケットのブランチの PR で積み上げてからまとめる   | develop → develop |
+| `hotfix/<チケットID>`             | リリース済みの版への緊急修正(develop の未リリース分を含めない) | main → main       |
+
+- **リリース PR**(develop → main): リリースする内容が develop に揃い、未リリースのマイグレーションの統合や README・紹介サイトの機能一覧の更新を済ませてから出す。
+  **マージコミット**でマージする(squash すると main と develop の履歴が分かれ、次のリリース PR で衝突する)。
+  変更はチケットのブランチの PR でレビュー済みのため、100 ファイルの制限とセルフレビューの対象外。CodeRabbit もデフォルトブランチ向けの PR だけを自動でレビューするので動かない
+- **hotfix**: main から `hotfix/<チケットID>` を切り、`pnpm release:version --bump` で version を上げて main へ PR を出す。
+  CodeRabbit は自動で動かないため、PR に `@coderabbitai review` とコメントしてレビューを依頼する。リリース後、main → develop の PR(マージコミット)で develop へ戻す
+- 紹介サイト(`site/`)は main への push で公開されるため、リリース PR のマージで更新される
+
 ## イメージ作成
 
 Docker Hub(`playree/devuntu`)への publish は GitHub Actions の `Release`
@@ -489,14 +503,19 @@ pnpm release:version --bump    # リリース済みなら package.json を次の
 
 開発はリリース済みでない version で行う。作業を始めるときに `--bump` を実行し、上がった場合はそれだけを
 最初のコミットにして、対応の PR に含める(`vX.Y.Z start`)。並行する PR が同じように上げても、変更が同じなので競合しない。
-上げ忘れは CI(pull_request)と `Release` の edge ビルドの `--check` で止まる。edge ビルドだけは `--allow-tag-at <commit>` を付けており、
+上げ忘れは CI(pull_request。main → develop の戻し PR は除く)と `Release` の edge ビルドの `--check` で止まる。edge ビルドだけは `--allow-tag-at <commit>` を付けており、
 公開済みのタグがビルドする commit を指す場合(promote が失敗し、同じ commit から edge を作り直すとき)は通す。
+
+hotfix の version が develop の version と同じになると、hotfix のリリースで develop の version もリリース済みになる。
+戻し PR の後に develop から切るブランチの `--bump` で次のパッチへ上がる。その版で develop 側の未リリースの対応を関連付けていたリリースチケットは
+hotfix のリリースに使われるため、関連付けを次の版のリリースチケットへ移す。
+develop が先の version(マイナーを上げた場合など)なら、戻し PR で `package.json` の `version` が衝突するので develop 側を残す。
 
 ### リリース手順
 
 edge は人、latest と stable は AI(スキル [release](../../.claude/skills/release/SKILL.md))が行う。
 
-1. (人)リリースする内容が main に揃ったら、Actions の `Release` を手動実行(`Run workflow`)する。ビルドされた`edge`が publish される
+1. (人)リリースする内容が develop に揃ったら、develop → main のリリース PR をマージし、Actions の `Release` を main で手動実行(`Run workflow`)する。ビルドされた`edge`が publish される
 2. (人)`docker pull playree/devuntu:edge`で動作確認する
 3. (AI `/release`)2で確認した edge のビルド元 commit を Actions の実行履歴から特定し、前回のタグからの PR とリリースチケットに
    関連付いたチケットを集めてリリースノートを書く。その commit を対象に**ドラフト**の GitHub Release を作る
@@ -512,7 +531,7 @@ edge は人、latest と stable は AI(スキル [release](../../.claude/skills/
 
 `promote`ジョブは最後に、Docker Hub の説明文を [.github/dockerhub/README.md](../../.github/dockerhub/README.md)(英語)で上書きする
 (`peter-evans/dockerhub-description`)。Docker Hub の説明文は直接編集せず、このファイルを直す。
-同期するのは latest の公開時だけなので、main でこのファイルを直しても Docker Hub に出るのは次のリリースから。
+同期するのは latest の公開時だけなので、このファイルを直しても Docker Hub に出るのは次のリリースから。
 `DOCKERHUB_TOKEN` に Read & Write & Delete の権限が無いと同期だけが失敗する(イメージの公開には影響せず、ジョブは警告を出して成功する)。
 action はトークンを渡すため commit SHA で固定している。上げるときはタグの commit を確かめて SHA とコメントの版を揃える。
 

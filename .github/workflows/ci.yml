@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, develop]
 
 permissions:
   contents: read
@@ -27,9 +27,10 @@ jobs:
           node-version: 24
           cache: 'pnpm'
 
-      # リリース済みの version のまま main に入ると、その変更をリリースするタグが打てない
+      # リリース済みの version のまま main に入ると、その変更をリリースするタグが打てない。
+      # main を develop へ戻す PR はリリース済みの version のまま入れるので対象外
       - name: Verify version is not released
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && github.head_ref != 'main'
         run: node scripts/release-version.mjs --check
 
       - name: Install dependencies

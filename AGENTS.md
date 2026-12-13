@@ -86,6 +86,12 @@ Keep in sync with `path_filters` in `.coderabbit.yaml`.
 - `pnpm-lock.yaml` / `skills-lock.json` / `**/*.lock`
 - `.claude/**`
 
+# Branches
+
+- Branch from `develop` (the default branch) and open PRs into `develop`. `main` holds release candidates and released versions, and edge is built only from `main`
+- Only urgent fixes to a released version branch from `main` as `hotfix/<ticket ID>` and go into `main`
+- Details (release PRs, merging a hotfix back into develop) are in [branch workflow](docs/dev/development.md#ブランチ運用)
+
 # Versioning and releases
 
 - The released version is defined by the remote tags (`v<version>` / `stable`). Check with `pnpm release:version`
@@ -96,8 +102,8 @@ Keep in sync with `path_filters` in `.coderabbit.yaml`.
 # Self-review before creating a PR
 
 - Before creating a PR, check that it changes 100 files or fewer against its base branch, not counting the files excluded from code review (command in CONTRIBUTING.md). If it exceeds 100, split it into multiple PRs
-  - PRs from an integration branch (e.g. `feature/wiki`, whose changes were already reviewed in ticket-branch PRs into it) to main are exempt
-- Before creating a PR, self-review the diff against its base branch (main, or the integration branch it targets)
+  - PRs from an integration branch (e.g. `feature/wiki`, whose changes were already reviewed in ticket-branch PRs into it) to develop, and release PRs from develop to main, are exempt
+- Before creating a PR, self-review the diff against its base branch (develop, the integration branch it targets, or main for a hotfix). Release PRs from develop to main need no self-review
 - Fix each finding, or decide why not to, before opening the PR. List unfixed findings and the reasons in the PR description
 - If you fixed anything during self-review, re-run `pnpm lint` / `pnpm typecheck` / `pnpm test` before opening the PR
 - Skip the files excluded from code review (above)
