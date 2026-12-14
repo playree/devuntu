@@ -35,9 +35,15 @@ const connect = async (mode: VersionNegotiationMode, onResponse?: (method: strin
   const transport = new StreamableHTTPClientTransport(new URL(MCP_URL), {
     fetch: async (url, init) => {
       const res = await POST(new Request(url, init))
-      if (onResponse && res.headers.get('Content-Type')?.includes('application/json')) {
-        const { method } = JSON.parse(String(init?.body)) as { method: string }
-        onResponse(method, await res.clone().json())
+      if (
+        onResponse &&
+        typeof init?.body === 'string' &&
+        res.headers.get('Content-Type')?.includes('application/json')
+      ) {
+        const { method } = JSON.parse(init.body) as { method?: string }
+        if (method) {
+          onResponse(method, await res.clone().json())
+        }
       }
       return res
     },

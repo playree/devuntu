@@ -8,9 +8,9 @@ describe('serverCardName', () => {
   it.each([
     ['https://devuntu.example.jp/api/mcp', 'jp.example.devuntu/devuntu'],
     ['http://localhost:3000/api/mcp', 'localhost/devuntu'],
-    ['https://192.168.0.10:8443/api/mcp', '10.0.168.192/devuntu'],
+    ['https://192.168.0.10:8443/api/mcp', '192.168.0.10/devuntu'],
     ['http://[::1]:3000/api/mcp', '---1-/devuntu'],
-  ])('%s はポートを落とした逆順のホスト名になる', (url, name) => {
+  ])('%s はポートを落とし、ホスト名なら逆順にする', (url, name) => {
     expect(serverCardName(url)).toBe(name)
     expect(name).toMatch(NAME_PATTERN)
   })

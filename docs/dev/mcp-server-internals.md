@@ -68,7 +68,7 @@ SDK は v2 系(`@modelcontextprotocol/server`)。1 つのエンドポイント(`
 
 - 認証なしで返すので、インスタンスで共通の値だけを載せる(`buildServerCard`、`src/lib/mcp/mcp-server-card.ts`)
   - `name` は `BETTER_AUTH_URL` のホスト名を逆順にしたもの + `/devuntu`(例: `jp.example.devuntu/devuntu`)。
-    セルフホストなのでソフトウェアではなくインスタンスを指す。形式が `:` を許さないのでポートは落とす
+    セルフホストなのでソフトウェアではなくインスタンスを指す。形式が `:` を許さないのでポートは落とし、IP アドレスは逆順にしない
   - `version` は `package.json` の値をそのまま載せる
   - `remotes` は `streamable-http` の `/api/mcp` 1 件。`supportedProtocolVersions` は `MCP_SUPPORTED_PROTOCOL_VERSIONS`
     (SDK が 2026 系の版の一覧を export していないため 2026-07-28 を明記し、`server/discover` とのずれは `tests/app/api/mcp-route.test.ts` で検出する)

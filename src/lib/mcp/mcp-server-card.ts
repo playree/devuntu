@@ -32,9 +32,11 @@ export const MCP_SUPPORTED_PROTOCOL_VERSIONS = ['2026-07-28', ...SUPPORTED_PROTO
  * 形式は `^[a-zA-Z0-9.-]+/[a-zA-Z0-9._-]+$` で `:` を含められないので、ポートは落とす
  */
 export const serverCardName = (url: string) => {
-  // IPv6 の `[::1]` のように形式に合わない文字は `-` に置き換える
-  const host = new URL(url).hostname.replace(/[^a-zA-Z0-9.-]/g, '-')
-  return `${host.split('.').reverse().join('.')}/devuntu`
+  const { hostname } = new URL(url)
+  // IP アドレスは逆順にすると別のアドレスに読めるのでそのまま使う。IPv6 の `[::1]` など形式に合わない文字は `-` に置き換える
+  const isIp = /^\d+(\.\d+){3}$/.test(hostname) || hostname.startsWith('[')
+  const host = isIp ? hostname : hostname.split('.').reverse().join('.')
+  return `${host.replace(/[^a-zA-Z0-9.-]/g, '-')}/devuntu`
 }
 
 export const buildServerCard = () => ({
