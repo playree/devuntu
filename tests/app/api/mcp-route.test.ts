@@ -5,8 +5,10 @@
 import { GET, POST } from '@/app/api/mcp/route'
 import { listAgentDelegations } from '@/lib/agent/agent-proxy'
 import { verifyAgentToken } from '@/lib/agent/agent-token'
+import { MCP_SUPPORTED_PROTOCOL_VERSIONS } from '@/lib/mcp/mcp-server-card'
 import { Client, StreamableHTTPClientTransport, type VersionNegotiationMode } from '@modelcontextprotocol/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import pkg from '../../../package.json'
 import { agentAuth, oauthAuth } from '../../helpers/resource-auth'
 
 vi.mock('@/lib/agent/agent-proxy', async (importOriginal) => ({
@@ -26,9 +28,19 @@ vi.mock('@/lib/oauth/oauth-resource', async (importOriginal) => ({
 
 const MCP_URL = 'http://localhost:3000/api/mcp'
 
-const connect = async (mode: VersionNegotiationMode) => {
+type JsonRpcResult = { result?: Record<string, unknown> }
+
+/** `onResponse` には JSON で返った応答の本文を渡す(SSE の応答は渡さない) */
+const connect = async (mode: VersionNegotiationMode, onResponse?: (method: string, body: JsonRpcResult) => void) => {
   const transport = new StreamableHTTPClientTransport(new URL(MCP_URL), {
-    fetch: (url, init) => POST(new Request(url, init)),
+    fetch: async (url, init) => {
+      const res = await POST(new Request(url, init))
+      if (onResponse && res.headers.get('Content-Type')?.includes('application/json')) {
+        const { method } = JSON.parse(String(init?.body)) as { method: string }
+        onResponse(method, await res.clone().json())
+      }
+      return res
+    },
     requestInit: { headers: { Authorization: 'Bearer test-jwt' } },
   })
   const client = new Client({ name: 'test-client', version: '1.0.0' }, { versionNegotiation: { mode } })
@@ -64,6 +76,40 @@ describe('/api/mcp', () => {
 
     const result = await client.callTool({ name: 'ping', arguments: {} })
     expect(result.content).toEqual([{ type: 'text', text: 'pong: test@example.com' }])
+  })
+
+  it('2026-07-28 の server/discover と tools/list に、利用者ごとのキャッシュ指定とサーバーのメタデータを載せる', async () => {
+    const results = new Map<string, Record<string, unknown> | undefined>()
+    const client = await connect({ pin: '2026-07-28' }, (method, body) => results.set(method, body.result))
+    clients.push(client)
+    await client.listTools()
+
+    for (const method of ['server/discover', 'tools/list']) {
+      expect(results.get(method)).toMatchObject({ ttlMs: 300000, cacheScope: 'private' })
+    }
+    // Server Card に載せる版の一覧が、実際に受ける版(2026 系は discover、2025 系は SDK の定数)と一致する
+    const discovered = results.get('server/discover')?.supportedVersions as string[]
+    expect(MCP_SUPPORTED_PROTOCOL_VERSIONS.filter((version) => version >= '2026')).toEqual(discovered)
+    expect(client.getServerVersion()).toMatchObject({
+      name: 'devuntu',
+      title: 'Devuntu',
+      version: pkg.version,
+      websiteUrl: 'http://localhost:3000/',
+      icons: [
+        { src: 'http://localhost:3000/icon-192.png', mimeType: 'image/png', sizes: ['192x192'] },
+        { src: 'http://localhost:3000/icon-512.png', mimeType: 'image/png', sizes: ['512x512'] },
+      ],
+    })
+  })
+
+  it('2025 系の応答にはキャッシュ指定を載せない', async () => {
+    const results = new Map<string, Record<string, unknown> | undefined>()
+    const client = await connect('legacy', (method, body) => results.set(method, body.result))
+    clients.push(client)
+    await client.listTools()
+
+    expect(results.get('tools/list')).not.toHaveProperty('ttlMs')
+    expect(client.getServerVersion()?.version).toBe(pkg.version)
   })
 
   it('2025 系の応答は SSE ではなく JSON 1 本で返す', async () => {

@@ -8,6 +8,14 @@ import { type McpEventsOptions, ticketEventsExtension } from '@/lib/mcp/mcp-even
 import { registerFileTools } from '@/lib/mcp/mcp-file'
 import { registerImageTools } from '@/lib/mcp/mcp-image'
 import { mcpInstructions } from '@/lib/mcp/mcp-instructions'
+import {
+  MCP_LIST_CACHE_HINT,
+  MCP_SERVER_DESCRIPTION,
+  MCP_SERVER_TITLE,
+  MCP_SERVER_VERSION,
+  mcpServerIcons,
+  mcpWebsiteUrl,
+} from '@/lib/mcp/mcp-server-info'
 import { registerSkillTools } from '@/lib/mcp/mcp-skill'
 import { registerReportCriteriaTool, registerSetAgentModeTool, registerTicketTools } from '@/lib/mcp/mcp-ticket-tools'
 import { guardMcpToolErrors } from '@/lib/mcp/mcp-tool-error'
@@ -44,9 +52,18 @@ const SERVER_NAME = {
  */
 export const createDevuntuMcpServer = (auth: ResourceAuth, opts?: { events?: McpEventsOptions }) => {
   const server = new McpServer(
-    { name: SERVER_NAME[auth.kind], version: '1.0.0' },
+    {
+      name: SERVER_NAME[auth.kind],
+      title: MCP_SERVER_TITLE,
+      version: MCP_SERVER_VERSION,
+      description: MCP_SERVER_DESCRIPTION,
+      websiteUrl: mcpWebsiteUrl(),
+      icons: mcpServerIcons(),
+    },
     {
       instructions: mcpInstructions(auth.kind, auth.delegations),
+      // 2026-07-28 の応答にだけ載る(2025 系の応答には SDK が付けない)
+      cacheHints: { 'tools/list': MCP_LIST_CACHE_HINT, 'server/discover': MCP_LIST_CACHE_HINT },
       /**
        * ツールの一覧は接続(リクエスト)ごとに決まり、途中で変わったことを知らせる手段を持たない。
        * listChanged を出さなければ、2026-07-28 の `subscriptions/listen` は受け付けた直後に閉じる(張りっぱなしのストリームを作らない)

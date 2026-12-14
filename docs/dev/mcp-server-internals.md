@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: MCP サーバーの仕組み(開発者向け)
-updated: 2026-12-09
+updated: 2026-12-14
 ---
 
 # MCP サーバーの仕組み(開発者向け)
@@ -54,6 +54,30 @@ SDK は v2 系(`@modelcontextprotocol/server`)。1 つのエンドポイント(`
 - ツールの一覧は接続ごとに決まり、変化を知らせる手段が無いので `tools.listChanged` は `false` を名乗る。
   2026-07-28 の `subscriptions/listen` は、応じられる通知が無いため受け付けた直後に閉じる(張りっぱなしのストリームを作らない)。
   チケットの変化を知らせる手段は [チケットのイベント](#チケットのイベントmcp-events) を使う
+- 2026-07-28 の `tools/list` と `server/discover` の結果には `ttlMs: 300000`(5 分)と `cacheScope: 'private'` を付ける
+  (`MCP_LIST_CACHE_HINT`、`src/lib/mcp/mcp-server-info.ts`。SDK の `cacheHints` で指定し、2025 系の応答には SDK が付けない)。
+  ツールの一覧と instructions は接続の種類と委任で変わるので共有キャッシュに載せない。委任を変えてから一覧に出るまで最大 5 分遅れるが、
+  実行時に `requireDelegate` などで判定し直すので権限は緩まない
+- `serverInfo` には `name`(上記)のほか、`title` / `description` / `websiteUrl` / `icons`(`public/icon-192.png` と `icon-512.png`)と
+  `package.json` の `version` を載せる。値は Server Card と共通(`src/lib/mcp/mcp-server-info.ts`)
+
+## Server Card
+
+`/api/mcp/server-card`(`src/app/api/mcp/server-card/route.ts`)は、MCP Server Card(SEP-2127、`modelcontextprotocol/ext-server-card`)を返す。
+置き場所は仕様が予約している「MCP エンドポイント + `/server-card`」。仕様の段階は出典により Beta / Experimental と食い違っていて、形式はまだ変わりうる。
+
+- 認証なしで返すので、インスタンスで共通の値だけを載せる(`buildServerCard`、`src/lib/mcp/mcp-server-card.ts`)
+  - `name` は `BETTER_AUTH_URL` のホスト名を逆順にしたもの + `/devuntu`(例: `jp.example.devuntu/devuntu`)。
+    セルフホストなのでソフトウェアではなくインスタンスを指す。形式が `:` を許さないのでポートは落とす
+  - `version` は `package.json` の値をそのまま載せる
+  - `remotes` は `streamable-http` の `/api/mcp` 1 件。`supportedProtocolVersions` は `MCP_SUPPORTED_PROTOCOL_VERSIONS`
+    (SDK が 2026 系の版の一覧を export していないため 2026-07-28 を明記し、`server/discover` とのずれは `tests/app/api/mcp-route.test.ts` で検出する)
+- 載せないもの: ツールの一覧、利用者ごとの情報、資格情報(仕様で禁止)。認証は 401 と保護リソースメタデータで案内できるので `headers` も載せない
+- 応答: `Content-Type: application/mcp-server-card+json`、`Cache-Control: public, max-age=3600`、`ETag`(本文の sha256)。
+  `If-None-Match` が一致(`*` / 弱い比較を含む)すれば 304
+- CORS: `Access-Control-Allow-Origin: *` / `Allow-Methods: GET` / `Allow-Headers: Content-Type, If-None-Match` / `Expose-Headers: ETag`。`OPTIONS` は 204
+- 仕様が SHOULD とするレート制限は設けない。中身が静的でキャッシュも効くため
+- AI Catalog(`/.well-known/ai-catalog.json`)は別仕様の草案なので出していない
 
 ## チケットのイベント(MCP Events)
 
