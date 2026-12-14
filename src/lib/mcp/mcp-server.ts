@@ -11,6 +11,7 @@ import { mcpInstructions } from '@/lib/mcp/mcp-instructions'
 import {
   MCP_LIST_CACHE_HINT,
   MCP_SERVER_DESCRIPTION,
+  MCP_SERVER_INSTANCE_NAME,
   MCP_SERVER_TITLE,
   MCP_SERVER_VERSION,
   mcpServerIcons,
@@ -37,10 +38,10 @@ import { McpServer } from '@modelcontextprotocol/server'
  */
 
 /**
- * MCP クライアントへ登録されるサーバー名。人間の経路はどちらも `devuntu` を名乗る。
+ * 2025 系の `initialize` で返すサーバー名。人間の経路はどちらも `devuntu` を名乗る。
  * 網羅を強制して、認証経路が増えたときにここの見直しをコンパイルエラーで気付けるようにする。
  */
-const SERVER_NAME = {
+const LEGACY_SERVER_NAME = {
   oauth: MCP_SERVER_NAME,
   pat: MCP_SERVER_NAME,
   agent: AGENT_MCP_SERVER_NAME,
@@ -50,10 +51,13 @@ const SERVER_NAME = {
  * `events` を渡すと MCP Events 拡張(チケットのイベントの購読)を載せる。
  * 2026-07-28 の接続でだけ渡す(2025 系の応答は JSON 1 本で、push を流せない)
  */
-export const createDevuntuMcpServer = (auth: ResourceAuth, opts?: { events?: McpEventsOptions }) => {
+export const createDevuntuMcpServer = (
+  auth: ResourceAuth,
+  opts?: { protocolEra?: 'legacy' | 'modern'; events?: McpEventsOptions },
+) => {
   const server = new McpServer(
     {
-      name: SERVER_NAME[auth.kind],
+      name: opts?.protocolEra === 'modern' ? MCP_SERVER_INSTANCE_NAME : LEGACY_SERVER_NAME[auth.kind],
       title: MCP_SERVER_TITLE,
       version: MCP_SERVER_VERSION,
       description: MCP_SERVER_DESCRIPTION,

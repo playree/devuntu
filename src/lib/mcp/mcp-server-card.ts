@@ -9,6 +9,7 @@
 import { MCP_RESOURCE } from '@/lib/auth/mcp-scope'
 import {
   MCP_SERVER_DESCRIPTION,
+  MCP_SERVER_INSTANCE_NAME,
   MCP_SERVER_TITLE,
   MCP_SERVER_VERSION,
   mcpServerIcons,
@@ -26,22 +27,9 @@ export const SERVER_CARD_CONTENT_TYPE = 'application/mcp-server-card+json'
  */
 export const MCP_SUPPORTED_PROTOCOL_VERSIONS = ['2026-07-28', ...SUPPORTED_PROTOCOL_VERSIONS]
 
-/**
- * カードの `name`(`<逆順のホスト名>/devuntu`)。
- * セルフホストなのでソフトウェアではなくインスタンスを指す名前にする。
- * 形式は `^[a-zA-Z0-9.-]+/[a-zA-Z0-9._-]+$` で `:` を含められないので、ポートは落とす
- */
-export const serverCardName = (url: string) => {
-  const { hostname } = new URL(url)
-  // IP アドレスは逆順にすると別のアドレスに読めるのでそのまま使う。IPv6 の `[::1]` など形式に合わない文字は `-` に置き換える
-  const isIp = /^\d+(\.\d+){3}$/.test(hostname) || hostname.startsWith('[')
-  const host = isIp ? hostname : hostname.split('.').reverse().join('.')
-  return `${host.replace(/[^a-zA-Z0-9.-]/g, '-')}/devuntu`
-}
-
 export const buildServerCard = () => ({
   $schema: SERVER_CARD_SCHEMA,
-  name: serverCardName(MCP_RESOURCE),
+  name: MCP_SERVER_INSTANCE_NAME,
   version: MCP_SERVER_VERSION,
   title: MCP_SERVER_TITLE,
   description: MCP_SERVER_DESCRIPTION,

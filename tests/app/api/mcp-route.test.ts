@@ -3,6 +3,7 @@
  */
 
 import { GET, POST } from '@/app/api/mcp/route'
+import { GET as getServerCard } from '@/app/api/mcp/server-card/route'
 import { listAgentDelegations } from '@/lib/agent/agent-proxy'
 import { verifyAgentToken } from '@/lib/agent/agent-token'
 import { MCP_SUPPORTED_PROTOCOL_VERSIONS } from '@/lib/mcp/mcp-server-card'
@@ -31,7 +32,13 @@ const MCP_URL = 'http://localhost:3000/api/mcp'
 type JsonRpcResult = { result?: Record<string, unknown> }
 
 /** `onResponse` には JSON で返った応答の本文を渡す(SSE の応答は渡さない) */
-const connect = async (mode: VersionNegotiationMode, onResponse?: (method: string, body: JsonRpcResult) => void) => {
+const connect = async (
+  mode: VersionNegotiationMode,
+  {
+    token = 'test-jwt',
+    onResponse,
+  }: { token?: string; onResponse?: (method: string, body: JsonRpcResult) => void } = {},
+) => {
   const transport = new StreamableHTTPClientTransport(new URL(MCP_URL), {
     fetch: async (url, init) => {
       const res = await POST(new Request(url, init))
@@ -47,7 +54,7 @@ const connect = async (mode: VersionNegotiationMode, onResponse?: (method: strin
       }
       return res
     },
-    requestInit: { headers: { Authorization: 'Bearer test-jwt' } },
+    requestInit: { headers: { Authorization: `Bearer ${token}` } },
   })
   const client = new Client({ name: 'test-client', version: '1.0.0' }, { versionNegotiation: { mode } })
   await client.connect(transport)
@@ -69,7 +76,6 @@ describe('/api/mcp', () => {
     clients.push(client)
 
     expect(client.getProtocolEra()).toBe(era)
-    expect(client.getServerVersion()?.name).toBe('devuntu')
     // 一覧の変化を知らせないので、2026-07-28 の subscriptions/listen を張りっぱなしにさせない
     expect(client.getServerCapabilities()?.tools?.listChanged).toBe(false)
     // イベントの購読(push)は 2026-07-28 の接続でだけ出す(2025 系の応答は JSON 1 本で流せない)
@@ -84,9 +90,24 @@ describe('/api/mcp', () => {
     expect(result.content).toEqual([{ type: 'text', text: 'pong: test@example.com' }])
   })
 
+  it.each([
+    ['OAuth', 'test-jwt'],
+    ['エージェントトークン', 'devuntu_agent_test'],
+  ])('2026-07-28 の server/discover と Server Card は同じ name を返す(%s)', async (_, token) => {
+    const card = await getServerCard(new Request(`${MCP_URL}/server-card`)).json()
+    const client = await connect({ pin: '2026-07-28' }, { token })
+    clients.push(client)
+
+    expect(card.name).toBe('localhost/devuntu')
+    expect(client.getServerVersion()?.name).toBe(card.name)
+  })
+
   it('2026-07-28 の server/discover と tools/list に、利用者ごとのキャッシュ指定とサーバーのメタデータを載せる', async () => {
     const results = new Map<string, Record<string, unknown> | undefined>()
-    const client = await connect({ pin: '2026-07-28' }, (method, body) => results.set(method, body.result))
+    const client = await connect(
+      { pin: '2026-07-28' },
+      { onResponse: (method, body) => results.set(method, body.result) },
+    )
     clients.push(client)
     await client.listTools()
 
@@ -97,7 +118,6 @@ describe('/api/mcp', () => {
     const discovered = results.get('server/discover')?.supportedVersions as string[]
     expect(MCP_SUPPORTED_PROTOCOL_VERSIONS.filter((version) => version >= '2026')).toEqual(discovered)
     expect(client.getServerVersion()).toMatchObject({
-      name: 'devuntu',
       title: 'Devuntu',
       version: pkg.version,
       websiteUrl: 'http://localhost:3000/',
@@ -110,7 +130,7 @@ describe('/api/mcp', () => {
 
   it('2025 系の応答にはキャッシュ指定を載せない', async () => {
     const results = new Map<string, Record<string, unknown> | undefined>()
-    const client = await connect('legacy', (method, body) => results.set(method, body.result))
+    const client = await connect('legacy', { onResponse: (method, body) => results.set(method, body.result) })
     clients.push(client)
     await client.listTools()
 

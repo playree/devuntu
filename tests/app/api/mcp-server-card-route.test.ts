@@ -35,7 +35,7 @@ describe('/api/mcp/server-card', () => {
 
   it.each([
     ['同じ ETag', (etag: string) => etag],
-    ['弱い ETag を含む列挙', (etag: string) => `"other", W/${etag}`],
+    ['カンマを含む ETag と一致する弱い ETag の列挙', (etag: string) => `"old,*,tag", W/${etag}`],
     ['*', () => '*'],
   ])('If-None-Match が一致すれば 304(%s)', (_, ifNoneMatch) => {
     const etag = GET(new Request(CARD_URL)).headers.get('ETag')!
@@ -45,8 +45,8 @@ describe('/api/mcp/server-card', () => {
     expect(res.headers.get('ETag')).toBe(etag)
   })
 
-  it('If-None-Match が一致しなければ 200', () => {
-    const res = GET(new Request(CARD_URL, { headers: { 'If-None-Match': '"other"' } }))
+  it.each(['"other"', '"old,*,tag"', '"other", *'])('If-None-Match が一致しなければ 200(%s)', (ifNoneMatch) => {
+    const res = GET(new Request(CARD_URL, { headers: { 'If-None-Match': ifNoneMatch } }))
 
     expect(res.status).toBe(200)
   })

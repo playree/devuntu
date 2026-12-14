@@ -14,14 +14,27 @@ const CORS_HEADERS = {
   'Access-Control-Expose-Headers': 'ETag',
 }
 
+const matchesEtag = (ifNoneMatch: string, etag: string) => {
+  if (ifNoneMatch === '*') {
+    return true
+  }
+
+  // RFC 9110 の entity-tag。引用符内のカンマはタグの一部で、弱い比較では W/ を除く
+  for (const [, tag] of ifNoneMatch.matchAll(/[ \t]*(?:(?:W\/)?("[\x21\x23-\x7e\x80-\xff]*")[ \t]*)?(?:,|$)/gy)) {
+    if (tag === etag) {
+      return true
+    }
+  }
+  return false
+}
+
 export const GET = (request: Request) => {
   const body = JSON.stringify(buildServerCard())
   const etag = `"${createHash('sha256').update(body).digest('base64url')}"`
   const headers = { ...CORS_HEADERS, 'Cache-Control': 'public, max-age=3600', ETag: etag }
 
   const ifNoneMatch = request.headers.get('if-none-match')
-  const matches = (tag: string) => tag === '*' || tag.replace(/^W\//, '') === etag
-  if (ifNoneMatch?.split(',').some((tag) => matches(tag.trim()))) {
+  if (ifNoneMatch !== null && matchesEtag(ifNoneMatch, etag)) {
     return new Response(null, { status: 304, headers })
   }
   return new Response(body, { headers: { ...headers, 'Content-Type': SERVER_CARD_CONTENT_TYPE } })

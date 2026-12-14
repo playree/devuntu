@@ -26,8 +26,7 @@ export const DUPLICATED_MCP_TOKEN_NAME = 'DUPLICATED_MCP_TOKEN_NAME'
 export const MCP_TOKEN_LIMIT_REACHED = 'MCP_TOKEN_LIMIT_REACHED'
 
 /**
- * MCP サーバー名(`mcp-server.ts` が名乗る `serverInfo.name`)。
- * 登録コマンドの表示と実際の名乗りをずらさないため、双方からこれを読む。
+ * MCP クライアントへの登録名と、2025 系の `initialize` で返す `serverInfo.name`。
  */
 export const MCP_SERVER_NAME = 'devuntu'
 export const AGENT_MCP_SERVER_NAME = 'devuntu-agent'
