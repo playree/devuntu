@@ -193,7 +193,8 @@ MCP Events 拡張(`io.modelcontextprotocol/events`)に対応したクライア�
 MCP の Skills 拡張(`io.modelcontextprotocol/skills`)に対応したクライアントには、Wiki の設計書の書き方を教える markdown-design-doc スキルを
 `/api/mcp` から配る。運用で気にすることは次のとおり。
 
-- 設定は不要。接続の3経路(ブラウザ認可 / ユーザーの MCP トークン / エージェントトークン)と、どのプロトコル版の接続にも出す
+- Devuntu 側の追加設定は不要。接続の3経路(ブラウザ認可 / ユーザーの MCP トークン / エージェントトークン)と、どのプロトコル版の接続にも出す。
+  クライアント側の利用条件は [AI との連携](../guide/ai.md#wiki-を-ai-から使う)を参照
 - 配るのはアプリに同梱されたスキルだけで、読み取りのみ(ボードや利用者のデータは含まず、書き込みも無い)。版は Devuntu の更新で変わる
 - 対応していないクライアント向けの、手元に入れる手順(`get_skill_install_guide`)と `/api/skills` はそのまま使える([公開の設定](#公開の設定))
 - スキルを読み込めなかったときはサーバーログに `mcp skills not loaded` を出し、スキル無しで MCP を動かし続ける

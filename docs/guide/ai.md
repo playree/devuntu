@@ -256,14 +256,15 @@ AI へのインプットは、この2つと、次の[ナレッジとメモリ](#
   種類を省いて新しく作ると、本文の front matter に `type: design_doc` があれば設計書になる。既存のページは種類を省けば変わらない。
   本文を空のまま設計書を作ったときや、本文を書き換えずに種類だけを設計書へ変えたときに front matter が無ければ、最小の front matter が入る。
   [設計書スペース](user-guide.md#設計書スペース)では、種類を省くと常に設計書になり、通常のページは作れない
-  - [Markdown Design Doc Viewer](https://github.com/playree/markdown-design-doc-viewer) の markdown-design-doc スキルを入れた AI ツールなら、
+  - [Markdown Design Doc Viewer](https://github.com/playree/markdown-design-doc-viewer) の markdown-design-doc スキルを使える AI ツールなら、
     「ログイン機能の設計書を DOCS に書いて」のように頼むと、図と見出しを結び付けた設計書を書いて保存できる
-  - MCP のスキル配信(Skills 拡張)に対応した AI ツールでは、Devuntu をつなぐだけでスキルが使えるようになる(入れる作業は要らない)。
-    Devuntu が Wiki の表示と同じ版のスキルを配り、AI ツールは設計書を書くときにそれを読み込む。自動運用のエージェントの接続にも配る
-  - 対応していない AI ツールでも、スキルは Devuntu の MCP 経由で入れられる。AI ツールに「markdown-design-doc スキルを入れて」と頼むと、入れる場所
+  - AI ツールで MCP のスキル配信(Skills 拡張)が有効なら、Devuntu が配るスキルを使える。Devuntu は Wiki の表示と同じ版を配り、AI ツールは設計書を書くときに読み込む。
+    Claude Code に Team / Enterprise プランで `/login` した場合は、組織の管理者が MCP のスキル配信を有効にする必要がある。
+    [Claude Code の組織向け設定](https://code.claude.com/docs/en/mcp#turn-on-mcp-skills-for-organizations)
+  - MCP のスキル配信を利用できない場合は、`get_skill_install_guide` の手順で手元に入れられる。AI ツールに「markdown-design-doc スキルを入れて」と頼むと、入れる場所
     (すべてのプロジェクト / そのプロジェクト)を確かめてから、Wiki の表示と同じ版のスキルを Devuntu から取得して置く。
     Devuntu に届けばよいので、インターネットに出られない環境でも入れられる。既に入っているスキルは、それより古いときだけ(確認のうえ)置き換える。
-    スキルが無い AI ツールに設計書を頼んだときも、入れるかどうかを AI が尋ねる(自動運用のエージェントは入れない。ランナーのマシンには人が入れておく)
+    スキルが無い AI ツールに設計書を頼んだときも、入れるかどうかを AI が尋ねる。自動運用のエージェントには [ランナーのセットアップ手順](../admin/agent-runner.md#セットアップ)を使う
   - ファイルを書けない claude.ai などでは、AI が示す zip(GitHub のリリース)をダウンロードし、スキルの設定からアップロードする
 
 ナレッジとの使い分け: ナレッジ・メモリは「そのボードで作業する AI のための短いメモ」で、索引が毎回 AI に渡る。
