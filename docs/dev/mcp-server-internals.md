@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: MCP サーバーの仕組み(開発者向け)
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 
 # MCP サーバーの仕組み(開発者向け)
@@ -67,7 +67,8 @@ SDK は v2 系(`@modelcontextprotocol/server`)。1 つのエンドポイント(`
 
 - 認証なしで返すので、インスタンスで共通の値だけを載せる(`buildServerCard`、`src/lib/mcp/mcp-server-card.ts`)
   - `name` は `BETTER_AUTH_URL` のホスト名を逆順にしたもの + `/devuntu`(例: `jp.example.devuntu/devuntu`)。
-    `MCP_SERVER_INSTANCE_NAME` を `server/discover` と共有する。形式が `:` を許さないのでポートは落とし、IP アドレスは逆順にしない
+    `MCP_SERVER_INSTANCE_NAME` を `server/discover` と共有する。形式が `:` を許さないのでポートは落とし、IP アドレスは逆順にしない。
+    上限の 200 文字を超える長いホスト名は、先頭を残して末尾をホスト名の sha256(16 桁)に置き換える
   - `version` は `package.json` の値をそのまま載せる
   - `remotes` は `streamable-http` の `/api/mcp` 1 件。`supportedProtocolVersions` は `MCP_SUPPORTED_PROTOCOL_VERSIONS`
     (SDK が 2026 系の版の一覧を export していないため 2026-07-28 を明記し、`server/discover` とのずれは `tests/app/api/mcp-route.test.ts` で検出する)
