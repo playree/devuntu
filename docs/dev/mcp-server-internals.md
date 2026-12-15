@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: MCP サーバーの仕組み(開発者向け)
-updated: 2026-12-09
+updated: 2026-12-15
 ---
 
 # MCP サーバーの仕組み(開発者向け)
@@ -30,9 +30,8 @@ MCP サーバーの認証の振り分け・ツールの入力仕様・実装上�
 - 2FA 必須の運用(`requiresTwoFaSetup()`)で 2FA を設定していない人のユーザートークン / OAuth アクセストークンは `invalid_token` にする。
   画面と認可の入口だけで止めると、必須にする前に発行したトークンや refresh で取り直したトークンが使い続けられるため。
   エージェントは 2FA を持てないので、エージェントトークンには掛けない
-- クライアントへ返す MCP サーバー名(`serverInfo.name`)は `auth.kind` に応じて出し分けている(`src/lib/mcp/mcp-server.ts`)。
-  人間は経路によらず `devuntu`、AIエージェントは `devuntu-agent` を名乗るので、`claude mcp list` の表示や登録コマンドの時点で
-  自動運用の経路を取り違えにくい
+- MCP クライアントへの登録名と 2025 系の `initialize` が返す `serverInfo.name` は、人間の経路では `devuntu`、AI エージェントでは `devuntu-agent`。
+  2026-07-28 の `server/discover` は、どの認証経路でも [Server Card](#server-card) と同じインスタンス名を `serverInfo.name` に返す
 
 ## 対応プロトコル版とトランスポート
 
@@ -54,6 +53,32 @@ SDK は v2 系(`@modelcontextprotocol/server`)。1 つのエンドポイント(`
 - ツールの一覧は接続ごとに決まり、変化を知らせる手段が無いので `tools.listChanged` は `false` を名乗る。
   2026-07-28 の `subscriptions/listen` は、応じられる通知が無いため受け付けた直後に閉じる(張りっぱなしのストリームを作らない)。
   チケットの変化を知らせる手段は [チケットのイベント](#チケットのイベントmcp-events) を使う
+- 2026-07-28 の `tools/list` と `server/discover` の結果には `ttlMs: 300000`(5 分)と `cacheScope: 'private'` を付ける
+  (`MCP_LIST_CACHE_HINT`、`src/lib/mcp/mcp-server-info.ts`。SDK の `cacheHints` で指定し、2025 系の応答には SDK が付けない)。
+  ツールの一覧と instructions は接続の種類と委任で変わるので共有キャッシュに載せない。委任を変えてから一覧に出るまで最大 5 分遅れるが、
+  実行時に `requireDelegate` などで判定し直すので権限は緩まない
+- `serverInfo` には `name`(上記)のほか、`title` / `description` / `websiteUrl` / `icons`(`public/icon-192.png` と `icon-512.png`)と
+  `package.json` の `version` を載せる。値は Server Card と共通(`src/lib/mcp/mcp-server-info.ts`)
+
+## Server Card
+
+`/api/mcp/server-card`(`src/app/api/mcp/server-card/route.ts`)は、MCP Server Card(SEP-2127、`modelcontextprotocol/ext-server-card`)を返す。
+置き場所は仕様が予約している「MCP エンドポイント + `/server-card`」。仕様の段階は出典により Beta / Experimental と食い違っていて、形式はまだ変わりうる。
+
+- 認証なしで返すので、インスタンスで共通の値だけを載せる(`buildServerCard`、`src/lib/mcp/mcp-server-card.ts`)
+  - `name` は `BETTER_AUTH_URL` のホスト名を逆順にしたもの + `/devuntu`(例: `jp.example.devuntu/devuntu`)。
+    `MCP_SERVER_INSTANCE_NAME` を `server/discover` と共有する。形式が `:` を許さないのでポートは落とし、IP アドレスは逆順にしない。
+    上限の 200 文字を超える長いホスト名は、先頭を残して末尾をホスト名の sha256(16 桁)に置き換える
+  - `version` は `package.json` の値をそのまま載せる
+  - `remotes` は `streamable-http` の `/api/mcp` 1 件。`supportedProtocolVersions` は `MCP_SUPPORTED_PROTOCOL_VERSIONS`
+    (SDK が 2026 系の版の一覧を export していないため 2026-07-28 を明記し、`server/discover` とのずれは `tests/app/api/mcp-route.test.ts` で検出する)
+- 載せないもの: ツールの一覧、利用者ごとの情報、資格情報(仕様で禁止)。認証は 401 と保護リソースメタデータで案内できるので `headers` も載せない
+- 応答: `Content-Type: application/mcp-server-card+json`、`Cache-Control: public, max-age=3600`、`ETag`(本文の sha256)。
+  `If-None-Match` が一致(`*` / 弱い比較を含む)すれば 304
+- `$schema` は仕様指定の URL を返す。公式ホストで未公開の間は、[仕様リポジトリの `schema.json`](https://github.com/modelcontextprotocol/ext-server-card/blob/main/schema.json) を使って検証できる
+- CORS: `Access-Control-Allow-Origin: *` / `Allow-Methods: GET` / `Allow-Headers: Content-Type, If-None-Match` / `Expose-Headers: ETag`。`OPTIONS` は 204
+- 仕様が SHOULD とするレート制限は設けない。中身が静的でキャッシュも効くため
+- AI Catalog(`/.well-known/ai-catalog.json`)は別仕様の草案なので出していない
 
 ## チケットのイベント(MCP Events)
 
@@ -121,7 +146,7 @@ SDK は v2 系(`@modelcontextprotocol/server`)。1 つのエンドポイント(`
 
 ### push(`events/stream`)
 
-- 2026-07-28 の接続でだけ拡張を載せる(`createDevuntuMcpServer(auth, { events })`)。2025 系の経路は応答が JSON 1 本で、push を流せないため
+- 2026-07-28 の接続でだけ拡張を載せる(`createDevuntuMcpServer(auth, { protocolEra: 'modern', events })`)。2025 系の経路は応答が JSON 1 本で、push を流せないため
 - ハンドラの中で `ctx.mcpReq.notify` を使うと、SDK が応答を SSE に切り替える。`active` → `event` … → `heartbeat` の順に送り、すべてに購読の ID(`_meta`)を付ける
 - `active` には次のイベントを送る前に保存できるカーソルを載せる。その直後に切断しても、再接続すれば未受信のイベントを取得できる
 - 合図か 3 秒の早い方で読み直す。heartbeat は要求値を 10〜60 秒に丸める(既定 30 秒)

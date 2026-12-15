@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: 画面一覧とアクセス制御
-updated: 2026-12-07
+updated: 2026-12-14
 ---
 
 # 画面一覧とアクセス制御
@@ -129,6 +129,7 @@ Better Auth の `admin()` プラグインのエンドポイントは `disabledPa
 | `/.well-known/oauth-protected-resource/api/mcp`    | 認証不要(RFC 9728 保護リソースメタデータ)                                                                                                                                                                                                                                                                                                                                                                        |
 | `/api/auth/oauth2/register`                        | 認証不要(RFC 7591 動的クライアント登録)。`OIDC_DCR_ENABLED` 時のみ。戻り先はループバック・private-use スキームと `OIDC_DCR_ALLOWED_REDIRECT_URIS` に限る                                                                                                                                                                                                                                                         |
 | `/api/mcp`                                         | アクセストークン必須(未提示・無効は401、スコープ不足は403。いずれも `WWW-Authenticate` を返す)                                                                                                                                                                                                                                                                                                                   |
+| `/api/mcp/server-card`                             | **認証不要**。MCP Server Card(接続前に取得するサーバーのメタデータ)を返す(GET / OPTIONS)。CORS を開き、ETag で再検証させる。中身は [mcp-server-internals.md](mcp-server-internals.md#server-card)                                                                                                                                                                                                                |
 | `/api/health`                                      | 認証不要(ヘルスチェック)                                                                                                                                                                                                                                                                                                                                                                                         |
 | `/api/agent/status`                                | エージェント用トークン必須(POST)。稼働条件と処理対象チケットを返す                                                                                                                                                                                                                                                                                                                                               |
 | `/api/agent/runs`                                  | エージェント用トークン必須。POST: 実行の開始を記録(任意の `requestId` で再送を照合)。GET: 自分の実行の一覧(`status` / `ticketId` / `requestId` / `limit` で絞り込み)                                                                                                                                                                                                                                             |
