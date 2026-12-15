@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: MCP ツールのリファレンス(開発者向け)
-updated: 2026-12-09
+updated: 2026-12-15
 ---
 
 # MCP ツールのリファレンス(開発者向け)
@@ -385,7 +385,8 @@ everyone は全員に公開する文書として作るものなので、エー�
     無ければ `page` にする(markdown-design-doc スキルが書いた設計書をそのまま保存できるように)。更新で省くと種類は変えない。
     更新では本文から種類を推定しない(画面で通常に戻したページを、AI の本文の書き換えで設計書へ戻さないため)。
     本文を空で設計書を作ったとき・更新で本文を渡さずに種類だけを設計書へ変えて本文に front matter が無いときは、最小の front matter(`type: design_doc` とタイトル)を先頭に入れる(本文を渡したときはそのまま使う)
-  - description で、markdown-design-doc スキルで書くよう促す。人の経路では、スキルが無ければ `get_skill_install_guide` で入れられることを利用者に提案させる
+  - description で、markdown-design-doc スキルで書くよう促し、このサーバーが MCP スキル(`skill://markdown-design-doc/SKILL.md`)として配っていることを添える。
+    人の経路では、ホストがスキルを読み込まなければ `get_skill_install_guide` で入れられることを利用者に提案させる
   - 設計書スペース(区分 `type` が `design_doc`)では、作成で `type` を省くと本文によらず `design_doc` にする。
     `type: page` での作成・更新は `WIKI_PAGE_TYPE_NOT_ALLOWED` のエラーにする(区分は作成後に変わらない)
   - アナウンス用スペース(区分 `type` が `announcement`)はページが平らで、並びは作成日時で決まる。
@@ -407,6 +408,27 @@ everyone は全員に公開する文書として作るものなので、エー�
 instructions には `wikiSpaces` の読み方(関係する文書を `search_wiki` / `get_wiki_page` で探して読む)だけを載せ、
 書き込みの作法(読んだ `updatedAt` を `expectedUpdatedAt` に渡す・部分修正は `edits` にする・利用者の依頼か同意があるときだけ書く)は
 `save_wiki_page` の description で伝える([mcp-server-internals.md](mcp-server-internals.md#届く文言))。
+
+## スキルの配信(MCP Skills)
+
+ツールではなく MCP の Skills 拡張([SEP-2640](https://modelcontextprotocol.io/seps/2640-skills-extension)、`io.modelcontextprotocol/skills`)で、
+`get_skill_install_guide` と同じ同梱のスキル(今は markdown-design-doc)を配る。対応ホストは利用者がファイルを置かなくても、
+スキルの名前と説明をモデルに見せ、使うときに `SKILL.md` を読み込む。
+
+- 接続の種類(OAuth / ユーザーの MCP トークン / エージェントトークン)とプロトコル(2025 系 / 2026-07-28)を問わず出す。読み取りだけで、書き込みは無い
+- capability は `extensions["io.modelcontextprotocol/skills"]: { directoryRead: true }`。あわせて `resources`(`listChanged: false`)を出す
+- 使うメソッド
+
+  | メソッド                   | 内容                                                                                                                                                          |
+  | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `skills/list`              | スキルの一覧。`uri`(`skill://markdown-design-doc/SKILL.md`)・front matter(`name` / `description` / `metadata`)・全ファイルの `uri` / `digest`(sha256)/ `size` |
+  | `skills/get`               | `SKILL.md` の URI を指定して 1 件                                                                                                                             |
+  | `resources/read`           | `skill://markdown-design-doc/<path>` のファイルの本文(`/api/skills/markdown-design-doc/<path>` と同じ)                                                        |
+  | `resources/directory/read` | スキルのフォルダの直下の一覧                                                                                                                                  |
+
+- 2026-07-28 の応答には `tools/list` と同じキャッシュ指定(`ttlMs: 300000` / `cacheScope: private`)を載せる
+- 仕組み(読み込み・失敗時の扱い)は [mcp-server-internals.md](mcp-server-internals.md#スキルの配信mcp-skills) を参照
+- Skills 拡張に対応していないクライアント(Codex・Cursor など)向けに、`get_skill_install_guide` と `/api/skills` は残す
 
 ## スキルのインストール
 
@@ -435,7 +457,8 @@ instructions には `wikiSpaces` の読み方(関係する文書を `search_wiki
   URL は `releases/latest` ではなく embed のバージョンのタグに固定する(同じリポジトリの Desktop app のリリースが Latest になると
   `latest/download` の zip が見つからないため)。embed を上げるときは、そのタグのリリースに zip があることを確かめる
 - エージェントの経路には出さない(入れる場所を確かめる相手がいないため)。`save_wiki_page` の description も、人の経路でだけ
-  スキルが無ければこのツールで入れられることを利用者へ提案させる
+  スキルが無ければこのツールで入れられることを利用者へ提案させる。エージェントには [Skills 拡張](#スキルの配信mcp-skills)で配る
+- description で、Skills 拡張でも配っていること(ホストがこのサーバーのスキルを一覧に出していれば入れなくてよいこと)を伝える
 
 ## 画像の添付
 

@@ -3,6 +3,7 @@ import { isAgentToken, verifyAgentToken } from '@/lib/agent/agent-token'
 import { MCP_SCOPE } from '@/lib/auth/mcp-scope'
 import { logger } from '@/lib/logger'
 import { createDevuntuMcpServer } from '@/lib/mcp/mcp-server'
+import { loadMcpSkills } from '@/lib/mcp/mcp-skills-extension'
 import { isMcpToken, verifyMcpToken } from '@/lib/mcp/mcp-token'
 import { MCP_RESOURCE_METADATA_URL } from '@/lib/oauth/oauth-metadata'
 import {
@@ -84,7 +85,7 @@ const jsonRpcError = (status: number, code: number, message: string) =>
  * 2025 系は `serveLegacy` が受けるので、ここでは受けない
  */
 const modernHandler = createMcpHandler(
-  ({ authInfo }) => {
+  async ({ authInfo }) => {
     const extra = authInfo?.extra?.[AUTH_KEY] as { auth: ResourceAuth; token: string } | undefined
     if (!extra) {
       throw new Error('mcp request without verified auth')
@@ -93,6 +94,7 @@ const modernHandler = createMcpHandler(
     return createDevuntuMcpServer(extra.auth, {
       protocolEra: 'modern',
       events: { reverify: async () => (await verifyToken(extra.token)).ok },
+      skills: await loadMcpSkills(),
     })
   },
   {
@@ -108,7 +110,7 @@ const modernHandler = createMcpHandler(
  * 2025 系(`initialize` で始まる)の経路。セッションを持たず応答は JSON 1 本にする
  */
 const serveLegacy = async (request: Request, auth: ResourceAuth): Promise<Response> => {
-  const server = createDevuntuMcpServer(auth)
+  const server = createDevuntuMcpServer(auth, { skills: await loadMcpSkills() })
   // ステートレストランスポートはリクエストごとに新規生成する必要がある
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,

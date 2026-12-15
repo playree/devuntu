@@ -80,6 +80,27 @@ SDK は v2 系(`@modelcontextprotocol/server`)。1 つのエンドポイント(`
 - 仕様が SHOULD とするレート制限は設けない。中身が静的でキャッシュも効くため
 - AI Catalog(`/.well-known/ai-catalog.json`)は別仕様の草案なので出していない
 
+## スキルの配信(MCP Skills)
+
+同梱のスキル(markdown-design-doc)を MCP の Skills 拡張(SEP-2640、`io.modelcontextprotocol/skills`)で配る。
+仕様の正本は [modelcontextprotocol/ext-skills](https://github.com/modelcontextprotocol/ext-skills)。メソッドと応答は
+[mcp-tools.md](mcp-tools.md#スキルの配信mcp-skills) を参照。
+
+- SDK の `SkillsExtension.load(memorySkillFiles(...))`(`@modelcontextprotocol/server/ext/skills`)でカタログを組み立てる
+  (`loadMcpSkills`、`src/lib/mcp/mcp-skills-extension.ts`)。ファイルは `/api/skills` と同じ `aiSkillFiles()`(`src/lib/ai-skill.ts`)で、
+  キーは `<スキル名>/<スキルのフォルダからのパス>`。URI は SDK の既定の `skill://` の下に接頭辞なしで置く(`skill://markdown-design-doc/SKILL.md`)
+- 同梱のファイルはプロセスの中で変わらないので、組み立て(front matter の解析・digest の計算)はプロセスで 1 回だけにして Promise をメモ化する。
+  `strict: true` で、スキルの問題(front matter の不備・上限超えなど)は警告ではなくエラーにする
+- 組み立てに失敗したらログ(`mcp skills not loaded`)を出し、スキル無しでサーバーを作る(ツールはそのまま使える)。
+  同梱物の不備でしか失敗しないので、再試行はしない
+- `createDevuntuMcpServer` は `skills` を受け取ると、生成直後に `attach` する。`attach` は `ServerExtension` ではないので `extensions` には入れない。
+  `/api/mcp` の 2026-07-28 と 2025 系の両方の経路で渡し、接続の種類は問わない
+- `attach` はスキルのファイルをリソーステンプレートとして登録する。SDK はリソースを登録すると `resources.listChanged` を既定で `true` にするので、
+  スキルを載せるときは `resources: { listChanged: false }` を明示する。`true` のままだと 2026-07-28 の `subscriptions/listen` が
+  `resourcesListChanged` に応じて、ストリームを張りっぱなしにしてしまう
+- 2026-07-28 の `skills/list` / `skills/get` / ファイルの読み込みには、`tools/list` と同じ `MCP_LIST_CACHE_HINT` を付ける
+  (SDK のクライアント `SkillsClient` は、2026-07-28 でキャッシュ指定の無い `skills/list` を不正として扱う)
+
 ## チケットのイベント(MCP Events)
 
 チケットで起きたこと(作成・状態・担当・エージェントの処理状態・コメント)を、MCP Events 拡張
@@ -166,7 +187,7 @@ SDK は v2 系(`@modelcontextprotocol/server`)。1 つのエンドポイント(`
 - `report_acceptance_criteria`(`registerReportCriteriaTool`)は人間の経路だけ。エージェントは受け入れ条件の結果を `finish_agent_task` の `criteria` で
   申告するので、一覧に出すと誤用のもとになる
 - `get_skill_install_guide`(`registerSkillTools`)も人間の経路だけ。スキルを入れる場所を利用者に確かめさせる手順なので、
-  利用者のいないエージェントには出さない
+  利用者のいないエージェントには出さない(スキル自体は [Skills 拡張](#スキルの配信mcp-skills)で全経路に配る)
 - `create_board` / `update_board`(`registerCreateBoardTool` / `registerUpdateBoardTool`、`src/lib/mcp/mcp-board-manage.ts`)と `set_agent_mode`(`registerSetAgentModeTool`)は人間の経路の操作。
   ボードを持つのも、エージェントモードを付けて自動実行を承認するのも人なので、エージェントには既定では出さない。
   エージェントの `create_ticket` には `agentMode` を出さず、`get_ticket` / `get_board` にも `canSetAgentMode` を載せない
