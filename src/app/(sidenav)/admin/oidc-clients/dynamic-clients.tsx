@@ -1,6 +1,7 @@
 'use client'
 
 import { ActionCell } from '@/components/action-cell'
+import { createEnumChip } from '@/components/enum-chip'
 import { OnOffChip } from '@/components/general/chip'
 import { FlexCol } from '@/components/general/flex'
 import { usePagingList } from '@/components/general/paging'
@@ -18,11 +19,11 @@ import { Table } from '@heroui/react'
 import { FC } from 'react'
 import { deleteOidcClient, getDynamicOidcClients, setOidcClientDisabled } from './server'
 
-/**
- * 動的クライアント登録(RFC 7591)で登録されたクライアント。
- * MCP クライアントのインストールごとに増えるので、追加・更新は無く、無効化と削除だけを用意する。
- * クライアント名は自己申告なので、判断できるようリダイレクトURIも並べる。
- */
+const { EnumChip: RegistrationMethodChip } = createEnumChip({
+  dcr: { item: 'oidc_registration_dcr', color: 'default' },
+  cimd: { item: 'oidc_registration_cimd', color: 'accent' },
+})
+
 export const DynamicOidcClients: FC = () => {
   const { t } = useLocale()
   const tz = useUserTimezone()
@@ -56,6 +57,7 @@ export const DynamicOidcClients: FC = () => {
             defaultWidth: '2fr',
           },
           { id: 'clientId', name: t('client_id'), allowsSorting: true, minWidth: 100 },
+          { id: 'registrationMethod', name: t('oidc_registration_method'), allowsSorting: true, minWidth: 94 },
           { id: 'redirectUri', name: t('redirect_uri'), allowsSorting: false, minWidth: 100 },
           { id: 'enabled', name: t('enabled'), allowsSorting: false, minWidth: 100 },
           { id: 'createdAt', name: t('created_at'), allowsSorting: true, minWidth: 110 },
@@ -65,7 +67,14 @@ export const DynamicOidcClients: FC = () => {
         {(item) => (
           <Table.Row key={item.clientId} id={item.clientId}>
             <Table.Cell>{item.clientName}</Table.Cell>
-            <Table.Cell className='font-mono text-xs'>{item.clientId}</Table.Cell>
+            <Table.Cell className='font-mono text-xs'>
+              <div className='truncate' title={item.clientId}>
+                {item.clientId}
+              </div>
+            </Table.Cell>
+            <Table.Cell>
+              <RegistrationMethodChip value={item.registrationMethod} />
+            </Table.Cell>
             <Table.Cell className='font-mono text-xs'>{item.redirectUri}</Table.Cell>
             <Table.Cell>
               <OnOffChip isState={item.enabled} />

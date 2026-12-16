@@ -476,6 +476,9 @@ export const ja: DefaultLocaleItems = {
   oidc_clients: 'OIDCクライアント',
   oidc_clients_dynamic: '動的登録',
   oidc_clients_manual: '手動登録',
+  oidc_registration_cimd: 'CIMD',
+  oidc_registration_dcr: 'DCR',
+  oidc_registration_method: '登録方式',
   ok: 'OK',
   opencode: 'OpenCode',
   otp: 'OTP',
@@ -898,6 +901,8 @@ export const ja: DefaultLocaleItems = {
   msg_confirm_rotate_url: '共有URLを再発行すると、現在のURLは無効になります。よろしいですか？',
   msg_confirm_unarchive_board: '${target} のアーカイブを解除します。',
   msg_confirm_unarchive_wiki_space: '${target} のアーカイブを解除します。',
+  msg_consent_cimd_host:
+    'アプリ名などの情報は ${host} が公開しています。心当たりのある操作から遷移した場合のみ許可してください。',
   msg_consent_invalid: 'この要求は無効か、有効期限が切れています。アプリから操作をやり直してください。',
   msg_consent_note: '許可すると、上記の情報がこのアプリに提供されます。',
   msg_consent_request: '${client} が次の情報へのアクセスを求めています。',
@@ -918,7 +923,7 @@ export const ja: DefaultLocaleItems = {
   msg_duplicated_template_name: '同じ名前のテンプレートが既に存在します。',
   msg_duplicated_wiki_space_key: 'このスペースキーは使用済みです。',
   msg_dynamic_oidc_clients:
-    'MCP クライアントが接続時に自分で登録したものです。インストールごとに増えるため、利用者数より多くなります。無効化すると新しい認可を止められ、削除すると発行済みのトークンと同意も消えます。',
+    '無効化すると認可・トークン発行・MCP へのアクセスが止まります。削除するとトークンと同意も消えます。CIMD のクライアントは次の認可要求で再登録されるため、接続を止めるには無効化してください。',
   msg_email_not_verified: 'Eメールが検証されていません。\n一度、Eメールでログインしてください。',
   msg_enter_otp: 'Eメールに届いた認証コードを入力してください。',
   msg_feature_unavailable: 'この機能は現在利用できません。',

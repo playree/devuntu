@@ -26,6 +26,7 @@ export const ConsentClient: FC<{
   isValid: boolean
   /** 動的登録されたクライアント(管理者が承認していない)かどうか */
   isUnverified: boolean
+  cimdHost?: string
   clientName?: string
   clientUri?: string
   logoUri?: string
@@ -33,7 +34,7 @@ export const ConsentClient: FC<{
   policyUri?: string
   scopes: string[]
   claims: string[]
-}> = ({ isValid, isUnverified, clientName, clientUri, logoUri, tosUri, policyUri, scopes, claims }) => {
+}> = ({ isValid, isUnverified, cimdHost, clientName, clientUri, logoUri, tosUri, policyUri, scopes, claims }) => {
   const { t } = useLocale()
   const { data: session } = authClient.useSession()
   const [pending, setPending] = useState<'allow' | 'deny'>()
@@ -79,13 +80,18 @@ export const ConsentClient: FC<{
                 <PuzzlePieceIcon className='size-5' />
               </Avatar.Fallback>
             </Avatar>
-            <FlexCol>
+            <FlexCol className='min-w-0 [overflow-wrap:anywhere]'>
               <div className='font-semibold'>{appName}</div>
               {clientUri && <ExternalLink href={clientUri}>{clientUri}</ExternalLink>}
             </FlexCol>
           </div>
 
           {isUnverified && <NoticePanel className='text-xs'>{t('msg_consent_unverified_client')}</NoticePanel>}
+          {cimdHost && (
+            <NoticePanel className='text-xs [overflow-wrap:anywhere]'>
+              {t('msg_consent_cimd_host', { host: cimdHost })}
+            </NoticePanel>
+          )}
 
           <div className='text-sm'>{t('msg_consent_request', { client: appName })}</div>
 

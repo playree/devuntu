@@ -7,6 +7,7 @@ import {
   oauthProviderOpenIdConfigMetadata,
   type ResourceServerMetadata,
 } from '@better-auth/oauth-provider'
+import { DPOP_SIGNING_ALGORITHMS } from 'better-auth/oauth2'
 
 /**
  * OAuth / OIDC / MCP のディスカバリ文書。
@@ -49,6 +50,7 @@ export const mcpResourceMetadataResponse = () => {
     jwks_uri: makeUrl('/api/auth/jwks').toString(),
     scopes_supported: [MCP_SCOPE],
     bearer_methods_supported: ['header'],
+    dpop_signing_alg_values_supported: [...DPOP_SIGNING_ALGORITHMS],
     resource_name: 'Devuntu MCP',
   }
   return metadataResponse(metadata)

@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: 画面一覧とアクセス制御
-updated: 2026-12-14
+updated: 2026-12-16
 ---
 
 # 画面一覧とアクセス制御
@@ -99,7 +99,7 @@ Wiki の lib・画面の実装(ロック・版・削除と復元・テンプレ�
 | グループ管理         | `/admin/groups`              | 管理者のみ                                                                                 |
 | ダッシュボード管理   | `/admin/dashboard`           | 管理者のみ                                                                                 |
 | 設定(連携設定)       | `/admin/settings`            | 管理者のみ                                                                                 |
-| OIDCクライアント     | `/admin/oidc-clients`        | 管理者のみ                                                                                 |
+| OIDCクライアント     | `/admin/oidc-clients`        | 管理者のみ。動的登録一覧に DCR / CIMD の登録方式を表示                                     |
 | リモート管理         | `/admin/commands`            | 管理者のみ。ターゲットの一覧と、定義に存在しないターゲットのアサインの削除                 |
 | ターゲットのアサイン | `/admin/commands/[targetId]` | 管理者のみ。ユーザー / グループのアサインとロールの設定                                    |
 
@@ -110,7 +110,7 @@ Wiki の lib・画面の実装(ロック・版・削除と復元・テンプレ�
 | サインイン       | `/auth/signin` | 認証不要。`?mode=2FA` で2FA設定の誘導、`?cb=` でサインイン後の遷移先を指定                                                                                                                                                                           |
 | 初期セットアップ | `/start`       | 認証不要。初期セットアップ済みの場合は `/` へリダイレクト                                                                                                                                                                                            |
 | 空き時間の共有   | `/cal/[id]`    | **認証不要の公開ページ**。共有URLの `publicId` で参照。無効化済み/不正なIDは404。noindex。表示できる週は今週の 4 週前から 12 週後まで(範囲外の `?date=` は端の週)。Google への問い合わせは週ごとに 5 分キャッシュする(所有者あたり 5 分に週の数まで) |
-| 認可の同意       | `/consent`     | 認証必須。OAuthクライアントの認可要求(署名付きクエリ)を受けて表示する同意画面                                                                                                                                                                        |
+| 認可の同意       | `/consent`     | 認証必須。OAuth クライアントの署名付き認可要求を確認して表示する。CIMD の場合は文書公開元のホストを表示                                                                                                                                              |
 | メンテナンス中   | `/maintenance` | 認証不要。メンテナンスモード中に Proxy が 503 で rewrite する案内画面。noindex                                                                                                                                                                       |
 
 ## API
@@ -128,7 +128,7 @@ Better Auth の `admin()` プラグインのエンドポイントは `disabledPa
 | `/.well-known/oauth-authorization-server/api/auth` | 認証不要(RFC 8414 のパス挿入形式。同じ内容を返す)                                                                                                                                                                                                                                                                                                                                                                |
 | `/.well-known/oauth-protected-resource/api/mcp`    | 認証不要(RFC 9728 保護リソースメタデータ)                                                                                                                                                                                                                                                                                                                                                                        |
 | `/api/auth/oauth2/register`                        | 認証不要(RFC 7591 動的クライアント登録)。`OIDC_DCR_ENABLED` 時のみ。戻り先はループバック・private-use スキームと `OIDC_DCR_ALLOWED_REDIRECT_URIS` に限る                                                                                                                                                                                                                                                         |
-| `/api/mcp`                                         | アクセストークン必須(未提示・無効は401、スコープ不足は403。いずれも `WWW-Authenticate` を返す)                                                                                                                                                                                                                                                                                                                   |
+| `/api/mcp`                                         | OAuth の Bearer / DPoP、または PAT / エージェントの Bearer トークンが必要。未提示・無効は 401、スコープ不足は 403。いずれも `WWW-Authenticate` を返す                                                                                                                                                                                                                                                            |
 | `/api/mcp/server-card`                             | **認証不要**。MCP Server Card(接続前に取得するサーバーのメタデータ)を返す(GET / OPTIONS)。CORS を開き、ETag で再検証させる。中身は [mcp-server-internals.md](mcp-server-internals.md#server-card)                                                                                                                                                                                                                |
 | `/api/health`                                      | 認証不要(ヘルスチェック)                                                                                                                                                                                                                                                                                                                                                                                         |
 | `/api/agent/status`                                | エージェント用トークン必須(POST)。稼働条件と処理対象チケットを返す                                                                                                                                                                                                                                                                                                                                               |

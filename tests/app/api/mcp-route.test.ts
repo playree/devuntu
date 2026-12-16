@@ -7,11 +7,13 @@ import { GET as getServerCard } from '@/app/api/mcp/server-card/route'
 import { listAgentDelegations } from '@/lib/agent/agent-proxy'
 import { verifyAgentToken } from '@/lib/agent/agent-token'
 import { MCP_SUPPORTED_PROTOCOL_VERSIONS } from '@/lib/mcp/mcp-server-card'
+import { verifyMcpToken } from '@/lib/mcp/mcp-token'
+import { verifyMcpAccessToken } from '@/lib/oauth/oauth-resource'
 import { Client, StreamableHTTPClientTransport, type VersionNegotiationMode } from '@modelcontextprotocol/client'
 import { SkillsClient } from '@modelcontextprotocol/client/ext/skills'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import pkg from '../../../package.json'
-import { agentAuth, oauthAuth } from '../../helpers/resource-auth'
+import { agentAuth, oauthAuth, patAuth } from '../../helpers/resource-auth'
 
 vi.mock('@/lib/agent/agent-proxy', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/agent/agent-proxy')>()),
@@ -23,9 +25,14 @@ vi.mock('@/lib/agent/agent-token', async (importOriginal) => ({
   verifyAgentToken: vi.fn(async () => ({ ok: true, auth: agentAuth() })),
 }))
 
+vi.mock('@/lib/mcp/mcp-token', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/mcp/mcp-token')>()),
+  verifyMcpToken: vi.fn(async () => ({ ok: true, auth: patAuth() })),
+}))
+
 vi.mock('@/lib/oauth/oauth-resource', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/oauth/oauth-resource')>()),
-  verifyMcpAccessToken: vi.fn(async () => ({ ok: true, auth: oauthAuth() })),
+  verifyMcpAccessToken: vi.fn(async () => ({ ok: true, auth: oauthAuth(), reverify: async () => true })),
 }))
 
 const MCP_URL = 'http://localhost:3000/api/mcp'
@@ -66,6 +73,7 @@ const clients: Client[] = []
 
 afterEach(async () => {
   await Promise.all(clients.splice(0).map((client) => client.close()))
+  vi.clearAllMocks()
 })
 
 describe('/api/mcp', () => {
@@ -108,6 +116,7 @@ describe('/api/mcp', () => {
   it.each([
     ['OAuth', 'test-jwt'],
     ['エージェントトークン', 'devuntu_agent_test'],
+    ['PAT', 'devuntu_pat_test'],
   ])('2026-07-28 の server/discover と Server Card は同じ name を返す(%s)', async (_, token) => {
     const card = await getServerCard(new Request(`${MCP_URL}/server-card`)).json()
     const client = await connect({ pin: '2026-07-28' }, { token })
@@ -201,10 +210,29 @@ describe('/api/mcp', () => {
     expect(listAgentDelegations).not.toHaveBeenCalled()
   })
 
-  it('Bearer が無ければ 401 で認可サーバーの探し方を返す', async () => {
+  it('トークンが無ければ 401 で認可サーバーの探し方と DPoP のアルゴリズムを返す', async () => {
     const res = await POST(new Request(MCP_URL, { method: 'POST', body: '{}' }))
 
     expect(res.status).toBe(401)
     expect(res.headers.get('WWW-Authenticate')).toContain('resource_metadata=')
+    expect(res.headers.get('WWW-Authenticate')).toContain('DPoP algs=')
+  })
+
+  it('DPoP 証明の不備を DPoP チャレンジで返す', async () => {
+    vi.mocked(verifyMcpAccessToken).mockResolvedValueOnce({ ok: false, error: 'invalid_dpop_proof' })
+    const request = new Request(MCP_URL, { method: 'POST', headers: { Authorization: 'DPoP test-jwt' } })
+    const res = await POST(request)
+
+    expect(verifyMcpAccessToken).toHaveBeenCalledWith(request)
+    expect(res.status).toBe(401)
+    expect(res.headers.get('WWW-Authenticate')).toMatch(/^DPoP .*error="invalid_dpop_proof"/)
+  })
+
+  it.each(['devuntu_agent_test', 'devuntu_pat_test'])('%s を DPoP で提示すると拒否する', async (token) => {
+    const res = await POST(new Request(MCP_URL, { method: 'POST', headers: { Authorization: `DPoP ${token}` } }))
+
+    expect(res.status).toBe(401)
+    expect(verifyAgentToken).not.toHaveBeenCalledWith(token)
+    expect(verifyMcpToken).not.toHaveBeenCalledWith(token)
   })
 })
