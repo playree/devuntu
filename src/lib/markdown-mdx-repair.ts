@@ -109,12 +109,31 @@ const findLinkContext = (node: PositionedNode, offset: number): LinkContext | un
   return node.type === 'tableCell' ? { kind: 'tableCell', end } : undefined
 }
 
-/** リンクの表示文字列として書くときに記法と読まれる文字を無効にする */
-const escapeLinkText = (text: string) => text.replace(/[\\[\]*_~`]/g, '\\$&')
-/** リンク先に書くときに、括弧の対応とバックスラッシュのエスケープで URL が変わらないようにする */
-const escapeLinkUrl = (url: string) => url.replace(/[()\\]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)
+/**
+ * リンクの表示文字列として書くときに記法と読まれる文字を無効にする。
+ * 自動リンクでは `&copy;` のような文字参照を解釈しないので、`&` も文字のまま残す
+ */
+const escapeLinkText = (text: string) => text.replace(/[\\[\]*_~`&]/g, '\\$&')
+/**
+ * リンク先に書くときに、括弧の対応・バックスラッシュのエスケープ・文字参照で URL が変わらないようにする。
+ * `&` はクエリの区切りを保つため `%26` ではなく `\&` にする
+ */
+const escapeLinkUrl = (url: string) =>
+  url.replace(/[()\\&]/g, (c) => (c === '&' ? '\\&' : `%${c.charCodeAt(0).toString(16).toUpperCase()}`))
 
-/** `offset` の `<` を `length` 文字ぶん `text` に置き換える編集 */
+/** `offset` の直前の `!` が、エスケープされずに画像の記法の始まりとして読まれるか */
+const isImageMarkerBefore = (markdown: string, offset: number): boolean => {
+  if (markdown[offset - 1] !== '!') {
+    return false
+  }
+  let backslashes = 0
+  while (markdown[offset - 2 - backslashes] === '\\') {
+    backslashes++
+  }
+  return backslashes % 2 === 0
+}
+
+/** `offset` から `length` 文字ぶんを `text` に置き換える編集 */
 type Edit = { offset: number; length: number; text: string }
 
 /**
@@ -133,7 +152,11 @@ const repairAt = (markdown: string, offset: number, getLinkContext: () => LinkCo
       ? escapeLinkText(match[1].replaceAll('\\|', '|')).replaceAll('|', '\\|')
       : escapeLinkText(match[1])
     const destination = escapeLinkUrl(inTable ? url.replaceAll('\\|', '%7C') : url)
-    return { offset, length: match[0].length, text: `[${label}](${destination})` }
+    const text = `[${label}](${destination})`
+    // `!<https://...>` をそのままリンク記法にすると画像として読まれ、表示しただけで外部へ取得しに行くので `!` を文字にする
+    return isImageMarkerBefore(markdown, offset)
+      ? { offset: offset - 1, length: match[0].length + 1, text: `\\!${text}` }
+      : { offset, length: match[0].length, text }
   }
 
   const url = RE_URL_AUTOLINK.exec(rest)

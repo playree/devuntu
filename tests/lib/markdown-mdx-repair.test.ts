@@ -41,8 +41,37 @@ describe('repairMarkdownForMdx', () => {
     ['<https://example.com/a*b*>', '[https://example.com/a\\*b\\*](https://example.com/a*b*)'],
     ['<foo@example.com>', '[foo@example.com](mailto:foo@example.com)'],
     ['<https://a\\_b>', '[https://a\\\\\\_b](https://a%5C_b)'],
+    [
+      '<https://example.test/?a=1&b=&copy;>',
+      '[https://example.test/?a=1\\&b=\\&copy;](https://example.test/?a=1\\&b=\\&copy;)',
+    ],
   ])('自動リンク %s はリンク記法にする', (input, expected) => {
     expect(repairMarkdownForMdx(input)).toBe(expected)
+  })
+
+  it('自動リンクの & は文字参照として読まれず、表示もリンク先も元の URL のまま', () => {
+    const tree = parse(repairMarkdownForMdx('<https://example.test/?a=&copy;>'))
+    const paragraph = tree.children[0]
+    const link = paragraph.type === 'paragraph' ? paragraph.children[0] : undefined
+    expect(link).toMatchObject({
+      type: 'link',
+      url: 'https://example.test/?a=&copy;',
+      children: [{ type: 'text', value: 'https://example.test/?a=&copy;' }],
+    })
+  })
+
+  it.each([
+    ['!<https://x.test/a.png>', '\\![https://x.test/a.png](https://x.test/a.png)'],
+    ['見て!<foo@example.com>', '見て\\![foo@example.com](mailto:foo@example.com)'],
+    ['\\!<https://x.test>', '\\![https://x.test](https://x.test)'],
+    ['\\\\!<https://x.test>', '\\\\\\![https://x.test](https://x.test)'],
+  ])('直前の ! と合わせて画像にならないようにする: %s', (input, expected) => {
+    const repaired = repairMarkdownForMdx(input)
+    expect(repaired).toBe(expected)
+    const paragraph = parse(repaired).children[0]
+    const types = paragraph.type === 'paragraph' ? paragraph.children.map((node) => node.type) : []
+    expect(types).toContain('link')
+    expect(types).not.toContain('image')
   })
 
   it('リンクの表示文字列の中の自動リンクは、入れ子にせず文字にする', () => {
