@@ -29,5 +29,11 @@ export const useCopyToClipboard = (resetMs = 2000) => {
     [resetMs],
   )
 
-  return { isCopied, copy }
+  /** resetMs を待たずに成功表示を消す */
+  const reset = useCallback(() => {
+    clearTimeout(timer.current)
+    setIsCopied(false)
+  }, [])
+
+  return { isCopied, copy, reset }
 }
