@@ -5,6 +5,7 @@ import { auth } from '@/lib/auth/auth'
 import { OIDC_PROVIDER_SCOPES } from '@/lib/auth/mcp-scope'
 import { errSystemError } from '@/lib/error'
 import { logger } from '@/lib/logger'
+import { CIMD_DISCOVERY_ID } from '@/lib/oauth/oauth-cimd'
 import { prisma } from '@/lib/prisma'
 import {
   scAddOidcClient,
@@ -65,7 +66,7 @@ export const getOidcClients = safeAuthAction
     )
   })
 
-/** 動的登録(RFC 7591)のクライアント。登録時にセッションが無いので userId は NULL になる */
+/** 動的登録(DCR / CIMD)のクライアント。登録者の userId は NULL になる。 */
 export const getDynamicOidcClients = safeAuthAction
   .metadata({ actionName: 'getDynamicOidcClients', role: 'admin' })
   .action(async () => {
@@ -73,6 +74,7 @@ export const getDynamicOidcClients = safeAuthAction
       where: { userId: null },
       select: {
         clientId: true,
+        clientDiscoveryId: true,
         name: true,
         redirectUris: true,
         disabled: true,
@@ -80,8 +82,9 @@ export const getDynamicOidcClients = safeAuthAction
       },
       orderBy: { createdAt: 'desc' },
     })
-    return clients.map(({ clientId, name, redirectUris, disabled, createdAt }) => ({
+    return clients.map(({ clientId, clientDiscoveryId, name, redirectUris, disabled, createdAt }) => ({
       clientId,
+      registrationMethod: clientDiscoveryId === CIMD_DISCOVERY_ID ? ('cimd' as const) : ('dcr' as const),
       clientName: name ?? '',
       redirectUri: redirectUris[0] ?? '',
       enabled: !disabled,
@@ -132,9 +135,8 @@ export const updateOidcClient = safeAuthAction
   })
 
 /**
- * 無効化したクライアントは `/oauth2/authorize` が `client_disabled` で弾き、
- * 同意画面が使う `getOAuthClientPublic` も 404 を返すようになる。
- * 発行済みトークンは残るので、完全に断つ場合は削除する。
+ * 認可とトークン発行は oauth-provider が停止する。
+ * MCP も発行済みトークンの検証時に、この状態を確認する。
  */
 export const setOidcClientDisabled = safeAuthAction
   .metadata({ actionName: 'setOidcClientDisabled', role: 'admin' })

@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: MCP サーバーの仕組み(開発者向け)
-updated: 2026-12-15
+updated: 2026-12-16
 ---
 
 # MCP サーバーの仕組み(開発者向け)
@@ -13,7 +13,7 @@ MCP サーバーの認証の振り分け・ツールの入力仕様・実装上�
 
 ## 認証の振り分け
 
-`/api/mcp` が受け取る `Authorization: Bearer` は接頭辞で見分ける。
+`/api/mcp` が受け取る `Authorization: Bearer` は接頭辞で見分ける。OAuth で発行した JWT は `Authorization: DPoP` でも提示できる。
 
 | 接頭辞           | 扱い                                  | 実装                              |
 | ---------------- | ------------------------------------- | --------------------------------- |
@@ -27,6 +27,9 @@ MCP サーバーの認証の振り分け・ツールの入力仕様・実装上�
   利用者の同意(`azp` × `sub`)、ユーザーの BAN と 2FA の設定を検証のたびに引く。同意は `createdAt <= iat` のものに限るので、
   許可を取り消した後は有効期限内のトークンも拒否され、許可し直しても取り消し前のトークンは通らない。
   同意画面を省略するクライアント(`skipConsent`)は同意行を作らないため、同意の確認は行わない
+- OAuth は Better Auth の `verifyAccessTokenRequest` で JWT の署名・発行元・audience・期限と、DPoP 証明の HTTP メソッド・公開 URL・トークンのハッシュ・鍵との結び付きを検証する。DPoP にひも付いた JWT を Bearer として提示した場合は 401 になる
+- DPoP の証明は `createDpopReplayStore` で `verification` に記録する。同じ証明が同時に来ても、DB の主キーで最初の 1 件だけを受け付ける。期限切れの行は既存のメンテナンス処理で掃除する。SSE の heartbeat は初回に検証した JWT の期限と DB の状態を再確認する
+- 未認証時は従来の Bearer `resource_metadata` と DPoP のチャレンジを返す。DPoP 証明の不備と再利用は DPoP の `invalid_dpop_proof`、スコープ不足は 403
 - 2FA 必須の運用(`requiresTwoFaSetup()`)で 2FA を設定していない人のユーザートークン / OAuth アクセストークンは `invalid_token` にする。
   画面と認可の入口だけで止めると、必須にする前に発行したトークンや refresh で取り直したトークンが使い続けられるため。
   エージェントは 2FA を持てないので、エージェントトークンには掛けない
@@ -548,6 +551,15 @@ AIエージェント用ユーザーは `User.isAgent` が立ったユーザー�
   (`src/lib/storage/upload-token.ts`)
 - `BETTER_AUTH_SECRET` を変更すると発行済みのものは即失効する(寿命が短いので実害は無い)
 
+## クライアント ID メタデータ文書(CIMD)
+
+- `OIDC_CIMD_ENABLED=true` の場合、`@better-auth/cimd` の discovery を `oauthProvider()` に追加する。認可サーバーメタデータに `client_id_metadata_document_supported: true` が載る。`mcp-2026-07-28` は MCP の公開版が参照する CIMD draft-00 用のプロファイル
+- HTTPS 文書と文書に由来する鍵の取得には `@better-auth/cimd/node` を使う。DNS の応答を検査し、公開アドレスに接続先を固定し、リダイレクトを追従しない。文書は 5 秒・5 KiB までで、取得の並行数・頻度とキャッシュ件数もライブラリが制限する。鍵 URL はプロバイダの既定のオリジン制約に従う
+- 文書はキャッシュ指示に従い、既定で最長 60 分保持する。文書取得の失敗時に保存済みの文書を使い続ける `metadataStaleIfError` は設定していない。取得先は `OIDC_CIMD_ALLOWED_HOSTS` で制限でき、文書のキャッシュ参照前と MCP トークンの検証時に許可を確認する
+- 保存したクライアントには `clientDiscoveryId='cimd'` と MCP の既定スコープ・リソースが付く。文書を更新しても管理者による無効化は引き継ぐ。同意画面は署名付きの要求とセッションを確認し、保存済みのクライアントから文書公開元のホストを表示する
+- `oauthProvider()` を継続利用することで、アプリの OIDC、認可ポリシー、ルートの well-known を保つ。MCP のリソース検証は `verifyAccessTokenRequest` と既存の DB 確認を組み合わせ、同じルートで PAT とエージェントも受け付ける
+- DCR は CIMD 未対応クライアント向けの互換経路として提供する。DCR の廃止は別途扱う
+
 ## 登録できるクライアントの範囲
 
 DCR で受け付けるリダイレクトURIの判定(ループバックか逆ドメイン形式の private-use スキームだけ)は
@@ -563,7 +575,7 @@ DCR で受け付けるリダイレクトURIの判定(ループバックか逆ド
 
 ## 認可に課すセッションの鮮度
 
-`offline_access` を求める認可(`scope` 未指定も含む。DCR の既定スコープに入っているため)には、ログインからの経過が
+`offline_access` を求める認可(`scope` 未指定も含む。CIMD / DCR の既定スコープに入っているため)には、ログインからの経過が
 `SESSION_FRESH_AGE` 未満であることを要求する。フックは `freshAuthorizePolicy`(`src/lib/auth/auth.ts`)、判定式は
 `src/lib/oauth/oauth-authorize.ts`。
 

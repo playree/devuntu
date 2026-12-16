@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: 導入(セルフホスト)
-updated: 2026-12-01
+updated: 2026-12-16
 ---
 
 # 導入(セルフホスト)
@@ -109,7 +109,7 @@ docker compose run --rm tools setup-env
 `0600` のままマウントして読める。
 
 尋ねられるのは最小構成(ロケール / タイムゾーン / DB / 公開URL / メール / オブジェクトストレージ)と、
-認証の方式(パスワードレス認証・2要素認証)、MCP クライアントの動的クライアント登録(DCR。既定は有効。[mcp-server.md](mcp-server.md#公開の設定))で、
+認証の方式(パスワードレス認証・2要素認証)、MCP クライアントのブラウザ認可(CIMD / DCR。対話の既定は有効。[mcp-server.md](mcp-server.md#公開の設定))で、
 外部サービス連携などの任意項目は「設定しますか?」で分岐する。既に設定ファイルがある場合は
 現在値を既定値として提示するので、Enter を押し続ければ内容は変わらない(設定変更や項目追加にも使える)。
 上書き前の内容は `<ファイル名>.<日時>.bak` へ退避される。
@@ -243,15 +243,15 @@ server {
 再実行して入力してもよい。変数の一覧は [environment-variables.md](environment-variables.md#外部サービス連携)、
 連携ごとに必要なものは [用途別の早見表](environment-variables.md#用途別の早見表) を参照。
 
-| 連携                                          | 設定すること                                                         | 詳しい手順                                                        |
-| --------------------------------------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| [Googleアカウント連携](#googleアカウント連携) | `GOOGLE_*`、Google 側のコールバックURL、`/admin/settings` での有効化 | このページ                                                        |
-| [Slack連携](#slack連携)                       | Slack App の作成、`SLACK_*`、`/admin/settings` での有効化            | [notifications.md](notifications.md#slack-連携を使えるようにする) |
-| [GitHub / GitLab 連携](#github--gitlab-連携)  | GitHub は不要。GitLab は `GITLAB_URLS`                               | [git-integration.md](git-integration.md)                          |
-| [Webプッシュ通知](#webプッシュ通知)           | `VAPID_*`(`setup-env` が生成できる)                                  | [notifications.md](notifications.md#webプッシュ通知の前提)        |
-| [MCP サーバーの公開](#mcp-サーバーの公開)     | トークンでの接続は不要。ブラウザでの認可は `OIDC_DCR_ENABLED=true`   | [mcp-server.md](mcp-server.md)                                    |
-| [AIエージェント](#aiエージェント)             | `/admin/agents` でのエージェントの作成とトークンの発行               | [agent-runner.md](agent-runner.md)                                |
-| [リモート実行](#リモート実行)                 | `COMMAND_EXEC_ENABLED=true`、定義ファイルと SSH 鍵の配置、アサイン   | [command-exec.md](command-exec.md)                                |
+| 連携                                          | 設定すること                                                                | 詳しい手順                                                        |
+| --------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| [Googleアカウント連携](#googleアカウント連携) | `GOOGLE_*`、Google 側のコールバックURL、`/admin/settings` での有効化        | このページ                                                        |
+| [Slack連携](#slack連携)                       | Slack App の作成、`SLACK_*`、`/admin/settings` での有効化                   | [notifications.md](notifications.md#slack-連携を使えるようにする) |
+| [GitHub / GitLab 連携](#github--gitlab-連携)  | GitHub は不要。GitLab は `GITLAB_URLS`                                      | [git-integration.md](git-integration.md)                          |
+| [Webプッシュ通知](#webプッシュ通知)           | `VAPID_*`(`setup-env` が生成できる)                                         | [notifications.md](notifications.md#webプッシュ通知の前提)        |
+| [MCP サーバーの公開](#mcp-サーバーの公開)     | トークンでの接続は不要。ブラウザでの認可は対応する CIMD または DCR を有効化 | [mcp-server.md](mcp-server.md)                                    |
+| [AIエージェント](#aiエージェント)             | `/admin/agents` でのエージェントの作成とトークンの発行                      | [agent-runner.md](agent-runner.md)                                |
+| [リモート実行](#リモート実行)                 | `COMMAND_EXEC_ENABLED=true`、定義ファイルと SSH 鍵の配置、アサイン          | [command-exec.md](command-exec.md)                                |
 
 ### Googleアカウント連携
 
@@ -299,8 +299,8 @@ GitHub は環境変数の設定が要らない。GitLab は `GITLAB_URLS` に使
 ### MCP サーバーの公開
 
 `<BETTER_AUTH_URL>/api/mcp` は常に公開されており、利用者の MCP トークンとエージェントトークンは**設定なしで**使える。
-ブラウザでの認可で接続させる場合は `OIDC_DCR_ENABLED=true`、claude.ai のコネクタから使わせる場合は
-`OIDC_DCR_ALLOWED_REDIRECT_URIS` も設定する。詳細と運用上の注意は [mcp-server.md](mcp-server.md) を参照。
+ブラウザで認可する場合は、claude.ai などの CIMD 対応クライアントなら `OIDC_CIMD_ENABLED=true`、
+DCR のクライアントなら `OIDC_DCR_ENABLED=true` を設定する。詳細と運用上の注意は [mcp-server.md](mcp-server.md) を参照。
 
 ### AIエージェント
 

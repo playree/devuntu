@@ -477,6 +477,9 @@ export const en: DefaultLocaleItems = {
   oidc_clients: 'OIDC Clients',
   oidc_clients_dynamic: 'Dynamically Registered',
   oidc_clients_manual: 'Manually Registered',
+  oidc_registration_cimd: 'CIMD',
+  oidc_registration_dcr: 'DCR',
+  oidc_registration_method: 'Registration Method',
   ok: 'OK',
   opencode: 'OpenCode',
   otp: 'OTP',
@@ -899,6 +902,8 @@ Please copy and use the connection information above.
   msg_confirm_rotate_url: 'Regenerating the share URL will invalidate the current URL. Are you sure?',
   msg_confirm_unarchive_board: 'Unarchive ${target}.',
   msg_confirm_unarchive_wiki_space: 'Unarchive ${target}.',
+  msg_consent_cimd_host:
+    '${host} publishes the app name and other details. Allow access only if you recognize the request.',
   msg_consent_invalid: 'This request is invalid or has expired. Please start over from the app.',
   msg_consent_note: 'If you allow, the information above is provided to this app.',
   msg_consent_request: '${client} is requesting access to the following information.',
@@ -919,7 +924,7 @@ Please copy and use the connection information above.
   msg_duplicated_template_name: 'A template with the same name already exists.',
   msg_duplicated_wiki_space_key: 'That space key is already in use.',
   msg_dynamic_oidc_clients:
-    'These clients registered themselves when an MCP client connected. One is created per installation, so there are more of them than users. Disabling one blocks new authorizations; deleting one also removes its issued tokens and consents.',
+    'Disabling a client blocks authorization, token issuance, and MCP access. Deleting it also removes tokens and consents. A CIMD client can register again on its next authorization request. To block it, disable it.',
   msg_email_not_verified: 'Your email address has not been verified.\nPlease log in with your email address.',
   msg_enter_otp: 'Enter the verification code sent to your email address.',
   msg_feature_unavailable: 'This feature is currently unavailable.',

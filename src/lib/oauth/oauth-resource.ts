@@ -5,7 +5,11 @@ import { isUserBanned } from '@/lib/auth/user-access'
 import { logger } from '@/lib/logger'
 import { prisma } from '@/lib/prisma'
 import { makeUrl } from '@/lib/server-utils'
-import { createRemoteJWKSet, jwtVerify } from 'jose'
+import { isAPIError } from 'better-auth/api'
+import { createDpopReplayStore, requestToResourceInput, verifyAccessTokenRequest } from 'better-auth/oauth2'
+import type { JWTPayload } from 'jose'
+import { CIMD_DISCOVERY_ID } from './oauth-cimd'
+import { isCimdClientEnabled } from './oauth-cimd-policy'
 
 /**
  * 保護リソース(MCP サーバー)側のアクセストークン検証。
@@ -19,8 +23,7 @@ import { createRemoteJWKSet, jwtVerify } from 'jose'
 
 const ISSUER = makeUrl('/api/auth').toString()
 
-// jose 側でキャッシュされるので、モジュールスコープで 1 つだけ作る
-const jwks = createRemoteJWKSet(makeUrl('/api/auth/jwks'))
+const JWKS_URL = makeUrl('/api/auth/jwks').toString()
 
 export type ResourceAuthUser = {
   id: string
@@ -47,9 +50,10 @@ export type ResourceAuth = {
   delegations?: AgentDelegation[]
 }
 
-export type ResourceAuthError = 'invalid_token' | 'insufficient_scope'
+export type ResourceAuthError = 'invalid_token' | 'invalid_dpop_proof' | 'insufficient_scope'
 
-export type ResourceAuthResult = { ok: true; auth: ResourceAuth } | { ok: false; error: ResourceAuthError }
+export type ResourceAuthResult =
+  { ok: true; auth: ResourceAuth; reverify?: () => Promise<boolean> } | { ok: false; error: ResourceAuthError }
 
 /** `Authorization: Bearer <token>` からトークンを取り出す */
 export const parseBearerToken = (authorization: string | null): string | undefined => {
@@ -64,12 +68,37 @@ export const parseBearerToken = (authorization: string | null): string | undefin
  * 無効化はトークン自身の有効期限(アクセストークンは既定1時間、リフレッシュトークンは
  * `MCP_REFRESH_TOKEN_EXPIRES_IN`)、OAuth クライアントの無効化、利用者による許可の取り消し、ユーザー BAN で行う。
  */
-export const verifyMcpAccessToken = async (token: string): Promise<ResourceAuthResult> => {
-  let payload
+export const verifyMcpAccessToken = async (request: Request): Promise<ResourceAuthResult> => {
+  let payload: JWTPayload
   try {
-    payload = (await jwtVerify(token, jwks, { issuer: ISSUER, audience: MCP_RESOURCE })).payload
+    const { auth } = await import('@/lib/auth/auth')
+    // htu はリバースプロキシの内側の URL ではなくクライアントが使う公開 URL と照合する。
+    payload = await verifyAccessTokenRequest(
+      { ...requestToResourceInput(request), url: MCP_RESOURCE },
+      {
+        verifyOptions: { issuer: ISSUER, audience: MCP_RESOURCE, requiredClaims: ['exp'] },
+        jwksUrl: JWKS_URL,
+        dpop: { replayStore: createDpopReplayStore(await auth.$context) },
+      },
+    )
   } catch (e) {
     logger.info({ error: e instanceof Error ? e.message : e }, 'mcp token verification failed')
+    return {
+      ok: false,
+      error: isAPIError(e) && e.body?.error === 'invalid_dpop_proof' ? e.body.error : 'invalid_token',
+    }
+  }
+
+  const result = await recheckMcpAccessToken(payload)
+  if (!result.ok) {
+    return result
+  }
+  // SSE の heartbeat は同じ HTTP 要求の一部なので、証明を再利用せず検証済みのクレームを使う。
+  return { ...result, reverify: async () => (await recheckMcpAccessToken(payload)).ok }
+}
+
+const recheckMcpAccessToken = async (payload: JWTPayload): Promise<ResourceAuthResult> => {
+  if (typeof payload.exp !== 'number' || payload.exp <= Date.now() / 1000) {
     return { ok: false, error: 'invalid_token' }
   }
 
@@ -98,6 +127,7 @@ export const verifyMcpAccessToken = async (token: string): Promise<ResourceAuthR
     prisma.oauthClient.findUnique({
       where: { clientId },
       select: {
+        clientDiscoveryId: true,
         disabled: true,
         skipConsent: true,
         oauthconsents: {
@@ -123,6 +153,9 @@ export const verifyMcpAccessToken = async (token: string): Promise<ResourceAuthR
   ])
   if (!client || client.disabled) {
     logger.info({ clientId }, 'mcp token client unavailable')
+    return { ok: false, error: 'invalid_token' }
+  }
+  if (client.clientDiscoveryId === CIMD_DISCOVERY_ID && !isCimdClientEnabled(clientId)) {
     return { ok: false, error: 'invalid_token' }
   }
   if (!client.skipConsent && client.oauthconsents.length === 0) {
