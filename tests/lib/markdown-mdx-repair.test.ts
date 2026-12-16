@@ -35,8 +35,27 @@ describe('repairMarkdownForMdx', () => {
     ['<https://example.com/(x)>', '[https://example.com/(x)](https://example.com/%28x%29)'],
     ['<https://example.com/a*b*>', '[https://example.com/a\\*b\\*](https://example.com/a*b*)'],
     ['<foo@example.com>', '[foo@example.com](mailto:foo@example.com)'],
+    ['<https://a\\_b>', '[https://a\\\\\\_b](https://a%5C_b)'],
   ])('自動リンク %s はリンク記法にする', (input, expected) => {
     expect(repairMarkdownForMdx(input)).toBe(expected)
+  })
+
+  it('リンクの表示文字列の中の自動リンクは、入れ子にせず文字にする', () => {
+    expect(repairMarkdownForMdx('[<https://x.com>](https://y)')).toBe('[\\<https://x.com>](https://y)')
+  })
+
+  it('脚注の定義の中も直す', () => {
+    expect(repairMarkdownForMdx('本文[^1]\n\n[^1]: <host> の値')).toBe('本文[^1]\n\n[^1]: \\<host> の値')
+  })
+
+  it('コードの中の <!-- はコメントとして扱わない', () => {
+    expect(repairMarkdownForMdx('```\n<!--\n```\n\n<host>\n\n-->')).toBe('```\n<!--\n```\n\n\\<host>\n\n-->')
+  })
+
+  it('HTML コメントの後ろの < も直す', () => {
+    expect(repairMarkdownForMdx('<!-- a -->\n\n<host> <!-- b --> <ID>')).toBe(
+      '<!-- a -->\n\n\\<host> <!-- b --> \\<ID>',
+    )
   })
 
   it('<br> は <br /> にする', () => {
@@ -101,5 +120,10 @@ describe('repairMarkdownForMdx', () => {
     const repaired = repairMarkdownForMdx(input)
     expect(() => parse(repaired)).not.toThrow()
     expect(repaired.split('\n').every((line) => line.startsWith('- \\<id'))).toBe(true)
+  })
+
+  it('直す回数の上限を超えたら元の本文を返す', () => {
+    const input = Array.from({ length: 300 }, (_, i) => `- <id${i}>`).join('\n')
+    expect(repairMarkdownForMdx(input)).toBe(input)
   })
 })
