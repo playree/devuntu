@@ -1,5 +1,6 @@
 'use client'
 
+import { repairMarkdownForMdx } from '@/lib/markdown-mdx-repair'
 import { useResolvedTheme } from '@/lib/use-resolved-theme'
 import { cn, Skeleton } from '@heroui/react'
 import {
@@ -73,6 +74,8 @@ const MdxViewCore: FC<MdxViewCoreProps> = ({ markdown, onError, mentionUsers }) 
    */
   const appliedRef = useRef(markdown)
   const lightbox = useModalState<LightboxImage>()
+  // `<host>` のような MDX として読めない `<` が 1 つでもあると本文全体が描画できないため、先に直す
+  const repaired = useMemo(() => repairMarkdownForMdx(markdown), [markdown])
 
   /**
    * リンク遷移を優先し、それ以外の画像クリックでライトボックスを開く。
@@ -96,9 +99,9 @@ const MdxViewCore: FC<MdxViewCoreProps> = ({ markdown, onError, mentionUsers }) 
   useEffect(() => {
     if (appliedRef.current !== markdown) {
       appliedRef.current = markdown
-      editorRef.current?.setMarkdown(markdown)
+      editorRef.current?.setMarkdown(repaired)
     }
-  }, [markdown])
+  }, [markdown, repaired])
 
   const plugins = useMemo(
     () => [
@@ -139,7 +142,7 @@ const MdxViewCore: FC<MdxViewCoreProps> = ({ markdown, onError, mentionUsers }) 
           ref={editorRef}
           readOnly
           spellCheck={false}
-          markdown={markdown}
+          markdown={repaired}
           onError={onError}
           className={cn('mdxeditor-view', resolvedTheme === 'dark' && 'dark-theme')}
           contentEditableClassName='markdown'
