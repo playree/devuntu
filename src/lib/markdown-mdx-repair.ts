@@ -1,9 +1,12 @@
-import { fromMarkdown } from 'mdast-util-from-markdown'
+import { fromMarkdown, type Options } from 'mdast-util-from-markdown'
 import { gfmFootnoteFromMarkdown } from 'mdast-util-gfm-footnote'
+import { gfmTableFromMarkdown } from 'mdast-util-gfm-table'
 import { mdxJsxFromMarkdown } from 'mdast-util-mdx-jsx'
 import { gfmFootnote } from 'micromark-extension-gfm-footnote'
+import { gfmTable } from 'micromark-extension-gfm-table'
 import { mdxJsx } from 'micromark-extension-mdx-jsx'
 import { mdxMd } from 'micromark-extension-mdx-md'
+import { mdxComment, mdxCommentFromMarkdown } from './markdown-mdx-comment'
 
 /**
  * 直す回数と、解析し直す文字数の合計の上限。1 回ごとに本文全体を解析し直すので、
@@ -25,25 +28,15 @@ const RE_MESSAGE_RANGE = /\((\d+):(\d+)-\d+:\d+\)/
 
 type Point = { line: number; column: number; offset?: number }
 
-/** 本文の `start` から `end` 手前まで */
-type Range = { start: number; end: number }
+const markdownExtensions = [mdxMd(), mdxComment, gfmFootnote(), gfmTable()]
+const markdownAstExtensions = [mdxCommentFromMarkdown, gfmFootnoteFromMarkdown(), gfmTableFromMarkdown()]
 
-/**
- * MDXEditor と同じ構文で解析し、失敗したときの例外を返す。
- *
- * MDXEditor が読む構文のうち `<` の解釈に関わるもの(MDX の JSX、脚注)を揃える。
- * HTML コメントは MDXEditor 独自の拡張(非公開)で読むので、コメントと分かった範囲(`comments`)は
- * 位置を保ったまま空白にして解析する。
- */
-const parseError = (markdown: string, comments: Range[]): unknown => {
-  let masked = markdown
-  for (const { start, end } of comments) {
-    masked = masked.slice(0, start) + masked.slice(start, end).replace(/[^\r\n]/g, ' ') + masked.slice(end)
-  }
+/** MDXEditor の `<` の解釈に関わる構文を揃えて解析し、失敗したときの例外を返す */
+const parseError = (markdown: string, jsx: NonNullable<Options['extensions']>[number] = mdxJsx()): unknown => {
   try {
-    fromMarkdown(masked, {
-      extensions: [mdxJsx(), mdxMd(), gfmFootnote()],
-      mdastExtensions: [mdxJsxFromMarkdown(), gfmFootnoteFromMarkdown()],
+    fromMarkdown(markdown, {
+      extensions: [jsx, ...markdownExtensions],
+      mdastExtensions: [mdxJsxFromMarkdown(), ...markdownAstExtensions],
     })
     return undefined
   } catch (e) {
@@ -90,6 +83,32 @@ const findBrokenTag = (markdown: string, error: unknown): number => {
   return markdown.lastIndexOf('<', at)
 }
 
+type PositionedNode = {
+  type: string
+  position?: { start: { offset?: number }; end: { offset?: number } }
+  children?: PositionedNode[]
+}
+
+type LinkContext = { kind: 'literal' } | { kind: 'tableCell'; end: number }
+
+const findLinkContext = (node: PositionedNode, offset: number): LinkContext | undefined => {
+  const start = node.position?.start.offset
+  const end = node.position?.end.offset
+  if (start === undefined || end === undefined || offset < start || offset >= end) {
+    return undefined
+  }
+  if (['link', 'linkReference', 'image', 'imageReference'].includes(node.type)) {
+    return { kind: 'literal' }
+  }
+  for (const child of node.children ?? []) {
+    const context = findLinkContext(child, offset)
+    if (context) {
+      return context
+    }
+  }
+  return node.type === 'tableCell' ? { kind: 'tableCell', end } : undefined
+}
+
 /** リンクの表示文字列として書くときに記法と読まれる文字を無効にする */
 const escapeLinkText = (text: string) => text.replace(/[\\[\]*_~`]/g, '\\$&')
 /** リンク先に書くときに、括弧の対応とバックスラッシュのエスケープで URL が変わらないようにする */
@@ -100,15 +119,21 @@ type Edit = { offset: number; length: number; text: string }
 
 /**
  * `offset` の `<` から始まる壊れたタグを、MDX として読める書き方に置き換える編集。
- * リンクの表示文字列(`[<https://...>](url)`)の中の自動リンクは、リンクの入れ子にならないよう文字にする
+ * リンクや画像のラベルでは山括弧を文字にして、元のリンク先を残す。
  */
-const repairAt = (markdown: string, offset: number): Edit => {
+const repairAt = (markdown: string, offset: number, getLinkContext: () => LinkContext | undefined): Edit => {
   const rest = markdown.slice(offset)
   const link = (match: RegExpExecArray, url: string): Edit => {
-    const inLinkText = markdown[offset - 1] === '[' && markdown.startsWith('](', offset + match[0].length)
-    return inLinkText
-      ? { offset, length: 0, text: '\\' }
-      : { offset, length: match[0].length, text: `[${escapeLinkText(match[1])}](${escapeLinkUrl(url)})` }
+    const context = getLinkContext()
+    if (context?.kind === 'literal' || (context?.kind === 'tableCell' && offset + match[0].length > context.end)) {
+      return { offset, length: 0, text: '\\' }
+    }
+    const inTable = context?.kind === 'tableCell'
+    const label = inTable
+      ? escapeLinkText(match[1].replaceAll('\\|', '|')).replaceAll('|', '\\|')
+      : escapeLinkText(match[1])
+    const destination = escapeLinkUrl(inTable ? url.replaceAll('\\|', '%7C') : url)
+    return { offset, length: match[0].length, text: `[${label}](${destination})` }
   }
 
   const url = RE_URL_AUTOLINK.exec(rest)
@@ -132,40 +157,47 @@ const repairAt = (markdown: string, offset: number): Edit => {
  * MDXEditor は本文を MDX として解析するため、コードの外にある `<host>` のような閉じていないタグ風の文字列、
  * `a<b`、CommonMark の自動リンク `<https://...>`、`<br>` が 1 つでもあると、文書全体の取り込みに失敗する。
  * 解析エラーになった `<` だけを、自動リンクはリンク記法へ、`<br>` は `<br />` へ、それ以外は `\<`(文字)へ置き換える。
- * 正しく閉じたタグ、コード中の `<`、HTML コメントはエラーにならないので変えない。直しきれない場合は元の本文を返す。
+ * 正しく閉じたタグ、コード中の `<`、有効な HTML コメントは変えない。直しきれない場合は元の本文を返す。
  */
 export const repairMarkdownForMdx = (markdown: string): string => {
   if (!markdown.includes('<')) {
     return markdown
   }
   let current = markdown
-  const comments: Range[] = []
   let parsedChars = 0
-  for (let i = 0; i <= MAX_REPAIRS && parsedChars <= MAX_PARSED_CHARS; i++) {
+  for (let i = 0; i <= MAX_REPAIRS && parsedChars + current.length <= MAX_PARSED_CHARS; i++) {
     parsedChars += current.length
-    const error = parseError(current, comments)
+    const error = parseError(current)
     if (!error) {
       return current
     }
-    const offset = findBrokenTag(current, error)
+    let offset = findBrokenTag(current, error)
     if (offset < 0) {
       return markdown
     }
-    // コード中ではない `<!--` で止まったなら、それはコメント。閉じていれば以降の解析ではコメントとして扱う
-    const commentEnd = current.startsWith('<!--', offset) ? current.indexOf('-->', offset + 4) : -1
-    if (commentEnd >= 0) {
-      comments.push({ start: offset, end: commentEnd + 3 })
-      continue
-    }
-    const edit = repairAt(current, offset)
-    current = current.slice(0, edit.offset) + edit.text + current.slice(edit.offset + edit.length)
-    const shift = edit.text.length - edit.length
-    for (const comment of comments) {
-      if (comment.start >= edit.offset) {
-        comment.start += shift
-        comment.end += shift
+    if (current.startsWith('<!--', offset) && parsedChars + current.length <= MAX_PARSED_CHARS) {
+      // 未閉じタグが JSX ブロックを始めると、同じ行の有効なコメントを JSX として読んで止まる。
+      // インラインとして読み直したときに別のタグで止まるなら、そちらを先に直す。
+      parsedChars += current.length
+      const inlineOffset = findBrokenTag(current, parseError(current, { text: mdxJsx().text }))
+      if (inlineOffset >= 0) {
+        offset = inlineOffset
       }
     }
+    const edit = repairAt(current, offset, () => {
+      if ((!current.includes('[') && !current.includes('|')) || parsedChars + current.length > MAX_PARSED_CHARS) {
+        return undefined
+      }
+      parsedChars += current.length
+      // JSX と自動リンクを無効にしたまま、リンクや表の境界を調べる。
+      try {
+        const tree = fromMarkdown(current, { extensions: markdownExtensions, mdastExtensions: markdownAstExtensions })
+        return findLinkContext(tree, offset)
+      } catch {
+        return { kind: 'literal' }
+      }
+    })
+    current = current.slice(0, edit.offset) + edit.text + current.slice(edit.offset + edit.length)
   }
   return markdown
 }

@@ -312,6 +312,9 @@ importers:
       mdast-util-gfm-footnote:
         specifier: ^2.1.0
         version: 2.1.0
+      mdast-util-gfm-table:
+        specifier: ^2.0.1
+        version: 2.0.1
       mdast-util-mdx-jsx:
         specifier: ^3.2.2
         version: 3.2.2
@@ -321,12 +324,21 @@ importers:
       micromark-extension-gfm-footnote:
         specifier: ^2.1.0
         version: 2.1.0
+      micromark-extension-gfm-table:
+        specifier: ^2.1.2
+        version: 2.1.2
       micromark-extension-mdx-jsx:
         specifier: ^3.0.2
         version: 3.0.2
       micromark-extension-mdx-md:
         specifier: ^2.0.0
         version: 2.0.0
+      micromark-factory-space:
+        specifier: ^2.1.0
+        version: 2.1.0
+      micromark-util-character:
+        specifier: ^2.1.1
+        version: 2.1.1
       nanoid:
         specifier: ^6.0.2
         version: 6.0.2

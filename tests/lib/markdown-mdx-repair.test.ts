@@ -7,13 +7,18 @@
 
 import { repairMarkdownForMdx } from '@/lib/markdown-mdx-repair'
 import { fromMarkdown } from 'mdast-util-from-markdown'
+import { gfmTableFromMarkdown } from 'mdast-util-gfm-table'
 import { mdxJsxFromMarkdown } from 'mdast-util-mdx-jsx'
+import { gfmTable } from 'micromark-extension-gfm-table'
 import { mdxJsx } from 'micromark-extension-mdx-jsx'
 import { mdxMd } from 'micromark-extension-mdx-md'
 import { describe, expect, it } from 'vitest'
 
 const parse = (markdown: string) =>
-  fromMarkdown(markdown, { extensions: [mdxJsx(), mdxMd()], mdastExtensions: [mdxJsxFromMarkdown()] })
+  fromMarkdown(markdown, {
+    extensions: [mdxJsx(), mdxMd(), gfmTable()],
+    mdastExtensions: [mdxJsxFromMarkdown(), gfmTableFromMarkdown()],
+  })
 
 describe('repairMarkdownForMdx', () => {
   it.each([
@@ -44,6 +49,20 @@ describe('repairMarkdownForMdx', () => {
     expect(repairMarkdownForMdx('[<https://x.com>](https://y)')).toBe('[\\<https://x.com>](https://y)')
   })
 
+  it.each([
+    [
+      '[詳細 <https://example.test> を確認](https://docs.example.test)',
+      '[詳細 \\<https://example.test> を確認](https://docs.example.test)',
+    ],
+    [
+      '[**詳細 <https://example.test>**][docs]\n\n[docs]: https://docs.example.test',
+      '[**詳細 \\<https://example.test>**][docs]\n\n[docs]: https://docs.example.test',
+    ],
+    ['![画面 <https://example.test>](image.png)', '![画面 \\<https://example.test>](image.png)'],
+  ])('リンクや画像のラベルにある %s では元の参照先を保持する', (input, expected) => {
+    expect(repairMarkdownForMdx(input)).toBe(expected)
+  })
+
   it('脚注の定義の中も直す', () => {
     expect(repairMarkdownForMdx('本文[^1]\n\n[^1]: <host> の値')).toBe('本文[^1]\n\n[^1]: \\<host> の値')
   })
@@ -58,8 +77,51 @@ describe('repairMarkdownForMdx', () => {
     )
   })
 
+  it.each(['<!---->', '<!--> <host> -->', '<!---> <host> -->'])(
+    'MDXEditor が受理しないコメント %s は文字にする',
+    (comment) => {
+      const markdown = `## 方針\n\n${comment}\n\n- <host> を置き換える`
+      const repaired = repairMarkdownForMdx(markdown)
+      expect(repaired).toBe(`## 方針\n\n${comment.replaceAll('<', '\\<')}\n\n- \\<host> を置き換える`)
+      expect(parse(repaired).children.map((node) => node.type)).toEqual(['heading', 'paragraph', 'list'])
+    },
+  )
+
+  it('HTML コメントは段落をまたいで認識しない', () => {
+    const markdown = '本文 <!-- メモ\n\n続き --> <host>'
+    expect(repairMarkdownForMdx(markdown)).toBe('本文 \\<!-- メモ\n\n続き --> \\<host>')
+  })
+
+  it('ブロックの HTML コメントは空行やコード風の文字を含んでもそのまま残す', () => {
+    const markdown = '> <!-- メモと <ID>\n>\n> 続き -->\n>\n> <host>'
+    expect(repairMarkdownForMdx(markdown)).toBe('> <!-- メモと <ID>\n>\n> 続き -->\n>\n> \\<host>')
+  })
+
   it('<br> は <br /> にする', () => {
     expect(repairMarkdownForMdx('| a |\n| - |\n| 1<br>2<BR > |')).toBe('| a |\n| - |\n| 1<br />2<br /> |')
+  })
+
+  it('GFM 表の別々のセルにあるバッククォートを組み合わせない', () => {
+    const header = '| 記号 | 例 |\n| --- | --- |\n'
+    const valid = header + '| ` | `<host>` |'
+    const broken = header + '| ` | <host> |\n| ` | `<ID>` |'
+    expect(repairMarkdownForMdx(valid)).toBe(valid)
+    const repaired = repairMarkdownForMdx(broken)
+    expect(repaired).toBe(header + '| ` | \\<host> |\n| ` | `<ID>` |')
+    expect(parse(repaired).children[0]?.type).toBe('table')
+  })
+
+  it('GFM 表の自動リンクにあるパイプで列が増えない', () => {
+    const header = '| URL | 名称 |\n| --- | --- |\n'
+    const repaired = repairMarkdownForMdx(header + '| <https://example.test/a\\|b> | テスト |')
+    expect(repaired).toBe(header + '| [https://example.test/a\\|b](https://example.test/a%7Cb) | テスト |')
+    expect(parse(repaired).children[0]).toMatchObject({
+      type: 'table',
+      children: [
+        expect.anything(),
+        { children: [{ children: [{ url: 'https://example.test/a%7Cb' }] }, expect.anything()] },
+      ],
+    })
   })
 
   it.each([
