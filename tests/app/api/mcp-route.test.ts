@@ -8,6 +8,7 @@ import { listAgentDelegations } from '@/lib/agent/agent-proxy'
 import { verifyAgentToken } from '@/lib/agent/agent-token'
 import { MCP_SUPPORTED_PROTOCOL_VERSIONS } from '@/lib/mcp/mcp-server-card'
 import { Client, StreamableHTTPClientTransport, type VersionNegotiationMode } from '@modelcontextprotocol/client'
+import { SkillsClient } from '@modelcontextprotocol/client/ext/skills'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import pkg from '../../../package.json'
 import { agentAuth, oauthAuth } from '../../helpers/resource-auth'
@@ -88,6 +89,20 @@ describe('/api/mcp', () => {
 
     const result = await client.callTool({ name: 'ping', arguments: {} })
     expect(result.content).toEqual([{ type: 'text', text: 'pong: test@example.com' }])
+  })
+
+  it('2025 系と 2026-07-28 の skills/list は同じスキルを返し、キャッシュ指定は 2026-07-28 にだけ載せる', async () => {
+    const legacy = await connect('legacy')
+    const modern = await connect({ pin: '2026-07-28' })
+    clients.push(legacy, modern)
+
+    const legacyList = await new SkillsClient(legacy).list()
+    const modernList = await new SkillsClient(modern).list()
+
+    expect(legacyList.skills.map((skill) => skill.uri)).toEqual(['skill://markdown-design-doc/SKILL.md'])
+    expect(modernList.skills).toEqual(legacyList.skills)
+    expect(legacyList).not.toHaveProperty('ttlMs')
+    expect(modernList).toMatchObject({ ttlMs: 300000, cacheScope: 'private' })
   })
 
   it.each([

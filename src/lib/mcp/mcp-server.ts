@@ -23,6 +23,7 @@ import { guardMcpToolErrors } from '@/lib/mcp/mcp-tool-error'
 import { registerWikiTools } from '@/lib/mcp/mcp-wiki'
 import type { ResourceAuth } from '@/lib/oauth/oauth-resource'
 import { McpServer } from '@modelcontextprotocol/server'
+import type { SkillsExtension } from '@modelcontextprotocol/server/ext/skills'
 
 /**
  * devuntu の MCP サーバー本体。
@@ -50,10 +51,12 @@ const LEGACY_SERVER_NAME = {
 /**
  * `events` を渡すと MCP Events 拡張(チケットのイベントの購読)を載せる。
  * 2026-07-28 の接続でだけ渡す(2025 系の応答は JSON 1 本で、push を流せない)
+ *
+ * `skills`(`loadMcpSkills()`)を渡すと Skills 拡張を載せる。読み取りだけなので経路を問わない
  */
 export const createDevuntuMcpServer = (
   auth: ResourceAuth,
-  opts?: { protocolEra?: 'legacy' | 'modern'; events?: McpEventsOptions },
+  opts?: { protocolEra?: 'legacy' | 'modern'; events?: McpEventsOptions; skills?: SkillsExtension },
 ) => {
   const server = new McpServer(
     {
@@ -72,11 +75,16 @@ export const createDevuntuMcpServer = (
        * ツールの一覧は接続(リクエスト)ごとに決まり、途中で変わったことを知らせる手段を持たない。
        * listChanged を出さなければ、2026-07-28 の `subscriptions/listen` は受け付けた直後に閉じる(張りっぱなしのストリームを作らない)
        */
-      capabilities: { tools: { listChanged: false } },
+      capabilities: {
+        tools: { listChanged: false },
+        // スキルはリソースとして読ませる。同梱のものは接続中に変わらないので、tools と同じく listChanged を出さない
+        ...(opts?.skills ? { resources: { listChanged: false } } : {}),
+      },
       extensions: opts?.events ? [ticketEventsExtension(auth, opts.events)] : [],
     },
   )
   guardMcpToolErrors(server)
+  opts?.skills?.attach(server)
 
   registerCommonTools(server, auth)
   registerTicketTools(server, auth)

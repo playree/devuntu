@@ -295,15 +295,20 @@ describe('createDevuntuMcpServer', () => {
   })
 
   it('get_skill_install_guide は人の経路にだけ出し、save_wiki_page もエージェントにはスキルを入れるよう勧めない', async () => {
+    const skillUri = 'skill://markdown-design-doc/SKILL.md'
     const toolsOf = async (authKind: typeof auth) => (await (await connectDevuntuMcp(authKind)).listTools()).tools
     for (const humanAuth of [auth, patAuth]) {
       const tools = await toolsOf(humanAuth)
       expect(tools.map((tool) => tool.name)).toContain('get_skill_install_guide')
+      expect(tools.find((tool) => tool.name === 'get_skill_install_guide')?.description).toContain(skillUri)
       expect(tools.find((tool) => tool.name === 'save_wiki_page')?.description).toContain('get_skill_install_guide')
+      expect(tools.find((tool) => tool.name === 'save_wiki_page')?.description).toContain(skillUri)
     }
     const tools = await toolsOf(agentAuth)
     expect(tools.map((tool) => tool.name)).not.toContain('get_skill_install_guide')
     expect(tools.find((tool) => tool.name === 'save_wiki_page')?.description).not.toContain('get_skill_install_guide')
+    // スキル自体は Skills 拡張でエージェントにも配っている
+    expect(tools.find((tool) => tool.name === 'save_wiki_page')?.description).toContain(skillUri)
   })
 
   it('add_ticket_comment の説明: 人にはアナウンスを利用者の了承後に投稿させ、エージェントには報告で提案させる', async () => {

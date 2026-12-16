@@ -23,7 +23,8 @@ export const connectMcpServer = async (server: McpServer): Promise<Client> => {
  */
 export const connectDevuntuMcp = async (auth: ResourceAuth = oauthAuth()): Promise<Client> => {
   const { createDevuntuMcpServer } = await import('@/lib/mcp/mcp-server')
-  return connectMcpServer(createDevuntuMcpServer(auth))
+  const { loadMcpSkills } = await import('@/lib/mcp/mcp-skills-extension')
+  return connectMcpServer(createDevuntuMcpServer(auth, { skills: await loadMcpSkills() }))
 }
 
 /** ツールの返り値のうち text ブロックを JSON として読む */

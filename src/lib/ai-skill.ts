@@ -45,6 +45,20 @@ export const findAiSkillFile = (name: string, path: string): string | undefined 
   return Object.hasOwn(files, path) ? files[path] : undefined
 }
 
+/** 全スキルのファイル(`<スキル名>/<スキルのフォルダからのパス>` → 本文)。MCP の Skills 拡張で配る */
+export const aiSkillFiles = (): Record<string, string> =>
+  Object.fromEntries(
+    SKILL_NAMES.flatMap((name) =>
+      Object.entries(AI_SKILLS[name].skill.files).map(([path, text]) => [`${name}/${path}`, text]),
+    ),
+  )
+
+/**
+ * MCP の Skills 拡張で配る `SKILL.md` の URI。`aiSkillFiles()` のキーを SDK の既定の `skill://` の下に置いたもの
+ * (`mcp-skills-extension.ts`)
+ */
+export const mcpSkillUri = (name: SkillName) => `skill://${name}/SKILL.md`
+
 /** スキルの revision。配信で、手順を取得したときと同じ版かを確かめるのに使う */
 export const aiSkillRevision = (name: string): number | undefined =>
   isSkillName(name) ? AI_SKILLS[name].skill.revision : undefined
