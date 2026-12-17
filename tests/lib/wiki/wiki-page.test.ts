@@ -893,7 +893,7 @@ describe('getWikiPage', () => {
 
     const detail = await getWikiPage(actor, 'DOCS', 3)
 
-    expect(detail.ancestors).toEqual([{ number: 1, title: 'T-a' }])
+    expect(detail.ancestors).toEqual([{ id: 'a', number: 1, title: 'T-a' }])
     expect(detail.children).toEqual([{ number: 5, title: 'T-c' }])
   })
 

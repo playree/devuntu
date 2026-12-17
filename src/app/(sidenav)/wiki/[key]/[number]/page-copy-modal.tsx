@@ -9,7 +9,7 @@ import { notify } from '@/components/notify'
 import { parseAction } from '@/lib/action/action-client'
 import { ClientError } from '@/lib/error'
 import { type CopyWikiPage, scCopyWikiPage } from '@/lib/schema/schema-wiki'
-import { isFlatWikiSpace, wikiPagePath } from '@/lib/wiki/wiki-rule'
+import { defaultWikiCopyTitle, isFlatWikiSpace, WIKI_TREE_CHANGED, wikiPagePath } from '@/lib/wiki/wiki-rule'
 import { useLocale } from '@/locale/client'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { FC } from 'react'
@@ -17,12 +17,18 @@ import { useForm } from 'react-hook-form'
 import { useWikiSpace } from '../space-context'
 import { copyWikiPage } from './server'
 
+const scCopyPageTitle = scCopyWikiPage.pick({ title: true })
+
 /**
  * ページのコピー。タイトルを確かめて、元ページと同じ親の下の直後に作り、作ったページへ移る。
  * 本文・種類・タグはサーバーが元ページの保存済みの最新のものから採る
  */
 export const CopyPageModal: FC<
-  ModalBaseProps & { page: { id: string; title: string }; parent: { title: string } | undefined }
+  Omit<ModalBaseProps, 'reload'> & {
+    reload: () => Promise<void>
+    page: { id: string; title: string }
+    parent: { id: string; title: string } | undefined
+  }
 > = ({ state, reload, page, parent }) => {
   const { t, fet } = useLocale()
   const { space } = useWikiSpace()
@@ -31,27 +37,30 @@ export const CopyPageModal: FC<
     control,
     handleSubmit,
     formState: { isSubmitting, errors },
-  } = useForm<CopyWikiPage>({
-    resolver: zodResolver(scCopyWikiPage),
+  } = useForm<Pick<CopyWikiPage, 'title'>>({
+    resolver: zodResolver(scCopyPageTitle),
     mode: 'onChange',
-    defaultValues: { id: page.id, title: t('wiki_copy_title', { title: page.title }) },
+    defaultValues: { title: defaultWikiCopyTitle(page.title, (title) => t('wiki_copy_title', { title })) },
   })
 
   return (
     <FormModal
       state={state}
-      onSubmit={handleSubmit(async (req) => {
+      onSubmit={handleSubmit(async ({ title }) => {
         try {
-          const res = await parseAction(copyWikiPage(req))
-          notify.success(t('msg_added_target', { target: req.title }))
+          const res = await parseAction(copyWikiPage({ id: page.id, title, expectedParentId: parent?.id ?? null }))
+          notify.success(t('msg_added_target', { target: title }))
           reload()
           state.close()
           // 編集中のページからコピーしたときは、下書きを捨てて移るかを確かめる(断ればページだけ作られる)
           await pushIfLeavable(wikiPagePath({ key: space.key, number: res.number }))
         } catch (e) {
-          // 深さの上限などは parseAction が通知済み。入力し直してもらうため画面はそのまま残す
           if (!(e instanceof ClientError)) {
             throw e
+          }
+          if (e.errorType === WIKI_TREE_CHANGED) {
+            // 入力したタイトルを残し、新しい作成先を確認できるようにする
+            await reload()
           }
         }
       })}
@@ -68,7 +77,7 @@ export const CopyPageModal: FC<
           <InputCtrl
             control={control}
             name='title'
-            constraintSchema={scCopyWikiPage}
+            constraintSchema={scCopyPageTitle}
             label={t('wiki_page_title')}
             errorMessage={fet(errors.title)}
             autoFocus

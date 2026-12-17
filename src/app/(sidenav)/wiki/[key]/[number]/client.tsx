@@ -242,7 +242,7 @@ export const WikiPageClient: FC<{ spaceKey: string; number: number }> = ({ space
         key={createModalState.key}
         parent={{ id: page.id, title: page.title }}
       />
-      <CopyPageModal state={copyModalState} reload={reloadSpace} key={copyModalState.key} page={page} parent={parent} />
+      <CopyPageModal state={copyModalState} reload={reloadAll} key={copyModalState.key} page={page} parent={parent} />
       <MovePageModal state={moveModalState} reload={reloadAll} key={moveModalState.key} page={page} />
       {announce && (
         <WikiAnnounceModal

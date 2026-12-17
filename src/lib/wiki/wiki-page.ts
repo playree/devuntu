@@ -83,7 +83,7 @@ const nextPageNumber = async (tx: Db, spaceId: string): Promise<number> => {
 export type CreateWikiPageInput = {
   title: string
   content?: string
-  /** 種類。省略で区分の既定(設計書スペースは設計書、ほかは通常のページ)。本文が空の設計書には最小の front matter を入れる */
+  /** 種類。省略で区分の既定(設計書スペースは設計書、ほかは通常のページ) */
   type?: WikiPageType
   /** 親ページの id。null / 省略でスペース直下 */
   parentId?: string | null
@@ -97,27 +97,23 @@ export type CreateWikiPageInput = {
 
 /**
  * 作成の本体。スペース行を `lockWikiSpace` でロックし、書き込みの権限を確かめた後に呼ぶ。
- * `message` は `normalizeMessage` を通したもの
+ * 本文は呼び出し側で組み立て、`message` は `normalizeMessage` を通す
  */
 export const createWikiPageInTx = async (
   tx: Db,
   actor: Actor,
   writer: WikiWriter,
   access: WikiSpaceAccess,
-  input: CreateWikiPageInput,
+  input: CreateWikiPageInput & { type: WikiPageType; content: string },
   opts: WriteOpts & { message: string | null },
 ): Promise<WikiPageWriteResult> => {
   const { spaceId } = access
   const title = input.title.trim()
-  const rawContent = input.content ?? ''
+  const { content, type } = input
   assertTitle(title)
-  assertContent(rawContent)
-  const parentId = input.parentId ?? null
-  const type = input.type ?? defaultWikiPageType(access.type)
-  assertPageTypeAllowed(access, type)
-  // 本文が空の設計書は最小の front matter を入れる(ビューアの設計書ヘッダになる)
-  const content = type === 'design_doc' && rawContent === '' ? designDocFrontMatter(title) : rawContent
   assertContent(content)
+  const parentId = input.parentId ?? null
+  assertPageTypeAllowed(access, type)
   // アナウンス用スペースは平らで並びを持たないので、親・位置を受けない
   if (
     isFlatWikiSpace(access.type) &&
@@ -190,13 +186,24 @@ export const createWikiPage = async (
 ): Promise<WikiPageWriteResult> => {
   // ロックを取る前に弾けるものは先に弾く
   assertTitle(input.title.trim())
-  assertContent(input.content ?? '')
+  const rawContent = input.content ?? ''
+  assertContent(rawContent)
   const message = normalizeMessage(opts.message)
 
   const page = await prisma.$transaction(async (tx) => {
     await lockWikiSpace(tx, spaceId)
     const access = await assertWikiSpaceAccess(actor, spaceId, 'write', tx)
-    return createWikiPageInTx(tx, actor, writer, access, input, { ticketId: opts.ticketId, message })
+    const type = input.type ?? defaultWikiPageType(access.type)
+    // 新規作成で本文が空の設計書にはビューア用の front matter を入れる
+    const content = type === 'design_doc' && rawContent === '' ? designDocFrontMatter(input.title) : rawContent
+    return createWikiPageInTx(
+      tx,
+      actor,
+      writer,
+      access,
+      { ...input, type, content },
+      { ticketId: opts.ticketId, message },
+    )
   })
 
   logger.info({ userId: actor.id, spaceId, id: page.id, via: writer.via }, 'wiki page created')
@@ -502,7 +509,7 @@ export const getWikiPage = async (actor: Actor, key: string, number: number) => 
     .reverse()
     .map((id) => byId.get(id))
     .filter((item) => item !== undefined)
-    .map(({ number, title }) => ({ number, title }))
+    .map(({ id, number, title }) => ({ id, number, title }))
   const children = tree.filter((item) => item.parentId === page.id).map(({ number, title }) => ({ number, title }))
   return { space, access, page, tree, ancestors, children }
 }

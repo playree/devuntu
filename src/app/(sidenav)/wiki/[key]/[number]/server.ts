@@ -49,8 +49,7 @@ export const copyWikiPage = safeAuthAction
   .metadata({ actionName: 'copyWikiPage', role: 'user' })
   .inputSchema(scCopyWikiPage)
   .action(
-    async ({ ctx: { user }, parsedInput: { id, title } }) =>
-      await copyWikiPageCore(user, { via: 'web' }, id, { title }),
+    async ({ ctx: { user }, parsedInput: { id, ...input } }) => await copyWikiPageCore(user, { via: 'web' }, id, input),
   )
 
 /** アナウンスの通知の履歴と、送れる状態か(`id` はページ ID。editor 以上) */

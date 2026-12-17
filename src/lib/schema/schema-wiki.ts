@@ -108,6 +108,8 @@ export type CreateWikiPage = z.infer<typeof scCreateWikiPage>
 export const scCopyWikiPage = z.object({
   id: z.uuidv7(),
   title: zWikiTitle,
+  /** 作成先として確認した親の ID。スペース直下は null */
+  expectedParentId: z.uuidv7().nullable(),
 })
 export type CopyWikiPage = z.infer<typeof scCopyWikiPage>
 

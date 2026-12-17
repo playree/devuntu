@@ -9,7 +9,7 @@ import { prisma } from '@/lib/prisma'
 import { assertWikiSpaceAccess } from '@/lib/wiki/wiki-access'
 import { copyWikiPage } from '@/lib/wiki/wiki-page-copy'
 import { writeWikiPageRevision } from '@/lib/wiki/wiki-revision'
-import type { WikiWriter } from '@/lib/wiki/wiki-rule'
+import { WIKI_TREE_CHANGED, type WikiWriter } from '@/lib/wiki/wiki-rule'
 import { assertWikiTagIdsInSpace, syncWikiPageTags } from '@/lib/wiki/wiki-tag'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -88,7 +88,7 @@ beforeEach(() => {
 
 describe('copyWikiPage', () => {
   it('元ページの本文・種類・タグを引き継ぎ、同じ親の下の直後に作る', async () => {
-    const result = await copyWikiPage(actor, WEB, 'b', { title: ' 議事録 12/8 ' })
+    const result = await copyWikiPage(actor, WEB, 'b', { title: ' 議事録 12/8 ', expectedParentId: 'a' })
 
     expect(result).toMatchObject({ result: 'created', id: 'new', ref: 'DOCS/11', number: 11 })
     expect(assertWikiSpaceAccess).toHaveBeenCalledWith(actor, SPACE_ID, 'write', expect.anything())
@@ -121,9 +121,33 @@ describe('copyWikiPage', () => {
   })
 
   it('元ページは更新しない', async () => {
-    await copyWikiPage(actor, WEB, 'b', { title: 'コピー' })
+    await copyWikiPage(actor, WEB, 'b', { title: 'コピー', expectedParentId: 'a' })
     expect(prisma.wikiPage.update).not.toHaveBeenCalled()
     expect(syncWikiPageTags).not.toHaveBeenCalledWith(expect.anything(), 'b', expect.anything(), expect.anything())
+  })
+
+  it('本文が空の設計書はコピー先と初版でも空のままにする', async () => {
+    vi.mocked(prisma.wikiPage.findUnique).mockResolvedValueOnce({ spaceId: SPACE_ID } as never)
+    vi.mocked(prisma.wikiPage.findUnique).mockResolvedValueOnce({ ...SOURCE, content: '' } as never)
+
+    await copyWikiPage(actor, WEB, 'b', { title: '空の設計書のコピー', expectedParentId: 'a' })
+
+    expect(vi.mocked(prisma.wikiPage.create).mock.calls[0][0].data).toMatchObject({ content: '', type: 'design_doc' })
+    expect(writeWikiPageRevision).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ snapshot: expect.objectContaining({ content: '', type: 'design_doc' }) }),
+    )
+  })
+
+  it.each(['e', null])('確認後に親が %s に変わった場合は作成しない', async (parentId) => {
+    vi.mocked(prisma.wikiPage.findUnique).mockResolvedValueOnce({ spaceId: SPACE_ID } as never)
+    vi.mocked(prisma.wikiPage.findUnique).mockResolvedValueOnce({ ...SOURCE, parentId } as never)
+
+    expect(await errorTypeOf(copyWikiPage(actor, WEB, 'b', { title: 'コピー', expectedParentId: 'a' }))).toBe(
+      WIKI_TREE_CHANGED,
+    )
+    expect(prisma.wikiPage.create).not.toHaveBeenCalled()
+    expect(writeWikiPageRevision).not.toHaveBeenCalled()
   })
 
   it('アナウンス用スペースでは位置を持たず、スペース直下に作る', async () => {
@@ -135,7 +159,7 @@ describe('copyWikiPage', () => {
     vi.mocked(prisma.wikiPage.findUnique).mockImplementation((async ({ select }: { select: { spaceId?: true } }) =>
       select.spaceId ? { spaceId: SPACE_ID } : { ...SOURCE, parentId: null, type: 'page' }) as never)
 
-    await copyWikiPage(actor, WEB, 'b', { title: 'お知らせのコピー' })
+    await copyWikiPage(actor, WEB, 'b', { title: 'お知らせのコピー', expectedParentId: null })
 
     expect(vi.mocked(prisma.wikiPage.create).mock.calls[0][0].data).toMatchObject({
       parentId: null,
@@ -148,19 +172,23 @@ describe('copyWikiPage', () => {
     vi.mocked(prisma.wikiPage.findUnique).mockImplementation((async ({ select }: { select: { spaceId?: true } }) =>
       select.spaceId ? { spaceId: SPACE_ID } : null) as never)
 
-    expect(await errorTypeOf(copyWikiPage(actor, WEB, 'b', { title: 'コピー' }))).toBe(INVALID_OPERATION)
+    expect(await errorTypeOf(copyWikiPage(actor, WEB, 'b', { title: 'コピー', expectedParentId: 'a' }))).toBe(
+      INVALID_OPERATION,
+    )
     expect(prisma.wikiPage.create).not.toHaveBeenCalled()
   })
 
   it('書き込みの権限が無ければコピーできない', async () => {
     vi.mocked(assertWikiSpaceAccess).mockRejectedValue(new Error('forbidden'))
 
-    await expect(copyWikiPage(actor, WEB, 'b', { title: 'コピー' })).rejects.toThrow('forbidden')
+    await expect(copyWikiPage(actor, WEB, 'b', { title: 'コピー', expectedParentId: 'a' })).rejects.toThrow('forbidden')
     expect(prisma.wikiPage.create).not.toHaveBeenCalled()
   })
 
   it('タイトルが空なら検証エラー', async () => {
-    expect(await errorTypeOf(copyWikiPage(actor, WEB, 'b', { title: '  ' }))).toBe(VALIDATION_ERROR)
+    expect(await errorTypeOf(copyWikiPage(actor, WEB, 'b', { title: '  ', expectedParentId: 'a' }))).toBe(
+      VALIDATION_ERROR,
+    )
     expect(prisma.$transaction).not.toHaveBeenCalled()
   })
 })

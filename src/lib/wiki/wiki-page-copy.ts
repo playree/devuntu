@@ -16,6 +16,7 @@ import { lockWikiSpace } from './wiki-lock'
 import { createWikiPageInTx } from './wiki-page'
 import {
   assertTitle,
+  errTreeChanged,
   findPageSpace,
   SNAPSHOT_SELECT,
   snapshotOf,
@@ -28,7 +29,7 @@ export const copyWikiPage = async (
   actor: Actor,
   writer: WikiWriter,
   sourceId: string,
-  input: { title: string },
+  input: { title: string; expectedParentId: string | null },
   opts: WriteOpts = {},
 ): Promise<WikiPageWriteResult> => {
   assertTitle(input.title.trim())
@@ -46,6 +47,9 @@ export const copyWikiPage = async (
       throw errInvalidOperation()
     }
     const source = snapshotOf(row)
+    if (source.parentId !== input.expectedParentId) {
+      throw errTreeChanged()
+    }
     return createWikiPageInTx(
       tx,
       actor,
