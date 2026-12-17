@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: Wiki の仕組み(開発者向け)
-updated: 2026-12-01
+updated: 2026-12-17
 ---
 
 # Wiki の仕組み(開発者向け)
@@ -15,7 +15,7 @@ MCP のツールは [mcp-tools.md](mcp-tools.md) を参照。
 - ページの書き込みは `wiki-page.ts`(作成・更新・削除・参照)、`wiki-page-tree.ts`(木の読み込み・移動)、`wiki-page-restore.ts`(版の内容へ戻す・削除済みを戻す)に分け、共通の部品(エラー・検証・版のスナップショット・競合判定)は `wiki-page-write.ts` に置く
 - ページ詳細の `page-body.tsx` は、`use-page-editor.ts` の下書き・保存状態と選択中の版を、`page-toolbar.tsx` の操作欄と `page-content.tsx` の本文へ渡す。作成直後の編集開始に使う `EDIT_QUERY` は `wiki-rule.ts` に置く。
   保存中に下書きが変わった場合は編集を続け、送信した下書きと保存アクションが返した更新日時を、次回の変更・競合判定の基準にする。
-  作成・移動・削除の確認は `create-page-modal.tsx`、`move-page-modal.tsx`、`use-delete-wiki-page.ts` が担う。移動ダイアログの送信位置と同じ並びかどうかは `wiki-tree.ts` の `planWikiMove` で求める。操作欄・検索・設定のタグ選択や表示には、チケットと共通の `src/components/tag/` の部品を使う
+  作成・コピー・移動・削除の確認は `create-page-modal.tsx`、`[number]/page-copy-modal.tsx`、`move-page-modal.tsx`、`use-delete-wiki-page.ts` が担う。移動ダイアログの送信位置と同じ並びかどうかは `wiki-tree.ts` の `planWikiMove` で求める。操作欄・検索・設定のタグ選択や表示には、チケットと共通の `src/components/tag/` の部品を使う
 
 ## スペースの削除と区分
 
@@ -31,6 +31,19 @@ MCP のツールは [mcp-tools.md](mcp-tools.md) を参照。
 ## タグ
 
 - タグ(`src/lib/wiki/wiki-tag.ts`)はスペースごと。作成は `editor` 以上、更新・削除は `manage`。ページへの付与は `assertWikiTagIdsInSpace` で同じスペースのタグに限る
+
+## ページのコピー
+
+- ページ詳細の「コピーして作成」は `copyWikiPage`(`src/lib/wiki/wiki-page-copy.ts`)で、同じスペースの中にだけ作る。
+  スペース行を `lockWikiSpace` で取り、`write` を確かめてから元ページ(削除済みは除く)の本文・種類・タグ・親を読み、同じトランザクションで `createWikiPageInTx` に渡す。
+  本文の更新はスペース行を共有ロックで取るので、排他ロックの間に読む内容は保存済みの最新になる。元ページは書き換えない
+- 置き場所は元ページと同じ親の下の直後(`CreateWikiPageInput.afterId`。ロックの後に兄弟の並びで位置へ変える)。アナウンス用スペースは平らなので位置を渡さず、スペース直下に作る。
+  同じスペースなので、種類は区分の制約を満たしたまま、タグもそのまま付けられる
+- 引き継ぐのは本文・種類・タグだけ。作成者・版・アナウンスの通知履歴は引き継がず、新しいページは `created` の版から始まる。配下のページはコピーしない。
+  設計書の front matter の `title` は書き換えない(タイトルの変更でも同期しないのに合わせる)
+- 本文の添付(`/api/upload/`)は複製せず、参照を共有する。添付はスペースに属し(閲覧も同じスペースの権限)、掃除の参照判定は全ページ・全版の本文を走査する(`attachment-ref.ts`)ので、どちらのページから参照されていても残る。
+  別のスペースへのコピーを受けないのは、添付がコピー先のスペースでは見えず、タグもスペースごとのため
+- MCP には専用のツールを設けない(`get_wiki_page` で読んで `save_wiki_page` で作れば同じことができ、ツールの本数を増やさないため)
 
 ## ページテンプレート
 

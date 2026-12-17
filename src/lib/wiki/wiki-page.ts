@@ -89,8 +89,96 @@ export type CreateWikiPageInput = {
   parentId?: string | null
   /** 兄弟の中での位置(0 始まり)。省略で末尾 */
   position?: number
+  /** この兄弟の直後に置く(`position` より優先)。兄弟にいなければ末尾 */
+  afterId?: string
   /** 付けるタグ(同じスペースのもの) */
   tagIds?: string[]
+}
+
+/**
+ * 作成の本体。スペース行を `lockWikiSpace` でロックし、書き込みの権限を確かめた後に呼ぶ。
+ * `message` は `normalizeMessage` を通したもの
+ */
+export const createWikiPageInTx = async (
+  tx: Db,
+  actor: Actor,
+  writer: WikiWriter,
+  access: WikiSpaceAccess,
+  input: CreateWikiPageInput,
+  opts: WriteOpts & { message: string | null },
+): Promise<WikiPageWriteResult> => {
+  const { spaceId } = access
+  const title = input.title.trim()
+  const rawContent = input.content ?? ''
+  assertTitle(title)
+  assertContent(rawContent)
+  const parentId = input.parentId ?? null
+  const type = input.type ?? defaultWikiPageType(access.type)
+  assertPageTypeAllowed(access, type)
+  // 本文が空の設計書は最小の front matter を入れる(ビューアの設計書ヘッダになる)
+  const content = type === 'design_doc' && rawContent === '' ? designDocFrontMatter(title) : rawContent
+  assertContent(content)
+  // アナウンス用スペースは平らで並びを持たないので、親・位置を受けない
+  if (
+    isFlatWikiSpace(access.type) &&
+    (parentId !== null || input.position !== undefined || input.afterId !== undefined)
+  ) {
+    throw errWikiAnnouncementFlat()
+  }
+  const rows = await loadWikiTree(tx, access)
+  if (parentId) {
+    const index = indexWikiTree(rows)
+    if (!index.byId.has(parentId)) {
+      throw errInvalidParent()
+    }
+    if (depthOf(index, parentId) + 1 > MAX_WIKI_DEPTH) {
+      throw errTooDeep()
+    }
+  }
+  const ticketId = await resolveRevisionTicketId(tx, actor, opts.ticketId)
+  const tags = await assertWikiTagIdsInSpace(tx, spaceId, input.tagIds ?? [])
+
+  const number = await nextPageNumber(tx, spaceId)
+  const siblingIds = siblingIdsOf(rows, parentId)
+  const afterIndex = input.afterId === undefined ? -1 : siblingIds.indexOf(input.afterId)
+  const position = input.afterId === undefined ? input.position : afterIndex < 0 ? undefined : afterIndex + 1
+  // 新しいページの id はまだ無いので、空文字を目印に並びを決める
+  const ordered = placeInSiblings(siblingIds, '', position)
+  const order = ordered.indexOf('')
+  await applySiblingOrders(tx, rows, ordered, '')
+
+  const created = await tx.wikiPage.create({
+    data: {
+      spaceId,
+      parentId,
+      number,
+      title,
+      content,
+      type,
+      order,
+      createdById: actor.id,
+      updatedById: actor.id,
+      updatedVia: writer.via,
+    },
+    select: { id: true, number: true, updatedAt: true },
+  })
+  await syncWikiPageTags(
+    tx,
+    created.id,
+    [],
+    tags.map(({ id }) => id),
+  )
+  await writeWikiPageRevision(tx, {
+    spaceId,
+    pageId: created.id,
+    action: 'created',
+    snapshot: { parentId, order, title, content, type, tags },
+    actorId: actor.id,
+    via: writer.via,
+    ticketId,
+    message: opts.message,
+  })
+  return { result: 'created', ...created, ref: wikiPageRef({ key: access.key, number }) }
 }
 
 export const createWikiPage = async (
@@ -100,80 +188,19 @@ export const createWikiPage = async (
   input: CreateWikiPageInput,
   opts: WriteOpts & MessageOpts = {},
 ): Promise<WikiPageWriteResult> => {
-  const title = input.title.trim()
-  const rawContent = input.content ?? ''
-  assertTitle(title)
-  assertContent(rawContent)
+  // ロックを取る前に弾けるものは先に弾く
+  assertTitle(input.title.trim())
+  assertContent(input.content ?? '')
   const message = normalizeMessage(opts.message)
-  const parentId = input.parentId ?? null
 
   const page = await prisma.$transaction(async (tx) => {
     await lockWikiSpace(tx, spaceId)
     const access = await assertWikiSpaceAccess(actor, spaceId, 'write', tx)
-    const type = input.type ?? defaultWikiPageType(access.type)
-    assertPageTypeAllowed(access, type)
-    // 本文が空の設計書は最小の front matter を入れる(ビューアの設計書ヘッダになる)
-    const content = type === 'design_doc' && rawContent === '' ? designDocFrontMatter(title) : rawContent
-    assertContent(content)
-    // アナウンス用スペースは平らで並びを持たないので、親・位置を受けない
-    if (isFlatWikiSpace(access.type) && (parentId !== null || input.position !== undefined)) {
-      throw errWikiAnnouncementFlat()
-    }
-    const rows = await loadWikiTree(tx, access)
-    if (parentId) {
-      const index = indexWikiTree(rows)
-      if (!index.byId.has(parentId)) {
-        throw errInvalidParent()
-      }
-      if (depthOf(index, parentId) + 1 > MAX_WIKI_DEPTH) {
-        throw errTooDeep()
-      }
-    }
-    const ticketId = await resolveRevisionTicketId(tx, actor, opts.ticketId)
-    const tags = await assertWikiTagIdsInSpace(tx, spaceId, input.tagIds ?? [])
-
-    const number = await nextPageNumber(tx, spaceId)
-    // 新しいページの id はまだ無いので、空文字を目印に並びを決める
-    const ordered = placeInSiblings(siblingIdsOf(rows, parentId), '', input.position)
-    const order = ordered.indexOf('')
-    await applySiblingOrders(tx, rows, ordered, '')
-
-    const created = await tx.wikiPage.create({
-      data: {
-        spaceId,
-        parentId,
-        number,
-        title,
-        content,
-        type,
-        order,
-        createdById: actor.id,
-        updatedById: actor.id,
-        updatedVia: writer.via,
-      },
-      select: { id: true, number: true, updatedAt: true },
-    })
-    await syncWikiPageTags(
-      tx,
-      created.id,
-      [],
-      tags.map(({ id }) => id),
-    )
-    await writeWikiPageRevision(tx, {
-      spaceId,
-      pageId: created.id,
-      action: 'created',
-      snapshot: { parentId, order, title, content, type, tags },
-      actorId: actor.id,
-      via: writer.via,
-      ticketId,
-      message,
-    })
-    return { ...created, ref: wikiPageRef({ key: access.key, number }) }
+    return createWikiPageInTx(tx, actor, writer, access, input, { ticketId: opts.ticketId, message })
   })
 
   logger.info({ userId: actor.id, spaceId, id: page.id, via: writer.via }, 'wiki page created')
-  return { result: 'created', ...page }
+  return page
 }
 
 /** スペース内の番号でページを引く(削除済みは除く。権限は見ない。呼び出し側で assertWikiSpaceAccess を通すこと)。無ければ null */

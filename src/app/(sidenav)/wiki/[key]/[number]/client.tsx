@@ -6,7 +6,14 @@ import { FlexCol } from '@/components/general/flex'
 import { useModalState } from '@/components/general/modal'
 import { NoticePanel, PanelSkeleton } from '@/components/general/panel'
 import { ContentHeader } from '@/components/header'
-import { BookOpenIcon, DocumentPlusIcon, FolderArrowRightIcon, MegaphoneIcon, TrashIcon } from '@/components/icon'
+import {
+  BookOpenIcon,
+  DocumentDuplicateIcon,
+  DocumentPlusIcon,
+  FolderArrowRightIcon,
+  MegaphoneIcon,
+  TrashIcon,
+} from '@/components/icon'
 import { NoAccessView } from '@/components/no-access-view'
 import { ReloadButton } from '@/components/reload-button'
 import { WikiSpaceTypeIcon } from '@/components/wiki-chip'
@@ -32,6 +39,7 @@ import { useDeleteWikiPage } from '../use-delete-wiki-page'
 import { WikiAnnounceHistory } from './page-announce-history'
 import { WikiAnnounceModal, type WikiAnnounceItem } from './page-announce-modal'
 import { WikiPageBody } from './page-body'
+import { CopyPageModal } from './page-copy-modal'
 import { getWikiAnnouncementNotifies, getWikiPage, GetWikiPageReturnType } from './server'
 
 type PageDetail = NonNullable<GetWikiPageReturnType>
@@ -83,11 +91,12 @@ const WikiBreadcrumbs: FC<{ detail: PageDetail }> = ({ detail: { space, ancestor
   </Breadcrumbs>
 )
 
-/** ページ詳細。本文の表示・編集と、子ページの作成・移動・削除 */
+/** ページ詳細。本文の表示・編集と、子ページの作成・コピー・移動・削除 */
 export const WikiPageClient: FC<{ spaceKey: string; number: number }> = ({ spaceKey, number }) => {
   const { t } = useLocale()
   const { reloadSpace } = useWikiSpace()
   const createModalState = useModalState()
+  const copyModalState = useModalState()
   const moveModalState = useModalState()
   const announceModalState = useModalState<WikiAnnounceItem>()
   const deletePage = useDeleteWikiPage()
@@ -156,6 +165,16 @@ export const WikiPageClient: FC<{ spaceKey: string; number: number }> = ({ space
               onPress={() => createModalState.open()}
             />
           )}
+          {access.canWrite && (
+            <MultiButton
+              isIconOnly
+              tooltip={t('wiki_copy_page')}
+              icon={<DocumentDuplicateIcon />}
+              onPress={() => copyModalState.open()}
+            >
+              {!isFlat && <ButtonGroup.Separator />}
+            </MultiButton>
+          )}
           {access.canWrite && !isFlat && (
             <MultiButton
               isIconOnly
@@ -173,7 +192,7 @@ export const WikiPageClient: FC<{ spaceKey: string; number: number }> = ({ space
               icon={<TrashIcon />}
               onPress={() => deletePage(page, parentHref, reloadAll)}
             >
-              {!isFlat && <ButtonGroup.Separator />}
+              <ButtonGroup.Separator />
             </MultiButton>
           )}
           <ReloadButton // 編集中の下書きを消さないよう、画面を作り直さずに取り直す
@@ -223,6 +242,7 @@ export const WikiPageClient: FC<{ spaceKey: string; number: number }> = ({ space
         key={createModalState.key}
         parent={{ id: page.id, title: page.title }}
       />
+      <CopyPageModal state={copyModalState} reload={reloadSpace} key={copyModalState.key} page={page} parent={parent} />
       <MovePageModal state={moveModalState} reload={reloadAll} key={moveModalState.key} page={page} />
       {announce && (
         <WikiAnnounceModal

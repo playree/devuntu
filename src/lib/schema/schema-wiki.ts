@@ -104,6 +104,13 @@ export const scCreateWikiPage = z.object({
 })
 export type CreateWikiPage = z.infer<typeof scCreateWikiPage>
 
+/** ページのコピー。`id` は元ページ。本文・種類・タグは元ページの保存済みの最新のものを使う */
+export const scCopyWikiPage = z.object({
+  id: z.uuidv7(),
+  title: zWikiTitle,
+})
+export type CopyWikiPage = z.infer<typeof scCopyWikiPage>
+
 /** `expectedUpdatedAt` は読み込んだときの updatedAt(ISO)。他の人が先に保存していれば競合にする */
 export const scUpdateWikiPage = z.object({
   id: z.uuidv7(),

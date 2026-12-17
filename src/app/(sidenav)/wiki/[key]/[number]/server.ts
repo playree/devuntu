@@ -2,7 +2,13 @@
 
 import { safeAuthAction } from '@/lib/action/action-server'
 import { scUUID } from '@/lib/schema/schema'
-import { scGetWikiPage, scUpdateWikiPage, scWikiAnnounceNow, scWikiAnnounceSchedule } from '@/lib/schema/schema-wiki'
+import {
+  scCopyWikiPage,
+  scGetWikiPage,
+  scUpdateWikiPage,
+  scWikiAnnounceNow,
+  scWikiAnnounceSchedule,
+} from '@/lib/schema/schema-wiki'
 import {
   cancelScheduledWikiAnnouncement,
   getWikiAnnouncementNotifies as getWikiAnnouncementNotifiesCore,
@@ -11,6 +17,7 @@ import {
   updateScheduledWikiAnnouncement,
 } from '@/lib/wiki/wiki-announcement-notify'
 import { getWikiPage as getWikiPageCore, updateWikiPage as updateWikiPageCore } from '@/lib/wiki/wiki-page'
+import { copyWikiPage as copyWikiPageCore } from '@/lib/wiki/wiki-page-copy'
 
 /** ページ詳細(パンくず・子ページ付き)。ツリーはサイドメニューが別に持つので返さない */
 export const getWikiPage = safeAuthAction
@@ -35,6 +42,15 @@ export const updateWikiPage = safeAuthAction
         { title, content, type, tagIds },
         { expectedUpdatedAt, message },
       ),
+  )
+
+/** 同じスペースへのコピー。元ページと同じ親の下の直後(アナウンス用スペースはスペース直下)に作る。`id` は元ページ */
+export const copyWikiPage = safeAuthAction
+  .metadata({ actionName: 'copyWikiPage', role: 'user' })
+  .inputSchema(scCopyWikiPage)
+  .action(
+    async ({ ctx: { user }, parsedInput: { id, title } }) =>
+      await copyWikiPageCore(user, { via: 'web' }, id, { title }),
   )
 
 /** アナウンスの通知の履歴と、送れる状態か(`id` はページ ID。editor 以上) */
