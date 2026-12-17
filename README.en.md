@@ -85,7 +85,7 @@ docker compose up -d --wait
   - Write descriptions and comments in Markdown, including mermaid diagrams, syntax-highlighted code, GitHub-style alerts and footnotes
   - Filter the board and the ticket list down to the children or related tickets of a given ticket
   - Export a ticket or a plan / report as PDF or HTML
-- A Wiki for hierarchical documents (permissions per space, tags, search, page templates, page history and restore), which AI can also read and write over MCP
+- A Wiki for hierarchical documents (permissions per space, tags, search, page templates, copying an existing page, page history and restore), which AI can also read and write over MCP
   - Design document pages in the [Markdown Design Doc Viewer](https://github.com/playree/markdown-design-doc-viewer) format
     (diagrams linked to their step headings, item tables, document headers), viewed and edited in place
   - Announcement spaces that keep notices by date, and post them to a Slack channel right away or at a scheduled time
@@ -95,6 +95,7 @@ docker compose up -d --wait
 - An MCP server, so AI agents can work on tickets and the Wiki with your own permissions
   - Supports CIMD and DCR for browser authorization and Bearer and DPoP for OAuth access tokens
   - Clients that support MCP Events (protocol 2026-07-28) can subscribe to tickets being started, completed, commented on, or waiting for your reply from an agent
+  - Clients that support MCP skill delivery (the Skills extension) receive the markdown-design-doc skill, the same version the Wiki uses for design document pages
 - AI agents can be registered as assignees and process their assigned tickets automatically
   (currently `Claude`, `Codex`, and `OpenCode` are supported)
   - Agents can split a large ticket into child tickets; once you approve the proposal, they work through the children in order
@@ -293,6 +294,7 @@ Kept deliberately simple:
 
 A place for specifications, procedures and design documents that outlive tickets. Pages are arranged hierarchically per space,
 with page history, tags, search and page templates (with placeholders such as `{{date}}`).
+A new page can also be created as a copy of an existing one, keeping its content, kind and tags.
 Each space has its own visibility and roles (owner / editor / viewer) for users, groups and boards.
 Announcement spaces keep notices newest first and post them to Slack. When a space is assigned to a board,
 AI agents with access to the space can find it while working on the board's tickets and search and read its pages over MCP.
