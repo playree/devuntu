@@ -4,9 +4,11 @@
  * ロールの解決と権限の評価、版をまとめるかの判定、ページ指定の解析を確かめる。
  */
 
+import { expandTemplate } from '@/lib/locale-util'
 import {
   canChooseWikiPageType,
   canDeleteWikiRevision,
+  defaultWikiCopyTitle,
   defaultWikiPageType,
   evaluateWikiAccess,
   hasWikiRole,
@@ -14,6 +16,7 @@ import {
   isWikiPageTypeAllowed,
   MAX_WIKI_PAGE_TAGS,
   MAX_WIKI_SEARCH_KEYWORD,
+  MAX_WIKI_TITLE,
   parseWikiPageRef,
   parseWikiSearchParams,
   resolveWikiRevisionTags,
@@ -34,7 +37,21 @@ import {
   type WikiRevisionOrigin,
   type WikiRole,
 } from '@/lib/wiki/wiki-rule'
+import { en } from '@/locale/lang-en'
+import { ja } from '@/locale/lang-ja'
 import { describe, expect, it } from 'vitest'
+
+describe('defaultWikiCopyTitle', () => {
+  it.each([ja.wiki_copy_title, en.wiki_copy_title])('「%s」の文言を残して上限に収める', (template) => {
+    const formatTitle = (title: string) => expandTemplate(template, { title })
+    const maxSourceLength = MAX_WIKI_TITLE - formatTitle('').length
+    const fittingPrefix = 'a'.repeat(maxSourceLength - 1)
+
+    expect(defaultWikiCopyTitle('議事録', formatTitle)).toBe(formatTitle('議事録'))
+    expect(defaultWikiCopyTitle('a'.repeat(MAX_WIKI_TITLE), formatTitle)).toBe(formatTitle('a'.repeat(maxSourceLength)))
+    expect(defaultWikiCopyTitle(`${fittingPrefix}📚`, formatTitle)).toBe(formatTitle(fittingPrefix))
+  })
+})
 
 describe('区分ごとのページの種類', () => {
   it.each([
