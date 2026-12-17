@@ -5,9 +5,7 @@ allowBuilds:
   sharp: true
   unrs-resolver: true
 # 公開直後に取り込んだ版だけを除外する。公開から24時間を過ぎた項目は次回の依存更新で削除する
-minimumReleaseAgeExclude:
-  - markdown-design-doc-viewer-embed@1.6.2
-  - '@mdxeditor/editor@4.6.3'
+minimumReleaseAgeExclude: []
 onlyBuiltDependencies:
   - '@heroui/shared-utils'
   - '@prisma/client'
