@@ -365,6 +365,7 @@ pnpm v12 の `pnpm-lock.yaml` は YAML の2ドキュメント構成(1つ目が p
 ### `pnpm outdated`に出るが上げないもの
 
 - **`prisma`** … `latest`のdist-tagが8系のRCを指している(`@prisma/client`の`latest`は7系)。`^7`の範囲では入らないので実害は無い。8系への移行はCLIとクライアントの安定版が揃ってから行う
+- **`mermaid`** … 13 系はメジャーアップデート。`markdown-design-doc-viewer-embed`が`peerDependencies`で`mermaid@^12.4.1`を要求しており、ルートだけ 13 系に上げると 12 系と併存する。embed 側が 13 系に対応してから、`src/components/markdown/mermaid-diagram.tsx`の`initialize` / `render`の互換を確認して上げる
 - **`lexical` / `@lexical/react`** … 後述の[パッケージのバージョン上書き](#パッケージのバージョン上書き)を参照
 
 ### 上げるときに揃えるもの
