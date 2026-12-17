@@ -422,6 +422,7 @@ if (!passwordlessAuth) {
 
 note(t('q_oidc_dcr_help'))
 env.OIDC_DCR_ENABLED = String(await askYesNo(t('q_oidc_dcr'), prevBool('OIDC_DCR_ENABLED', true)))
+env.OIDC_CIMD_ENABLED = String(await askYesNo(t('q_oidc_cimd'), prevBool('OIDC_CIMD_ENABLED', true)))
 
 // ---
 // D. メール

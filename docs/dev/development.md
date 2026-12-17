@@ -365,6 +365,7 @@ pnpm v12 の `pnpm-lock.yaml` は YAML の2ドキュメント構成(1つ目が p
 ### `pnpm outdated`に出るが上げないもの
 
 - **`prisma`** … `latest`のdist-tagが8系のRCを指している(`@prisma/client`の`latest`は7系)。`^7`の範囲では入らないので実害は無い。8系への移行はCLIとクライアントの安定版が揃ってから行う
+- **`mermaid`** … 13 系はメジャーアップデート。`markdown-design-doc-viewer-embed`が`peerDependencies`で`mermaid@^12.4.1`を要求しており、ルートだけ 13 系に上げると 12 系と併存する。embed 側が 13 系に対応してから、`src/components/markdown/mermaid-diagram.tsx`の`initialize` / `render`の互換を確認して上げる
 - **`lexical` / `@lexical/react`** … 後述の[パッケージのバージョン上書き](#パッケージのバージョン上書き)を参照
 
 ### 上げるときに揃えるもの
@@ -372,6 +373,7 @@ pnpm v12 の `pnpm-lock.yaml` は YAML の2ドキュメント構成(1つ目が p
 - **`tailwind-variants`** … `@heroui/react` / `@heroui/styles` が依存の`tailwind-variants`をバージョン固定で持つ(3.2.9 時点で 4.1.0)。ルートの`tailwind-variants`は HeroUI が固定している版に合わせて上げ下げする。ずれると自前の`tv`と HeroUI 内部(`cn`もここから import している)で別バージョンが併存する
 - **`@types/web-push`** … `web-push` 4.0.0 は型を同梱しないので、3 系向けの`@types/web-push`を使っている。4.0.0 では default export と`supportedUrgency`が無くなっており、型が通っても実行時に`undefined`になる。名前付き import(`setVapidDetails` / `sendNotification` / `WebPushError`)だけを使う
 - **`sharp`** … Next.js が要求するバージョンに揃える(`pnpm why sharp`で確認)。固定は[パッケージのバージョン上書き](#パッケージのバージョン上書き)の`overrides`で行う
+- **`mdast-util-from-markdown` / `mdast-util-mdx-jsx` / `micromark-extension-mdx-jsx` / `micromark-extension-mdx-md`** … `@mdxeditor/editor`が本文の解析に使っているものと同じ版にする。`src/lib/markdown-mdx-repair.ts`は、GFM の表・脚注も含めて解析し、MDX として読めない`<`を見つけて直す。MDXEditor を上げたら`pnpm why mdast-util-mdx-jsx` / `pnpm why micromark-extension-gfm-table`などで依存の版を確認する。HTML コメントの構文は`src/lib/markdown-mdx-comment.ts`で合わせているため、MDXEditor が受理するコメントの形式に変更があれば修正する
 
 ### 重複インスタンスの確認
 

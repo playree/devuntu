@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: 権限マトリクス(開発者向け)
-updated: 2026-12-09
+updated: 2026-12-17
 ---
 
 # 権限マトリクス(開発者向け)
@@ -163,6 +163,7 @@ updated: 2026-12-09
 | ツリー・ページ・検索        | V                                     | `get_wiki_tree` / `get_wiki_page` / `search_wiki` | 同左                                    | 同左                                                      | `wiki-access.ts`                            |
 | 印刷・出力 / 設計書一覧     | V                                     | 画面のみ                                          | ×                                       | ×                                                         | `wiki-page.ts`                              |
 | 作成・更新・移動・並べ替え  | W(作成者は問わない)                   | `save_wiki_page`                                  | 同左                                    | 同左                                                      | `wiki-page.ts` / `wiki-page-tree.ts`        |
+| コピーして作成              | W(同じスペースの中だけ)               | 画面のみ                                          | ×                                       | ×                                                         | `wiki-page-copy.ts`                         |
 | 削除(配下なし)              | W                                     | `delete_wiki_page`                                | 同左                                    | 同左                                                      | `wiki-page.ts`                              |
 | 削除(配下ごと)              | W(確認画面で見せた配下と一致したとき) | `delete_wiki_page` の `recursive: true`           | ×(`WIKI_AGENT_RECURSIVE_DELETE_DENIED`) | Wiki 配下ごとの削除: エージェントと代理ユーザーがともに W | `mcp-wiki.ts`                               |
 | 版の一覧・本文・差分        | V(削除済みページの版も)               | 画面のみ                                          | ×                                       | ×                                                         | `wiki-revision.ts`                          |

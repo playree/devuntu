@@ -8,12 +8,22 @@ import { type McpEventsOptions, ticketEventsExtension } from '@/lib/mcp/mcp-even
 import { registerFileTools } from '@/lib/mcp/mcp-file'
 import { registerImageTools } from '@/lib/mcp/mcp-image'
 import { mcpInstructions } from '@/lib/mcp/mcp-instructions'
+import {
+  MCP_LIST_CACHE_HINT,
+  MCP_SERVER_DESCRIPTION,
+  MCP_SERVER_INSTANCE_NAME,
+  MCP_SERVER_TITLE,
+  MCP_SERVER_VERSION,
+  mcpServerIcons,
+  mcpWebsiteUrl,
+} from '@/lib/mcp/mcp-server-info'
 import { registerSkillTools } from '@/lib/mcp/mcp-skill'
 import { registerReportCriteriaTool, registerSetAgentModeTool, registerTicketTools } from '@/lib/mcp/mcp-ticket-tools'
 import { guardMcpToolErrors } from '@/lib/mcp/mcp-tool-error'
 import { registerWikiTools } from '@/lib/mcp/mcp-wiki'
 import type { ResourceAuth } from '@/lib/oauth/oauth-resource'
 import { McpServer } from '@modelcontextprotocol/server'
+import type { SkillsExtension } from '@modelcontextprotocol/server/ext/skills'
 
 /**
  * devuntu の MCP サーバー本体。
@@ -29,10 +39,10 @@ import { McpServer } from '@modelcontextprotocol/server'
  */
 
 /**
- * MCP クライアントへ登録されるサーバー名。人間の経路はどちらも `devuntu` を名乗る。
+ * 2025 系の `initialize` で返すサーバー名。人間の経路はどちらも `devuntu` を名乗る。
  * 網羅を強制して、認証経路が増えたときにここの見直しをコンパイルエラーで気付けるようにする。
  */
-const SERVER_NAME = {
+const LEGACY_SERVER_NAME = {
   oauth: MCP_SERVER_NAME,
   pat: MCP_SERVER_NAME,
   agent: AGENT_MCP_SERVER_NAME,
@@ -41,21 +51,40 @@ const SERVER_NAME = {
 /**
  * `events` を渡すと MCP Events 拡張(チケットのイベントの購読)を載せる。
  * 2026-07-28 の接続でだけ渡す(2025 系の応答は JSON 1 本で、push を流せない)
+ *
+ * `skills`(`loadMcpSkills()`)を渡すと Skills 拡張を載せる。読み取りだけなので経路を問わない
  */
-export const createDevuntuMcpServer = (auth: ResourceAuth, opts?: { events?: McpEventsOptions }) => {
+export const createDevuntuMcpServer = (
+  auth: ResourceAuth,
+  opts?: { protocolEra?: 'legacy' | 'modern'; events?: McpEventsOptions; skills?: SkillsExtension },
+) => {
   const server = new McpServer(
-    { name: SERVER_NAME[auth.kind], version: '1.0.0' },
+    {
+      name: opts?.protocolEra === 'modern' ? MCP_SERVER_INSTANCE_NAME : LEGACY_SERVER_NAME[auth.kind],
+      title: MCP_SERVER_TITLE,
+      version: MCP_SERVER_VERSION,
+      description: MCP_SERVER_DESCRIPTION,
+      websiteUrl: mcpWebsiteUrl(),
+      icons: mcpServerIcons(),
+    },
     {
       instructions: mcpInstructions(auth.kind, auth.delegations),
+      // 2026-07-28 の応答にだけ載る(2025 系の応答には SDK が付けない)
+      cacheHints: { 'tools/list': MCP_LIST_CACHE_HINT, 'server/discover': MCP_LIST_CACHE_HINT },
       /**
        * ツールの一覧は接続(リクエスト)ごとに決まり、途中で変わったことを知らせる手段を持たない。
        * listChanged を出さなければ、2026-07-28 の `subscriptions/listen` は受け付けた直後に閉じる(張りっぱなしのストリームを作らない)
        */
-      capabilities: { tools: { listChanged: false } },
+      capabilities: {
+        tools: { listChanged: false },
+        // スキルはリソースとして読ませる。同梱のものは接続中に変わらないので、tools と同じく listChanged を出さない
+        ...(opts?.skills ? { resources: { listChanged: false } } : {}),
+      },
       extensions: opts?.events ? [ticketEventsExtension(auth, opts.events)] : [],
     },
   )
   guardMcpToolErrors(server)
+  opts?.skills?.attach(server)
 
   registerCommonTools(server, auth)
   registerTicketTools(server, auth)

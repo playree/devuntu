@@ -2,7 +2,7 @@
  * AI ツールのスキルの配布と、インストール手順の本文
  */
 
-import { findAiSkillFile, skillInstallGuide } from '@/lib/ai-skill'
+import { aiSkillFiles, findAiSkillFile, mcpSkillUri, skillInstallGuide } from '@/lib/ai-skill'
 import designDocViewerPkg from 'markdown-design-doc-viewer-embed/package.json'
 import { agentSkill } from 'markdown-design-doc-viewer-embed/skill'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -23,6 +23,15 @@ describe('findAiSkillFile', () => {
     expect(findAiSkillFile('markdown-design-doc', '../package.json')).toBeUndefined()
     expect(findAiSkillFile('markdown-design-doc', 'references')).toBeUndefined()
     expect(findAiSkillFile('markdown-design-doc', 'constructor')).toBeUndefined()
+  })
+})
+
+describe('aiSkillFiles', () => {
+  it('同梱のスキルの全ファイルを、スキル名のフォルダの下のパスで返す', () => {
+    expect(aiSkillFiles()).toEqual(
+      Object.fromEntries(Object.entries(agentSkill.files).map(([path, text]) => [`markdown-design-doc/${path}`, text])),
+    )
+    expect(mcpSkillUri('markdown-design-doc')).toBe('skill://markdown-design-doc/SKILL.md')
   })
 })
 

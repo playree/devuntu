@@ -222,6 +222,20 @@ describe('createWikiPage', () => {
     ])
   })
 
+  it('afterId を指定すると、その兄弟の直後に置き、後ろの兄弟の並びを詰め直す', async () => {
+    await createWikiPage(actor, WEB, SPACE_ID, { title: '直後', parentId: null, afterId: 'a' })
+
+    expect(vi.mocked(prisma.wikiPage.create).mock.calls[0][0].data).toMatchObject({ parentId: null, order: 1 })
+    expect(orderUpdates()).toEqual([['e', 2]])
+  })
+
+  it('afterId の兄弟がいなければ末尾に置く', async () => {
+    await createWikiPage(actor, WEB, SPACE_ID, { title: '末尾', parentId: 'a', afterId: 'e' })
+
+    expect(vi.mocked(prisma.wikiPage.create).mock.calls[0][0].data).toMatchObject({ parentId: 'a', order: 2 })
+    expect(orderUpdates()).toEqual([])
+  })
+
   it('存在しない親は WIKI_PAGE_INVALID_PARENT', async () => {
     expect(await errorTypeOf(createWikiPage(actor, WEB, SPACE_ID, { title: 'x', parentId: 'zz' }))).toBe(
       WIKI_PAGE_INVALID_PARENT,
@@ -287,6 +301,9 @@ describe('アナウンス用スペース', () => {
       WIKI_ANNOUNCEMENT_FLAT,
     )
     expect(await errorTypeOf(createWikiPage(actor, MCP, SPACE_ID, { title: 'x', position: 0 }))).toBe(
+      WIKI_ANNOUNCEMENT_FLAT,
+    )
+    expect(await errorTypeOf(createWikiPage(actor, MCP, SPACE_ID, { title: 'x', afterId: 'a' }))).toBe(
       WIKI_ANNOUNCEMENT_FLAT,
     )
     expect(prisma.wikiPage.create).not.toHaveBeenCalled()
@@ -876,7 +893,7 @@ describe('getWikiPage', () => {
 
     const detail = await getWikiPage(actor, 'DOCS', 3)
 
-    expect(detail.ancestors).toEqual([{ number: 1, title: 'T-a' }])
+    expect(detail.ancestors).toEqual([{ id: 'a', number: 1, title: 'T-a' }])
     expect(detail.children).toEqual([{ number: 5, title: 'T-c' }])
   })
 

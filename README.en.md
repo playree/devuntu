@@ -85,7 +85,7 @@ docker compose up -d --wait
   - Write descriptions and comments in Markdown, including mermaid diagrams, syntax-highlighted code, GitHub-style alerts and footnotes
   - Filter the board and the ticket list down to the children or related tickets of a given ticket
   - Export a ticket or a plan / report as PDF or HTML
-- A Wiki for hierarchical documents (permissions per space, tags, search, page templates, page history and restore), which AI can also read and write over MCP
+- A Wiki for hierarchical documents (permissions per space, tags, search, page templates, copying an existing page, page history and restore), which AI can also read and write over MCP
   - Design document pages in the [Markdown Design Doc Viewer](https://github.com/playree/markdown-design-doc-viewer) format
     (diagrams linked to their step headings, item tables, document headers), viewed and edited in place
   - Announcement spaces that keep notices by date, and post them to a Slack channel right away or at a scheduled time
@@ -93,7 +93,9 @@ docker compose up -d --wait
 - Email / Slack DM / web push notifications for mentions, assignee changes, AI agent run results, auto-completion held on merge and due date reminders,
   and Slack channel notifications per team board (tickets created / completed, assignee changes, agent run results, auto-completion held on merge, announcements)
 - An MCP server, so AI agents can work on tickets and the Wiki with your own permissions
+  - Supports CIMD and DCR for browser authorization and Bearer and DPoP for OAuth access tokens
   - Clients that support MCP Events (protocol 2026-07-28) can subscribe to tickets being started, completed, commented on, or waiting for your reply from an agent
+  - Clients that support MCP skill delivery (the Skills extension) receive the markdown-design-doc skill, the same version the Wiki uses for design document pages
 - AI agents can be registered as assignees and process their assigned tickets automatically
   (currently `Claude`, `Codex`, and `OpenCode` are supported)
   - Agents can split a large ticket into child tickets; once you approve the proposal, they work through the children in order
@@ -246,17 +248,17 @@ The checklist (in Japanese) is in [docs/admin/README.md](docs/admin/README.md#�
 All of them are optional. Each is enabled once its requirements are met (after changing environment variables, recreate the container with `docker compose up -d`; `docker compose restart` does not reread `.env.docker`);
 Google and Slack additionally need to be enabled by an administrator at `/admin/settings`.
 
-| Integration      | Requires                                                                                                                    | Enables                                                                                                   |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Email            | `MAIL_SEND` / `MAIL_FROM`                                                                                                   | Email OTP sign-in and email notifications                                                                 |
-| Google           | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`                                                                                 | Google sign-in and the calendar                                                                           |
-| Slack            | The `SLACK_*` variables                                                                                                     | Slack DM notifications, channel notifications for boards and Wiki announcements, and ticket URL unfurling |
-| Web push         | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY`                                                                                    | Push notifications to browsers and phones                                                                 |
-| GitHub           | Nothing (a secret is issued per repository in the board settings)                                                           | PR status and CI results, auto-complete on merge, send back to the agent on CI failure / review           |
-| GitLab           | `GITLAB_URLS`                                                                                                               | MR status and CI results, auto-complete on merge, send back to the agent on CI failure / review           |
-| MCP              | Nothing for token access (`OIDC_DCR_ENABLED=true` for browser sign-in; also `OIDC_DCR_ALLOWED_REDIRECT_URIS` for claude.ai) | Connections from MCP clients to `<BETTER_AUTH_URL>/api/mcp`                                               |
-| AI agents        | Creating an agent and issuing a token at `/admin/agents`                                                                    | Automatic ticket processing by agents                                                                     |
-| Remote execution | `COMMAND_EXEC_ENABLED=true`, definition files, an SSH key and `known_hosts`                                                 | Running predefined jobs on remote servers from the UI                                                     |
+| Integration      | Requires                                                                    | Enables                                                                                                   |
+| ---------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Email            | `MAIL_SEND` / `MAIL_FROM`                                                   | Email OTP sign-in and email notifications                                                                 |
+| Google           | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`                                 | Google sign-in and the calendar                                                                           |
+| Slack            | The `SLACK_*` variables                                                     | Slack DM notifications, channel notifications for boards and Wiki announcements, and ticket URL unfurling |
+| Web push         | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY`                                    | Push notifications to browsers and phones                                                                 |
+| GitHub           | Nothing (a secret is issued per repository in the board settings)           | PR status and CI results, auto-complete on merge, send back to the agent on CI failure / review           |
+| GitLab           | `GITLAB_URLS`                                                               | MR status and CI results, auto-complete on merge, send back to the agent on CI failure / review           |
+| MCP              | Nothing for token access. Enable CIMD or DCR for browser authorization      | Connections from MCP clients to `<BETTER_AUTH_URL>/api/mcp`                                               |
+| AI agents        | Creating an agent and issuing a token at `/admin/agents`                    | Automatic ticket processing by agents                                                                     |
+| Remote execution | `COMMAND_EXEC_ENABLED=true`, definition files, an SSH key and `known_hosts` | Running predefined jobs on remote servers from the UI                                                     |
 
 Details (in Japanese): [installation](docs/admin/installation.md#外部サービス連携任意),
 [notifications](docs/admin/notifications.md), [GitHub / GitLab](docs/admin/git-integration.md), [MCP server](docs/admin/mcp-server.md),
@@ -292,6 +294,7 @@ Kept deliberately simple:
 
 A place for specifications, procedures and design documents that outlive tickets. Pages are arranged hierarchically per space,
 with page history, tags, search and page templates (with placeholders such as `{{date}}`).
+A new page can also be created as a copy of an existing one, keeping its content, kind and tags.
 Each space has its own visibility and roles (owner / editor / viewer) for users, groups and boards.
 Announcement spaces keep notices newest first and post them to Slack. When a space is assigned to a board,
 AI agents with access to the space can find it while working on the board's tickets and search and read its pages over MCP.

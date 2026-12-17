@@ -3,11 +3,17 @@
  */
 
 import { GET, POST } from '@/app/api/mcp/route'
+import { GET as getServerCard } from '@/app/api/mcp/server-card/route'
 import { listAgentDelegations } from '@/lib/agent/agent-proxy'
 import { verifyAgentToken } from '@/lib/agent/agent-token'
+import { MCP_SUPPORTED_PROTOCOL_VERSIONS } from '@/lib/mcp/mcp-server-card'
+import { verifyMcpToken } from '@/lib/mcp/mcp-token'
+import { verifyMcpAccessToken } from '@/lib/oauth/oauth-resource'
 import { Client, StreamableHTTPClientTransport, type VersionNegotiationMode } from '@modelcontextprotocol/client'
+import { SkillsClient } from '@modelcontextprotocol/client/ext/skills'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { agentAuth, oauthAuth } from '../../helpers/resource-auth'
+import pkg from '../../../package.json'
+import { agentAuth, oauthAuth, patAuth } from '../../helpers/resource-auth'
 
 vi.mock('@/lib/agent/agent-proxy', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/agent/agent-proxy')>()),
@@ -19,17 +25,44 @@ vi.mock('@/lib/agent/agent-token', async (importOriginal) => ({
   verifyAgentToken: vi.fn(async () => ({ ok: true, auth: agentAuth() })),
 }))
 
+vi.mock('@/lib/mcp/mcp-token', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/mcp/mcp-token')>()),
+  verifyMcpToken: vi.fn(async () => ({ ok: true, auth: patAuth() })),
+}))
+
 vi.mock('@/lib/oauth/oauth-resource', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/oauth/oauth-resource')>()),
-  verifyMcpAccessToken: vi.fn(async () => ({ ok: true, auth: oauthAuth() })),
+  verifyMcpAccessToken: vi.fn(async () => ({ ok: true, auth: oauthAuth(), reverify: async () => true })),
 }))
 
 const MCP_URL = 'http://localhost:3000/api/mcp'
 
-const connect = async (mode: VersionNegotiationMode) => {
+type JsonRpcResult = { result?: Record<string, unknown> }
+
+/** `onResponse` には JSON で返った応答の本文を渡す(SSE の応答は渡さない) */
+const connect = async (
+  mode: VersionNegotiationMode,
+  {
+    token = 'test-jwt',
+    onResponse,
+  }: { token?: string; onResponse?: (method: string, body: JsonRpcResult) => void } = {},
+) => {
   const transport = new StreamableHTTPClientTransport(new URL(MCP_URL), {
-    fetch: (url, init) => POST(new Request(url, init)),
-    requestInit: { headers: { Authorization: 'Bearer test-jwt' } },
+    fetch: async (url, init) => {
+      const res = await POST(new Request(url, init))
+      if (
+        onResponse &&
+        typeof init?.body === 'string' &&
+        res.headers.get('Content-Type')?.includes('application/json')
+      ) {
+        const { method } = JSON.parse(init.body) as { method?: string }
+        if (method) {
+          onResponse(method, await res.clone().json())
+        }
+      }
+      return res
+    },
+    requestInit: { headers: { Authorization: `Bearer ${token}` } },
   })
   const client = new Client({ name: 'test-client', version: '1.0.0' }, { versionNegotiation: { mode } })
   await client.connect(transport)
@@ -40,6 +73,7 @@ const clients: Client[] = []
 
 afterEach(async () => {
   await Promise.all(clients.splice(0).map((client) => client.close()))
+  vi.clearAllMocks()
 })
 
 describe('/api/mcp', () => {
@@ -51,7 +85,6 @@ describe('/api/mcp', () => {
     clients.push(client)
 
     expect(client.getProtocolEra()).toBe(era)
-    expect(client.getServerVersion()?.name).toBe('devuntu')
     // 一覧の変化を知らせないので、2026-07-28 の subscriptions/listen を張りっぱなしにさせない
     expect(client.getServerCapabilities()?.tools?.listChanged).toBe(false)
     // イベントの購読(push)は 2026-07-28 の接続でだけ出す(2025 系の応答は JSON 1 本で流せない)
@@ -64,6 +97,69 @@ describe('/api/mcp', () => {
 
     const result = await client.callTool({ name: 'ping', arguments: {} })
     expect(result.content).toEqual([{ type: 'text', text: 'pong: test@example.com' }])
+  })
+
+  it('2025 系と 2026-07-28 の skills/list は同じスキルを返し、キャッシュ指定は 2026-07-28 にだけ載せる', async () => {
+    const legacy = await connect('legacy')
+    const modern = await connect({ pin: '2026-07-28' })
+    clients.push(legacy, modern)
+
+    const legacyList = await new SkillsClient(legacy).list()
+    const modernList = await new SkillsClient(modern).list()
+
+    expect(legacyList.skills.map((skill) => skill.uri)).toEqual(['skill://markdown-design-doc/SKILL.md'])
+    expect(modernList.skills).toEqual(legacyList.skills)
+    expect(legacyList).not.toHaveProperty('ttlMs')
+    expect(modernList).toMatchObject({ ttlMs: 300000, cacheScope: 'private' })
+  })
+
+  it.each([
+    ['OAuth', 'test-jwt'],
+    ['エージェントトークン', 'devuntu_agent_test'],
+    ['PAT', 'devuntu_pat_test'],
+  ])('2026-07-28 の server/discover と Server Card は同じ name を返す(%s)', async (_, token) => {
+    const card = await getServerCard(new Request(`${MCP_URL}/server-card`)).json()
+    const client = await connect({ pin: '2026-07-28' }, { token })
+    clients.push(client)
+
+    expect(card.name).toBe('localhost/devuntu')
+    expect(client.getServerVersion()?.name).toBe(card.name)
+  })
+
+  it('2026-07-28 の server/discover と tools/list に、利用者ごとのキャッシュ指定とサーバーのメタデータを載せる', async () => {
+    const results = new Map<string, Record<string, unknown> | undefined>()
+    const client = await connect(
+      { pin: '2026-07-28' },
+      { onResponse: (method, body) => results.set(method, body.result) },
+    )
+    clients.push(client)
+    await client.listTools()
+
+    for (const method of ['server/discover', 'tools/list']) {
+      expect(results.get(method)).toMatchObject({ ttlMs: 300000, cacheScope: 'private' })
+    }
+    // Server Card に載せる版の一覧が、実際に受ける版(2026 系は discover、2025 系は SDK の定数)と一致する
+    const discovered = results.get('server/discover')?.supportedVersions as string[]
+    expect(MCP_SUPPORTED_PROTOCOL_VERSIONS.filter((version) => version >= '2026')).toEqual(discovered)
+    expect(client.getServerVersion()).toMatchObject({
+      title: 'Devuntu',
+      version: pkg.version,
+      websiteUrl: 'http://localhost:3000/',
+      icons: [
+        { src: 'http://localhost:3000/icon-192.png', mimeType: 'image/png', sizes: ['192x192'] },
+        { src: 'http://localhost:3000/icon-512.png', mimeType: 'image/png', sizes: ['512x512'] },
+      ],
+    })
+  })
+
+  it('2025 系の応答にはキャッシュ指定を載せない', async () => {
+    const results = new Map<string, Record<string, unknown> | undefined>()
+    const client = await connect('legacy', { onResponse: (method, body) => results.set(method, body.result) })
+    clients.push(client)
+    await client.listTools()
+
+    expect(results.get('tools/list')).not.toHaveProperty('ttlMs')
+    expect(client.getServerVersion()?.version).toBe(pkg.version)
   })
 
   it('2025 系の応答は SSE ではなく JSON 1 本で返す', async () => {
@@ -114,10 +210,29 @@ describe('/api/mcp', () => {
     expect(listAgentDelegations).not.toHaveBeenCalled()
   })
 
-  it('Bearer が無ければ 401 で認可サーバーの探し方を返す', async () => {
+  it('トークンが無ければ 401 で認可サーバーの探し方と DPoP のアルゴリズムを返す', async () => {
     const res = await POST(new Request(MCP_URL, { method: 'POST', body: '{}' }))
 
     expect(res.status).toBe(401)
     expect(res.headers.get('WWW-Authenticate')).toContain('resource_metadata=')
+    expect(res.headers.get('WWW-Authenticate')).toContain('DPoP algs=')
+  })
+
+  it('DPoP 証明の不備を DPoP チャレンジで返す', async () => {
+    vi.mocked(verifyMcpAccessToken).mockResolvedValueOnce({ ok: false, error: 'invalid_dpop_proof' })
+    const request = new Request(MCP_URL, { method: 'POST', headers: { Authorization: 'DPoP test-jwt' } })
+    const res = await POST(request)
+
+    expect(verifyMcpAccessToken).toHaveBeenCalledWith(request)
+    expect(res.status).toBe(401)
+    expect(res.headers.get('WWW-Authenticate')).toMatch(/^DPoP .*error="invalid_dpop_proof"/)
+  })
+
+  it.each(['devuntu_agent_test', 'devuntu_pat_test'])('%s を DPoP で提示すると拒否する', async (token) => {
+    const res = await POST(new Request(MCP_URL, { method: 'POST', headers: { Authorization: `DPoP ${token}` } }))
+
+    expect(res.status).toBe(401)
+    expect(verifyAgentToken).not.toHaveBeenCalledWith(token)
+    expect(verifyMcpToken).not.toHaveBeenCalledWith(token)
   })
 })

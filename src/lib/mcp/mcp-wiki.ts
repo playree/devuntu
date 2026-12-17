@@ -19,6 +19,7 @@ import {
   resolveDelegateForWrite,
   type ResolveWriteDelegate,
 } from '../agent/agent-proxy'
+import { mcpSkillUri } from '../ai-skill'
 import { MAX_TAG_NAME } from '../board/tag-rule'
 import { ClientError, errValidation } from '../error'
 import type { ResourceAuth } from '../oauth/oauth-resource'
@@ -483,13 +484,15 @@ const deleteDescendantsNote = (auth: ResourceAuth) => {
 }
 
 /**
- * 設計書を書くスキルの案内。スキルを入れるのは利用者のマシンへの変更なので、人の経路でだけ入れ方のツールを勧める
- * (エージェントには `get_skill_install_guide` を登録していない)
+ * 設計書を書くスキルの案内。スキルは Skills 拡張で全経路に配る。スキルを入れるのは利用者のマシンへの変更なので、
+ * 入れ方のツールは人の経路でだけ勧める(エージェントには `get_skill_install_guide` を登録していない)
  */
-const designDocSkillNote = (auth: ResourceAuth) =>
-  auth.kind === 'agent'
-    ? 'write it with the markdown-design-doc skill if you have it'
-    : 'write it with the markdown-design-doc skill; if you do not have it, offer the user to install it with get_skill_install_guide'
+const designDocSkillNote = (auth: ResourceAuth) => {
+  const served = `this server serves it as the MCP skill ${mcpSkillUri('markdown-design-doc')}`
+  return auth.kind === 'agent'
+    ? `write it with the markdown-design-doc skill if your host loads it (${served})`
+    : `write it with the markdown-design-doc skill (${served}); if your host does not load it, offer the user to install it with get_skill_install_guide`
+}
 
 export const registerWikiTools = (server: McpServer, auth: ResourceAuth) => {
   server.registerTool(

@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: 環境変数
-updated: 2026-12-01
+updated: 2026-12-16
 ---
 
 # 環境変数
@@ -33,18 +33,18 @@ updated: 2026-12-01
 
 ## 用途別の早見表
 
-| やりたいこと                              | 設定する変数                                                                                                   | あわせて必要な操作                                                                                                        |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| 起動する(最小構成)                        | `DATABASE_URL` / `BETTER_AUTH_URL` / `BETTER_AUTH_SECRET` / `S3_*` / `MAIL_*`                                  | `setup-env` が尋ねるか自動で作る                                                                                          |
-| Google でサインイン・カレンダー           | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `GOOGLE_ALLOWED_DOMAINS`                                         | サインインは変数だけで有効。カレンダーを使うなら `/admin/settings` で有効化([手順](installation.md#googleアカウント連携)) |
-| Slack 通知・リンクの展開・Wiki アナウンス | `SLACK_CLIENT_ID` / `SLACK_CLIENT_SECRET` / `SLACK_BOT_TOKEN` / `SLACK_SIGNING_SECRET`(任意で `SLACK_TEAM_ID`) | Slack App の作成と `/admin/settings` での有効化([手順](notifications.md#slack-連携を使えるようにする))                    |
-| Webプッシュ通知                           | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY`                                                                       | `setup-env` が生成できる                                                                                                  |
-| GitLab 連携                               | `GITLAB_URLS`                                                                                                  | ボード設定で対応付け([手順](git-integration.md))                                                                          |
-| GitHub 連携                               | 不要                                                                                                           | ボード設定で対応付け([手順](git-integration.md))                                                                          |
-| MCP クライアントのブラウザ認可(DCR)       | `OIDC_DCR_ENABLED=true`(claude.ai から使うなら `OIDC_DCR_ALLOWED_REDIRECT_URIS` も)                            | トークンでの接続だけなら不要([mcp-server.md](mcp-server.md))                                                              |
-| AIエージェントの処理に時間がかかる        | `AGENT_RUN_TIMEOUT_MIN`                                                                                        | ランナーの `timeout_sec` も延ばす([手順](agent-runner.md#configjson))                                                     |
-| リモート実行                              | `COMMAND_EXEC_ENABLED=true`                                                                                    | 定義ファイル・SSH 鍵の配置とアサイン([command-exec.md](command-exec.md))                                                  |
-| ダッシュボードに転送量を出す(Linode)      | `LINODE_ID` / `LINODE_PERSONAL_ACCESS_TOKEN`                                                                   | -                                                                                                                         |
+| やりたいこと                               | 設定する変数                                                                                                   | あわせて必要な操作                                                                                                        |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| 起動する(最小構成)                         | `DATABASE_URL` / `BETTER_AUTH_URL` / `BETTER_AUTH_SECRET` / `S3_*` / `MAIL_*`                                  | `setup-env` が尋ねるか自動で作る                                                                                          |
+| Google でサインイン・カレンダー            | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `GOOGLE_ALLOWED_DOMAINS`                                         | サインインは変数だけで有効。カレンダーを使うなら `/admin/settings` で有効化([手順](installation.md#googleアカウント連携)) |
+| Slack 通知・リンクの展開・Wiki アナウンス  | `SLACK_CLIENT_ID` / `SLACK_CLIENT_SECRET` / `SLACK_BOT_TOKEN` / `SLACK_SIGNING_SECRET`(任意で `SLACK_TEAM_ID`) | Slack App の作成と `/admin/settings` での有効化([手順](notifications.md#slack-連携を使えるようにする))                    |
+| Webプッシュ通知                            | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY`                                                                       | `setup-env` が生成できる                                                                                                  |
+| GitLab 連携                                | `GITLAB_URLS`                                                                                                  | ボード設定で対応付け([手順](git-integration.md))                                                                          |
+| GitHub 連携                                | 不要                                                                                                           | ボード設定で対応付け([手順](git-integration.md))                                                                          |
+| MCP クライアントのブラウザ認可(CIMD / DCR) | `OIDC_CIMD_ENABLED=true` または `OIDC_DCR_ENABLED=true`(クライアントによる)                                    | トークンでの接続だけなら不要([mcp-server.md](mcp-server.md))                                                              |
+| AIエージェントの処理に時間がかかる         | `AGENT_RUN_TIMEOUT_MIN`                                                                                        | ランナーの `timeout_sec` も延ばす([手順](agent-runner.md#configjson))                                                     |
+| リモート実行                               | `COMMAND_EXEC_ENABLED=true`                                                                                    | 定義ファイル・SSH 鍵の配置とアサイン([command-exec.md](command-exec.md))                                                  |
+| ダッシュボードに転送量を出す(Linode)       | `LINODE_ID` / `LINODE_PERSONAL_ACCESS_TOKEN`                                                                   | -                                                                                                                         |
 
 ## 基本
 
@@ -94,6 +94,8 @@ updated: 2026-12-01
 | `PASSWORDLESS_AUTH_ENABLED`      | パスワードレス認証(メールOTPのみのサインイン)を有効化。旧名 `DISABLE_PASSWORD_AUTH` も当面は読む                                          |      | `false`           | 尋ねる    |
 | `OIDC_DCR_ENABLED`               | 動的クライアント登録を有効化(`setup-env` の問いの既定は有効で、Enter で進めると `true` が書かれる)                                        |      | `false`           | 尋ねる    |
 | `OIDC_DCR_ALLOWED_REDIRECT_URIS` | 動的クライアント登録で追加で受け付けるリダイレクトURI(カンマ区切り・完全一致)                                                             |      | -                 | 引き継ぐ  |
+| `OIDC_CIMD_ENABLED`              | クライアントの HTTPS メタデータ文書を使った登録を有効化(`setup-env` の問いの既定は有効)                                                   |      | `false`           | 尋ねる    |
+| `OIDC_CIMD_ALLOWED_HOSTS`        | CIMD 文書の URL に許可するホスト名(カンマ区切り・完全一致)。未設定なら公開ホストを許可                                                    |      | -                 | 引き継ぐ  |
 | `MCP_REFRESH_TOKEN_EXPIRES_IN`   | MCP リフレッシュトークンの有効期間(秒)                                                                                                    |      | `15552000`(180日) | 引き継ぐ  |
 | `TRUSTED_PROXY_COUNT`            | 手前に置いたリバースプロキシ(ロードバランサーを含む)の段数(1〜10)。`X-Forwarded-For` の末尾からこの番目をレート制限のクライアントIPにする |      | `1`               | 引き継ぐ  |
 

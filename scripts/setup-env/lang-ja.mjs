@@ -76,6 +76,7 @@ export const ja = {
   two_fa_note: '利用者は初回サインイン後に2要素認証の設定が必須になります',
   q_oidc_dcr:
     'MCPクライアントがブラウザでの認可だけで接続できるよう、動的クライアント登録を有効にしますか? (OIDC_DCR_ENABLED)',
+  q_oidc_cimd: 'MCPクライアントのメタデータ文書 (CIMD) を使ったブラウザ認可を有効にしますか? (OIDC_CIMD_ENABLED)',
   q_oidc_dcr_help: 'MCPサーバー(/api/mcp)は常に公開されていて、利用者が発行したトークンでは設定なしで接続できます',
 
   // D. メール

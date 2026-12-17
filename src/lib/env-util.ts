@@ -231,6 +231,26 @@ const server = {
         return value
       })
   },
+  get OIDC_CIMD_ENABLED() {
+    return getEnvBoolean('OIDC_CIMD_ENABLED')
+  },
+  /** CIMD の client_id に許可するホスト名(完全一致)。未設定なら公開ホストを受け付ける。 */
+  get OIDC_CIMD_ALLOWED_HOSTS() {
+    const raw = getEnv('OIDC_CIMD_ALLOWED_HOSTS')?.trim()
+    if (!raw) {
+      return []
+    }
+    return raw.split(',').map((value) => {
+      const host = value.trim().toLowerCase()
+      const isHost = /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.?$/.test(host)
+      const isIpv6 = /^\[[0-9a-f:.]+\]$/.test(host)
+      const url = isHost || isIpv6 ? URL.parse(`https://${host}`) : null
+      if (!url || (!isIpv6 && url.hostname !== host)) {
+        throw errSystemError('OIDC_CIMD_ALLOWED_HOSTS must contain only hostnames')
+      }
+      return url.hostname
+    })
+  },
   get MAIN_DEVUNTU_URL() {
     return getEnv('MAIN_DEVUNTU_URL')
   },

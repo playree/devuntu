@@ -1,3 +1,5 @@
+import { createCimdClientDiscovery } from '@better-auth/cimd'
+import { fetchClientMetadataResource } from '@better-auth/cimd/node'
 import { oauthProvider } from '@better-auth/oauth-provider'
 import { passkey } from '@better-auth/passkey'
 import { APIError, betterAuth, type BetterAuthPlugin, GoogleProfile } from 'better-auth'
@@ -15,6 +17,8 @@ import { CALENDAR_READONLY_SCOPE, GOOGLE_ACCOUNT_PROVIDER_ID } from '../google/g
 import { logger } from '../logger'
 import { sendEmailOtp } from '../mail'
 import { isAuthorizeRequestBody, withFreshMaxAge } from '../oauth/oauth-authorize'
+import { cimdClientHost } from '../oauth/oauth-cimd'
+import { isCimdClientEnabled } from '../oauth/oauth-cimd-policy'
 import { isAllowedRegistration } from '../oauth/oauth-registration'
 import { idTokenStandardClaims, toPublicAvatarUrl } from '../oauth/oidc-claims'
 import { prisma } from '../prisma'
@@ -70,6 +74,16 @@ const dcrPolicy = {
     ],
   },
 } satisfies BetterAuthPlugin
+
+const cimdDiscovery = envu.server.OIDC_CIMD_ENABLED
+  ? createCimdClientDiscovery({
+      fetchClientMetadataResource,
+      metadataProfile: 'mcp-2026-07-28',
+      onClientCreated: ({ client }) => {
+        logger.info({ host: cimdClientHost(client.clientId), clientName: client.name }, 'cimd client registered')
+      },
+    })
+  : undefined
 
 /**
  * OAuth の認可コードを発行する前に、利用停止と 2FA の設定を確かめる。
@@ -414,6 +428,25 @@ export const auth = betterAuth({
     oauthProvider({
       loginPage: authConfig.path.signIn,
       consentPage: '/consent',
+      extensions: cimdDiscovery
+        ? [
+            {
+              clientDiscovery: {
+                ...cimdDiscovery,
+                resolve(ctx, clientId, existingClient) {
+                  // キャッシュ済みの文書にも管理者の設定を適用する。
+                  if (!isCimdClientEnabled(clientId)) {
+                    return Promise.resolve(null)
+                  }
+                  if (existingClient?.disabled) {
+                    return Promise.resolve(existingClient)
+                  }
+                  return cimdDiscovery.resolve(ctx, clientId, existingClient)
+                },
+              },
+            },
+          ]
+        : undefined,
       scopes: [...MCP_SCOPES],
       // MCP 側の維持期間はWebログインセッションから独立させる(offline_access は MCP_SCOPES にのみ含む)
       refreshTokenExpiresIn: envu.server.MCP_REFRESH_TOKEN_EXPIRES_IN,

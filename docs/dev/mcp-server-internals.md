@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: MCP サーバーの仕組み(開発者向け)
-updated: 2026-12-09
+updated: 2026-12-16
 ---
 
 # MCP サーバーの仕組み(開発者向け)
@@ -13,7 +13,7 @@ MCP サーバーの認証の振り分け・ツールの入力仕様・実装上�
 
 ## 認証の振り分け
 
-`/api/mcp` が受け取る `Authorization: Bearer` は接頭辞で見分ける。
+`/api/mcp` が受け取る `Authorization: Bearer` は接頭辞で見分ける。OAuth で発行した JWT は `Authorization: DPoP` でも提示できる。
 
 | 接頭辞           | 扱い                                  | 実装                              |
 | ---------------- | ------------------------------------- | --------------------------------- |
@@ -27,12 +27,14 @@ MCP サーバーの認証の振り分け・ツールの入力仕様・実装上�
   利用者の同意(`azp` × `sub`)、ユーザーの BAN と 2FA の設定を検証のたびに引く。同意は `createdAt <= iat` のものに限るので、
   許可を取り消した後は有効期限内のトークンも拒否され、許可し直しても取り消し前のトークンは通らない。
   同意画面を省略するクライアント(`skipConsent`)は同意行を作らないため、同意の確認は行わない
+- OAuth は Better Auth の `verifyAccessTokenRequest` で JWT の署名・発行元・audience・期限と、DPoP 証明の HTTP メソッド・公開 URL・トークンのハッシュ・鍵との結び付きを検証する。DPoP にひも付いた JWT を Bearer として提示した場合は 401 になる
+- DPoP の証明は `createDpopReplayStore` で `verification` に記録する。同じ証明が同時に来ても、DB の主キーで最初の 1 件だけを受け付ける。期限切れの行は既存のメンテナンス処理で掃除する。SSE の heartbeat は初回に検証した JWT の期限と DB の状態を再確認する
+- 未認証時は従来の Bearer `resource_metadata` と DPoP のチャレンジを返す。DPoP 証明の不備と再利用は DPoP の `invalid_dpop_proof`、スコープ不足は 403
 - 2FA 必須の運用(`requiresTwoFaSetup()`)で 2FA を設定していない人のユーザートークン / OAuth アクセストークンは `invalid_token` にする。
   画面と認可の入口だけで止めると、必須にする前に発行したトークンや refresh で取り直したトークンが使い続けられるため。
   エージェントは 2FA を持てないので、エージェントトークンには掛けない
-- クライアントへ返す MCP サーバー名(`serverInfo.name`)は `auth.kind` に応じて出し分けている(`src/lib/mcp/mcp-server.ts`)。
-  人間は経路によらず `devuntu`、AIエージェントは `devuntu-agent` を名乗るので、`claude mcp list` の表示や登録コマンドの時点で
-  自動運用の経路を取り違えにくい
+- MCP クライアントへの登録名と 2025 系の `initialize` が返す `serverInfo.name` は、人間の経路では `devuntu`、AI エージェントでは `devuntu-agent`。
+  2026-07-28 の `server/discover` は、どの認証経路でも [Server Card](#server-card) と同じインスタンス名を `serverInfo.name` に返す
 
 ## 対応プロトコル版とトランスポート
 
@@ -54,6 +56,53 @@ SDK は v2 系(`@modelcontextprotocol/server`)。1 つのエンドポイント(`
 - ツールの一覧は接続ごとに決まり、変化を知らせる手段が無いので `tools.listChanged` は `false` を名乗る。
   2026-07-28 の `subscriptions/listen` は、応じられる通知が無いため受け付けた直後に閉じる(張りっぱなしのストリームを作らない)。
   チケットの変化を知らせる手段は [チケットのイベント](#チケットのイベントmcp-events) を使う
+- 2026-07-28 の `tools/list` と `server/discover` の結果には `ttlMs: 300000`(5 分)と `cacheScope: 'private'` を付ける
+  (`MCP_LIST_CACHE_HINT`、`src/lib/mcp/mcp-server-info.ts`。SDK の `cacheHints` で指定し、2025 系の応答には SDK が付けない)。
+  ツールの一覧と instructions は接続の種類と委任で変わるので共有キャッシュに載せない。委任を変えてから一覧に出るまで最大 5 分遅れるが、
+  実行時に `requireDelegate` などで判定し直すので権限は緩まない
+- `serverInfo` には `name`(上記)のほか、`title` / `description` / `websiteUrl` / `icons`(`public/icon-192.png` と `icon-512.png`)と
+  `package.json` の `version` を載せる。値は Server Card と共通(`src/lib/mcp/mcp-server-info.ts`)
+
+## Server Card
+
+`/api/mcp/server-card`(`src/app/api/mcp/server-card/route.ts`)は、MCP Server Card(SEP-2127、`modelcontextprotocol/ext-server-card`)を返す。
+置き場所は仕様が予約している「MCP エンドポイント + `/server-card`」。仕様の段階は出典により Beta / Experimental と食い違っていて、形式はまだ変わりうる。
+
+- 認証なしで返すので、インスタンスで共通の値だけを載せる(`buildServerCard`、`src/lib/mcp/mcp-server-card.ts`)
+  - `name` は `BETTER_AUTH_URL` のホスト名を逆順にしたもの + `/devuntu`(例: `jp.example.devuntu/devuntu`)。
+    `MCP_SERVER_INSTANCE_NAME` を `server/discover` と共有する。形式が `:` を許さないのでポートは落とし、IP アドレスは逆順にしない。
+    上限の 200 文字を超える長いホスト名は、先頭を残して末尾をホスト名の sha256(16 桁)に置き換える
+  - `version` は `package.json` の値をそのまま載せる
+  - `remotes` は `streamable-http` の `/api/mcp` 1 件。`supportedProtocolVersions` は `MCP_SUPPORTED_PROTOCOL_VERSIONS`
+    (SDK が 2026 系の版の一覧を export していないため 2026-07-28 を明記し、`server/discover` とのずれは `tests/app/api/mcp-route.test.ts` で検出する)
+- 載せないもの: ツールの一覧、利用者ごとの情報、資格情報(仕様で禁止)。認証は 401 と保護リソースメタデータで案内できるので `headers` も載せない
+- 応答: `Content-Type: application/mcp-server-card+json`、`Cache-Control: public, max-age=3600`、`ETag`(本文の sha256)。
+  `If-None-Match` が一致(`*` / 弱い比較を含む)すれば 304
+- `$schema` は仕様指定の URL を返す。公式ホストで未公開の間は、[仕様リポジトリの `schema.json`](https://github.com/modelcontextprotocol/ext-server-card/blob/main/schema.json) を使って検証できる
+- CORS: `Access-Control-Allow-Origin: *` / `Allow-Methods: GET` / `Allow-Headers: Content-Type, If-None-Match` / `Expose-Headers: ETag`。`OPTIONS` は 204
+- 仕様が SHOULD とするレート制限は設けない。中身が静的でキャッシュも効くため
+- AI Catalog(`/.well-known/ai-catalog.json`)は別仕様の草案なので出していない
+
+## スキルの配信(MCP Skills)
+
+同梱のスキル(markdown-design-doc)を MCP の Skills 拡張(SEP-2640、`io.modelcontextprotocol/skills`)で配る。
+仕様の正本は [modelcontextprotocol/ext-skills](https://github.com/modelcontextprotocol/ext-skills)。メソッドと応答は
+[mcp-tools.md](mcp-tools.md#スキルの配信mcp-skills) を参照。
+
+- SDK の `SkillsExtension.load(memorySkillFiles(...))`(`@modelcontextprotocol/server/ext/skills`)でカタログを組み立てる
+  (`loadMcpSkills`、`src/lib/mcp/mcp-skills-extension.ts`)。ファイルは `/api/skills` と同じ `aiSkillFiles()`(`src/lib/ai-skill.ts`)で、
+  キーは `<スキル名>/<スキルのフォルダからのパス>`。URI は SDK の既定の `skill://` の下に接頭辞なしで置く(`skill://markdown-design-doc/SKILL.md`)
+- 同梱のファイルはプロセスの中で変わらないので、組み立て(front matter の解析・digest の計算)はプロセスで 1 回だけにして Promise をメモ化する。
+  `strict: true` で、スキルの問題(front matter の不備・上限超えなど)は警告ではなくエラーにする
+- 組み立てに失敗したらログ(`mcp skills not loaded`)を出し、スキル無しでサーバーを作る(ツールはそのまま使える)。
+  同梱物の不備でしか失敗しないので、再試行はしない
+- `createDevuntuMcpServer` は `skills` を受け取ると、生成直後に `attach` する。`attach` は `ServerExtension` ではないので `extensions` には入れない。
+  `/api/mcp` の 2026-07-28 と 2025 系の両方の経路で渡し、接続の種類は問わない
+- `attach` はスキルのファイルをリソーステンプレートとして登録する。SDK はリソースを登録すると `resources.listChanged` を既定で `true` にするので、
+  スキルを載せるときは `resources: { listChanged: false }` を明示する。`true` のままだと 2026-07-28 の `subscriptions/listen` が
+  `resourcesListChanged` に応じて、ストリームを張りっぱなしにしてしまう
+- 2026-07-28 の `skills/list` / `skills/get` / ファイルの読み込みには、`tools/list` と同じ `MCP_LIST_CACHE_HINT` を付ける
+  (SDK のクライアント `SkillsClient` は、2026-07-28 でキャッシュ指定の無い `skills/list` を不正として扱う)
 
 ## チケットのイベント(MCP Events)
 
@@ -121,7 +170,7 @@ SDK は v2 系(`@modelcontextprotocol/server`)。1 つのエンドポイント(`
 
 ### push(`events/stream`)
 
-- 2026-07-28 の接続でだけ拡張を載せる(`createDevuntuMcpServer(auth, { events })`)。2025 系の経路は応答が JSON 1 本で、push を流せないため
+- 2026-07-28 の接続でだけ拡張を載せる(`createDevuntuMcpServer(auth, { protocolEra: 'modern', events })`)。2025 系の経路は応答が JSON 1 本で、push を流せないため
 - ハンドラの中で `ctx.mcpReq.notify` を使うと、SDK が応答を SSE に切り替える。`active` → `event` … → `heartbeat` の順に送り、すべてに購読の ID(`_meta`)を付ける
 - `active` には次のイベントを送る前に保存できるカーソルを載せる。その直後に切断しても、再接続すれば未受信のイベントを取得できる
 - 合図か 3 秒の早い方で読み直す。heartbeat は要求値を 10〜60 秒に丸める(既定 30 秒)
@@ -141,7 +190,7 @@ SDK は v2 系(`@modelcontextprotocol/server`)。1 つのエンドポイント(`
 - `report_acceptance_criteria`(`registerReportCriteriaTool`)は人間の経路だけ。エージェントは受け入れ条件の結果を `finish_agent_task` の `criteria` で
   申告するので、一覧に出すと誤用のもとになる
 - `get_skill_install_guide`(`registerSkillTools`)も人間の経路だけ。スキルを入れる場所を利用者に確かめさせる手順なので、
-  利用者のいないエージェントには出さない
+  利用者のいないエージェントには出さない(スキル自体は [Skills 拡張](#スキルの配信mcp-skills)で全経路に配る)
 - `create_board` / `update_board`(`registerCreateBoardTool` / `registerUpdateBoardTool`、`src/lib/mcp/mcp-board-manage.ts`)と `set_agent_mode`(`registerSetAgentModeTool`)は人間の経路の操作。
   ボードを持つのも、エージェントモードを付けて自動実行を承認するのも人なので、エージェントには既定では出さない。
   エージェントの `create_ticket` には `agentMode` を出さず、`get_ticket` / `get_board` にも `canSetAgentMode` を載せない
@@ -502,6 +551,15 @@ AIエージェント用ユーザーは `User.isAgent` が立ったユーザー�
   (`src/lib/storage/upload-token.ts`)
 - `BETTER_AUTH_SECRET` を変更すると発行済みのものは即失効する(寿命が短いので実害は無い)
 
+## クライアント ID メタデータ文書(CIMD)
+
+- `OIDC_CIMD_ENABLED=true` の場合、`@better-auth/cimd` の discovery を `oauthProvider()` に追加する。認可サーバーメタデータに `client_id_metadata_document_supported: true` が載る。`mcp-2026-07-28` は MCP の公開版が参照する CIMD draft-00 用のプロファイル
+- HTTPS 文書と文書に由来する鍵の取得には `@better-auth/cimd/node` を使う。DNS の応答を検査し、公開アドレスに接続先を固定し、リダイレクトを追従しない。文書は 5 秒・5 KiB までで、取得の並行数・頻度とキャッシュ件数もライブラリが制限する。鍵 URL はプロバイダの既定のオリジン制約に従う
+- 文書はキャッシュ指示に従い、既定で最長 60 分保持する。文書取得の失敗時に保存済みの文書を使い続ける `metadataStaleIfError` は設定していない。取得先は `OIDC_CIMD_ALLOWED_HOSTS` で制限でき、文書のキャッシュ参照前と MCP トークンの検証時に許可を確認する
+- 保存したクライアントには `clientDiscoveryId='cimd'` と MCP の既定スコープ・リソースが付く。文書を更新しても管理者による無効化は引き継ぐ。同意画面は署名付きの要求とセッションを確認し、保存済みのクライアントから文書公開元のホストを表示する
+- `oauthProvider()` を継続利用することで、アプリの OIDC、認可ポリシー、ルートの well-known を保つ。MCP のリソース検証は `verifyAccessTokenRequest` と既存の DB 確認を組み合わせ、同じルートで PAT とエージェントも受け付ける
+- DCR は CIMD 未対応クライアント向けの互換経路として提供する。DCR の廃止は別途扱う
+
 ## 登録できるクライアントの範囲
 
 DCR で受け付けるリダイレクトURIの判定(ループバックか逆ドメイン形式の private-use スキームだけ)は
@@ -517,7 +575,7 @@ DCR で受け付けるリダイレクトURIの判定(ループバックか逆ド
 
 ## 認可に課すセッションの鮮度
 
-`offline_access` を求める認可(`scope` 未指定も含む。DCR の既定スコープに入っているため)には、ログインからの経過が
+`offline_access` を求める認可(`scope` 未指定も含む。CIMD / DCR の既定スコープに入っているため)には、ログインからの経過が
 `SESSION_FRESH_AGE` 未満であることを要求する。フックは `freshAuthorizePolicy`(`src/lib/auth/auth.ts`)、判定式は
 `src/lib/oauth/oauth-authorize.ts`。
 

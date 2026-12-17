@@ -71,6 +71,8 @@ export const en = {
   two_fa_note: 'Users must set up two-factor authentication after their first sign-in',
   q_oidc_dcr:
     'Enable dynamic client registration so MCP clients can connect with browser authorization only? (OIDC_DCR_ENABLED)',
+  q_oidc_cimd:
+    'Enable browser authorization for MCP clients that publish a metadata document (CIMD)? (OIDC_CIMD_ENABLED)',
   q_oidc_dcr_help: 'The MCP server (/api/mcp) is always exposed; tokens issued by users work without this setting',
 
   otp_only_note: 'Passwordless sign-in is enabled, so email OTP is the only way to sign in',

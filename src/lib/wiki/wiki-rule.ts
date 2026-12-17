@@ -15,6 +15,7 @@ import type {
 import { z } from 'zod'
 import { MAX_TAG_NAME, MAX_TICKET_TAGS } from '../board/tag-rule'
 import { isSameSet } from '../list-compare'
+import { textPrefix } from '../text-util'
 import { BOARD_KEY_PATTERN, MAX_BOARD_KEY } from '../ticket/ticket-id'
 
 /** スペースキーの形式。ボードキーと同じ(大文字英字始まりの大文字英数 2〜8 字) */
@@ -106,6 +107,12 @@ export const isWikiPageTypeAllowed = (spaceType: WikiSpaceType, pageType: WikiPa
 
 /** 種類を指定せずに作るページの種類 */
 export const defaultWikiPageType = (spaceType: WikiSpaceType): WikiPageType => wikiSpaceTypeSpec(spaceType).pageTypes[0]
+
+/** コピー用の文言が収まるように元タイトルの長さを調整する */
+export const defaultWikiCopyTitle = (title: string, formatTitle: (title: string) => string) => {
+  const maxSourceLength = MAX_WIKI_TITLE - formatTitle('').length
+  return formatTitle(textPrefix(title, maxSourceLength).trimEnd())
+}
 
 /** ページを平らに置き、親子・並べ替えを使わない区分か */
 export const isFlatWikiSpace = (spaceType: WikiSpaceType): boolean => wikiSpaceTypeSpec(spaceType).flat

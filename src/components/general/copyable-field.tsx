@@ -1,6 +1,6 @@
 'use client'
 
-import { Button, Chip, cn, InputGroup, InputGroupProps, TextField } from '@heroui/react'
+import { Button, cn, InputGroup, InputGroupProps, TextField, Tooltip } from '@heroui/react'
 import { FC } from 'react'
 import { FieldLabel } from './field'
 import { ClipboardDocumentCheckIcon, ClipboardDocumentIcon } from './icons'
@@ -43,7 +43,7 @@ export const CopyableField: FC<
 }) => {
   const isSmart = useIsSmart(isSmartProp)
   const uiText = useGeneralUiText()
-  const { isCopied, copy } = useCopyToClipboard()
+  const { isCopied, copy, reset } = useCopyToClipboard()
 
   return (
     <TextField
@@ -56,7 +56,9 @@ export const CopyableField: FC<
       className={className}
     >
       {label && <FieldLabel isCompact={isSmart}>{label}</FieldLabel>}
-      <div className='relative'>
+      <div // relative: 狭い画面で隣のパンくずがはみ出しても、欄が上に重なって値が読めるようにする
+        className='relative'
+      >
         <InputGroup // isSmart: 既定 36px を 28px に詰める
           variant={variant}
           fullWidth={!isFitContent || isMultiline}
@@ -87,33 +89,45 @@ export const CopyableField: FC<
             />
           )}
           <InputGroup.Suffix className={cn('pr-0', isMultiline ? 'self-start pt-1' : '')}>
-            <Button
-              isIconOnly
-              size='sm'
-              variant='ghost'
-              // isSmart: size='sm' の 32px は 28px の枠に収まらない
-              className={isSmart ? 'size-6' : ''}
-              aria-label={copyLabel ?? uiText.copy}
-              onPress={async () => {
-                /**
-                 * このフォルダはロケールや通知(`@/components/notify`)へ依存させない方針なので、
-                 * 失敗の通知は出さず、成功表示が出ないことで伝える。
-                 */
-                if ((await copy(copyText ?? text)) && onCopied) {
-                  onCopied()
+            <Tooltip
+              /**
+               * 欄の幅や親の overflow に左右されないよう、成功表示はポータルに出す。
+               * isDisabled でホバー・フォーカスでは開かず、スクロールなどで閉じる要求が来たら成功表示を消す
+               */
+              isDisabled
+              isOpen={isCopied}
+              onOpenChange={(isOpen) => {
+                if (!isOpen) {
+                  reset()
                 }
               }}
-              isDisabled={isCopied}
             >
-              {isCopied ? <ClipboardDocumentCheckIcon className='text-green-400' /> : <ClipboardDocumentIcon />}
-            </Button>
+              <Button
+                isIconOnly
+                size='sm'
+                variant='ghost'
+                // isSmart: size='sm' の 32px は 28px の枠に収まらない
+                className={isSmart ? 'size-6' : ''}
+                aria-label={copyLabel ?? uiText.copy}
+                onPress={async () => {
+                  /**
+                   * このフォルダはロケールや通知(`@/components/notify`)へ依存させない方針なので、
+                   * 失敗の通知は出さず、成功表示が出ないことで伝える。
+                   */
+                  if ((await copy(copyText ?? text)) && onCopied) {
+                    onCopied()
+                  }
+                }}
+                isDisabled={isCopied}
+              >
+                {isCopied ? <ClipboardDocumentCheckIcon className='text-green-400' /> : <ClipboardDocumentIcon />}
+              </Button>
+              <Tooltip.Content showArrow className='whitespace-nowrap'>
+                {uiText.copied}
+              </Tooltip.Content>
+            </Tooltip>
           </InputGroup.Suffix>
         </InputGroup>
-        {isCopied && (
-          <Chip className='absolute right-0 bottom-full mb-0.5 py-0' color='success' variant='soft'>
-            {uiText.copied}
-          </Chip>
-        )}
       </div>
     </TextField>
   )
