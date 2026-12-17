@@ -1,13 +1,13 @@
 ---
 name: release
-description: Devuntu をリリースする。edge で確認済みの commit にタグを打って latest として公開する(リリースノートの作成を含む)か、リリース済みの version を stable にする。「リリースして」「latest を出して」「タグを打って」「リリースノートを書いて」「stable にして」「stable に上げて」などの依頼で使う。`/release` で latest、`/release stable [version]` で stable。
+description: Devuntu をリリースする。edge で確認済みの commit にタグを打って latest として公開する(リリースノートの作成を含む)か、リリース済みの version を stable にする。「リリースして」「latest を出して」「タグを打って」「リリースノートを書いて」「stable にして」「stable に上げて」などの依頼で使う。edge のビルド(develop → main のリリース PR のマージと Release の手動実行)も行う(「edge を出して」「edge リリースして」)。`/release` で latest、`/release stable [version]` で stable、`/release edge` で edge。
 ---
 
 # リリース
 
 イメージのタグとワークフローの仕組みは [docs/dev/development.md](../../../docs/dev/development.md) の「イメージ作成」「リリース手順」を参照。
 
-- **edge は人が作る**(Actions `Release` の手動実行)。このスキルでは edge をビルドしない
+- **edge**: develop → main のリリース PR をマージし、Actions `Release` を main で手動実行して `edge` を publish する(人が行ってもよい)。edge の動作確認は人が行う
 - **latest**: edge で確認済みの commit に、GitHub Release を公開してタグ `v<version>` を作る。タグの push で `Release` の promote ジョブが動き、edge のイメージに `<version>` と `latest` が付く
 - **stable**: `Promote stable` を実行して、リリース済みの version を stable にする
 - リリース済みの version は remote のタグが正。`pnpm release:version` で確認する(ローカルのタグは古いことがあるため、判断に使わない)
@@ -157,7 +157,7 @@ gh release edit vV --draft=false --latest
 - **失敗した場合は、Release やタグを勝手に消さない**
   - ジョブのログから原因(edge のビルド元とタグの commit の不一致、version の不一致など)を調べて報告する
   - やり直し方はユーザーと決める。次の2通りがある
-    - edge を S から作り直す。人が `Release` を ref `vV` で手動実行する。保守ブランチから公開し、S がまだ main に入っていない場合は、先端が S の保守ブランチを選ぶ。その後、失敗した promote の run を `gh run rerun <id>` でやり直す
+    - edge を S から作り直す。`Release` を ref `vV` で手動実行する(3-3 と同じく `gh workflow run release.yml --ref vV`)。保守ブランチから公開し、S がまだ main に入っていない場合は、先端が S の保守ブランチを選ぶ。その後、失敗した promote の run を `gh run rerun <id>` でやり直す
     - Release とタグを消して作り直す
 
 ### 1-7. リリースチケットを完了にする
@@ -248,3 +248,58 @@ gh run watch <id> --exit-status
   2. `add_ticket_comment`(type=report)で、`Promote stable` の run の URL と、stable の前後の version を報告する
   3. `update_ticket` で status を done にする
 - V より古い版の未完了の stable 作業のチケットは、`vV を stable にしたため不要` とコメントして done にする
+
+## 3. edge(`/release edge`)
+
+develop の内容を main へ取り込み、`edge` をビルドする。保守ブランチの hotfix を公開するときは、3-2 を飛ばし、3-3 の ref を `maintenance/vP` にする
+([緊急修正の手順](../../../docs/dev/development.md#リリース済みの版への緊急修正hotfix))。
+
+### 3-1. 前提の確認
+
+```sh
+git switch develop && git pull --ff-only
+git fetch origin --tags --force
+pnpm release:version                                  # released が false であること
+git log --oneline --no-merges origin/develop..origin/main   # 空であること(前回のリリース PR のマージコミットは除く)
+git diff --name-only --diff-filter=A origin/main origin/develop -- prisma/migrations
+gh run list --branch develop -L 3 --json workflowName,conclusion,headSha
+```
+
+- version がリリース済みなら止める(`Release` の verify で失敗する)
+- main だけにある commit があれば止めてユーザーに確認する(hotfix の戻し忘れなど)
+- 未リリースのマイグレーションが複数あれば、[統合](../../../docs/dev/development.md#未リリースのマイグレーションの統合)するかをユーザーに確認する
+- develop の先端の CI が成功していること
+- 「vVリリース」チケットに関連付いたチケットが完了していること。未完了があればユーザーに示す
+- 機能追加・改善のうち利用者や運用者から見える機能が、README / 紹介サイトの機能一覧(1-2 と同じ4か所)に反映されていること。
+  漏れていれば、チケットを作って develop へ追記の PR を出すかをユーザーに確認する
+
+### 3-2. リリース PR
+
+main へマージされていない develop 向けの PR を集めて、本文に箇条書きする。
+
+```sh
+gh pr list --state merged --base develop -L 50 --json number,title,mergeCommit \
+  --jq '.[] | "\(.number) \(.mergeCommit.oid) \(.title)"' |
+  while read -r n oid title; do git merge-base --is-ancestor "$oid" origin/main || echo "- #$n $title"; done
+gh pr create --base main --head develop --title 'vV リリース' --body '<上の一覧>'
+```
+
+- セルフレビューと 100 ファイルの制限は対象外。CodeRabbit も動かない
+- チェックが通ってから、**マージコミット**でマージする(`gh pr merge <番号> --merge`。squash / rebase はしない)
+
+### 3-3. Release の実行
+
+```sh
+gh workflow run release.yml --ref main
+gh run list --workflow release.yml --event workflow_dispatch -L 1 --json databaseId,headSha,headBranch,status,url
+gh run watch <id> --exit-status
+```
+
+- verify → build(amd64 / arm64)→ edge の順に動く。失敗したらログから原因を報告する
+- 成功したら、run の `headSha` が origin/main の先端と一致することを確かめる。docker が使えれば `.github/scripts/image-revision.sh playree/devuntu:edge` も同じ commit を指すこと
+- `edge` は共用のため、保守ブランチの公開中は main で実行しない
+
+### 3-4. 報告
+
+- リリース PR と `Release` の run の URL、ビルド元の commit をユーザーに伝え、`docker pull playree/devuntu:edge` での動作確認を頼む
+- 確認が済んだら `/release`(latest)へ進む

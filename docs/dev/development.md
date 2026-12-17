@@ -539,9 +539,10 @@ hotfix の版に関連付けられた develop 側の未リリースの対応は�
 
 ### リリース手順
 
-edge は人、latest と stable は AI(スキル [release](../../.claude/skills/release/SKILL.md))が行う。
+edge のビルドは人が行うか、頼まれたら AI(スキル [release](../../.claude/skills/release/SKILL.md) の `/release edge`)が行う。
+edge の動作確認は人、latest と stable は AI(同スキル)が行う。
 
-1. (人)リリースする内容が develop に揃ったら、develop → main のリリース PR をマージし、Actions の `Release` を main で手動実行(`Run workflow`)する。ビルドされた`edge`が publish される
+1. (人 / AI `/release edge`)リリースする内容が develop に揃ったら、develop → main のリリース PR をマージし、Actions の `Release` を main で手動実行(`Run workflow`)する。ビルドされた`edge`が publish される
    - 保守ブランチの hotfix を公開するときは `maintenance/v<version>` を選ぶ。検証では直近の公開タグを起点とし、main とそのタグで分岐し、Prisma スキーマとマイグレーションが変わっていないことを確かめる
 2. (人)`docker pull playree/devuntu:edge`で動作確認する
 3. (AI `/release`)2で確認した edge のビルド元 commit を Actions の実行履歴から特定し、前回のタグからの PR とリリースチケットに
