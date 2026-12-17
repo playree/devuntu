@@ -2,6 +2,7 @@
 
 import { codeMirrorDark } from '@/components/code/codemirror-dark'
 import { notify } from '@/components/notify'
+import { repairMarkdownForMdx } from '@/lib/markdown-mdx-repair'
 import { PUBLIC_ATTACHMENT_OWNER, type AttachmentOwner } from '@/lib/storage/attachment-owner'
 import { uploadFile, uploadImage } from '@/lib/storage/upload'
 import { useResolvedTheme } from '@/lib/use-resolved-theme'
@@ -160,6 +161,11 @@ const MdxEditorInner: FC<MdxEditorCoreProps & { isDark: boolean }> = ({
   // マウント時のテーマで固定する(編集中にテーマを切り替えても plugins を作り直さない)
   const [isDarkAtMount] = useState(isDark)
   const [allowImagesAtMount] = useState(allowImages)
+  /**
+   * `<host>` のような MDX として読めない `<` が 1 つでもあると本文全体がリッチテキストで開けないため、先に直す。
+   * onChange は編集したときにしか呼ばれないので、開いただけでは呼び元の値(元の本文)は変わらない
+   */
+  const [initialMarkdown] = useState(() => repairMarkdownForMdx(markdown))
 
   /**
    * 添付の持ち主は編集中に変わりうる(新規チケットモーダルのボード選択)。
@@ -255,7 +261,7 @@ const MdxEditorInner: FC<MdxEditorCoreProps & { isDark: boolean }> = ({
       <MentionUsersProvider users={mentionCandidates}>
         <FileUploadProvider handler={fileUploadHandler}>
           <MDXEditor
-            markdown={markdown}
+            markdown={initialMarkdown}
             // 初期値の正規化による変更は無視する(編集していないのに dirty になるのを防ぐ)
             onChange={(value, initialMarkdownNormalize) => {
               if (!initialMarkdownNormalize) {
