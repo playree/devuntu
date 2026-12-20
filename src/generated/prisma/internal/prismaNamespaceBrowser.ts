@@ -1257,6 +1257,7 @@ export const WikiAnnouncementNotifyScalarFieldEnum = {
   pageId: 'pageId',
   kind: 'kind',
   message: 'message',
+  mention: 'mention',
   scheduledAt: 'scheduledAt',
   status: 'status',
   sentAt: 'sentAt',

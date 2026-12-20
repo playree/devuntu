@@ -63,8 +63,8 @@ export type GetWikiAnnouncementNotifiesReturnType = Awaited<ReturnType<typeof ge
 export const notifyWikiAnnouncement = safeAuthAction
   .metadata({ actionName: 'notifyWikiAnnouncement', role: 'user' })
   .inputSchema(scWikiAnnounceNow)
-  .action(async ({ ctx: { user }, parsedInput: { id, kind, message } }) => {
-    await notifyWikiAnnouncementNow(user, id, { kind, message })
+  .action(async ({ ctx: { user }, parsedInput: { id, kind, message, mention } }) => {
+    await notifyWikiAnnouncementNow(user, id, { kind, message, mention })
     return { id }
   })
 
@@ -72,8 +72,8 @@ export const notifyWikiAnnouncement = safeAuthAction
 export const scheduleWikiAnnouncementNotify = safeAuthAction
   .metadata({ actionName: 'scheduleWikiAnnouncementNotify', role: 'user' })
   .inputSchema(scWikiAnnounceSchedule)
-  .action(async ({ ctx: { user }, parsedInput: { id, kind, message, scheduledAt } }) => {
-    await scheduleWikiAnnouncement(user, id, { kind, message, scheduledAt: new Date(scheduledAt) })
+  .action(async ({ ctx: { user }, parsedInput: { id, kind, message, mention, scheduledAt } }) => {
+    await scheduleWikiAnnouncement(user, id, { kind, message, mention, scheduledAt: new Date(scheduledAt) })
     return { id }
   })
 
@@ -81,8 +81,8 @@ export const scheduleWikiAnnouncementNotify = safeAuthAction
 export const updateWikiAnnouncementNotify = safeAuthAction
   .metadata({ actionName: 'updateWikiAnnouncementNotify', role: 'user' })
   .inputSchema(scWikiAnnounceSchedule)
-  .action(async ({ ctx: { user }, parsedInput: { id, kind, message, scheduledAt } }) => {
-    await updateScheduledWikiAnnouncement(user, id, { kind, message, scheduledAt: new Date(scheduledAt) })
+  .action(async ({ ctx: { user }, parsedInput: { id, kind, message, mention, scheduledAt } }) => {
+    await updateScheduledWikiAnnouncement(user, id, { kind, message, mention, scheduledAt: new Date(scheduledAt) })
     return { id }
   })
 

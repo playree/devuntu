@@ -213,6 +213,68 @@ describe('buildLinkMessage: chat.postMessage のペイロードを組み立て�
   })
 })
 
+describe('buildLinkMessage: 投稿の先頭のメンション', () => {
+  const base = {
+    subject: '[NEWS/3] 年末年始の休業',
+    url: 'https://devuntu.example.com/wiki/NEWS/3',
+    body: 'テストユーザーさんがアナウンスを公開しました',
+    openLabel: 'ページを開く',
+  }
+  const sectionText = (res: ReturnType<typeof buildLinkMessage>) =>
+    (res.blocks[0] as { text: { text: string } }).text.text
+
+  it.each(['here', 'channel'] as const)('%s を通知バナーと最初の section の先頭に付ける', (mention) => {
+    const res = buildLinkMessage({ ...base, mention })
+    expect(res.text.startsWith(`<!${mention}> ${base.subject}\n`)).toBe(true)
+    expect(sectionText(res).startsWith(`<!${mention}> *<${base.url}|${base.subject}>*\n`)).toBe(true)
+  })
+
+  it('markdown ブロックで送るときも section の先頭に付ける', () => {
+    const res = buildLinkMessage({ ...base, markdown: '本文', mention: 'channel' })
+    expect(sectionText(res).startsWith('<!channel> *<')).toBe(true)
+    expect(res.blocks[1]).toEqual({ type: 'markdown', text: '本文' })
+  })
+
+  it('指定しなければ付けない', () => {
+    const res = buildLinkMessage(base)
+    expect(res.text).not.toContain('<!')
+    expect(sectionText(res)).not.toContain('<!')
+  })
+
+  it.each([undefined, 'here'] as const)('自由入力のメンションを自動変換させない(選択: %s)', (mention) => {
+    const res = buildLinkMessage({
+      ...base,
+      subject: '@channel のお知らせ',
+      body: '@here <!channel>',
+      excerpt: '@everyone を含む本文',
+      mention,
+    })
+    expect(res.blocks[0]).toMatchObject({ text: { type: 'mrkdwn', verbatim: true } })
+    expect(sectionText(res)).toContain('@channel のお知らせ')
+    expect(sectionText(res)).toContain('@here &lt;!channel&gt;')
+    expect(sectionText(res)).toContain('>@everyone を含む本文')
+    expect(sectionText(res).match(/<![^>]+>/g) ?? []).toEqual(mention ? [`<!${mention}>`] : [])
+    expect(res).not.toHaveProperty('link_names')
+  })
+
+  it('件名・文面に書いたメンションの記法はエスケープしたまま(付けたものだけが効く)', () => {
+    const res = buildLinkMessage({ ...base, body: '<!channel> 至急', mention: 'here' })
+    expect(res.text).toContain('&lt;!channel&gt; 至急')
+    expect(sectionText(res)).toContain('&lt;!channel&gt; 至急')
+    expect(sectionText(res).match(/<!/g), '付けたメンションだけ').toHaveLength(1)
+  })
+
+  it('件名が上限まで長くても section は上限に収まり、メンションとリンクの記法は壊れない', () => {
+    const res = buildLinkMessage({ ...base, subject: 'あ'.repeat(5000), mention: 'channel' })
+    const text = sectionText(res)
+    expect(text.length).toBeLessThanOrEqual(3000)
+    expect(text.startsWith(`<!channel> *<${base.url}|`)).toBe(true)
+    expect(text.endsWith('>*')).toBe(true)
+    expect(res.text.startsWith('<!channel> ')).toBe(true)
+    expect(res.text.length).toBeLessThanOrEqual(3000)
+  })
+})
+
 describe('buildTicketUnfurlBlocks: chat.unfurl のプレビューを組み立てる', () => {
   const base = {
     url: 'https://devuntu.example.com/t/PRJ-12',

@@ -249,6 +249,15 @@ describe('buildNotifyContent: wiki_announcement', () => {
     expect(buildNotifyContent('wiki_announcement', wikiAnnouncement(), 'ja', 'channel')).not.toHaveProperty('markdown')
   })
 
+  it('メンションがあれば Slack のメンションとして渡す(付けない行・旧形式の行には無い)', () => {
+    expect(
+      buildNotifyContent('wiki_announcement', wikiAnnouncement({ mention: 'channel' }), 'ja', 'channel').slackMention,
+    ).toBe('channel')
+    expect(buildNotifyContent('wiki_announcement', wikiAnnouncement(), 'ja', 'channel')).not.toHaveProperty(
+      'slackMention',
+    )
+  })
+
   it('一言を分ける前に投入された行(一言が抜粋に入っている)は、抜粋をそのまま出す', () => {
     const content = buildNotifyContent(
       'wiki_announcement',

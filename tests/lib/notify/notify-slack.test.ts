@@ -127,6 +127,22 @@ describe('deliverSlack: markdown ブロックで送る本文', () => {
     expect(JSON.stringify(fallback)).toContain('>抜粋')
   })
 
+  it('メンションは markdown で組んだものと控えの両方の先頭に付ける', async () => {
+    await deliverSlack({
+      userId: null,
+      slackChannelId: 'C0123ABCD',
+      content: content({ excerpt: '抜粋', markdown: '## 見出し', slackMention: 'here' }),
+    })
+    const [, message, fallback] = post.mock.calls[0]
+    expect((message as { text: string }).text.startsWith('<!here> ')).toBe(true)
+    expect((fallback as { text: string }).text.startsWith('<!here> ')).toBe(true)
+    for (const payload of [message, fallback]) {
+      expect(payload?.blocks[0]).toMatchObject({
+        text: { type: 'mrkdwn', verbatim: true, text: expect.stringMatching(/^<!here> /) },
+      })
+    }
+  })
+
   it('markdown が無ければ控えを渡さない', async () => {
     await deliverSlack({ userId: null, slackChannelId: 'C0123ABCD', content: content({ excerpt: '抜粋' }) })
     expect(post.mock.calls[0]).toHaveLength(2)

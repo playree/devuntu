@@ -125,6 +125,8 @@ const scWikiAnnouncement = z.object({
   fromName: z.string(),
   /** 本文の前に添える一言。利用者が書いたまま(記法を落とさない) */
   message: z.string().min(1).optional(),
+  /** Slack の投稿の先頭に付けるメンション。付けないときと、メンションを持つ前に投入された行には無い */
+  mention: z.enum(['here', 'channel']).optional(),
   /**
    * 本文を `announcementText()` に通したもの。改行を残す。
    * 一言を `message` に分ける前に投入された行では、一言があればここに一言が入っている。

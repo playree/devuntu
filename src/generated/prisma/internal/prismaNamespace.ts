@@ -7045,6 +7045,7 @@ export const WikiAnnouncementNotifyScalarFieldEnum = {
   pageId: 'pageId',
   kind: 'kind',
   message: 'message',
+  mention: 'mention',
   scheduledAt: 'scheduledAt',
   status: 'status',
   sentAt: 'sentAt',
@@ -7787,6 +7788,20 @@ export type EnumWikiAnnouncementNotifyKindFieldRefInput<$PrismaModel> = FieldRef
  * Reference to a field of type 'WikiAnnouncementNotifyKind[]'
  */
 export type ListEnumWikiAnnouncementNotifyKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'WikiAnnouncementNotifyKind[]'>
+    
+
+
+/**
+ * Reference to a field of type 'WikiAnnouncementNotifyMention'
+ */
+export type EnumWikiAnnouncementNotifyMentionFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'WikiAnnouncementNotifyMention'>
+    
+
+
+/**
+ * Reference to a field of type 'WikiAnnouncementNotifyMention[]'
+ */
+export type ListEnumWikiAnnouncementNotifyMentionFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'WikiAnnouncementNotifyMention[]'>
     
 
 
