@@ -14,6 +14,7 @@ import type { LocaleItemBase } from '@/locale'
 import { t } from '@/locale/server'
 import { AGENT_RUN_ACTION_LOCALE, AGENT_RUN_STATUS_LOCALE, agentRunDuration } from '../agent/agent'
 import { makeUrl } from '../server-utils'
+import type { SlackMention } from '../slack/slack'
 import { commentAnchorId, ticketShortPath } from '../ticket/ticket-id'
 import { wikiPagePath, wikiPageRef } from '../wiki/wiki-rule'
 import type { AgentRunNotifyState, NotifyPayload } from './notify-payload'
@@ -39,6 +40,8 @@ export type NotifyContent = {
   markdown?: string
   /** 遷移先を開くボタンの文言(Slack) */
   openLabel: string
+  /** Slack の投稿の先頭に付けるメンション(Wiki のアナウンス)。無い場合は持たせない */
+  slackMention?: SlackMention
   /** 端末上で通知を畳むまとめキー(Web プッシュの tag)。同じ対象(チケット・Wiki のページ)の通知は 1 件に畳む */
   tag: string
 }
@@ -189,6 +192,7 @@ const BUILDERS = {
       url: makeUrl(wikiPagePath(page)).toString(),
       ...(payload.excerpt && { excerpt: payload.excerpt }),
       ...(payload.markdown && { markdown: payload.markdown }),
+      ...(payload.mention && { slackMention: payload.mention }),
       openLabel: t(locale, 'slack_msg_open_wiki_page'),
       tag: `wiki:${payload.pageId}`,
     }

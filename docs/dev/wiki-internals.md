@@ -121,7 +121,9 @@ MCP のツールは [mcp-tools.md](mcp-tools.md) を参照。
     - 通知先は `WikiSpace.announceSlackChannelId`。設定画面のセクション(`settings/space-slack-notify.tsx`)は区分が `announcement` のときだけ出し、`getWikiSlackChannels` / `getWikiAnnounceChannel` / `setWikiAnnounceChannel`(`assertWikiAnnounceChannelManageable` = `manage` + 区分)で扱う。区分は作成後に変わらないので、値を持つのはアナウンス用スペースだけ。
       保存の前に Bot が参加しているチャンネルと突き合わせる(`assertSlackChannelExists`。一覧の取り直しの回数制限は `listSlackChannelsWithRefreshLimit`。どちらもボードのチャネル通知と共通)。チャンネルの選択・一覧の再取得・取れないときの案内は、ボードのチャネル通知と共通の `src/components/slack-channel.tsx`
     - ページ詳細の「通知」ボタンとモーダル(`[number]/page-announce-modal.tsx`)、下部の履歴(`[number]/page-announce-history.tsx`)。履歴と送れる状態は `getWikiAnnouncementNotifies` で取り、`editor` 以上でなければ引かない。
-      予約の日時は利用者のタイムゾーンの日付と時刻(15 分刻み)を `zonedMinutes` で絶対時刻にして送る
+      予約の日時は利用者のタイムゾーンの日付と時刻(15 分刻み)を `zonedMinutes` で絶対時刻にして送る。
+      Slack メンション(`WikiAnnouncementNotify.mention` = `none` / `here` / `channel`、既定 `none`)はモーダルで選び、今すぐ・予約・予約の変更で保存する(変更で指定しなければ `none` に戻る)。
+      履歴には `none` 以外のときだけ Chip(`WikiAnnounceMentionChip`)を出す
     - 一覧・サイドメニューのバッジは `listWikiAnnouncements` の `notifyState`(`editor` 以上にだけ付く)。予約中があれば予約中、送信済みがあれば通知済み、無ければ未通知
 
 ## 検索

@@ -136,6 +136,15 @@ export const buildTicketUnfurlBlocks = ({ url, displayId, title, fields }: Ticke
   return filled.length > 0 ? [heading, { type: 'section', fields: filled }] : [heading]
 }
 
+/** 投稿の先頭に付けられるメンション */
+export type SlackMention = 'here' | 'channel'
+
+/**
+ * メンションの特殊記法(`<!here>` / `<!channel>`)と、後ろに続ける空白。
+ * 利用者の入力はエスケープして効かせないので、ここで組み立てたものだけが通知を飛ばす
+ */
+const mentionPrefix = (mention: SlackMention | undefined) => (mention ? `<!${mention}> ` : '')
+
 export type LinkMessageParam = {
   /** 見出し(チケットの表示ID + チケット名、Wiki の `KEY/番号` + ページ名など)。利用者入力を含むのでエスケープ前の生文字列を渡す */
   subject: string
@@ -152,6 +161,8 @@ export type LinkMessageParam = {
   markdown?: string
   /** ボタンのラベル */
   openLabel: string
+  /** 投稿の先頭に付けるメンション(Wiki のアナウンス)。通知バナーと最初の section の両方に付ける */
+  mention?: SlackMention
 }
 
 /**
@@ -226,15 +237,18 @@ const withQuote = (lines: string[], excerpt: string | undefined): string => {
  * `text` は通知バナー / プッシュ通知のフォールバックに使われるため必ず埋める
  * (blocks だけだと通知に本文が出ない)。抜粋もここに含めて、開かなくても内容が分かるようにする。
  */
-export const buildLinkMessage = ({ subject, url, body, excerpt, markdown, openLabel }: LinkMessageParam) => {
+export const buildLinkMessage = ({ subject, url, body, excerpt, markdown, openLabel, mention }: LinkMessageParam) => {
   const safeSubject = escapeSlackText(subject)
   const safeBody = escapeSlackText(body)
+  const prefix = mentionPrefix(mention)
 
-  // 見出しのリンクを先に確定させ、余った分を本文・抜粋の順に割り当てる
-  const heading = boldLink(url, safeSubject, SECTION_TEXT_MAX)
+  // 見出しのリンクを先に確定させ、余った分を本文・抜粋の順に割り当てる。
+  // メンションの分を差し引いてから組むので、上限で切られてもリンクの記法は壊れない
+  const heading = `${prefix}${boldLink(url, safeSubject, SECTION_TEXT_MAX - prefix.length)}`
 
   return {
-    text: withQuote([safeSubject, safeBody], excerpt),
+    // 切り詰めは行末から行うので、先頭のメンションは残る
+    text: withQuote([`${prefix}${safeSubject}`, safeBody], excerpt),
     blocks: [
       {
         type: 'section',

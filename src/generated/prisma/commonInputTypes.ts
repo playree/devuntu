@@ -1102,6 +1102,13 @@ export type EnumWikiAnnouncementNotifyKindFilter<$PrismaModel = never> = {
   not?: Prisma.NestedEnumWikiAnnouncementNotifyKindFilter<$PrismaModel> | $Enums.WikiAnnouncementNotifyKind
 }
 
+export type EnumWikiAnnouncementNotifyMentionFilter<$PrismaModel = never> = {
+  equals?: $Enums.WikiAnnouncementNotifyMention | Prisma.EnumWikiAnnouncementNotifyMentionFieldRefInput<$PrismaModel>
+  in?: $Enums.WikiAnnouncementNotifyMention[] | Prisma.ListEnumWikiAnnouncementNotifyMentionFieldRefInput<$PrismaModel>
+  notIn?: $Enums.WikiAnnouncementNotifyMention[] | Prisma.ListEnumWikiAnnouncementNotifyMentionFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumWikiAnnouncementNotifyMentionFilter<$PrismaModel> | $Enums.WikiAnnouncementNotifyMention
+}
+
 export type EnumWikiAnnouncementNotifyStatusFilter<$PrismaModel = never> = {
   equals?: $Enums.WikiAnnouncementNotifyStatus | Prisma.EnumWikiAnnouncementNotifyStatusFieldRefInput<$PrismaModel>
   in?: $Enums.WikiAnnouncementNotifyStatus[] | Prisma.ListEnumWikiAnnouncementNotifyStatusFieldRefInput<$PrismaModel>
@@ -1124,6 +1131,16 @@ export type EnumWikiAnnouncementNotifyKindWithAggregatesFilter<$PrismaModel = ne
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumWikiAnnouncementNotifyKindFilter<$PrismaModel>
   _max?: Prisma.NestedEnumWikiAnnouncementNotifyKindFilter<$PrismaModel>
+}
+
+export type EnumWikiAnnouncementNotifyMentionWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.WikiAnnouncementNotifyMention | Prisma.EnumWikiAnnouncementNotifyMentionFieldRefInput<$PrismaModel>
+  in?: $Enums.WikiAnnouncementNotifyMention[] | Prisma.ListEnumWikiAnnouncementNotifyMentionFieldRefInput<$PrismaModel>
+  notIn?: $Enums.WikiAnnouncementNotifyMention[] | Prisma.ListEnumWikiAnnouncementNotifyMentionFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumWikiAnnouncementNotifyMentionWithAggregatesFilter<$PrismaModel> | $Enums.WikiAnnouncementNotifyMention
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumWikiAnnouncementNotifyMentionFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumWikiAnnouncementNotifyMentionFilter<$PrismaModel>
 }
 
 export type EnumWikiAnnouncementNotifyStatusWithAggregatesFilter<$PrismaModel = never> = {
@@ -2193,6 +2210,13 @@ export type NestedEnumWikiAnnouncementNotifyKindFilter<$PrismaModel = never> = {
   not?: Prisma.NestedEnumWikiAnnouncementNotifyKindFilter<$PrismaModel> | $Enums.WikiAnnouncementNotifyKind
 }
 
+export type NestedEnumWikiAnnouncementNotifyMentionFilter<$PrismaModel = never> = {
+  equals?: $Enums.WikiAnnouncementNotifyMention | Prisma.EnumWikiAnnouncementNotifyMentionFieldRefInput<$PrismaModel>
+  in?: $Enums.WikiAnnouncementNotifyMention[] | Prisma.ListEnumWikiAnnouncementNotifyMentionFieldRefInput<$PrismaModel>
+  notIn?: $Enums.WikiAnnouncementNotifyMention[] | Prisma.ListEnumWikiAnnouncementNotifyMentionFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumWikiAnnouncementNotifyMentionFilter<$PrismaModel> | $Enums.WikiAnnouncementNotifyMention
+}
+
 export type NestedEnumWikiAnnouncementNotifyStatusFilter<$PrismaModel = never> = {
   equals?: $Enums.WikiAnnouncementNotifyStatus | Prisma.EnumWikiAnnouncementNotifyStatusFieldRefInput<$PrismaModel>
   in?: $Enums.WikiAnnouncementNotifyStatus[] | Prisma.ListEnumWikiAnnouncementNotifyStatusFieldRefInput<$PrismaModel>
@@ -2215,6 +2239,16 @@ export type NestedEnumWikiAnnouncementNotifyKindWithAggregatesFilter<$PrismaMode
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumWikiAnnouncementNotifyKindFilter<$PrismaModel>
   _max?: Prisma.NestedEnumWikiAnnouncementNotifyKindFilter<$PrismaModel>
+}
+
+export type NestedEnumWikiAnnouncementNotifyMentionWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.WikiAnnouncementNotifyMention | Prisma.EnumWikiAnnouncementNotifyMentionFieldRefInput<$PrismaModel>
+  in?: $Enums.WikiAnnouncementNotifyMention[] | Prisma.ListEnumWikiAnnouncementNotifyMentionFieldRefInput<$PrismaModel>
+  notIn?: $Enums.WikiAnnouncementNotifyMention[] | Prisma.ListEnumWikiAnnouncementNotifyMentionFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumWikiAnnouncementNotifyMentionWithAggregatesFilter<$PrismaModel> | $Enums.WikiAnnouncementNotifyMention
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumWikiAnnouncementNotifyMentionFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumWikiAnnouncementNotifyMentionFilter<$PrismaModel>
 }
 
 export type NestedEnumWikiAnnouncementNotifyStatusWithAggregatesFilter<$PrismaModel = never> = {

@@ -125,6 +125,12 @@ describe('parseNotifyPayload: wiki_announcement', () => {
     expect(parseNotifyPayload('wiki_announcement', { ...payload, excerpt: undefined }).excerpt).toBeUndefined()
   })
 
+  it('メンションは任意。持つ前に投入された行(mention 無し)も通る', () => {
+    expect(parseNotifyPayload('wiki_announcement', payload)).not.toHaveProperty('mention')
+    expect(parseNotifyPayload('wiki_announcement', { ...payload, mention: 'here' }).mention).toBe('here')
+    expect(() => parseNotifyPayload('wiki_announcement', { ...payload, mention: 'everyone' })).toThrow(ClientError)
+  })
+
   it('未知の種類・番号の無い行は弾く', () => {
     expect(() => parseNotifyPayload('wiki_announcement', { ...payload, kind: 'reminded' })).toThrow(ClientError)
     expect(() => parseNotifyPayload('wiki_announcement', { ...payload, pageNumber: undefined })).toThrow(ClientError)

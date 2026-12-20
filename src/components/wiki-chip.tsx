@@ -4,6 +4,7 @@ import { createEnumChip } from '@/components/enum-chip'
 import { BellIcon, BellSlashIcon, BookOpenIcon, ClockIcon, InboxStackIcon, NewspaperIcon } from '@/components/icon'
 import type {
   WikiAnnouncementNotifyKind,
+  WikiAnnouncementNotifyMention,
   WikiAnnouncementNotifySkipReason,
   WikiAnnouncementNotifyStatus,
   WikiAssignRole,
@@ -83,6 +84,16 @@ const announceKindChip = createEnumChip<WikiAnnouncementNotifyKind>({
 /** アナウンスの通知の種類(初回 / 更新) */
 export const WikiAnnounceKindChip = announceKindChip.EnumChip
 export const useWikiAnnounceKindOptions = announceKindChip.useOptions
+
+const announceMentionChip = createEnumChip<WikiAnnouncementNotifyMention>({
+  none: { item: 'wiki_announce_mention_none', color: 'default' },
+  here: { item: 'wiki_announce_mention_here', color: 'warning' },
+  channel: { item: 'wiki_announce_mention_channel', color: 'danger' },
+})
+
+/** アナウンスの通知で Slack の投稿に付けるメンション(なし / @here / @channel) */
+export const WikiAnnounceMentionChip = announceMentionChip.EnumChip
+export const useWikiAnnounceMentionOptions = announceMentionChip.useOptions
 
 const announceStatusChip = createEnumChip<WikiAnnouncementNotifyStatus>({
   scheduled: { item: 'wiki_announce_status_scheduled', color: 'warning' },

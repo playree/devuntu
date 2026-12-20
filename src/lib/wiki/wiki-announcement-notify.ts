@@ -7,7 +7,11 @@
  * 送る・予約する・変える・取り消すのは editor 以上(canWrite)。
  */
 
-import type { WikiAnnouncementNotifyKind, WikiAnnouncementNotifySkipReason } from '@/generated/prisma/enums'
+import type {
+  WikiAnnouncementNotifyKind,
+  WikiAnnouncementNotifyMention,
+  WikiAnnouncementNotifySkipReason,
+} from '@/generated/prisma/enums'
 import { getUserRole, isUserBanned } from '../auth/user-access'
 import { getUserNameAndTimezone } from '../auth/user-profile'
 import type { Actor } from '../board/board-access'
@@ -45,6 +49,8 @@ export type WikiAnnounceInput = {
   kind: WikiAnnouncementNotifyKind
   /** 本文の前に添える一言(任意) */
   message?: string | null
+  /** Slack の投稿の先頭に付けるメンション。省略時は付けない */
+  mention?: WikiAnnouncementNotifyMention
 }
 
 export type WikiAnnounceScheduleInput = WikiAnnounceInput & { scheduledAt: Date }
@@ -82,6 +88,7 @@ const NOTIFY_SELECT = {
   pageId: true,
   kind: true,
   message: true,
+  mention: true,
   scheduledAt: true,
   status: true,
   sentAt: true,
@@ -116,7 +123,7 @@ const assertSchedule = (scheduledAt: Date) => {
 /** 送る時点のページの内容から、通知キューへ入れるペイロードを作る */
 const payloadOf = (
   page: { id: string; spaceId: string; number: number; title: string; content: string; space: { key: string } },
-  notify: { kind: WikiAnnouncementNotifyKind; message: string | null },
+  notify: { kind: WikiAnnouncementNotifyKind; message: string | null; mention: WikiAnnouncementNotifyMention },
   fromName: string,
 ): NotifyPayload<'wiki_announcement'> => {
   const excerpt = announcementText(page.content, undefined, WIKI_ANNOUNCE_EXCERPT_MAX)
@@ -132,6 +139,8 @@ const payloadOf = (
     // 一言は利用者がそのまま書いた文なので記法を落とさない(Slack 側のエスケープは配信時に行う)。
     // 予約した時点の上限が今より長くても、本文を押し出さないよう送る時点の上限に丸める
     ...(notify.message && { message: truncate(notify.message, MAX_WIKI_ANNOUNCE_MESSAGE) }),
+    // 付けないときは持たせない(付けない行と、メンションを持つ前に投入された行を同じ形にする)
+    ...(notify.mention !== 'none' && { mention: notify.mention }),
     ...(excerpt && { excerpt }),
     ...(markdown && { markdown }),
   }
@@ -190,6 +199,7 @@ const assertChannelReady = async (spaceId: string, tx: Db) => {
 /** 今すぐ送る。履歴の行(sent)と通知キューへの投入を同じトランザクションで行う */
 export const notifyWikiAnnouncementNow = async (actor: Actor, pageId: string, input: WikiAnnounceInput) => {
   const message = normalizeMessage(input.message)
+  const mention = input.mention ?? 'none'
   assertRateLimit(`wiki-announce:${actor.id}`, ANNOUNCE_RATE_LIMIT)
   const { name } = await getUserNameAndTimezone(actor.id)
   const row = await prisma.$transaction(async (tx) => {
@@ -202,6 +212,7 @@ export const notifyWikiAnnouncementNow = async (actor: Actor, pageId: string, in
         pageId,
         kind: input.kind,
         message,
+        mention,
         scheduledAt: now,
         status: 'sent',
         sentAt: now,
@@ -209,7 +220,7 @@ export const notifyWikiAnnouncementNow = async (actor: Actor, pageId: string, in
       },
       select: NOTIFY_SELECT,
     })
-    const payload = payloadOf(page, { kind: input.kind, message }, name)
+    const payload = payloadOf(page, { kind: input.kind, message, mention }, name)
     if (!(await enqueueNotify({ event: 'wiki_announcement', actorId: actor.id, payload }, tx))) {
       throw errTooManyRequests()
     }
@@ -239,6 +250,7 @@ export const scheduleWikiAnnouncement = async (actor: Actor, pageId: string, inp
         pageId,
         kind: input.kind,
         message,
+        mention: input.mention ?? 'none',
         scheduledAt: input.scheduledAt,
         status: 'scheduled',
         senderId: actor.id,
@@ -276,7 +288,13 @@ export const updateScheduledWikiAnnouncement = async (
     await assertChannelReady(page.spaceId, tx)
     const { count } = await tx.wikiAnnouncementNotify.updateMany({
       where: { id: notifyId, status: 'scheduled' },
-      data: { kind: input.kind, message, scheduledAt: input.scheduledAt, senderId: actor.id },
+      data: {
+        kind: input.kind,
+        message,
+        mention: input.mention ?? 'none',
+        scheduledAt: input.scheduledAt,
+        senderId: actor.id,
+      },
     })
     if (count === 0) {
       throw errNotScheduled()
@@ -373,6 +391,7 @@ const sendScheduled = async (
       pageId: true,
       kind: true,
       message: true,
+      mention: true,
       sender: { select: { id: true, role: true, name: true, banned: true, banExpires: true, isAgent: true } },
     },
   })

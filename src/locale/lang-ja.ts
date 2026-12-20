@@ -682,6 +682,10 @@ export const ja: DefaultLocaleItems = {
   wiki_announce_kind: '種類',
   wiki_announce_kind_published: '初回のお知らせ',
   wiki_announce_kind_updated: '更新のお知らせ',
+  wiki_announce_mention: 'Slack メンション',
+  wiki_announce_mention_channel: '@channel',
+  wiki_announce_mention_here: '@here',
+  wiki_announce_mention_none: 'なし',
   wiki_announce_message: '一言',
   wiki_announce_message_placeholder: '本文の前に添えます(任意)',
   wiki_announce_now: '今すぐ',
@@ -979,6 +983,8 @@ export const ja: DefaultLocaleItems = {
   msg_wiki_announce_desc:
     'スペースに設定した Slack チャンネルへ、件名・一言・本文・ページへのリンクを送ります。予約した通知は、送る時点の最新の内容で送ります。',
   msg_wiki_announce_history_empty: 'まだ通知していません。',
+  msg_wiki_announce_mention_desc:
+    '@here はアクティブなメンバー、@channel はチャンネルの全員に通知します。一言に書いたメンションは効きません。',
   msg_wiki_announce_invalid_schedule: '現在より後、1年以内の日時を指定してください。',
   msg_wiki_announce_not_scheduled: 'この通知は予約中ではなくなっていました(送信済み・取り消し済み)。',
   msg_wiki_announce_scheduled: '通知を予約しました',

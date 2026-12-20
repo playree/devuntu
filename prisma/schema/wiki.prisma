@@ -390,6 +390,16 @@ enum WikiAnnouncementNotifyKind {
   updated
 }
 
+/// アナウンスの通知で Slack の投稿の先頭に付けるメンション。利用者の入力ではなくサーバーが組み立てる
+enum WikiAnnouncementNotifyMention {
+  /// 付けない
+  none
+  /// @here(アクティブなメンバー)
+  here
+  /// @channel(チャンネルの全員)
+  channel
+}
+
 /// アナウンスの通知の状態
 enum WikiAnnouncementNotifyStatus {
   /// 予約中。scheduledAt を過ぎるとワーカーが送る。この間だけ変更・取り消しできる
@@ -432,6 +442,9 @@ model WikiAnnouncementNotify {
 
   /// 一言。空なら送信時に本文の先頭を抜粋する
   message String?
+
+  /// Slack の投稿の先頭に付けるメンション
+  mention WikiAnnouncementNotifyMention @default(none)
 
   /// 送る予定の日時。今すぐ送ったものは送った日時
   scheduledAt DateTime
