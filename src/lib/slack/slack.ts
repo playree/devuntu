@@ -254,6 +254,8 @@ export const buildLinkMessage = ({ subject, url, body, excerpt, markdown, openLa
         type: 'section',
         text: {
           type: 'mrkdwn',
+          // 自由入力中の @here / @channel などの自動変換を止め、明示した特殊記法だけを効かせる
+          verbatim: true,
           text: markdown ? fitLines([heading, safeBody], SECTION_TEXT_MAX) : withQuote([heading, safeBody], excerpt),
         },
       },

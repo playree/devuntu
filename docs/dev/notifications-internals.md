@@ -268,6 +268,10 @@ SELECT が増えることはない。
 ([再試行と失敗](#再試行と失敗))。未連携のユーザーは展開の時点で宛先から外すので、
 送っても必ず失敗する配信行は作らない。
 
+DM・ボード・Wiki のチャネル通知で共用する `buildLinkMessage()` は、section の `mrkdwn` に `verbatim: true` を指定する。
+自由入力に含まれるメンションや URL の自動変換は止まり、明示的なリンクやメンションの特殊記法は有効なままになる。
+通知バナーの `text` でも `link_names` を渡さず、メンションの自動変換を有効化しない。
+
 ## Webプッシュ通知
 
 届く条件(VAPID 鍵・端末の購読・通知 ON の 3 段)は [notifications.md](../admin/notifications.md#webプッシュ通知の前提) を参照。
@@ -431,7 +435,7 @@ Wiki のアナウンス用スペースのページを、スペースに設定し
 - メンションは利用者の入力から作らない。`WikiAnnouncementNotify.mention`(`none` / `here` / `channel`)を送る時点で読み、`none` 以外のときだけペイロードの `mention` に載せる(`payloadOf()`)。
   文面では `NotifyContent.slackMention` に写し、`deliverSlack()` が markdown で組むものと控えの両方の `buildLinkMessage()` に渡す。`buildLinkMessage()` は `<!here> ` / `<!channel> ` を通知バナー(`text`)の先頭と最初の section の先頭に付ける。
   section では見出しのリンクの予算(`SECTION_TEXT_MAX`)からメンションの分を差し引いて組むので、上限で切っても記法は壊れない。`text` は行末から切るので先頭のメンションは残る。
-  一言・件名・本文のエスケープはそのままなので、そこに書いた `<!channel>` は効かない。`mention` を持たない行(付けない行と、メンションを足す前に投入されたキューの行)はメンション無しで送る
+  一言・件名・本文のエスケープに加え、section の `verbatim: true` で自由入力の `@channel` などの自動変換も止める。`mention` を持たない行(付けない行と、メンションを足す前に投入されたキューの行)はメンション無しで送る
 - 抜粋 `excerpt` は本文を `announcementText()` に通したもの(`WIKI_ANNOUNCE_EXCERPT_MAX` = 3000 文字に丸める)。通知バナー(`text`)と、markdown ブロックで送れなかったときの引用に使う。`markdown` を持たない旧形式の行も引用で出す。Wiki の本文はボードのメンバーを持たないので、メンションの名前は引かない
 - 一言はペイロードの `message` に分けて持ち、文面(「〜さんがアナウンスを公開しました」)に続けて引用の外に出す。利用者がそのまま書いた文なので記法を落とさない(Slack のエスケープは配信時の `buildLinkMessage()` が行う)。上限は `MAX_WIKI_ANNOUNCE_MESSAGE`(200 文字)で、上限を 2000 文字から下げる前に予約された一言も、送る時点でこの長さに丸める。`message` を分ける前に投入されたキューの行は、一言があれば `excerpt` に一言が入っており、従来どおり引用に出る
 - 一覧・サイドバーのバッジ(`listWikiAnnouncements()` の `notifyState`)と履歴は、送る側の情報なので editor 以上にだけ返す

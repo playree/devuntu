@@ -241,6 +241,22 @@ describe('buildLinkMessage: 投稿の先頭のメンション', () => {
     expect(sectionText(res)).not.toContain('<!')
   })
 
+  it.each([undefined, 'here'] as const)('自由入力のメンションを自動変換させない(選択: %s)', (mention) => {
+    const res = buildLinkMessage({
+      ...base,
+      subject: '@channel のお知らせ',
+      body: '@here <!channel>',
+      excerpt: '@everyone を含む本文',
+      mention,
+    })
+    expect(res.blocks[0]).toMatchObject({ text: { type: 'mrkdwn', verbatim: true } })
+    expect(sectionText(res)).toContain('@channel のお知らせ')
+    expect(sectionText(res)).toContain('@here &lt;!channel&gt;')
+    expect(sectionText(res)).toContain('>@everyone を含む本文')
+    expect(sectionText(res).match(/<![^>]+>/g) ?? []).toEqual(mention ? [`<!${mention}>`] : [])
+    expect(res).not.toHaveProperty('link_names')
+  })
+
   it('件名・文面に書いたメンションの記法はエスケープしたまま(付けたものだけが効く)', () => {
     const res = buildLinkMessage({ ...base, body: '<!channel> 至急', mention: 'here' })
     expect(res.text).toContain('&lt;!channel&gt; 至急')

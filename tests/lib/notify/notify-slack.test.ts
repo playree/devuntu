@@ -136,6 +136,11 @@ describe('deliverSlack: markdown ブロックで送る本文', () => {
     const [, message, fallback] = post.mock.calls[0]
     expect((message as { text: string }).text.startsWith('<!here> ')).toBe(true)
     expect((fallback as { text: string }).text.startsWith('<!here> ')).toBe(true)
+    for (const payload of [message, fallback]) {
+      expect(payload?.blocks[0]).toMatchObject({
+        text: { type: 'mrkdwn', verbatim: true, text: expect.stringMatching(/^<!here> /) },
+      })
+    }
   })
 
   it('markdown が無ければ控えを渡さない', async () => {
