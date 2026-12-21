@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: MCP サーバーの仕組み(開発者向け)
-updated: 2026-12-16
+updated: 2026-12-21
 ---
 
 # MCP サーバーの仕組み(開発者向け)
@@ -118,6 +118,10 @@ SDK は v2 系(`@modelcontextprotocol/server`)。1 つのエンドポイント(`
 | 記録     | `src/lib/ticket-event/ticket-event.ts` / `agent/agent-state.ts` | 変更と同じトランザクションで `TicketEvent` に 1 行書く              |
 | 読み出し | `src/lib/ticket-event/ticket-event-feed.ts`                     | カーソルより後の行を、権限と絞り込みを掛けて順に返す                |
 | 配信     | `src/lib/mcp/mcp-events.ts`                                     | `events/list` / `events/poll` / `events/stream`(webhook は持たない) |
+
+`events/*` は Devuntu の独自実装(SDK 2.6.0 の `EventsExtension` は使っていない)だが、2026-07-28 の標準ヘッダーの検証は
+`createMcpHandler` が拡張の手前で行う。SDK 2.6.0 から `events/poll` / `events/stream` も `Mcp-Name`(`params.name` と同じ値)が必須になり、
+無い・食い違うと拡張に届く前に HTTP 400 / `-32020` で返る。SDK のクライアントは 2.6.0 から付けて送る。
 
 ### 記録
 
