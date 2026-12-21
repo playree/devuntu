@@ -111,9 +111,17 @@ export const snapshotElement = async (element: HTMLElement): Promise<string> => 
     }),
   )
 
-  clone.querySelectorAll<HTMLAnchorElement>('a[href]:not([href^="#"])').forEach((anchor) => {
-    // href プロパティはページの URL を基準に解決済みの絶対 URL を返す
-    anchor.setAttribute('href', anchor.href)
+  clone.querySelectorAll('a[href]:not([href^="#"])').forEach((anchor) => {
+    // SVG 内の a の href プロパティは SVGAnimatedString なので、HTML と SVG 共通の属性から URL を解決する
+    const href = anchor.getAttribute('href')
+    if (href === null) {
+      return
+    }
+    try {
+      anchor.setAttribute('href', new URL(href, anchor.baseURI).href)
+    } catch {
+      // 解決できない URL はそのまま残す
+    }
   })
   clone.querySelectorAll('[contenteditable]').forEach((node) => node.removeAttribute('contenteditable'))
 
