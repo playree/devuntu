@@ -1,5 +1,6 @@
 'use client'
 
+import { fitMermaidFontFamily } from '@/lib/markdown-mermaid'
 import { useResolvedTheme } from '@/lib/use-resolved-theme'
 import { useLocale } from '@/locale/client'
 import { Skeleton } from '@heroui/react'
@@ -21,18 +22,14 @@ const renderDiagram = (id: string, code: string, isDark: boolean): Promise<strin
     const { default: mermaid } = await import('mermaid')
     mermaid.initialize({
       startOnLoad: false,
-      // ラベル中の HTML を無害化し、クリックイベントなどのスクリプトを無効にする
+      // リンクを http / https / mailto と相対パスに限り、クリックイベントなどのスクリプトを無効にする
       securityLevel: 'strict',
       theme: isDark ? 'dark' : 'default',
-      fontFamily: getComputedStyle(document.body).fontFamily,
+      fontFamily: fitMermaidFontFamily(getComputedStyle(document.body).fontFamily) || undefined,
+      // 色を CSS 変数と相対色ではなく値で書き出し、HTML 出力したファイルを古いブラウザで開いても色が付くようにする
+      output: { cssVariables: false },
     })
-    try {
-      return (await mermaid.render(id, code)).svg
-    } catch (e) {
-      // 失敗すると描画用の一時要素が body に残る
-      document.getElementById(`d${id}`)?.remove()
-      throw e
-    }
+    return (await mermaid.render(id, code)).svg
   })
 
 /**
@@ -74,7 +71,7 @@ export const MermaidDiagram: FC<{ code: string }> = ({ code }) => {
     return (
       <div className='my-2'>
         <p className='text-danger text-sm'>{t('msg_mermaid_render_failed')}</p>
-        <p className='text-muted mb-1 text-xs wrap-break-word whitespace-pre-wrap'>{current.error}</p>
+        <p className='text-muted mb-1 font-mono text-xs wrap-break-word whitespace-pre-wrap'>{current.error}</p>
         <pre>
           <code>{code}</code>
         </pre>
@@ -84,8 +81,8 @@ export const MermaidDiagram: FC<{ code: string }> = ({ code }) => {
   return (
     <div
       /**
-       * SVG は securityLevel: 'strict' の mermaid が DOMPurify で無害化済み。
-       * 本文の `%%{init}%%` からは securityLevel を変えられない(mermaid の secure 設定)
+       * mermaid はラベルを HTML ではなく SVG のテキストで描き、許可した要素・属性だけで SVG を組み立てる。
+       * 本文の `%%{init}%%` やフロントマターからは securityLevel を変えられない(mermaid の secure 設定)
        */
       className='markdown-mermaid'
       dangerouslySetInnerHTML={{ __html: current.svg }}
