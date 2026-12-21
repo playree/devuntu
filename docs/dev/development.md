@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: 開発
-updated: 2026-12-13
+updated: 2026-12-21
 ---
 
 # 開発
@@ -421,12 +421,12 @@ Docker イメージの Prisma Migrate 用の依存(`docker/Dockerfile`の`/app/m
 
 ## TypeScript v7 と v6 の併存
 
-TypeScript 7.0 は JS コンパイラ API を同梱していない(7.1 で提供予定)ため、`require('typescript')`で API を使うツールが動かなくなる。[公式手順](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/#running-side-by-side-with-typescript-6.0)に従い、`package.json`でエイリアスを使って両方を入れている。
+TypeScript 7 は 6 系までの JS コンパイラ API(`require('typescript')`の`ts.createProgram`など)を持たないため、それを使うツールが動かなくなる。7.1 で入った API(`typescript/sync` / `typescript/async`)は別物で、6 系の API の代わりにはならない。[公式手順](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/#running-side-by-side-with-typescript-6.0)に従い、`package.json`でエイリアスを使って両方を入れている。
 
 | devDependencies の指定                           | 実体         | 提供するもの               |
 | ------------------------------------------------ | ------------ | -------------------------- |
 | `typescript: npm:@typescript/typescript6@^6.0.2` | TypeScript 6 | JS コンパイラ API と`tsc6` |
-| `@typescript/native: npm:typescript@^7.0.2`      | TypeScript 7 | `tsc`                      |
+| `@typescript/native: npm:typescript@^7.1.2`      | TypeScript 7 | `tsc`                      |
 
 TS6 の API を必要としているもの。
 
@@ -440,7 +440,7 @@ TS7(tsgo)での高速な型チェックは下記で行う。`tsconfig.json`が`.
 pnpm typecheck
 ```
 
-TS 7.1 で JS API が復活し typescript-eslint が対応したら、`typescript`を素の`^7.x`に戻して`@typescript/native`と`useTypeScriptCli: false`は削除できる。
+TS6 の API を必要としているもの(上記)がそろって TS7 に対応したら、`typescript`を素の`^7.x`に戻して`@typescript/native`と`useTypeScriptCli: false`は削除できる。typescript-eslint は 8.76.0 時点でも`peerDependencies`が`typescript <6.1.0`。
 
 ## better-auth
 
@@ -449,8 +449,12 @@ better-auth を上げたら、ライブラリが要求するテーブル定義�
 差があればスキーマを直して `pnpm generate` し、差分マイグレーションを追加する。
 
 ```sh
-pnpm dlx auth@latest generate --config src/lib/auth/auth.ts
+rm -f .work/auth-gen/schema.prisma
+npx -y auth@latest generate --config src/lib/auth/auth.ts --output .work/auth-gen/schema.prisma -y
 ```
+
+`pnpm dlx` はこのリポジトリの`pnpm-workspace.yaml`にある`:peer`の`overrides`を解釈できず`ERR_PNPM_INVALID_SELECTOR`で止まるため、`npx`を使う。
+出力先は Git 管理外の`.work/`にする。出力先にファイルがあると、`generate`はそれを読み込んで既存のフィールド定義を残す(型や必須の変更が反映されない)ため、前回の出力を消してから実行する。
 
 ## ブランチ運用
 
