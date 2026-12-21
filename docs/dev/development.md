@@ -449,11 +449,12 @@ better-auth を上げたら、ライブラリが要求するテーブル定義�
 差があればスキーマを直して `pnpm generate` し、差分マイグレーションを追加する。
 
 ```sh
+rm -f .work/auth-gen/schema.prisma
 npx -y auth@latest generate --config src/lib/auth/auth.ts --output .work/auth-gen/schema.prisma -y
 ```
 
 `pnpm dlx` はこのリポジトリの`pnpm-workspace.yaml`にある`:peer`の`overrides`を解釈できず`ERR_PNPM_INVALID_SELECTOR`で止まるため、`npx`を使う。
-出力先は Git 管理外の`.work/`にする。
+出力先は Git 管理外の`.work/`にする。出力先にファイルがあると、`generate`はそれを読み込んで既存のフィールド定義を残す(型や必須の変更が反映されない)ため、前回の出力を消してから実行する。
 
 ## ブランチ運用
 
