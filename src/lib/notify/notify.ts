@@ -217,7 +217,7 @@ export const announcementText = (
   const keepCode = (code: string) => keep(slackCode(replaceMentions(code, mentionNames)))
   // 記法を外して URL だけにするとき、直後の文字まで URL の続きに見えないよう空白を補う(句読点と閉じ括弧は除く)
   const keepUrlOnly = (url: string, next: string | undefined): string =>
-    `${keep(url)}${/[A-Za-z0-9\-/#@$&(+=%[<\\\p{Script=Han}\p{Script=Katakana}]/u.test(next ?? '') ? ' ' : ''}`
+    `${keep(url)}${/[A-Za-z0-9\-/#@$&(+=%[<\\\p{Script=Han}\p{Script=Katakana}\p{Script=Hiragana}ー]/u.test(next ?? '') ? ' ' : ''}`
   // リンクはラベルと URL を残す(URL は配信時に `buildLinkMessage()` が Slack のリンクにする)。相対パスは外から開けないのでラベルだけにする
   const linkWithUrl = (matched: string, label: string, url: string, offset: number, text: string): string => {
     if (!/^https?:\/\//.test(url)) {

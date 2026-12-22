@@ -6,6 +6,7 @@
  * 純粋関数へ寄せてあるので、そちらを検証する(`google-calendar-server.ts` と同じ方針)。
  */
 
+import { announcementText } from '@/lib/notify/notify'
 import {
   buildLinkMessage,
   buildTicketUnfurlBlocks,
@@ -103,6 +104,16 @@ describe('linkifySlackText: URL を明示リンクにする', () => {
     expect(linkifySlackText(text)).toBe(expected)
   })
 
+  it.each([
+    ['[手順](https://example.com/A_\\(b\\))PDF版', '手順 (<https://example.com/A_(b)>)PDF版'],
+    ['<https://example.com/a>はこちら', '<https://example.com/a> はこちら'],
+    ['[手順](https://example.com/a)PDF版', '手順 (<https://example.com/a>)PDF版'],
+    ['[A](https://example.com/a)<https://example.com/b>', 'A (<https://example.com/a>)<https://example.com/b>'],
+    ['[A](https://example.com/a)[B](https://example.com/b)', 'A (<https://example.com/a>)B (<https://example.com/b>)'],
+  ])('Markdown リンクの後ろをリンク先に含めない: %s', (source, expected) => {
+    expect(linkifySlackText(announcementText(source))).toBe(expected)
+  })
+
   it('コードの中の URL は変換しない', () => {
     expect(linkifySlackText('`https://example.com/a` と https://example.com/b')).toBe(
       '`https://example.com/a` と <https://example.com/b>',
@@ -119,6 +130,8 @@ describe('linkifySlackText: URL を明示リンクにする', () => {
 
   it.each([
     'https://example.com/wiki/日本語',
+    'https://example.com/wiki/お知らせ',
+    'https://example.com/search?q=Slack通知',
     'https://example.com/?q=検索',
     'https://example.com/?q=a|b',
     'https://example.日本/a',

@@ -82,11 +82,24 @@ export const escapeSlackText = (text: string) => text.replace(/&/g, '&amp;').rep
 /** ホスト名まで書かれた URL(`https://...` のような書きかけをリンクにしない) */
 const RE_URL_WITH_HOST = /^https?:\/\/[\w%]/
 
-/**
- * URL の途中で切れたとみなす続き。`|`、日本語のドメイン(`example.日本`)、`/` `=` に続く漢字・カタカナ。
- * `https://example.com/を参照` のように、ひらがなが続くものは文とみなす
- */
-const RE_URL_CONTINUES = /(?:\||^https?:\/\/[^/]*\.[^\x00-\x7F]|[/=][\p{Script=Han}\p{Script=Katakana}])$/u
+/** 括弧で囲んだ URL は、パス内の対応する括弧を飛ばして外側の閉じ括弧までに限る */
+const insideParentheses = (matched: string): string => {
+  let depth = 0
+  for (let i = 0; i < matched.length; i++) {
+    if (matched[i] === '(') {
+      depth++
+    } else if (matched[i] === ')') {
+      if (depth === 0) {
+        return matched.slice(0, i)
+      }
+      depth--
+    }
+  }
+  return matched
+}
+
+/** 「を参照」などの助詞「を」を除き、日本語の続きは URL の一部か判別できない */
+const RE_JAPANESE_SUFFIX = /^(?!を)[\p{Script=Han}\p{Script=Katakana}\p{Script=Hiragana}ー]/u
 
 /** mrkdwn のコード(1 つ目のグループ)か、本文に直接書いた URL */
 const RE_CODE_OR_URL = new RegExp(`(\`\`\`[\\s\\S]+?\`\`\`|\`[^\`\\n]+\`)|${RE_PLAIN_URL.source}`, 'g')
@@ -102,11 +115,24 @@ export const linkifySlackText = (text: string): string => {
   let linked = ''
   let rest = 0
 
-  for (const match of text.matchAll(RE_CODE_OR_URL)) {
-    const [matched, code] = match
+  const pattern = new RegExp(RE_CODE_OR_URL)
+  let match: RegExpExecArray | null
+  while ((match = pattern.exec(text))) {
+    const [raw, code] = match
+    if (code) {
+      continue
+    }
+    const matched = text[match.index - 1] === '(' ? insideParentheses(raw) : raw
     const end = match.index + matched.length
-    // 直後の 1 文字までを見て、URL の途中で切れていないかを判定する
-    if (code || text.slice(end) === '…' || RE_URL_CONTINUES.test(matched + (text[end] ?? ''))) {
+    // 閉じ括弧の直後から次の URL が始まることもある
+    pattern.lastIndex = end
+    const tail = text.slice(end)
+    if (
+      tail === '…' ||
+      tail.startsWith('|') ||
+      /^https?:\/\/[^/]*\.[^\x00-\x7F]/.test(matched + tail.slice(0, 1)) ||
+      (!matched.endsWith('(') && !matched.endsWith('[') && RE_JAPANESE_SUFFIX.test(tail))
+    ) {
       continue
     }
     const { url } = splitBareUrl(matched)
