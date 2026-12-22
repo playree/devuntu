@@ -17,6 +17,8 @@ overrides:
   sharp: '0.35.6'
   # @prisma/config が effect を 3.22.1 以上(GHSA-7589-6fvf-x4pw の修正版)に上げたら削除する。docker/Dockerfile の Prisma Migrate 用にも同じ上書きがある
   '@prisma/config>effect': '^3.22.1'
+  # prisma が mysql2 を 3.25.0 以上(GHSA-f763-mv98-7rv9 の修正版)に上げたら削除する。docker/Dockerfile の Prisma Migrate 用にも同じ上書きがある
+  'prisma>mysql2': '^3.25.0'
   # 各プラグインが peerDependencies に eslint@10 を載せたら削除する
   'eslint-plugin-import>eslint:peer': '^10.0.0'
   'eslint-plugin-jsx-a11y>eslint:peer': '^10.0.0'

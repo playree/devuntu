@@ -411,6 +411,7 @@ pnpm patch-commit '<出力されたパス>'
 | --------------------------------------------------------------------------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `sharp`                                                                                                         | `0.35.6`  | Next.js の画像最適化で使うバージョンを固定                                                                                                |
 | `@prisma/config>effect`                                                                                         | `^3.22.1` | `@prisma/config`が`effect@3.20.0`固定のため、脆弱性(GHSA-7589-6fvf-x4pw)の修正版へ上げる。`@prisma/config`が追随したら削除する            |
+| `prisma>mysql2`                                                                                                 | `^3.25.0` | `prisma`が`mysql2@3.24.4`固定のため、脆弱性(GHSA-f763-mv98-7rv9)の修正版へ上げる。`prisma`が追随したら削除する                            |
 | `eslint-plugin-import>eslint:peer`<br>`eslint-plugin-jsx-a11y>eslint:peer`<br>`eslint-plugin-react>eslint:peer` | `^10.0.0` | 各プラグインの`peerDependencies`が`eslint@9`までのため、peer の範囲を`eslint@10`に差し替える。各プラグインが`eslint@10`を載せたら削除する |
 
 `:peer`の上書きは、pnpm 12.28 で非推奨になった`peerDependencyRules.allowedVersions`の後継(pnpm 13 では`peerDependencyRules`を読まない)。警告を消すだけだった`allowedVersions`と違い、ロックファイルに記録される peer の範囲そのものが変わる。
