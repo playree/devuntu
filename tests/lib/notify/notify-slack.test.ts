@@ -127,6 +127,23 @@ describe('deliverSlack: markdown ブロックで送る本文', () => {
     expect(JSON.stringify(fallback)).toContain('>抜粋')
   })
 
+  it('一言と、控えの引用にある URL をリンクにする', async () => {
+    await deliverSlack({
+      userId: null,
+      slackChannelId: 'C0123ABCD',
+      content: content({
+        body: '公開しました\nhttps://example.com/a を参照',
+        excerpt: '手順 (https://example.com/b)',
+        markdown: '[手順](https://example.com/b)',
+      }),
+    })
+    const [, message, fallback] = post.mock.calls[0]
+    for (const payload of [message, fallback]) {
+      expect(JSON.stringify(payload?.blocks[0])).toContain('<https://example.com/a> を参照')
+    }
+    expect(JSON.stringify(fallback?.blocks[0])).toContain('>手順 (<https://example.com/b>)')
+  })
+
   it('メンションは markdown で組んだものと控えの両方の先頭に付ける', async () => {
     await deliverSlack({
       userId: null,
