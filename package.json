@@ -74,7 +74,7 @@
     "framer-motion": "^15.0.3",
     "jose": "^6.3.1",
     "lexical": "0.48.0",
-    "markdown-design-doc-viewer-embed": "^1.7.0",
+    "markdown-design-doc-viewer-embed": "^1.7.1",
     "mdast-util-from-markdown": "^2.1.0",
     "mdast-util-gfm-footnote": "^2.1.0",
     "mdast-util-gfm-table": "^2.0.1",
