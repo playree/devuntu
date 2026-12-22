@@ -683,6 +683,10 @@ export const en: DefaultLocaleItems = {
   wiki_announce_kind: 'Type',
   wiki_announce_kind_published: 'First notice',
   wiki_announce_kind_updated: 'Update notice',
+  wiki_announce_mention: 'Slack mention',
+  wiki_announce_mention_channel: '@channel',
+  wiki_announce_mention_here: '@here',
+  wiki_announce_mention_none: 'None',
   wiki_announce_message: 'Message',
   wiki_announce_message_placeholder: 'Added before the page text (optional)',
   wiki_announce_now: 'Now',
@@ -981,6 +985,8 @@ Please copy and use the connection information above.
   msg_wiki_announce_desc:
     'Posts the title, a message, the page text and a link to the page to the Slack channel set for this space. Scheduled notifications use the latest content at the time they are sent.',
   msg_wiki_announce_history_empty: 'Not notified yet.',
+  msg_wiki_announce_mention_desc:
+    '@here notifies active members and @channel notifies everyone in the channel. Mentions written in the message do not notify anyone.',
   msg_wiki_announce_invalid_schedule: 'Specify a time in the future, within a year.',
   msg_wiki_announce_not_scheduled: 'This notification is no longer scheduled (already sent or canceled).',
   msg_wiki_announce_scheduled: 'Notification scheduled',

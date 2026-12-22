@@ -1,9 +1,9 @@
 /**
- * HTML 出力(`html-export.ts`)の単体テスト。DOM を使う関数は対象外
+ * HTML 出力(`html-export.ts`)の単体テスト
  */
 
-import { absolutizeRootLinks, buildHtmlDocument } from '@/lib/html-export'
-import { describe, expect, it } from 'vitest'
+import { absolutizeRootLinks, buildHtmlDocument, snapshotElement } from '@/lib/html-export'
+import { describe, expect, it, vi } from 'vitest'
 
 const base = { title: 'DEV-1 件名', lang: 'ja', htmlClass: 'light', bodyClass: 'bg-background', css: '', body: '' }
 
@@ -46,5 +46,38 @@ describe('absolutizeRootLinks: ルートからの相対リンクの絶対化', (
     const html =
       '<a href="https://example.com/">a</a><a href="//cdn.example/x">b</a><a href="#h">c</a><link href="/x.css"><img src="/api/upload/a.png">'
     expect(absolutizeRootLinks(html, origin)).toBe(html)
+  })
+})
+
+describe.each(['HTML', 'SVG'])('snapshotElement: %s のリンクの絶対化', (kind) => {
+  it.each([
+    { href: '/wiki/DEV/3', expected: 'https://devuntu.example/wiki/DEV/3' },
+    { href: '../4', expected: 'https://devuntu.example/print/wiki/4' },
+    { href: 'https://example.com/', expected: 'https://example.com/' },
+    { href: 'mailto:contact@example.com', expected: 'mailto:contact@example.com' },
+    { href: 'http://[', expected: undefined },
+  ])('href 属性 $href を処理する', async ({ href, expected }) => {
+    const anchor = {
+      href: kind === 'SVG' ? { baseVal: href, animVal: href } : (expected ?? href),
+      baseURI: 'https://devuntu.example/print/wiki/DEV/3',
+      getAttribute: vi.fn().mockReturnValue(href),
+      setAttribute: vi.fn(),
+    }
+    const clone = {
+      querySelectorAll: (selector: string) => (selector === 'a[href]:not([href^="#"])' ? [anchor] : []),
+      outerHTML: '<div></div>',
+    }
+    const element = {
+      cloneNode: () => clone,
+      querySelectorAll: () => [],
+    } as unknown as HTMLElement
+
+    await snapshotElement(element)
+
+    if (expected === undefined) {
+      expect(anchor.setAttribute).not.toHaveBeenCalled()
+    } else {
+      expect(anchor.setAttribute).toHaveBeenCalledWith('href', expected)
+    }
   })
 })

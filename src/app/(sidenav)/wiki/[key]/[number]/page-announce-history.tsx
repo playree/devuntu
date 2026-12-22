@@ -3,7 +3,12 @@
 import { MultiButton } from '@/components/general/button'
 import { PencilSquareIcon, XMarkIcon } from '@/components/icon'
 import { notify } from '@/components/notify'
-import { WikiAnnounceKindChip, WikiAnnounceSkipReason, WikiAnnounceStatusChip } from '@/components/wiki-chip'
+import {
+  WikiAnnounceKindChip,
+  WikiAnnounceMentionChip,
+  WikiAnnounceSkipReason,
+  WikiAnnounceStatusChip,
+} from '@/components/wiki-chip'
 import { parseAction } from '@/lib/action/action-client'
 import { useUserTimezone } from '@/lib/auth/use-timezone'
 import { dayformat } from '@/lib/day'
@@ -58,6 +63,7 @@ export const WikiAnnounceHistory: FC<{
             <li key={item.id} className='flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm'>
               <WikiAnnounceStatusChip value={item.status} />
               <WikiAnnounceKindChip value={item.kind} />
+              {item.mention !== 'none' && <WikiAnnounceMentionChip value={item.mention} />}
               <AnnounceTime item={item} />
               <span className='text-muted shrink-0'>{item.senderName || '-'}</span>
               <span className='min-w-0 flex-1 truncate' title={item.message ?? undefined}>

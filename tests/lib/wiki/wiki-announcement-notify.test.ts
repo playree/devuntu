@@ -103,6 +103,8 @@ describe('notifyWikiAnnouncementNow', () => {
       pageId: PAGE_ID,
       kind: 'published',
       message: null,
+      // 指定しなければメンションは付けない
+      mention: 'none',
       status: 'sent',
       sentAt: NOW,
       senderId: 'u1',
@@ -123,6 +125,17 @@ describe('notifyWikiAnnouncementNow', () => {
       // markdown ブロック用。見出しなどの記法を残す
       markdown: '## お知らせ\n\n12/29〜1/3 は休業です',
     })
+  })
+
+  it('メンションを保存し、ペイロードに載せる(一言のエスケープとは別にサーバーが付ける)', async () => {
+    await notifyWikiAnnouncementNow(actor, PAGE_ID, { kind: 'published', message: '<!channel>', mention: 'here' })
+    expect(vi.mocked(prisma.wikiAnnouncementNotify.create).mock.calls[0][0].data).toMatchObject({ mention: 'here' })
+    expect(enqueuedPayload()).toMatchObject({ mention: 'here', message: '<!channel>' })
+  })
+
+  it('メンションが none ならペイロードに持たせない', async () => {
+    await notifyWikiAnnouncementNow(actor, PAGE_ID, { kind: 'published', mention: 'none' })
+    expect(enqueuedPayload()).not.toHaveProperty('mention')
   })
 
   it('一言は記法を落とさずにそのまま載せる', async () => {
@@ -233,9 +246,15 @@ describe('scheduleWikiAnnouncement', () => {
     expect(vi.mocked(prisma.wikiAnnouncementNotify.create).mock.calls[0][0].data).toMatchObject({
       status: 'scheduled',
       scheduledAt: later,
+      mention: 'none',
       senderId: 'u1',
     })
     expect(enqueueNotify).not.toHaveBeenCalled()
+  })
+
+  it('メンションを予約に保存する', async () => {
+    await scheduleWikiAnnouncement(actor, PAGE_ID, { kind: 'published', mention: 'channel', scheduledAt: later })
+    expect(vi.mocked(prisma.wikiAnnouncementNotify.create).mock.calls[0][0].data).toMatchObject({ mention: 'channel' })
   })
 
   it.each([
@@ -269,11 +288,21 @@ describe('updateScheduledWikiAnnouncement / cancelScheduledWikiAnnouncement', ()
   const later = new Date(NOW.getTime() + 2 * 60 * 60 * 1000)
 
   it('予約中の行だけを変え、変えた人を送信者にする', async () => {
-    await updateScheduledWikiAnnouncement({ id: 'u2' }, 'n1', { kind: 'updated', message: '再送', scheduledAt: later })
+    await updateScheduledWikiAnnouncement({ id: 'u2' }, 'n1', {
+      kind: 'updated',
+      message: '再送',
+      mention: 'here',
+      scheduledAt: later,
+    })
     expect(prisma.wikiAnnouncementNotify.updateMany).toHaveBeenCalledWith({
       where: { id: 'n1', status: 'scheduled' },
-      data: { kind: 'updated', message: '再送', scheduledAt: later, senderId: 'u2' },
+      data: { kind: 'updated', message: '再送', mention: 'here', scheduledAt: later, senderId: 'u2' },
     })
+  })
+
+  it('メンションを指定しない変更は、メンションを外す', async () => {
+    await updateScheduledWikiAnnouncement(actor, 'n1', { kind: 'updated', scheduledAt: later })
+    expect(vi.mocked(prisma.wikiAnnouncementNotify.updateMany).mock.calls[0][0].data).toMatchObject({ mention: 'none' })
   })
 
   it('送信済み・取り消し済み(予約中でない)なら WIKI_ANNOUNCE_NOT_SCHEDULED', async () => {
@@ -342,6 +371,7 @@ describe('runWikiAnnouncementSchedule', () => {
     pageId: PAGE_ID,
     kind: 'updated',
     message: null,
+    mention: 'none',
     sender,
     ...override,
   })
@@ -401,6 +431,19 @@ describe('runWikiAnnouncementSchedule', () => {
     })
     expect(vi.mocked(enqueueNotify).mock.calls[0][0].actorId).toBe('u1')
     expect(updated()).toEqual([{ status: 'sent', sentAt: NOW }])
+    // メンションを持つ前に作られた予約(既定値 none)は、従来どおりメンション無しで送る
+    expect(enqueuedPayload()).not.toHaveProperty('mention')
+  })
+
+  it('予約に保存したメンションを載せて送る', async () => {
+    vi.mocked(prisma.wikiAnnouncementNotify.findUniqueOrThrow).mockResolvedValue(
+      scheduledRow({ mention: 'channel' }) as never,
+    )
+    await runWikiAnnouncementSchedule({ resumeFrom: null }, NOW)
+    expect(vi.mocked(prisma.wikiAnnouncementNotify.findUniqueOrThrow).mock.calls[0][0].select).toMatchObject({
+      mention: true,
+    })
+    expect(enqueuedPayload().mention).toBe('channel')
   })
 
   it('周回中に BAN の期限を過ぎた送信者の通知は送る', async () => {

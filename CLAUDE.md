@@ -7,4 +7,4 @@ The body of the AI rules lives in AGENTS.md. Write only Claude Code-specific con
 # Claude Code-specific procedures
 
 - Do the self-review before creating a PR with the `code-review` skill
-- Use the `release` skill for latest (tagging, release notes) and stable
+- Use the `release` skill for edge (release PR, `Release` run), latest (tagging, release notes) and stable

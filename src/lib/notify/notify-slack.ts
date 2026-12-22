@@ -44,11 +44,15 @@ export const deliverSlack = async (param: {
     return 'unlinked'
   }
 
-  const { subject, url, body, excerpt, markdown, openLabel } = content
-  const plain = buildLinkMessage({ subject, url, body, excerpt, openLabel })
+  const { subject, url, body, excerpt, markdown, openLabel, slackMention: mention } = content
+  const plain = buildLinkMessage({ subject, url, body, excerpt, openLabel, mention })
   if (!markdown) {
     return postSlackMessage(channel, plain)
   }
   // 変換後のブロックが Slack の上限(ブロック数・テーブルなど)を超えた本文でも届くよう、抜粋の引用を控えに渡す
-  return postSlackMessage(channel, buildLinkMessage({ subject, url, body, excerpt, markdown, openLabel }), plain)
+  return postSlackMessage(
+    channel,
+    buildLinkMessage({ subject, url, body, excerpt, markdown, openLabel, mention }),
+    plain,
+  )
 }

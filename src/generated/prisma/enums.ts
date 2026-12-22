@@ -406,6 +406,15 @@ export const WikiAnnouncementNotifyKind = {
 export type WikiAnnouncementNotifyKind = (typeof WikiAnnouncementNotifyKind)[keyof typeof WikiAnnouncementNotifyKind]
 
 
+export const WikiAnnouncementNotifyMention = {
+  none: 'none',
+  here: 'here',
+  channel: 'channel'
+} as const
+
+export type WikiAnnouncementNotifyMention = (typeof WikiAnnouncementNotifyMention)[keyof typeof WikiAnnouncementNotifyMention]
+
+
 export const WikiAnnouncementNotifyStatus = {
   scheduled: 'scheduled',
   sent: 'sent',

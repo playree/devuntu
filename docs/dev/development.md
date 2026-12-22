@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: 開発
-updated: 2026-12-13
+updated: 2026-12-21
 ---
 
 # 開発
@@ -344,7 +344,7 @@ standalone ビルドの起動確認は `pnpm test:standalone`(`scripts/test-stan
 [screen-check スキル](../../.claude/skills/screen-check/SKILL.md)にまとめてある。Claude Code と Codex で同じ手順を使う。
 
 1. リポジトリのルートで `pnpm exec playwright-mcp install-browser chromium` を実行し、Chromium を用意する。
-2. 同じディレクトリから Claude Code または Codex を起動する。Claude Code は [`.mcp.json`](../../.mcp.json)、Codex は信頼済みプロジェクトの [`.codex/config.toml`](../../.codex/config.toml) から `playwright` を読み込む。どちらも共通の [Playwright 設定](../../scripts/playwright-mcp.config.json)を使い、ブラウザプロファイルは `.work/playwright/profiles/` 配下でクライアントごとに分ける。接続状態は各クライアントの `/mcp` で確認できる。
+2. 同じディレクトリから Claude Code または Codex を起動する。Claude Code は [`.mcp.json`](../../.mcp.json)、Codex は信頼済みプロジェクトの [`.codex/config.toml`](../../.codex/config.toml) から `playwright` を読み込む。どちらも共通の [Playwright 設定](../../scripts/playwright-mcp.config.json)を使い、ブラウザプロファイルは `.work/playwright/profiles/` 配下でクライアントごとに分ける。スナップショットやダウンロードなど自動保存されるファイルは `.work/playwright` に出力される。相対パスの基準は、設定ファイル内(`outputDir`)が設定ファイルのある `scripts/`、コマンド引数(`--user-data-dir`)がリポジトリのルートになる。接続状態は各クライアントの `/mcp` で確認できる。
 3. OTP ログインを使う場合は、開発DBにある確認用アカウントのメールアドレスを環境変数 `DEVUNTU_SCREEN_CHECK_EMAIL` に設定して起動するか、Git 管理外の `.work/screen-check.env` に `DEVUNTU_SCREEN_CHECK_EMAIL=<確認用アカウントのメールアドレス>` の形式で保存する。環境変数に値がある場合はそちらが優先される。
 
 画面確認は `http://localhost:3000` に接続する。複数の worktree がある場合は、確認対象の worktree で起動したサーバーを使う。ポートが別の worktree に使われている場合は、そちらの画面確認が終わってから対象を切り替える。
@@ -365,13 +365,13 @@ pnpm v12 の `pnpm-lock.yaml` は YAML の2ドキュメント構成(1つ目が p
 ### `pnpm outdated`に出るが上げないもの
 
 - **`prisma`** … `latest`のdist-tagが8系のRCを指している(`@prisma/client`の`latest`は7系)。`^7`の範囲では入らないので実害は無い。8系への移行はCLIとクライアントの安定版が揃ってから行う
-- **`mermaid`** … 13 系はメジャーアップデート。`markdown-design-doc-viewer-embed`が`peerDependencies`で`mermaid@^12.4.1`を要求しており、ルートだけ 13 系に上げると 12 系と併存する。embed 側が 13 系に対応してから、`src/components/markdown/mermaid-diagram.tsx`の`initialize` / `render`の互換を確認して上げる
 - **`lexical` / `@lexical/react`** … 後述の[パッケージのバージョン上書き](#パッケージのバージョン上書き)を参照
 
 ### 上げるときに揃えるもの
 
 - **`tailwind-variants`** … `@heroui/react` / `@heroui/styles` が依存の`tailwind-variants`をバージョン固定で持つ(3.2.9 時点で 4.1.0)。ルートの`tailwind-variants`は HeroUI が固定している版に合わせて上げ下げする。ずれると自前の`tv`と HeroUI 内部(`cn`もここから import している)で別バージョンが併存する
 - **`@types/web-push`** … `web-push` 4.0.0 は型を同梱しないので、3 系向けの`@types/web-push`を使っている。4.0.0 では default export と`supportedUrgency`が無くなっており、型が通っても実行時に`undefined`になる。名前付き import(`setVapidDetails` / `sendNotification` / `WebPushError`)だけを使う
+- **`mermaid`** … `markdown-design-doc-viewer-embed`の`peerDependencies`が要求するメジャーに揃える(`pnpm why mermaid`で 1 版か確認)。ずれると Wiki の図と設計書の図で別の版が読み込まれる
 - **`sharp`** … Next.js が要求するバージョンに揃える(`pnpm why sharp`で確認)。固定は[パッケージのバージョン上書き](#パッケージのバージョン上書き)の`overrides`で行う
 - **`mdast-util-from-markdown` / `mdast-util-mdx-jsx` / `micromark-extension-mdx-jsx` / `micromark-extension-mdx-md`** … `@mdxeditor/editor`が本文の解析に使っているものと同じ版にする。`src/lib/markdown-mdx-repair.ts`は、GFM の表・脚注も含めて解析し、MDX として読めない`<`を見つけて直す。MDXEditor を上げたら`pnpm why mdast-util-mdx-jsx` / `pnpm why micromark-extension-gfm-table`などで依存の版を確認する。HTML コメントの構文は`src/lib/markdown-mdx-comment.ts`で合わせているため、MDXEditor が受理するコメントの形式に変更があれば修正する
 
@@ -411,6 +411,7 @@ pnpm patch-commit '<出力されたパス>'
 | --------------------------------------------------------------------------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `sharp`                                                                                                         | `0.35.6`  | Next.js の画像最適化で使うバージョンを固定                                                                                                |
 | `@prisma/config>effect`                                                                                         | `^3.22.1` | `@prisma/config`が`effect@3.20.0`固定のため、脆弱性(GHSA-7589-6fvf-x4pw)の修正版へ上げる。`@prisma/config`が追随したら削除する            |
+| `prisma>mysql2`                                                                                                 | `^3.25.0` | `prisma`が`mysql2@3.24.4`固定のため、脆弱性(GHSA-f763-mv98-7rv9)の修正版へ上げる。`prisma`が追随したら削除する                            |
 | `eslint-plugin-import>eslint:peer`<br>`eslint-plugin-jsx-a11y>eslint:peer`<br>`eslint-plugin-react>eslint:peer` | `^10.0.0` | 各プラグインの`peerDependencies`が`eslint@9`までのため、peer の範囲を`eslint@10`に差し替える。各プラグインが`eslint@10`を載せたら削除する |
 
 `:peer`の上書きは、pnpm 12.28 で非推奨になった`peerDependencyRules.allowedVersions`の後継(pnpm 13 では`peerDependencyRules`を読まない)。警告を消すだけだった`allowedVersions`と違い、ロックファイルに記録される peer の範囲そのものが変わる。
@@ -421,12 +422,12 @@ Docker イメージの Prisma Migrate 用の依存(`docker/Dockerfile`の`/app/m
 
 ## TypeScript v7 と v6 の併存
 
-TypeScript 7.0 は JS コンパイラ API を同梱していない(7.1 で提供予定)ため、`require('typescript')`で API を使うツールが動かなくなる。[公式手順](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/#running-side-by-side-with-typescript-6.0)に従い、`package.json`でエイリアスを使って両方を入れている。
+TypeScript 7 は 6 系までの JS コンパイラ API(`require('typescript')`の`ts.createProgram`など)を持たないため、それを使うツールが動かなくなる。7.1 で入った API(`typescript/sync` / `typescript/async`)は別物で、6 系の API の代わりにはならない。[公式手順](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/#running-side-by-side-with-typescript-6.0)に従い、`package.json`でエイリアスを使って両方を入れている。
 
 | devDependencies の指定                           | 実体         | 提供するもの               |
 | ------------------------------------------------ | ------------ | -------------------------- |
 | `typescript: npm:@typescript/typescript6@^6.0.2` | TypeScript 6 | JS コンパイラ API と`tsc6` |
-| `@typescript/native: npm:typescript@^7.0.2`      | TypeScript 7 | `tsc`                      |
+| `@typescript/native: npm:typescript@^7.1.2`      | TypeScript 7 | `tsc`                      |
 
 TS6 の API を必要としているもの。
 
@@ -440,7 +441,7 @@ TS7(tsgo)での高速な型チェックは下記で行う。`tsconfig.json`が`.
 pnpm typecheck
 ```
 
-TS 7.1 で JS API が復活し typescript-eslint が対応したら、`typescript`を素の`^7.x`に戻して`@typescript/native`と`useTypeScriptCli: false`は削除できる。
+TS6 の API を必要としているもの(上記)がそろって TS7 に対応したら、`typescript`を素の`^7.x`に戻して`@typescript/native`と`useTypeScriptCli: false`は削除できる。typescript-eslint は 8.76.0 時点でも`peerDependencies`が`typescript <6.1.0`。
 
 ## better-auth
 
@@ -449,8 +450,12 @@ better-auth を上げたら、ライブラリが要求するテーブル定義�
 差があればスキーマを直して `pnpm generate` し、差分マイグレーションを追加する。
 
 ```sh
-pnpm dlx auth@latest generate --config src/lib/auth/auth.ts
+rm -f .work/auth-gen/schema.prisma
+npx -y auth@latest generate --config src/lib/auth/auth.ts --output .work/auth-gen/schema.prisma -y
 ```
+
+`pnpm dlx` はこのリポジトリの`pnpm-workspace.yaml`にある`:peer`の`overrides`を解釈できず`ERR_PNPM_INVALID_SELECTOR`で止まるため、`npx`を使う。
+出力先は Git 管理外の`.work/`にする。出力先にファイルがあると、`generate`はそれを読み込んで既存のフィールド定義を残す(型や必須の変更が反映されない)ため、前回の出力を消してから実行する。
 
 ## ブランチ運用
 
@@ -539,9 +544,10 @@ hotfix の版に関連付けられた develop 側の未リリースの対応は�
 
 ### リリース手順
 
-edge は人、latest と stable は AI(スキル [release](../../.claude/skills/release/SKILL.md))が行う。
+edge のビルドは人が行うか、頼まれたら AI(スキル [release](../../.claude/skills/release/SKILL.md) の `/release edge`)が行う。
+edge の動作確認は人、latest と stable は AI(同スキル)が行う。
 
-1. (人)リリースする内容が develop に揃ったら、develop → main のリリース PR をマージし、Actions の `Release` を main で手動実行(`Run workflow`)する。ビルドされた`edge`が publish される
+1. (人 / AI `/release edge`)リリースする内容が develop に揃ったら、develop → main のリリース PR をマージし、Actions の `Release` を main で手動実行(`Run workflow`)する。ビルドされた`edge`が publish される
    - 保守ブランチの hotfix を公開するときは `maintenance/v<version>` を選ぶ。検証では直近の公開タグを起点とし、main とそのタグで分岐し、Prisma スキーマとマイグレーションが変わっていないことを確かめる
 2. (人)`docker pull playree/devuntu:edge`で動作確認する
 3. (AI `/release`)2で確認した edge のビルド元 commit を Actions の実行履歴から特定し、前回のタグからの PR とリリースチケットに

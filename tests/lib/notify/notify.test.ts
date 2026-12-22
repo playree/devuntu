@@ -276,6 +276,15 @@ describe('commentExcerpt: 通知に載せるコメント本文の抜粋', () => 
   })
 })
 
+describe('commentExcerpt: 本文に直接書いた URL', () => {
+  it('強調に見える記号を落とさない(別のページを指さないようにする)', () => {
+    expect(commentExcerpt('**https://example.com/pkg/__init__.py** の __太字__')).toBe(
+      'https://example.com/pkg/__init__.py の 太字',
+    )
+    expect(commentExcerpt('https://example.com/?a=1\\&b=2')).toBe('https://example.com/?a=1&b=2')
+  })
+})
+
 describe('announcementText: アナウンスとして Slack に載せる本文', () => {
   it('改行と箇条書きを残し、空行の連続は 1 つに畳む', () => {
     expect(announcementText('## v1.0.0\n\n\n\n* 機能A\n- 機能B\n  + 入れ子\n1. 番号付き')).toBe(
@@ -294,6 +303,45 @@ describe('announcementText: アナウンスとして Slack に載せる本文', 
     expect(announcementText('[https://example.com/a](https://example.com/a)')).toBe('https://example.com/a')
     expect(announcementText('<https://example.com/b> を参照')).toBe('https://example.com/b を参照')
     expect(announcementText('[チケット](/t/PRJ-1) を参照')).toBe('チケット を参照')
+  })
+
+  it('リンクの URL はエディタの書き出しのエスケープを戻す', () => {
+    // MDXEditor は URL の `&` や丸括弧を `\\&` `\\(` と書き出す
+    expect(announcementText('[手順](https://example.com/?a=1\\&b=2)')).toBe('手順 (https://example.com/?a=1&b=2)')
+    expect(announcementText('[手順](https://example.com/?a=1&amp;b=2)')).toBe('手順 (https://example.com/?a=1&b=2)')
+    expect(announcementText('[手順](https://example.com/A_\\(b\\)) を参照')).toBe(
+      '手順 (https://example.com/A_(b)) を参照',
+    )
+    expect(announcementText('[https://example.com/a\\_b](https://example.com/a_b)')).toBe('https://example.com/a_b')
+  })
+
+  it('リンク・自動リンクの URL の日本語や `|` は符号化する(途中までのリンクにしない)', () => {
+    expect(announcementText('[ガイド](https://example.com/日本語?q=a|b)')).toBe(
+      'ガイド (https://example.com/%E6%97%A5%E6%9C%AC%E8%AA%9E?q=a%7Cb)',
+    )
+    expect(announcementText('<https://example.com/手順> を参照')).toBe('https://example.com/%E6%89%8B%E9%A0%86 を参照')
+  })
+
+  it('リンクの URL の末尾の記号は符号化する(配信時に文の句読点とみなして外さない)', () => {
+    expect(announcementText('[動画](https://example.com/abc_)')).toBe('動画 (https://example.com/abc%5F)')
+    expect(announcementText('[記事](https://example.com/Yahoo!)')).toBe('記事 (https://example.com/Yahoo%21)')
+  })
+
+  it('記法を外した URL の直後に URL の続きに見える文字があれば空白を補う', () => {
+    expect(announcementText('<https://example.com/a>(注) と <https://example.com/>参照')).toBe(
+      'https://example.com/a (注) と https://example.com/ 参照',
+    )
+    expect(announcementText('<https://example.com/a><https://example.com/b>。')).toBe(
+      'https://example.com/a https://example.com/b。',
+    )
+    expect(announcementText('<https://example.com/a>abc')).toBe('https://example.com/a abc')
+    expect(announcementText('[https://example.com/a](https://example.com/a)abc')).toBe('https://example.com/a abc')
+  })
+
+  it('閉じ括弧の無いリンクの書きかけが並んでも固まらない', () => {
+    const started = performance.now()
+    announcementText('[a](https://'.repeat(3_300))
+    expect(performance.now() - started).toBeLessThan(2000)
   })
 
   it('URL 中の強調・エスケープに見える記号は落とさない', () => {

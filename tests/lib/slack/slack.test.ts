@@ -6,11 +6,13 @@
  * 純粋関数へ寄せてあるので、そちらを検証する(`google-calendar-server.ts` と同じ方針)。
  */
 
+import { announcementText } from '@/lib/notify/notify'
 import {
   buildLinkMessage,
   buildTicketUnfurlBlocks,
   classifySlackError,
   escapeSlackText,
+  linkifySlackText,
   SLACK_CHANNEL_ID_PATTERN,
 } from '@/lib/slack/slack'
 import { describe, expect, it } from 'vitest'
@@ -81,6 +83,66 @@ describe('classifySlackError: error コードを後処理の分類へ落とす',
 
   it('error が無い場合も failed', () => {
     expect(classifySlackError(undefined)).toBe('failed')
+  })
+})
+
+describe('linkifySlackText: URL を明示リンクにする', () => {
+  it.each([
+    ['https://example.com/a', '<https://example.com/a>'],
+    ['手順 (https://example.com/a)', '手順 (<https://example.com/a>)'],
+    ['https://example.com/aを参照', '<https://example.com/a>を参照'],
+    ['http://example.com/A_(b)。次', '<http://example.com/A_(b)>。次'],
+    ['https://example.com/a. https://example.com/b', '<https://example.com/a>. <https://example.com/b>'],
+    ['https://example.com/を参照', '<https://example.com/>を参照'],
+    ['https://example.com/a(参照)', '<https://example.com/a>(参照)'],
+    ['https://example.com/a[注]', '<https://example.com/a>[注]'],
+    ['https://example.com/a,https://example.com/b', '<https://example.com/a>,<https://example.com/b>'],
+    ['[https://example.com/a](https://example.com/a)', '[<https://example.com/a>](<https://example.com/a>)'],
+    ['https://example.com/?a=1&amp;b=2', '<https://example.com/?a=1&amp;amp;b=2>'],
+    ['https://example.com/?a=1&b=2 & <b>', '<https://example.com/?a=1&amp;b=2> &amp; &lt;b&gt;'],
+  ])('%s', (text, expected) => {
+    expect(linkifySlackText(text)).toBe(expected)
+  })
+
+  it.each([
+    ['[手順](https://example.com/A_\\(b\\))PDF版', '手順 (<https://example.com/A_(b)>)PDF版'],
+    ['<https://example.com/a>はこちら', '<https://example.com/a> はこちら'],
+    ['[手順](https://example.com/a)PDF版', '手順 (<https://example.com/a>)PDF版'],
+    ['[A](https://example.com/a)<https://example.com/b>', 'A (<https://example.com/a>)<https://example.com/b>'],
+    ['[A](https://example.com/a)[B](https://example.com/b)', 'A (<https://example.com/a>)B (<https://example.com/b>)'],
+  ])('Markdown リンクの後ろをリンク先に含めない: %s', (source, expected) => {
+    expect(linkifySlackText(announcementText(source))).toBe(expected)
+  })
+
+  it('コードの中の URL は変換しない', () => {
+    expect(linkifySlackText('`https://example.com/a` と https://example.com/b')).toBe(
+      '`https://example.com/a` と <https://example.com/b>',
+    )
+    expect(linkifySlackText('```curl `https://example.com/a`\nhttps://example.com/b```')).toBe(
+      '```curl `https://example.com/a`\nhttps://example.com/b```',
+    )
+  })
+
+  it('抜粋の上限で途中まで切れた URL と、ホスト名の無い書きかけは変換しない', () => {
+    expect(linkifySlackText('参照: https://example.com/ab…')).toBe('参照: https://example.com/ab…')
+    expect(linkifySlackText('https://... と https://')).toBe('https://... と https://')
+  })
+
+  it.each([
+    'https://example.com/wiki/日本語',
+    'https://example.com/wiki/お知らせ',
+    'https://example.com/search?q=Slack通知',
+    'https://example.com/?q=検索',
+    'https://example.com/?q=a|b',
+    'https://example.日本/a',
+  ])('続きを拾えず別のページになる URL は変換しない: %s', (text) => {
+    expect(linkifySlackText(text)).toBe(text)
+  })
+
+  it('特殊記法は組み立てさせない', () => {
+    expect(linkifySlackText('<https://example.com/a|偽のラベル> <!channel> @here')).toBe(
+      '&lt;https://example.com/a|偽のラベル&gt; &lt;!channel&gt; @here',
+    )
   })
 })
 
@@ -179,6 +241,34 @@ describe('buildLinkMessage: chat.postMessage のペイロードを組み立て�
     expect(res.text).toBe(`${heading}${prefix}…`)
   })
 
+  it('本文と抜粋の URL は section でだけリンクにし、通知バナーには記法を出さない', () => {
+    const res = buildLinkMessage({
+      ...base,
+      body: '公開しました\nhttps://example.com/a',
+      excerpt: '• 手順 (https://example.com/b)',
+    })
+    const sectionText = (res.blocks[0] as { text: { text: string } }).text.text
+    expect(sectionText).toContain('\n<https://example.com/a>\n>• 手順 (<https://example.com/b>)')
+    expect(res.text).toContain('\nhttps://example.com/a\n>• 手順 (https://example.com/b)')
+  })
+
+  it('上限の境界がどこに来ても、リンクと文字参照の記法を途中で切らない', () => {
+    const urls = Array.from({ length: 200 }, (_, i) => `https://example.com/?a=${i}&b=1`).join(' ')
+    for (let pad = 0; pad < 45; pad++) {
+      const long = `${'あ'.repeat(pad)} ${urls}`
+      for (const param of [{ body: long }, { excerpt: long }, { excerpt: long.replaceAll(' ', '\n') }]) {
+        const res = buildLinkMessage({ ...base, ...param })
+        const sectionText = (res.blocks[0] as { text: { text: string } }).text.text
+        expect(sectionText.length).toBeLessThanOrEqual(3000)
+        // 完全なリンクと行頭の引用を除くと、`<` や途中の文字参照が残らない
+        const rest = sectionText.replace(/<https:[^<>]*>/g, '')
+        expect(rest).not.toContain('<')
+        expect(rest).not.toMatch(/&(?!amp;)/)
+        expect(sectionText.length, 'リンク 1 つ分より多くは落とさない').toBeGreaterThan(2950)
+      }
+    }
+  })
+
   it('抜粋が無い場合は引用行を作らない', () => {
     const res = buildLinkMessage(base)
     const sectionText = (res.blocks[0] as { text: { text: string } }).text.text
@@ -210,6 +300,68 @@ describe('buildLinkMessage: chat.postMessage のペイロードを組み立て�
 
   it('markdown が無ければ markdown ブロックを置かない', () => {
     expect(buildLinkMessage(base).blocks.map((block) => block.type)).toEqual(['section', 'actions'])
+  })
+})
+
+describe('buildLinkMessage: 投稿の先頭のメンション', () => {
+  const base = {
+    subject: '[NEWS/3] 年末年始の休業',
+    url: 'https://devuntu.example.com/wiki/NEWS/3',
+    body: 'テストユーザーさんがアナウンスを公開しました',
+    openLabel: 'ページを開く',
+  }
+  const sectionText = (res: ReturnType<typeof buildLinkMessage>) =>
+    (res.blocks[0] as { text: { text: string } }).text.text
+
+  it.each(['here', 'channel'] as const)('%s を通知バナーと最初の section の先頭に付ける', (mention) => {
+    const res = buildLinkMessage({ ...base, mention })
+    expect(res.text.startsWith(`<!${mention}> ${base.subject}\n`)).toBe(true)
+    expect(sectionText(res).startsWith(`<!${mention}> *<${base.url}|${base.subject}>*\n`)).toBe(true)
+  })
+
+  it('markdown ブロックで送るときも section の先頭に付ける', () => {
+    const res = buildLinkMessage({ ...base, markdown: '本文', mention: 'channel' })
+    expect(sectionText(res).startsWith('<!channel> *<')).toBe(true)
+    expect(res.blocks[1]).toEqual({ type: 'markdown', text: '本文' })
+  })
+
+  it('指定しなければ付けない', () => {
+    const res = buildLinkMessage(base)
+    expect(res.text).not.toContain('<!')
+    expect(sectionText(res)).not.toContain('<!')
+  })
+
+  it.each([undefined, 'here'] as const)('自由入力のメンションを自動変換させない(選択: %s)', (mention) => {
+    const res = buildLinkMessage({
+      ...base,
+      subject: '@channel のお知らせ',
+      body: '@here <!channel>',
+      excerpt: '@everyone を含む本文',
+      mention,
+    })
+    expect(res.blocks[0]).toMatchObject({ text: { type: 'mrkdwn', verbatim: true } })
+    expect(sectionText(res)).toContain('@channel のお知らせ')
+    expect(sectionText(res)).toContain('@here &lt;!channel&gt;')
+    expect(sectionText(res)).toContain('>@everyone を含む本文')
+    expect(sectionText(res).match(/<![^>]+>/g) ?? []).toEqual(mention ? [`<!${mention}>`] : [])
+    expect(res).not.toHaveProperty('link_names')
+  })
+
+  it('件名・文面に書いたメンションの記法はエスケープしたまま(付けたものだけが効く)', () => {
+    const res = buildLinkMessage({ ...base, body: '<!channel> 至急', mention: 'here' })
+    expect(res.text).toContain('&lt;!channel&gt; 至急')
+    expect(sectionText(res)).toContain('&lt;!channel&gt; 至急')
+    expect(sectionText(res).match(/<!/g), '付けたメンションだけ').toHaveLength(1)
+  })
+
+  it('件名が上限まで長くても section は上限に収まり、メンションとリンクの記法は壊れない', () => {
+    const res = buildLinkMessage({ ...base, subject: 'あ'.repeat(5000), mention: 'channel' })
+    const text = sectionText(res)
+    expect(text.length).toBeLessThanOrEqual(3000)
+    expect(text.startsWith(`<!channel> *<${base.url}|`)).toBe(true)
+    expect(text.endsWith('>*')).toBe(true)
+    expect(res.text.startsWith('<!channel> ')).toBe(true)
+    expect(res.text.length).toBeLessThanOrEqual(3000)
   })
 })
 

@@ -28,6 +28,7 @@ import {
   RE_THEMATIC_BREAK,
   replaceMentions,
   stripHtmlTags,
+  toBareUrl,
 } from './notify-markdown-syntax'
 
 /** 通知イベントの種別。Prisma の enum と同じ並びで持つ(tests/lib/notify/notify.test.ts で一致を固定する) */
@@ -161,6 +162,7 @@ export const NOTIFY_ANNOUNCEMENT_MAX = 2000
  * Markdown のまま送ると画像やリンクの URL が大半を占めてしまうため、記法を落として
  * 素のテキストへ均し、改行も畳んで 1 行にする(Slack の引用 1 行 / メールの 1 段落として出す)。
  * エスケープや文字参照も戻して、画面で見えているものへ寄せる。
+ * 本文に直接書いた URL は、記号を落とすと別のページを指すので退避しておく。
  * 記法を完全に解釈するわけではなく、通知で読める程度に均すのが目的。
  * 文字参照も戻すため、出力は HTML として安全ではない。HTML に埋める側でエスケープする。
  */
@@ -170,16 +172,18 @@ export const commentExcerpt = (
   mentionNames: ReadonlyMap<string, string> = new Map(),
   max: number = NOTIFY_EXCERPT_MAX,
 ): string => {
+  const { restore, keepBareUrl } = createKeeper()
   // メンションを先に外す。`]` を残したままだとリンク記法として拾われうる
   const text = stripHtmlTags(
     replaceMentions(stripCodeSpans(content), mentionNames).replace(RE_IMAGE, '$1').replace(RE_LINK, '$1'),
   )
+    .replace(RE_BARE_URL, keepBareUrl)
     .replace(RE_LINE_MARKER, '')
     .replace(RE_EMPHASIS, '')
     // 記法を落とし終えてから、記号として書かれた文字を戻す
     .replace(RE_BACKSLASH_ESCAPE, '$1')
 
-  return truncate(decodeCharacterReferences(text).replace(/\s+/g, ' ').trim(), max)
+  return truncate(restore(decodeCharacterReferences(text).replace(/\s+/g, ' ')).trim(), max)
 }
 
 /**
@@ -211,12 +215,18 @@ export const announcementText = (
   const { keep, restore, keepBareUrl } = createKeeper()
   // コードの中のメンション記法もメールアドレスのまま出さない
   const keepCode = (code: string) => keep(slackCode(replaceMentions(code, mentionNames)))
-  // リンクはラベルと URL を残す(Slack が URL を自動でリンクにする)。相対パスは外から開けないのでラベルだけにする
-  const linkWithUrl = (_matched: string, label: string, url: string): string => {
+  // 記法を外して URL だけにするとき、直後の文字まで URL の続きに見えないよう空白を補う(句読点と閉じ括弧は除く)
+  const keepUrlOnly = (url: string, next: string | undefined): string =>
+    `${keep(url)}${/[A-Za-z0-9\-/#@$&(+=%[<\\\p{Script=Han}\p{Script=Katakana}\p{Script=Hiragana}ー]/u.test(next ?? '') ? ' ' : ''}`
+  // リンクはラベルと URL を残す(URL は配信時に `buildLinkMessage()` が Slack のリンクにする)。相対パスは外から開けないのでラベルだけにする
+  const linkWithUrl = (matched: string, label: string, url: string, offset: number, text: string): string => {
     if (!/^https?:\/\//.test(url)) {
       return label
     }
-    return !label || label === url ? keep(url) : `${label} (${keep(url)})`
+    const bareUrl = toBareUrl(url)
+    return !label || toBareUrl(label) === bareUrl
+      ? keepUrlOnly(bareUrl, text[offset + matched.length])
+      : `${label} (${keep(bareUrl)})`
   }
 
   const codeKept = content
@@ -234,7 +244,9 @@ export const announcementText = (
       .replace(RE_THEMATIC_BREAK, '')
       .replace(RE_IMAGE, '$1')
       .replace(RE_LINK_WITH_URL, linkWithUrl)
-      .replace(RE_AUTOLINK, (_matched, url: string) => keep(url))
+      .replace(RE_AUTOLINK, (matched, url: string, offset: number, text: string) =>
+        keepUrlOnly(toBareUrl(url), text[offset + matched.length]),
+      )
       .replace(RE_BARE_URL, keepBareUrl),
   )
     .replace(RE_BLOCK_MARKER, '')

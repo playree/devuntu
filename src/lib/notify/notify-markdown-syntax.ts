@@ -16,8 +16,11 @@ const RE_HTML_TAG = /<\/?[a-zA-Z][^>]*>/g
 /** 行頭の見出し / 引用 / リストのマーカー */
 export const RE_LINE_MARKER = /^[ \t]{0,3}(?:#{1,6}[ \t]+|>[ \t]?|[-*+][ \t]+|\d+[.)][ \t]+)/gm
 
-/** アナウンス用。リンクの URL も残すので、URL(タイトルの前まで)を取り出す */
-export const RE_LINK_WITH_URL = /\[([^\]]*)]\(([^)\s]*)[^)]*\)/g
+/**
+ * アナウンス用。リンクの URL も残すので、URL(タイトルの前まで)を取り出す。エスケープされた丸括弧(`\)`)は URL に含める。
+ * URL の後ろ(タイトル)は空白で始まるものに限る(URL と同じ文字を取り合うと、閉じ括弧の無い書きかけが並ぶ本文で固まる)
+ */
+export const RE_LINK_WITH_URL = /\[([^\]]*)]\(((?:\\\S|[^)\s\\])*)(?:\s[^)]*)?\)/g
 
 /**
  * アナウンス用。自動リンク `<https://...>`。生HTMLのタグとして落とされる前に URL へ戻す。
@@ -25,14 +28,26 @@ export const RE_LINK_WITH_URL = /\[([^\]]*)]\(([^)\s]*)[^)]*\)/g
  */
 export const RE_AUTOLINK = /\\?<(https?:\/\/[^\s>]+?)\\?>/g
 
+/** URL に使える ASCII の文字(正規表現の文字クラスの中身) */
+const URL_CHARS = String.raw`\w\-.~:/?#[\]@!$&'()*+,;=%\\`
+
 /**
  * アナウンス用。本文に直接書いた URL。ASCII の範囲だけを拾い、続く日本語を巻き込まない。
  * 文字参照(段落末尾の `&#x20;` など)の手前で止め、参照は本文側で実体へ戻す
  */
-export const RE_BARE_URL = /https?:\/\/(?:(?!&(?:#[Xx][0-9A-Fa-f]+|#\d+|[a-zA-Z]+);)[\w\-.~:/?#[\]@!$&'()*+,;=%\\])+/g
+export const RE_BARE_URL = new RegExp(
+  String.raw`https?:\/\/(?:(?!&(?:#[Xx][0-9A-Fa-f]+|#\d+|[a-zA-Z]+);)[${URL_CHARS}])+`,
+  'g',
+)
+
+/**
+ * 記法と文字参照を落とし終えた文字列にある URL。`&amp;` なども URL の一部として拾う。
+ * `](` や `,` を挟んで続く次の URL は巻き込まない
+ */
+export const RE_PLAIN_URL = new RegExp(String.raw`https?:\/\/(?:(?!(?:\]\(|,)https?:\/\/)[${URL_CHARS}])+`, 'g')
 
 /** URL の末尾に付いた句読点・強調の記号。URL の一部ではなく文や記法の側とみなす */
-const URL_TAIL_CHARS = new Set(".,:;!?'*_~\\]")
+const URL_TAIL_CHARS = new Set(".,:;!?'*_~\\[]")
 
 /** アナウンス用。行頭の見出し / 引用のマーカー(リストは形を残すので分ける) */
 export const RE_BLOCK_MARKER = /^[ \t]{0,3}(?:#{1,6}[ \t]+|>[ \t]?)/gm
@@ -100,6 +115,24 @@ export const decodeCharacterReferences = (text: string): string =>
     return String.fromCodePoint(code)
   })
 
+/** URL として拾えない文字の並び */
+const RE_NON_BARE_URL_CHARS = new RegExp(`[^${URL_CHARS}]+`, 'g')
+
+/**
+ * 記法で範囲が決まっている URL を、本文に直接書いた URL としても全体を拾える形にする。
+ * 書き出しのエスケープ(`\&` など)と文字参照は戻す。日本語や `|` を残すと、Slack へ載せるときに
+ * その手前までのリンクになり、別のページを開いてしまうので符号化する。
+ * 文の側とみなされる末尾の記号({@link splitBareUrl})も、URL の一部なので符号化する
+ */
+export const toBareUrl = (url: string): string => {
+  const ascii = decodeCharacterReferences(url.replace(RE_BACKSLASH_ESCAPE, '$1')).replace(
+    RE_NON_BARE_URL_CHARS,
+    (chars) => encodeURIComponent(chars.toWellFormed()),
+  )
+  const { url: head, rest } = splitBareUrl(ascii)
+  return head + rest.replace(/./g, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`)
+}
+
 /** 生HTMLのタグを落とす。外した結果が新たなタグにならなくなるまで繰り返す(`<<b>script>` など) */
 export const stripHtmlTags = (text: string): string => {
   let prev: string
@@ -135,9 +168,9 @@ const RE_KEPT_TOKEN = /\u0000(\d+)\u0000/g
 
 /**
  * 本文に直接書いた URL の範囲を決める。
- * 末尾の句読点や強調の記号は外し、閉じ括弧は URL 内の開き括弧と対にならない分だけ外す(`(https://...)` の括弧)。
+ * 末尾の句読点や強調の記号・開き括弧は外し、閉じ括弧は URL 内の開き括弧と対にならない分だけ外す(`(https://...)` の括弧)。
  */
-const splitBareUrl = (matched: string): { url: string; rest: string } => {
+export const splitBareUrl = (matched: string): { url: string; rest: string } => {
   // 末尾から 1 文字ずつ見る(閉じ括弧が大量に続く本文でも線形で終わらせる)
   let unpaired = matched.split(')').length - matched.split('(').length
   let end = matched.length
@@ -145,6 +178,8 @@ const splitBareUrl = (matched: string): { url: string; rest: string } => {
     const char = matched[end - 1]
     if (char === ')' && unpaired > 0) {
       unpaired--
+    } else if (char === '(') {
+      unpaired++
     } else if (!URL_TAIL_CHARS.has(char)) {
       break
     }

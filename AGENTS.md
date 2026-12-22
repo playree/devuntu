@@ -97,7 +97,7 @@ Keep in sync with `path_filters` in `.coderabbit.yaml`.
 - The released version is defined by the remote tags (`v<version>` / `stable`). Check with `pnpm release:version`
 - After creating a feature branch, run `pnpm release:version --bump`. If the version was bumped, make that alone the first commit (e.g. `v1.0.2 start (DEVUNTU-1)`)
   - With an already-released version, PR CI and the edge build fail (except the PR that merges this repository's main back into develop)
-- The edge build is done by a human
+- The edge build (merging the release PR into main and running `Release` manually) is done by a human, or by AI with the `release` skill when asked. Checking the edge image stays with a human
 
 # Self-review before creating a PR
 

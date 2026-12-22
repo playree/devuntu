@@ -11,7 +11,7 @@
       }
     }
   },
-  "outputDir": ".work/playwright",
+  "outputDir": "../.work/playwright",
   "timeouts": {
     "action": 10000,
     "navigation": 120000

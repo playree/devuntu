@@ -2,7 +2,7 @@
  * Wiki(スペース / ページ / 割り当て)の入力スキーマ
  */
 
-import { WikiAnnouncementNotifyKind } from '@/generated/prisma/enums'
+import { WikiAnnouncementNotifyKind, WikiAnnouncementNotifyMention } from '@/generated/prisma/enums'
 import { el } from '@/locale'
 import { z } from 'zod'
 import { MAX_TAG_NAME } from '../board/tag-rule'
@@ -271,6 +271,8 @@ export const scWikiAnnounceNow = z.object({
   id: z.uuidv7(),
   kind: z.enum(WikiAnnouncementNotifyKind),
   message: zWikiAnnounceMessage,
+  /** Slack の投稿の先頭に付けるメンション。省略時は付けない */
+  mention: z.enum(WikiAnnouncementNotifyMention).default('none'),
 })
 
 /** 予約する(`id` はページ ID)・予約を変える(`id` は通知の ID)。日時は画面で利用者のタイムゾーンから絶対時刻にしてある */
@@ -285,6 +287,7 @@ export const scWikiAnnounceForm = z
   .object({
     kind: z.enum(WikiAnnouncementNotifyKind),
     message: zWikiAnnounceMessage,
+    mention: z.enum(WikiAnnouncementNotifyMention),
     timing: z.enum(['now', 'schedule']),
     date: z.string().default(''),
     minutes: z

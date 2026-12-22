@@ -32,6 +32,7 @@ export type WikiAnnouncementNotifyMinAggregateOutputType = {
   pageId: string | null
   kind: $Enums.WikiAnnouncementNotifyKind | null
   message: string | null
+  mention: $Enums.WikiAnnouncementNotifyMention | null
   scheduledAt: Date | null
   status: $Enums.WikiAnnouncementNotifyStatus | null
   sentAt: Date | null
@@ -47,6 +48,7 @@ export type WikiAnnouncementNotifyMaxAggregateOutputType = {
   pageId: string | null
   kind: $Enums.WikiAnnouncementNotifyKind | null
   message: string | null
+  mention: $Enums.WikiAnnouncementNotifyMention | null
   scheduledAt: Date | null
   status: $Enums.WikiAnnouncementNotifyStatus | null
   sentAt: Date | null
@@ -62,6 +64,7 @@ export type WikiAnnouncementNotifyCountAggregateOutputType = {
   pageId: number
   kind: number
   message: number
+  mention: number
   scheduledAt: number
   status: number
   sentAt: number
@@ -79,6 +82,7 @@ export type WikiAnnouncementNotifyMinAggregateInputType = {
   pageId?: true
   kind?: true
   message?: true
+  mention?: true
   scheduledAt?: true
   status?: true
   sentAt?: true
@@ -94,6 +98,7 @@ export type WikiAnnouncementNotifyMaxAggregateInputType = {
   pageId?: true
   kind?: true
   message?: true
+  mention?: true
   scheduledAt?: true
   status?: true
   sentAt?: true
@@ -109,6 +114,7 @@ export type WikiAnnouncementNotifyCountAggregateInputType = {
   pageId?: true
   kind?: true
   message?: true
+  mention?: true
   scheduledAt?: true
   status?: true
   sentAt?: true
@@ -197,6 +203,7 @@ export type WikiAnnouncementNotifyGroupByOutputType = {
   pageId: string
   kind: $Enums.WikiAnnouncementNotifyKind
   message: string | null
+  mention: $Enums.WikiAnnouncementNotifyMention
   scheduledAt: Date
   status: $Enums.WikiAnnouncementNotifyStatus
   sentAt: Date | null
@@ -233,6 +240,7 @@ export type WikiAnnouncementNotifyWhereInput = {
   pageId?: Prisma.StringFilter<"WikiAnnouncementNotify"> | string
   kind?: Prisma.EnumWikiAnnouncementNotifyKindFilter<"WikiAnnouncementNotify"> | $Enums.WikiAnnouncementNotifyKind
   message?: Prisma.StringNullableFilter<"WikiAnnouncementNotify"> | string | null
+  mention?: Prisma.EnumWikiAnnouncementNotifyMentionFilter<"WikiAnnouncementNotify"> | $Enums.WikiAnnouncementNotifyMention
   scheduledAt?: Prisma.DateTimeFilter<"WikiAnnouncementNotify"> | Date | string
   status?: Prisma.EnumWikiAnnouncementNotifyStatusFilter<"WikiAnnouncementNotify"> | $Enums.WikiAnnouncementNotifyStatus
   sentAt?: Prisma.DateTimeNullableFilter<"WikiAnnouncementNotify"> | Date | string | null
@@ -251,6 +259,7 @@ export type WikiAnnouncementNotifyOrderByWithRelationInput = {
   pageId?: Prisma.SortOrder
   kind?: Prisma.SortOrder
   message?: Prisma.SortOrderInput | Prisma.SortOrder
+  mention?: Prisma.SortOrder
   scheduledAt?: Prisma.SortOrder
   status?: Prisma.SortOrder
   sentAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -272,6 +281,7 @@ export type WikiAnnouncementNotifyWhereUniqueInput = Prisma.AtLeast<{
   pageId?: Prisma.StringFilter<"WikiAnnouncementNotify"> | string
   kind?: Prisma.EnumWikiAnnouncementNotifyKindFilter<"WikiAnnouncementNotify"> | $Enums.WikiAnnouncementNotifyKind
   message?: Prisma.StringNullableFilter<"WikiAnnouncementNotify"> | string | null
+  mention?: Prisma.EnumWikiAnnouncementNotifyMentionFilter<"WikiAnnouncementNotify"> | $Enums.WikiAnnouncementNotifyMention
   scheduledAt?: Prisma.DateTimeFilter<"WikiAnnouncementNotify"> | Date | string
   status?: Prisma.EnumWikiAnnouncementNotifyStatusFilter<"WikiAnnouncementNotify"> | $Enums.WikiAnnouncementNotifyStatus
   sentAt?: Prisma.DateTimeNullableFilter<"WikiAnnouncementNotify"> | Date | string | null
@@ -290,6 +300,7 @@ export type WikiAnnouncementNotifyOrderByWithAggregationInput = {
   pageId?: Prisma.SortOrder
   kind?: Prisma.SortOrder
   message?: Prisma.SortOrderInput | Prisma.SortOrder
+  mention?: Prisma.SortOrder
   scheduledAt?: Prisma.SortOrder
   status?: Prisma.SortOrder
   sentAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -311,6 +322,7 @@ export type WikiAnnouncementNotifyScalarWhereWithAggregatesInput = {
   pageId?: Prisma.StringWithAggregatesFilter<"WikiAnnouncementNotify"> | string
   kind?: Prisma.EnumWikiAnnouncementNotifyKindWithAggregatesFilter<"WikiAnnouncementNotify"> | $Enums.WikiAnnouncementNotifyKind
   message?: Prisma.StringNullableWithAggregatesFilter<"WikiAnnouncementNotify"> | string | null
+  mention?: Prisma.EnumWikiAnnouncementNotifyMentionWithAggregatesFilter<"WikiAnnouncementNotify"> | $Enums.WikiAnnouncementNotifyMention
   scheduledAt?: Prisma.DateTimeWithAggregatesFilter<"WikiAnnouncementNotify"> | Date | string
   status?: Prisma.EnumWikiAnnouncementNotifyStatusWithAggregatesFilter<"WikiAnnouncementNotify"> | $Enums.WikiAnnouncementNotifyStatus
   sentAt?: Prisma.DateTimeNullableWithAggregatesFilter<"WikiAnnouncementNotify"> | Date | string | null
@@ -324,6 +336,7 @@ export type WikiAnnouncementNotifyCreateInput = {
   id?: string
   kind: $Enums.WikiAnnouncementNotifyKind
   message?: string | null
+  mention?: $Enums.WikiAnnouncementNotifyMention
   scheduledAt: Date | string
   status: $Enums.WikiAnnouncementNotifyStatus
   sentAt?: Date | string | null
@@ -341,6 +354,7 @@ export type WikiAnnouncementNotifyUncheckedCreateInput = {
   pageId: string
   kind: $Enums.WikiAnnouncementNotifyKind
   message?: string | null
+  mention?: $Enums.WikiAnnouncementNotifyMention
   scheduledAt: Date | string
   status: $Enums.WikiAnnouncementNotifyStatus
   sentAt?: Date | string | null
@@ -354,6 +368,7 @@ export type WikiAnnouncementNotifyUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   kind?: Prisma.EnumWikiAnnouncementNotifyKindFieldUpdateOperationsInput | $Enums.WikiAnnouncementNotifyKind
   message?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mention?: Prisma.EnumWikiAnnouncementNotifyMentionFieldUpdateOperationsInput | $Enums.WikiAnnouncementNotifyMention
   scheduledAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumWikiAnnouncementNotifyStatusFieldUpdateOperationsInput | $Enums.WikiAnnouncementNotifyStatus
   sentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -371,6 +386,7 @@ export type WikiAnnouncementNotifyUncheckedUpdateInput = {
   pageId?: Prisma.StringFieldUpdateOperationsInput | string
   kind?: Prisma.EnumWikiAnnouncementNotifyKindFieldUpdateOperationsInput | $Enums.WikiAnnouncementNotifyKind
   message?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mention?: Prisma.EnumWikiAnnouncementNotifyMentionFieldUpdateOperationsInput | $Enums.WikiAnnouncementNotifyMention
   scheduledAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumWikiAnnouncementNotifyStatusFieldUpdateOperationsInput | $Enums.WikiAnnouncementNotifyStatus
   sentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -386,6 +402,7 @@ export type WikiAnnouncementNotifyCreateManyInput = {
   pageId: string
   kind: $Enums.WikiAnnouncementNotifyKind
   message?: string | null
+  mention?: $Enums.WikiAnnouncementNotifyMention
   scheduledAt: Date | string
   status: $Enums.WikiAnnouncementNotifyStatus
   sentAt?: Date | string | null
@@ -399,6 +416,7 @@ export type WikiAnnouncementNotifyUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   kind?: Prisma.EnumWikiAnnouncementNotifyKindFieldUpdateOperationsInput | $Enums.WikiAnnouncementNotifyKind
   message?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mention?: Prisma.EnumWikiAnnouncementNotifyMentionFieldUpdateOperationsInput | $Enums.WikiAnnouncementNotifyMention
   scheduledAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumWikiAnnouncementNotifyStatusFieldUpdateOperationsInput | $Enums.WikiAnnouncementNotifyStatus
   sentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -413,6 +431,7 @@ export type WikiAnnouncementNotifyUncheckedUpdateManyInput = {
   pageId?: Prisma.StringFieldUpdateOperationsInput | string
   kind?: Prisma.EnumWikiAnnouncementNotifyKindFieldUpdateOperationsInput | $Enums.WikiAnnouncementNotifyKind
   message?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mention?: Prisma.EnumWikiAnnouncementNotifyMentionFieldUpdateOperationsInput | $Enums.WikiAnnouncementNotifyMention
   scheduledAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumWikiAnnouncementNotifyStatusFieldUpdateOperationsInput | $Enums.WikiAnnouncementNotifyStatus
   sentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -438,6 +457,7 @@ export type WikiAnnouncementNotifyCountOrderByAggregateInput = {
   pageId?: Prisma.SortOrder
   kind?: Prisma.SortOrder
   message?: Prisma.SortOrder
+  mention?: Prisma.SortOrder
   scheduledAt?: Prisma.SortOrder
   status?: Prisma.SortOrder
   sentAt?: Prisma.SortOrder
@@ -453,6 +473,7 @@ export type WikiAnnouncementNotifyMaxOrderByAggregateInput = {
   pageId?: Prisma.SortOrder
   kind?: Prisma.SortOrder
   message?: Prisma.SortOrder
+  mention?: Prisma.SortOrder
   scheduledAt?: Prisma.SortOrder
   status?: Prisma.SortOrder
   sentAt?: Prisma.SortOrder
@@ -468,6 +489,7 @@ export type WikiAnnouncementNotifyMinOrderByAggregateInput = {
   pageId?: Prisma.SortOrder
   kind?: Prisma.SortOrder
   message?: Prisma.SortOrder
+  mention?: Prisma.SortOrder
   scheduledAt?: Prisma.SortOrder
   status?: Prisma.SortOrder
   sentAt?: Prisma.SortOrder
@@ -607,6 +629,10 @@ export type EnumWikiAnnouncementNotifyKindFieldUpdateOperationsInput = {
   set?: $Enums.WikiAnnouncementNotifyKind
 }
 
+export type EnumWikiAnnouncementNotifyMentionFieldUpdateOperationsInput = {
+  set?: $Enums.WikiAnnouncementNotifyMention
+}
+
 export type EnumWikiAnnouncementNotifyStatusFieldUpdateOperationsInput = {
   set?: $Enums.WikiAnnouncementNotifyStatus
 }
@@ -619,6 +645,7 @@ export type WikiAnnouncementNotifyCreateWithoutSenderInput = {
   id?: string
   kind: $Enums.WikiAnnouncementNotifyKind
   message?: string | null
+  mention?: $Enums.WikiAnnouncementNotifyMention
   scheduledAt: Date | string
   status: $Enums.WikiAnnouncementNotifyStatus
   sentAt?: Date | string | null
@@ -635,6 +662,7 @@ export type WikiAnnouncementNotifyUncheckedCreateWithoutSenderInput = {
   pageId: string
   kind: $Enums.WikiAnnouncementNotifyKind
   message?: string | null
+  mention?: $Enums.WikiAnnouncementNotifyMention
   scheduledAt: Date | string
   status: $Enums.WikiAnnouncementNotifyStatus
   sentAt?: Date | string | null
@@ -678,6 +706,7 @@ export type WikiAnnouncementNotifyScalarWhereInput = {
   pageId?: Prisma.StringFilter<"WikiAnnouncementNotify"> | string
   kind?: Prisma.EnumWikiAnnouncementNotifyKindFilter<"WikiAnnouncementNotify"> | $Enums.WikiAnnouncementNotifyKind
   message?: Prisma.StringNullableFilter<"WikiAnnouncementNotify"> | string | null
+  mention?: Prisma.EnumWikiAnnouncementNotifyMentionFilter<"WikiAnnouncementNotify"> | $Enums.WikiAnnouncementNotifyMention
   scheduledAt?: Prisma.DateTimeFilter<"WikiAnnouncementNotify"> | Date | string
   status?: Prisma.EnumWikiAnnouncementNotifyStatusFilter<"WikiAnnouncementNotify"> | $Enums.WikiAnnouncementNotifyStatus
   sentAt?: Prisma.DateTimeNullableFilter<"WikiAnnouncementNotify"> | Date | string | null
@@ -691,6 +720,7 @@ export type WikiAnnouncementNotifyCreateWithoutSpaceInput = {
   id?: string
   kind: $Enums.WikiAnnouncementNotifyKind
   message?: string | null
+  mention?: $Enums.WikiAnnouncementNotifyMention
   scheduledAt: Date | string
   status: $Enums.WikiAnnouncementNotifyStatus
   sentAt?: Date | string | null
@@ -706,6 +736,7 @@ export type WikiAnnouncementNotifyUncheckedCreateWithoutSpaceInput = {
   pageId: string
   kind: $Enums.WikiAnnouncementNotifyKind
   message?: string | null
+  mention?: $Enums.WikiAnnouncementNotifyMention
   scheduledAt: Date | string
   status: $Enums.WikiAnnouncementNotifyStatus
   sentAt?: Date | string | null
@@ -745,6 +776,7 @@ export type WikiAnnouncementNotifyCreateWithoutPageInput = {
   id?: string
   kind: $Enums.WikiAnnouncementNotifyKind
   message?: string | null
+  mention?: $Enums.WikiAnnouncementNotifyMention
   scheduledAt: Date | string
   status: $Enums.WikiAnnouncementNotifyStatus
   sentAt?: Date | string | null
@@ -760,6 +792,7 @@ export type WikiAnnouncementNotifyUncheckedCreateWithoutPageInput = {
   spaceId: string
   kind: $Enums.WikiAnnouncementNotifyKind
   message?: string | null
+  mention?: $Enums.WikiAnnouncementNotifyMention
   scheduledAt: Date | string
   status: $Enums.WikiAnnouncementNotifyStatus
   sentAt?: Date | string | null
@@ -801,6 +834,7 @@ export type WikiAnnouncementNotifyCreateManySenderInput = {
   pageId: string
   kind: $Enums.WikiAnnouncementNotifyKind
   message?: string | null
+  mention?: $Enums.WikiAnnouncementNotifyMention
   scheduledAt: Date | string
   status: $Enums.WikiAnnouncementNotifyStatus
   sentAt?: Date | string | null
@@ -813,6 +847,7 @@ export type WikiAnnouncementNotifyUpdateWithoutSenderInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   kind?: Prisma.EnumWikiAnnouncementNotifyKindFieldUpdateOperationsInput | $Enums.WikiAnnouncementNotifyKind
   message?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mention?: Prisma.EnumWikiAnnouncementNotifyMentionFieldUpdateOperationsInput | $Enums.WikiAnnouncementNotifyMention
   scheduledAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumWikiAnnouncementNotifyStatusFieldUpdateOperationsInput | $Enums.WikiAnnouncementNotifyStatus
   sentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -829,6 +864,7 @@ export type WikiAnnouncementNotifyUncheckedUpdateWithoutSenderInput = {
   pageId?: Prisma.StringFieldUpdateOperationsInput | string
   kind?: Prisma.EnumWikiAnnouncementNotifyKindFieldUpdateOperationsInput | $Enums.WikiAnnouncementNotifyKind
   message?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mention?: Prisma.EnumWikiAnnouncementNotifyMentionFieldUpdateOperationsInput | $Enums.WikiAnnouncementNotifyMention
   scheduledAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumWikiAnnouncementNotifyStatusFieldUpdateOperationsInput | $Enums.WikiAnnouncementNotifyStatus
   sentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -843,6 +879,7 @@ export type WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderInput = {
   pageId?: Prisma.StringFieldUpdateOperationsInput | string
   kind?: Prisma.EnumWikiAnnouncementNotifyKindFieldUpdateOperationsInput | $Enums.WikiAnnouncementNotifyKind
   message?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mention?: Prisma.EnumWikiAnnouncementNotifyMentionFieldUpdateOperationsInput | $Enums.WikiAnnouncementNotifyMention
   scheduledAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumWikiAnnouncementNotifyStatusFieldUpdateOperationsInput | $Enums.WikiAnnouncementNotifyStatus
   sentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -856,6 +893,7 @@ export type WikiAnnouncementNotifyCreateManySpaceInput = {
   pageId: string
   kind: $Enums.WikiAnnouncementNotifyKind
   message?: string | null
+  mention?: $Enums.WikiAnnouncementNotifyMention
   scheduledAt: Date | string
   status: $Enums.WikiAnnouncementNotifyStatus
   sentAt?: Date | string | null
@@ -869,6 +907,7 @@ export type WikiAnnouncementNotifyUpdateWithoutSpaceInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   kind?: Prisma.EnumWikiAnnouncementNotifyKindFieldUpdateOperationsInput | $Enums.WikiAnnouncementNotifyKind
   message?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mention?: Prisma.EnumWikiAnnouncementNotifyMentionFieldUpdateOperationsInput | $Enums.WikiAnnouncementNotifyMention
   scheduledAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumWikiAnnouncementNotifyStatusFieldUpdateOperationsInput | $Enums.WikiAnnouncementNotifyStatus
   sentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -884,6 +923,7 @@ export type WikiAnnouncementNotifyUncheckedUpdateWithoutSpaceInput = {
   pageId?: Prisma.StringFieldUpdateOperationsInput | string
   kind?: Prisma.EnumWikiAnnouncementNotifyKindFieldUpdateOperationsInput | $Enums.WikiAnnouncementNotifyKind
   message?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mention?: Prisma.EnumWikiAnnouncementNotifyMentionFieldUpdateOperationsInput | $Enums.WikiAnnouncementNotifyMention
   scheduledAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumWikiAnnouncementNotifyStatusFieldUpdateOperationsInput | $Enums.WikiAnnouncementNotifyStatus
   sentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -898,6 +938,7 @@ export type WikiAnnouncementNotifyUncheckedUpdateManyWithoutSpaceInput = {
   pageId?: Prisma.StringFieldUpdateOperationsInput | string
   kind?: Prisma.EnumWikiAnnouncementNotifyKindFieldUpdateOperationsInput | $Enums.WikiAnnouncementNotifyKind
   message?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mention?: Prisma.EnumWikiAnnouncementNotifyMentionFieldUpdateOperationsInput | $Enums.WikiAnnouncementNotifyMention
   scheduledAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumWikiAnnouncementNotifyStatusFieldUpdateOperationsInput | $Enums.WikiAnnouncementNotifyStatus
   sentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -912,6 +953,7 @@ export type WikiAnnouncementNotifyCreateManyPageInput = {
   spaceId: string
   kind: $Enums.WikiAnnouncementNotifyKind
   message?: string | null
+  mention?: $Enums.WikiAnnouncementNotifyMention
   scheduledAt: Date | string
   status: $Enums.WikiAnnouncementNotifyStatus
   sentAt?: Date | string | null
@@ -925,6 +967,7 @@ export type WikiAnnouncementNotifyUpdateWithoutPageInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   kind?: Prisma.EnumWikiAnnouncementNotifyKindFieldUpdateOperationsInput | $Enums.WikiAnnouncementNotifyKind
   message?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mention?: Prisma.EnumWikiAnnouncementNotifyMentionFieldUpdateOperationsInput | $Enums.WikiAnnouncementNotifyMention
   scheduledAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumWikiAnnouncementNotifyStatusFieldUpdateOperationsInput | $Enums.WikiAnnouncementNotifyStatus
   sentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -940,6 +983,7 @@ export type WikiAnnouncementNotifyUncheckedUpdateWithoutPageInput = {
   spaceId?: Prisma.StringFieldUpdateOperationsInput | string
   kind?: Prisma.EnumWikiAnnouncementNotifyKindFieldUpdateOperationsInput | $Enums.WikiAnnouncementNotifyKind
   message?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mention?: Prisma.EnumWikiAnnouncementNotifyMentionFieldUpdateOperationsInput | $Enums.WikiAnnouncementNotifyMention
   scheduledAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumWikiAnnouncementNotifyStatusFieldUpdateOperationsInput | $Enums.WikiAnnouncementNotifyStatus
   sentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -954,6 +998,7 @@ export type WikiAnnouncementNotifyUncheckedUpdateManyWithoutPageInput = {
   spaceId?: Prisma.StringFieldUpdateOperationsInput | string
   kind?: Prisma.EnumWikiAnnouncementNotifyKindFieldUpdateOperationsInput | $Enums.WikiAnnouncementNotifyKind
   message?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mention?: Prisma.EnumWikiAnnouncementNotifyMentionFieldUpdateOperationsInput | $Enums.WikiAnnouncementNotifyMention
   scheduledAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumWikiAnnouncementNotifyStatusFieldUpdateOperationsInput | $Enums.WikiAnnouncementNotifyStatus
   sentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -971,6 +1016,7 @@ export type WikiAnnouncementNotifySelect<ExtArgs extends runtime.Types.Extension
   pageId?: boolean
   kind?: boolean
   message?: boolean
+  mention?: boolean
   scheduledAt?: boolean
   status?: boolean
   sentAt?: boolean
@@ -989,6 +1035,7 @@ export type WikiAnnouncementNotifySelectCreateManyAndReturn<ExtArgs extends runt
   pageId?: boolean
   kind?: boolean
   message?: boolean
+  mention?: boolean
   scheduledAt?: boolean
   status?: boolean
   sentAt?: boolean
@@ -1007,6 +1054,7 @@ export type WikiAnnouncementNotifySelectUpdateManyAndReturn<ExtArgs extends runt
   pageId?: boolean
   kind?: boolean
   message?: boolean
+  mention?: boolean
   scheduledAt?: boolean
   status?: boolean
   sentAt?: boolean
@@ -1025,6 +1073,7 @@ export type WikiAnnouncementNotifySelectScalar = {
   pageId?: boolean
   kind?: boolean
   message?: boolean
+  mention?: boolean
   scheduledAt?: boolean
   status?: boolean
   sentAt?: boolean
@@ -1034,7 +1083,7 @@ export type WikiAnnouncementNotifySelectScalar = {
   updatedAt?: boolean
 }
 
-export type WikiAnnouncementNotifyOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "spaceId" | "pageId" | "kind" | "message" | "scheduledAt" | "status" | "sentAt" | "skipReason" | "senderId" | "createdAt" | "updatedAt", ExtArgs["result"]["wikiAnnouncementNotify"]>
+export type WikiAnnouncementNotifyOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "spaceId" | "pageId" | "kind" | "message" | "mention" | "scheduledAt" | "status" | "sentAt" | "skipReason" | "senderId" | "createdAt" | "updatedAt", ExtArgs["result"]["wikiAnnouncementNotify"]>
 export type WikiAnnouncementNotifyInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   space?: boolean | Prisma.WikiSpaceDefaultArgs<ExtArgs>
   page?: boolean | Prisma.WikiPageDefaultArgs<ExtArgs>
@@ -1067,6 +1116,10 @@ export type $WikiAnnouncementNotifyPayload<ExtArgs extends runtime.Types.Extensi
      * 一言。空なら送信時に本文の先頭を抜粋する
      */
     message: string | null
+    /**
+     * Slack の投稿の先頭に付けるメンション
+     */
+    mention: $Enums.WikiAnnouncementNotifyMention
     /**
      * 送る予定の日時。今すぐ送ったものは送った日時
      */
@@ -1517,6 +1570,7 @@ export interface WikiAnnouncementNotifyFieldRefs {
   readonly pageId: Prisma.FieldRef<"WikiAnnouncementNotify", 'String'>
   readonly kind: Prisma.FieldRef<"WikiAnnouncementNotify", 'WikiAnnouncementNotifyKind'>
   readonly message: Prisma.FieldRef<"WikiAnnouncementNotify", 'String'>
+  readonly mention: Prisma.FieldRef<"WikiAnnouncementNotify", 'WikiAnnouncementNotifyMention'>
   readonly scheduledAt: Prisma.FieldRef<"WikiAnnouncementNotify", 'DateTime'>
   readonly status: Prisma.FieldRef<"WikiAnnouncementNotify", 'WikiAnnouncementNotifyStatus'>
   readonly sentAt: Prisma.FieldRef<"WikiAnnouncementNotify", 'DateTime'>

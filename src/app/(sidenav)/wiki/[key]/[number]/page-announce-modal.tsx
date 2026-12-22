@@ -9,7 +9,7 @@ import { RadioCtrl } from '@/components/general/radio'
 import { SingleSelectField } from '@/components/general/select'
 import { MegaphoneIcon } from '@/components/icon'
 import { notify } from '@/components/notify'
-import { useWikiAnnounceKindOptions } from '@/components/wiki-chip'
+import { useWikiAnnounceKindOptions, useWikiAnnounceMentionOptions } from '@/components/wiki-chip'
 import type { WikiAnnouncementNotifyKind } from '@/generated/prisma/enums'
 import { parseAction } from '@/lib/action/action-client'
 import { useUserTimezone } from '@/lib/auth/use-timezone'
@@ -61,6 +61,7 @@ export const WikiAnnounceModal: FC<
   const { t, fet } = useLocale()
   const timezone = useUserTimezone()
   const kindOptions = useWikiAnnounceKindOptions()
+  const mentionOptions = useWikiAnnounceMentionOptions()
   // 開いた時点の時刻から決める(モーダルは開くたびに key で作り直される)
   // 新しい予約は 1 時間後を刻みに切り上げた時刻にする。変更では保存済みの時刻(刻みに揃っている)を出す
   const [initial] = useState(() =>
@@ -80,6 +81,7 @@ export const WikiAnnounceModal: FC<
     defaultValues: {
       kind: target?.kind ?? defaultKind,
       message: target?.message ?? '',
+      mention: target?.mention ?? 'none',
       timing: target ? 'schedule' : 'now',
       date: initial.date,
       minutes: initial.minutes,
@@ -88,9 +90,9 @@ export const WikiAnnounceModal: FC<
   const timing = useWatch({ control, name: 'timing' })
 
   /** 送った・予約したら true。日時が範囲外なら入力欄にエラーを出して false */
-  const submit = async ({ kind, message, timing, date, minutes }: WikiAnnounceForm): Promise<boolean> => {
+  const submit = async ({ kind, message, mention, timing, date, minutes }: WikiAnnounceForm): Promise<boolean> => {
     if (timing === 'now') {
-      await parseAction(notifyWikiAnnouncement({ id: pageId, kind, message }))
+      await parseAction(notifyWikiAnnouncement({ id: pageId, kind, message, mention }))
       notify.success(t('msg_wiki_announce_sent'))
       return true
     }
@@ -103,7 +105,7 @@ export const WikiAnnounceModal: FC<
       setError('date', { message: el('@invalid_wiki_announce_schedule') })
       return false
     }
-    const req = { kind, message, scheduledAt: scheduledAt.toISOString() }
+    const req = { kind, message, mention, scheduledAt: scheduledAt.toISOString() }
     if (target) {
       await parseAction(updateWikiAnnouncementNotify({ id: target.id, ...req }))
     } else {
@@ -164,6 +166,15 @@ export const WikiAnnounceModal: FC<
             errorMessage={fet(errors.message)}
           />
         </div>
+        <RadioCtrl
+          className='col-span-12'
+          control={control}
+          name='mention'
+          label={t('wiki_announce_mention')}
+          help={t('msg_wiki_announce_mention_desc')}
+          orientation='horizontal'
+          options={Object.entries(mentionOptions).map(([value, label]) => ({ value, label }))}
+        />
         {!target && (
           <RadioCtrl
             className='col-span-12'
