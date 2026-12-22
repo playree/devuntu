@@ -5,6 +5,7 @@
  * サーバー専用の処理(prisma / Slack API 呼び出しなど)は `slack-server.ts` に配置する。
  */
 
+import { RE_PLAIN_URL, splitBareUrl } from '../notify/notify-markdown-syntax'
 import { textPrefix, truncate } from '../text-util'
 
 /** Slack 連携用の OAuth プロバイダ ID */
@@ -77,6 +78,47 @@ export const classifySlackError = (error: string | undefined): SlackSendOutcome 
  * `&` を最初に置換しないと、後続の置換が生んだ `&lt;` をさらに変換して二重エスケープになる。
  */
 export const escapeSlackText = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
+/** ホスト名まで書かれた URL(`https://...` のような書きかけをリンクにしない) */
+const RE_URL_WITH_HOST = /^https?:\/\/[\w%]/
+
+/**
+ * URL の途中で切れたとみなす続き。`|`、日本語のドメイン(`example.日本`)、`/` `=` に続く漢字・カタカナ。
+ * `https://example.com/を参照` のように、ひらがなが続くものは文とみなす
+ */
+const RE_URL_CONTINUES = /(?:\||^https?:\/\/[^/]*\.[^\x00-\x7F]|[/=][\p{Script=Han}\p{Script=Katakana}])$/u
+
+/** mrkdwn のコード(1 つ目のグループ)か、本文に直接書いた URL */
+const RE_CODE_OR_URL = new RegExp(`(\`\`\`[\\s\\S]+?\`\`\`|\`[^\`\\n]+\`)|${RE_PLAIN_URL.source}`, 'g')
+
+/**
+ * {@link escapeSlackText} に加えて、http(s) の URL を `<url>` の明示リンクにする。
+ *
+ * `verbatim: true` の section では Slack が URL を自動でリンクにしないため、こちらで組み立てる。
+ * コードの中の URL は変換しない。途中で切れたとみなせる URL(抜粋の上限で切れて末尾が `…` のもの、
+ * 日本語が続くものなど)も、別のページを開きかねないため変換しない。
+ */
+export const linkifySlackText = (text: string): string => {
+  let linked = ''
+  let rest = 0
+
+  for (const match of text.matchAll(RE_CODE_OR_URL)) {
+    const [matched, code] = match
+    const end = match.index + matched.length
+    // 直後の 1 文字までを見て、URL の途中で切れていないかを判定する
+    if (code || text.slice(end) === '…' || RE_URL_CONTINUES.test(matched + (text[end] ?? ''))) {
+      continue
+    }
+    const { url } = splitBareUrl(matched)
+    if (!RE_URL_WITH_HOST.test(url)) {
+      continue
+    }
+    linked += `${escapeSlackText(text.slice(rest, match.index))}<${escapeSlackText(url)}>`
+    rest = match.index + url.length
+  }
+
+  return linked + escapeSlackText(text.slice(rest))
+}
 
 /**
  * `*<url|ラベル>*` の mrkdwn リンクを組み立てる。
@@ -165,6 +207,13 @@ export type LinkMessageParam = {
   mention?: SlackMention
 }
 
+/** 文字参照(`&amp;` など)やリンク(`<url>`)の途中で切れた末尾 */
+const RE_PARTIAL_TAIL = /(?:&[a-z]*|<[^>]*)$/
+
+/** エスケープ・リンク化を済ませた文字列を上限で切る。壊れた文字参照やリンクの記法は Slack へ送らない */
+const truncateMrkdwn = (text: string, max: number): string =>
+  text.length <= max ? text : `${textPrefix(text, max - 1).replace(RE_PARTIAL_TAIL, '')}…`
+
 /**
  * 上限に収まる範囲で行を積む。
  *
@@ -181,7 +230,7 @@ const fitLines = (lines: string[], max: number): string => {
     if (!line || room <= 0) {
       continue
     }
-    const text = truncate(line, room)
+    const text = truncateMrkdwn(line, room)
     fitted.push(text)
     budget = room - text.length
   }
@@ -189,21 +238,18 @@ const fitLines = (lines: string[], max: number): string => {
   return fitted.join('\n')
 }
 
-/** 文字参照(`&amp;` など)の途中で切れた末尾。壊れた参照を Slack へ送らないよう、切り詰めた後に落とす */
-const RE_PARTIAL_ENTITY = /&[a-z]*$/
-
 /**
- * 抜粋を行ごとに `>` を付けた引用にして、上限に収める。
+ * 抜粋(エスケープ済み)を行ごとに `>` を付けた引用にして、上限に収める。
  *
  * mrkdwn の引用は行頭の `>` でしか続かない(アナウンスの本文は改行を残して渡ってくる)。
  * 収まらない行は途中で切らずに落とし、続きがあることを `>…` で示す(行や URL の途中で切れた告知より読める)。
- * 1 行目は落とすと何も残らないので、文字参照を壊さない位置で切り詰める。
+ * 1 行目は落とすと何も残らないので、文字参照やリンクを壊さない位置で切り詰める。
  */
 const fitQuote = (excerpt: string, max: number): string => {
   const fitted: string[] = []
   let budget = max
 
-  for (const line of escapeSlackText(excerpt).split('\n')) {
+  for (const line of excerpt.split('\n')) {
     const quoted = `>${line}`
     // 先頭行以外は改行の分を差し引く
     const room = fitted.length === 0 ? budget : budget - 1
@@ -214,7 +260,7 @@ const fitQuote = (excerpt: string, max: number): string => {
     }
     // `>…` の 2 文字も入らなければ何も足さない
     if (room >= 2) {
-      fitted.push(fitted.length === 0 ? `${textPrefix(quoted, room - 1).replace(RE_PARTIAL_ENTITY, '')}…` : '>…')
+      fitted.push(fitted.length === 0 ? truncateMrkdwn(quoted, room) : '>…')
     }
     break
   }
@@ -222,7 +268,7 @@ const fitQuote = (excerpt: string, max: number): string => {
   return fitted.join('\n')
 }
 
-/** 見出し・本文を積んだ残りの予算で、抜粋の引用を後ろに付ける */
+/** 見出し・本文を積んだ残りの予算で、抜粋(エスケープ済み)の引用を後ろに付ける */
 const withQuote = (lines: string[], excerpt: string | undefined): string => {
   const head = fitLines(lines, SECTION_TEXT_MAX)
   // 引用の前に入る改行 1 文字も予算に含める
@@ -239,7 +285,7 @@ const withQuote = (lines: string[], excerpt: string | undefined): string => {
  */
 export const buildLinkMessage = ({ subject, url, body, excerpt, markdown, openLabel, mention }: LinkMessageParam) => {
   const safeSubject = escapeSlackText(subject)
-  const safeBody = escapeSlackText(body)
+  const linkedBody = linkifySlackText(body)
   const prefix = mentionPrefix(mention)
 
   // 見出しのリンクを先に確定させ、余った分を本文・抜粋の順に割り当てる。
@@ -248,15 +294,18 @@ export const buildLinkMessage = ({ subject, url, body, excerpt, markdown, openLa
 
   return {
     // 切り詰めは行末から行うので、先頭のメンションは残る
-    text: withQuote([`${prefix}${safeSubject}`, safeBody], excerpt),
+    text: withQuote([`${prefix}${safeSubject}`, escapeSlackText(body)], excerpt && escapeSlackText(excerpt)),
     blocks: [
       {
         type: 'section',
         text: {
           type: 'mrkdwn',
-          // 自由入力中の @here / @channel などの自動変換を止め、明示した特殊記法だけを効かせる
+          // 自由入力中の @here / @channel などの自動変換を止め、明示した特殊記法だけを効かせる。
+          // URL の自動リンク化も止まるので、linkifySlackText() で明示リンクにしておく
           verbatim: true,
-          text: markdown ? fitLines([heading, safeBody], SECTION_TEXT_MAX) : withQuote([heading, safeBody], excerpt),
+          text: markdown
+            ? fitLines([heading, linkedBody], SECTION_TEXT_MAX)
+            : withQuote([heading, linkedBody], excerpt && linkifySlackText(excerpt)),
         },
       },
       ...(markdown ? [{ type: 'markdown', text: markdown }] : []),
