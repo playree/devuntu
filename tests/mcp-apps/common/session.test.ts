@@ -1,0 +1,191 @@
+import { createSession, type SessionOptions, type ToolCall } from '@/mcp-apps/common/session'
+import type { ToolResult } from '@/mcp-apps/common/tool-result'
+import { describe, expect, it, vi } from 'vitest'
+
+type Item = { id: string }
+
+const ok = (id: string): ToolResult => ({ content: [{ type: 'text', text: JSON.stringify({ id }) }] })
+const unreadable: ToolResult = { content: [{ type: 'text', text: 'saved to a file' }] }
+const failed: ToolResult = { isError: true, content: [{ type: 'text', text: 'Not found' }] }
+
+const setup = (options: Partial<SessionOptions<Item>> = {}) => {
+  const callTool = vi.fn<(call: ToolCall) => Promise<ToolResult>>()
+  const session = createSession<Item>({
+    accepts: (json): json is Item => typeof (json as Item | null)?.id === 'string',
+    toolOf: () => 'get_item',
+    canCallTool: () => true,
+    callTool,
+    toFailure: () => ({ kind: 'rejected' }),
+    onChange: () => {},
+    ...options,
+  })
+  return { session, callTool }
+}
+
+const callOf = (id: string): ToolCall => ({ name: 'get_item', arguments: { id } })
+
+describe('最初の結果', () => {
+  it('読めれば、呼び直さずに描く', async () => {
+    const { session, callTool } = setup()
+    expect(session.state.body.kind).toBe('loading')
+    session.receiveInput({ id: 'a' })
+    await session.receiveResult(ok('a'))
+    expect(session.state.body).toEqual({ kind: 'ready', data: { id: 'a' } })
+    expect(callTool).not.toHaveBeenCalled()
+  })
+
+  it('読めなければ、同じ引数で 1 回だけ呼び直す', async () => {
+    const { session, callTool } = setup()
+    callTool.mockResolvedValue(ok('a'))
+    session.receiveInput({ id: 'a', section: 's' })
+    const receiving = session.receiveResult(unreadable)
+    expect(session.state.body.kind).toBe('loading')
+    await receiving
+    expect(session.state.body).toEqual({ kind: 'ready', data: { id: 'a' } })
+    expect(callTool.mock.calls).toEqual([[{ name: 'get_item', arguments: { id: 'a', section: 's' } }]])
+  })
+
+  it.each([
+    ['読めない', () => Promise.resolve(unreadable)],
+    ['失敗した', () => Promise.reject(new Error('timeout'))],
+  ])('呼び直しても%sら、もう呼ばずに読めなかったことを示す', async (_, result) => {
+    const { session, callTool } = setup()
+    callTool.mockImplementation(result)
+    session.receiveInput({ id: 'a' })
+    await session.receiveResult(unreadable)
+    expect(session.state).toMatchObject({ body: { kind: 'unreadable' }, busy: false })
+    expect(callTool).toHaveBeenCalledTimes(1)
+  })
+
+  it('ホストがツールを呼べなければ、呼び直さずに読めなかったことを示す', async () => {
+    const { session, callTool } = setup({ canCallTool: () => false })
+    session.receiveInput({ id: 'a' })
+    await session.receiveResult(unreadable)
+    expect(session.state.body.kind).toBe('unreadable')
+    expect(callTool).not.toHaveBeenCalled()
+  })
+
+  it('ツールのエラーは、呼び直さずに文言を示す', async () => {
+    const { session, callTool } = setup()
+    session.receiveInput({ id: 'a' })
+    await session.receiveResult(failed)
+    expect(session.state.body).toEqual({ kind: 'error', message: 'Not found' })
+    expect(callTool).not.toHaveBeenCalled()
+  })
+})
+
+describe('結果が来ないとき', () => {
+  it('キャンセルされたら読み込みを終え、再読み込みできる', async () => {
+    const { session, callTool } = setup()
+    callTool.mockResolvedValue(ok('a'))
+    session.receiveInput({ id: 'a' })
+    session.receiveCancel()
+    expect(session.state.body.kind).toBe('cancelled')
+
+    await session.reload()
+    expect(session.state).toMatchObject({ body: { kind: 'ready' }, busy: false })
+  })
+
+  it('呼び直しの間にキャンセルされたら、後から届いた結果を描かない', async () => {
+    const { session, callTool } = setup()
+    callTool.mockResolvedValue(ok('a'))
+    session.receiveInput({ id: 'a' })
+    const receiving = session.receiveResult(unreadable)
+    session.receiveCancel()
+    await receiving
+    expect(session.state.body.kind).toBe('cancelled')
+  })
+
+  it('描いた後のキャンセルの通知では表示を変えない', async () => {
+    const { session } = setup()
+    await session.receiveResult(ok('a'))
+    session.receiveCancel()
+    expect(session.state.body.kind).toBe('ready')
+  })
+
+  it('初期化が終わらなければ読み込みを終える', () => {
+    const { session } = setup()
+    session.failInitialize()
+    expect(session.state).toMatchObject({ body: { kind: 'init_failed' }, busy: false })
+  })
+})
+
+describe('画面からの呼び出し', () => {
+  const opened = async () => {
+    const context = setup()
+    context.session.receiveInput({ id: 'a' })
+    await context.session.receiveResult(ok('a'))
+    return context
+  }
+
+  it('続けて開いたら、届いた順番によらず最後に頼んだものだけを描く', async () => {
+    const { session, callTool } = await opened()
+    const resolvers: Record<string, (result: ToolResult) => void> = {}
+    callTool.mockImplementation(({ arguments: args }) => new Promise((r) => (resolvers[args.id as string] = r)))
+
+    const first = session.open(callOf('b'))
+    const second = session.open(callOf('c'))
+    expect(session.state).toMatchObject({ body: { data: { id: 'a' } }, busy: true })
+    resolvers.c(ok('c'))
+    resolvers.b(ok('b'))
+    await Promise.all([first, second])
+    expect(session.state).toEqual({ body: { kind: 'ready', data: { id: 'c' } }, call: callOf('c'), busy: false })
+  })
+
+  it('再読み込みは、今出しているものを同じ引数で呼ぶ', async () => {
+    const { session, callTool } = await opened()
+    callTool.mockResolvedValue(ok('b'))
+    await session.open(callOf('b'))
+    await session.reload()
+    expect(callTool.mock.calls).toEqual([[callOf('b')], [callOf('b')]])
+  })
+
+  it('エラー・拒否のときは、表示を残して知らせる', async () => {
+    const { session, callTool } = await opened()
+    callTool.mockResolvedValueOnce(failed)
+    await session.open(callOf('b'))
+    expect(session.state).toEqual({
+      body: { kind: 'ready', data: { id: 'a' } },
+      call: callOf('a'),
+      busy: false,
+      notice: { kind: 'failed', message: 'Not found', call: callOf('b') },
+    })
+
+    callTool.mockRejectedValueOnce(new Error('denied'))
+    await session.open(callOf('b'))
+    expect(session.state).toMatchObject({ body: { kind: 'ready' }, busy: false, notice: { kind: 'rejected' } })
+  })
+
+  it.each(['a', 'b'])('再読み込みや別の対象の結果が読めなければ表示を残し、%s を再試行する', async (id) => {
+    const { session, callTool } = await opened()
+    callTool.mockResolvedValueOnce(unreadable)
+    await (id === 'a' ? session.reload() : session.open(callOf(id)))
+    expect(session.state).toEqual({
+      body: { kind: 'ready', data: { id: 'a' } },
+      call: callOf('a'),
+      busy: false,
+      notice: { kind: 'unreadable', call: callOf(id) },
+    })
+    callTool.mockResolvedValueOnce(ok(id))
+    await session.retry()
+    expect(callTool).toHaveBeenLastCalledWith(callOf(id))
+    expect(session.state).toEqual({ body: { kind: 'ready', data: { id } }, call: callOf(id), busy: false })
+  })
+
+  it('別のものを開けなかったとき、やり直すとそれを開き、再読み込みすると今出しているものを取り直す', async () => {
+    const { session, callTool } = await opened()
+    callTool.mockRejectedValueOnce(new Error('timeout'))
+    await session.open(callOf('b'))
+    callTool.mockResolvedValueOnce(ok('b'))
+    await session.retry()
+    expect(callTool).toHaveBeenLastCalledWith(callOf('b'))
+    expect(session.state).toEqual({ body: { kind: 'ready', data: { id: 'b' } }, call: callOf('b'), busy: false })
+
+    callTool.mockRejectedValueOnce(new Error('timeout'))
+    await session.open(callOf('c'))
+    callTool.mockResolvedValueOnce(ok('b'))
+    await session.reload()
+    expect(callTool).toHaveBeenLastCalledWith(callOf('b'))
+    expect(session.state.notice).toBeUndefined()
+  })
+})

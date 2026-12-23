@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: 開発
-updated: 2026-12-21
+updated: 2026-12-23
 ---
 
 # 開発
@@ -287,7 +287,7 @@ pnpm studio      # prisma studio(DB の中身をブラウザで見る)
 ```
 
 Prismaスキーマ(`prisma/schema/*.prisma`)を変えたら `pnpm generate` を実行する。
-`src/generated` はコミット対象なので、生成結果も一緒にコミットする。
+`src/generated/prisma` はコミット対象なので、生成結果も一緒にコミットする(`src/generated/mcp-apps` は[ビルドで作る](#mcp-apps-の画面)のでコミットしない)。
 
 ## ビルド
 
@@ -295,14 +295,32 @@ Prismaスキーマ(`prisma/schema/*.prisma`)を変えたら `pnpm generate` を�
 pnpm build
 ```
 
-`next build`(`output: 'standalone'`)の後に`scripts/patch-standalone.mjs`が走り、`.next/standalone`を次のように直す。`scripts/test-standalone.sh`と Docker イメージはどちらもこの成果物を使う。
+最初に`pnpm build:mcp-apps`が[AI クライアント向けの画面](#mcp-apps-の画面)を作り、`next build`(`output: 'standalone'`)の後に`scripts/patch-standalone.mjs`が走って、`.next/standalone`を次のように直す。`scripts/test-standalone.sh`と Docker イメージはどちらもこの成果物を使う。
 
 - `@swc/helpers`の`esm/`を補完する。Turbopack のファイルトレースが`cjs/`しか同梱しないのに対し、Node は`module-sync`条件で`esm/`を解決するため、補完しないと`node server.js`が`MODULE_NOT_FOUND`で起動しない
-- `.next/standalone/src`を削除する。`src/lib/command/command-catalog.ts`の環境変数由来のパスを使う fs 呼び出しをトレースが解決できず、実行時に不要な`src/lib/command`の .ts を同梱してしまうため(instrumentation のトレースには`outputFileTracingExcludes`が効かない)
+- `.next/standalone/src`を、`src/generated/mcp-apps`だけ残して削除する。`src/lib/command/command-catalog.ts`の環境変数由来のパスを使う fs 呼び出しをトレースが解決できず、実行時に不要な`src/lib/command`の .ts を同梱してしまうため(instrumentation のトレースには`outputFileTracingExcludes`が効かない)
 
 standalone ビルドでは `web-push` がサーバーチャンクへバンドルされ、`node_modules` に実体が残らない。そのため
 イメージ内では `require('web-push')` が `MODULE_NOT_FOUND` になり、`generateVAPIDKeys()` を使えない
 (導入手順では `node:crypto` のワンライナーで VAPID 鍵を生成している。[notifications.md](../admin/notifications.md#vapid-鍵の用意))。
+
+### MCP Apps の画面
+
+AI クライアントのチャットの中に出す画面([仕組み](mcp-server-internals.md#画面の配信mcp-apps))は、Next.js とは別に vite で作る。
+
+```sh
+pnpm build:mcp-apps  # src/mcp-apps/<画面>/ を 1 ファイルの HTML にまとめ、src/generated/mcp-apps/ へ出す
+```
+
+- `pnpm build` では自動で作る。`pnpm dev` では作らないので、画面を試すときに手動で実行し、開発サーバーを起動し直す(HTML はプロセスで 1 回だけ読む)。
+  作っていなくても開発サーバーは動き、画面が出ないだけになる(ログに `mcp apps not loaded`)
+- 画面を足すときは `src/mcp-apps/` にフォルダを作り、`src/lib/mcp/mcp-apps.ts` の `MCP_APP_VIEWS` にも名前を足す
+- 実行時に HTML をファイルとして読むので、`next.config.ts` の `outputFileTracingIncludes` で standalone に含めている。
+  揃っていなければ `scripts/patch-standalone.mjs` がビルドを失敗させる
+- 判断のロジックは DOM に依存しないファイルに分け、`tests/mcp-apps/` でテストする
+- 画面の表示は、対応クライアント(VS Code は `http://localhost:3000/api/mcp` にそのままつなげる)か、
+  ext-apps の [basic-host](https://github.com/modelcontextprotocol/ext-apps/tree/main/examples/basic-host) で確かめる。
+  幅 320px、ライト / ダーク、ja / en も見る
 
 ## テスト・Lint
 
@@ -313,6 +331,7 @@ standalone ビルドでは `web-push` がサーバーチャンクへバンドル
 | `tests/lib/`        | `src/lib/` のテスト。サブフォルダ構成とファイル名は `src/lib/` に揃える          |
 | `tests/app/`        | Route Handler など `src/app/` のテスト                                           |
 | `tests/components/` | `src/components/` のテスト。サブフォルダ構成は `src/components/` に揃える        |
+| `tests/mcp-apps/`   | `src/mcp-apps/`(AI クライアント向けの画面)のロジックのテスト                     |
 | `tests/scripts/`    | `scripts/` の運用ツールのテスト                                                  |
 | `tests/helpers/`    | 共通ヘルパー(Prisma のモック、MCP クライアントの接続、`ResourceAuth` の偽データ) |
 
@@ -332,7 +351,7 @@ pnpm prettier    # 整形
 ```
 
 `.github/workflows/ci.yml` では `pnpm lint` → `pnpm typecheck` → `pnpm test` → `pnpm build` の順で実行している
-(型が壊れた状態でテストを流しても情報が増えないため)。`src/generated` はコミット済みなので
+(型が壊れた状態でテストを流しても情報が増えないため)。`src/generated/prisma` はコミット済みなので
 `prisma generate` は要らない。Build はイメージと同じダミー値(`docker/dummy-secrets/`)を環境変数に入れて
 standalone 出力まで通し、リリース時のビルド失敗を PR の時点で拾う。
 

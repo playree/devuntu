@@ -1,0 +1,149 @@
+/* 色・文字・角丸はホストの変数を使い、無ければ Devuntu の配色にする */
+:root {
+  color-scheme: light dark;
+  --bg: var(--color-background-primary, light-dark(#fff, #1c1917));
+  --bg-sub: var(--color-background-secondary, light-dark(#f5f5f4, #292524));
+  --fg: var(--color-text-primary, light-dark(#1c1917, #fafaf9));
+  --muted: var(--color-text-secondary, light-dark(#78716c, #a8a29e));
+  --border: var(--color-border-primary, light-dark(#e7e5e4, #44403c));
+  --accent: var(--color-text-info, light-dark(#2563eb, #60a5fa));
+  --danger: var(--color-text-danger, light-dark(#dc2626, #f87171));
+  --danger-bg: var(--color-background-danger, light-dark(#fef2f2, #450a0a));
+  --radius: var(--border-radius-md, 8px);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 14px/1.5 var(--font-sans, system-ui, sans-serif);
+  overflow-wrap: anywhere;
+}
+
+#app {
+  overflow-y: auto;
+}
+
+header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+}
+
+main {
+  padding: 12px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  background: url('./icon.webp') center / contain no-repeat;
+}
+
+.space {
+  flex: 1;
+}
+
+.action {
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-sub);
+  color: var(--fg);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.glyph {
+  margin-right: 4px;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  text-align: left;
+}
+
+.url {
+  user-select: all;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.notice {
+  padding: 8px 12px;
+  background: var(--danger-bg);
+  color: var(--danger);
+  white-space: pre-wrap;
+}
+
+.message {
+  padding: 16px 0;
+  text-align: center;
+  white-space: pre-wrap;
+}
+
+.message p {
+  margin: 0 0 4px;
+}
+
+.image {
+  display: inline-block;
+  max-width: 100%;
+  padding: 8px 12px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+}
+
+.image.loaded {
+  padding: 0;
+  border: 0;
+}
+
+.image img {
+  display: block;
+  max-width: 100%;
+}
+
+@media (max-width: 400px) {
+  .wide {
+    display: none;
+  }
+
+  .glyph {
+    margin-right: 0;
+  }
+}
