@@ -16,7 +16,7 @@ export type ViewBody<T> =
   | { kind: 'init_failed' }
 
 /** 画面からの呼び出しの失敗。今の表示を残したまま上部に出す */
-export type Failure = { kind: 'rejected' } | { kind: 'failed'; message: string }
+export type Failure = { kind: 'unreadable' } | { kind: 'rejected' } | { kind: 'failed'; message: string }
 
 /** `call` は失敗した呼び出し。今出しているものとは別のものを開こうとしていることがある */
 export type Notice = Failure & { call: ToolCall }
@@ -78,11 +78,13 @@ export const createSession = <T>({
         return
       }
       // 開いているものがあるときのエラーは、表示を残して知らせる
-      set(
-        body.kind === 'error' && state.body.kind === 'ready'
-          ? { ...state, busy: false, notice: { kind: 'failed', message: body.message, call } }
-          : { body, call, busy: false },
-      )
+      if (state.body.kind === 'ready' && (body.kind === 'error' || body.kind === 'unreadable')) {
+        const notice: Notice =
+          body.kind === 'error' ? { kind: 'failed', message: body.message, call } : { kind: 'unreadable', call }
+        set({ ...state, busy: false, notice })
+        return
+      }
+      set({ body, call, busy: false })
     } catch (error) {
       if (id === latest) {
         set({ ...state, busy: false, notice: { ...toFailure(error), call } })

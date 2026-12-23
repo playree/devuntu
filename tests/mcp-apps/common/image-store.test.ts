@@ -1,4 +1,4 @@
-import { createImageStore } from '@/mcp-apps/common/image-store'
+import { createImageStore, imageTargetOf } from '@/mcp-apps/common/image-store'
 import { describe, expect, it, vi } from 'vitest'
 
 /** 待っている取得を、テストから 1 件ずつ終わらせる */
@@ -43,6 +43,25 @@ describe('createImageStore', () => {
     void store.load('k10')
     expect(fetchImage).toHaveBeenCalledTimes(11)
     expect(store.autoLoad('other', 't2')).toBeDefined()
+  })
+
+  it('同じページの別の節でも自動取得の上限を共有する', async () => {
+    const { store, finish, fetchImage } = setup()
+    const first = { ref: 'DOC/1', section: '概要' }
+    const second = { ref: 'DOC/1', section: '手順' }
+    for (const key of keys(10)) {
+      store.autoLoad(key, imageTargetOf(first))
+      await finish(key)
+    }
+    store.switchTo(imageTargetOf(second))
+    expect(store.autoLoad('next', imageTargetOf(second))).toBeUndefined()
+    expect(fetchImage).toHaveBeenCalledTimes(10)
+    expect(store.autoLoad('next', imageTargetOf({ ref: 'DOC/2' }))).toBeDefined()
+    await finish('next')
+  })
+
+  it('チケットは表示 ID で集計する', () => {
+    expect(imageTargetOf({ displayId: 'ABC-1' })).toBe('ABC-1')
   })
 
   it('同じ画像は、読んでいる途中でも読み終えた後でも取り直さず、枚数にも数えない', async () => {

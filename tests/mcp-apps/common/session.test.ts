@@ -156,6 +156,22 @@ describe('画面からの呼び出し', () => {
     expect(session.state).toMatchObject({ body: { kind: 'ready' }, busy: false, notice: { kind: 'rejected' } })
   })
 
+  it.each(['a', 'b'])('再読み込みや別の対象の結果が読めなければ表示を残し、%s を再試行する', async (id) => {
+    const { session, callTool } = await opened()
+    callTool.mockResolvedValueOnce(unreadable)
+    await (id === 'a' ? session.reload() : session.open(callOf(id)))
+    expect(session.state).toEqual({
+      body: { kind: 'ready', data: { id: 'a' } },
+      call: callOf('a'),
+      busy: false,
+      notice: { kind: 'unreadable', call: callOf(id) },
+    })
+    callTool.mockResolvedValueOnce(ok(id))
+    await session.retry()
+    expect(callTool).toHaveBeenLastCalledWith(callOf(id))
+    expect(session.state).toEqual({ body: { kind: 'ready', data: { id } }, call: callOf(id), busy: false })
+  })
+
   it('別のものを開けなかったとき、やり直すとそれを開き、再読み込みすると今出しているものを取り直す', async () => {
     const { session, callTool } = await opened()
     callTool.mockRejectedValueOnce(new Error('timeout'))

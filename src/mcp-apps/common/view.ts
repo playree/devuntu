@@ -10,7 +10,7 @@ import {
 } from '@modelcontextprotocol/ext-apps'
 import { button, el } from './dom'
 import { createImage } from './image'
-import { createImageStore } from './image-store'
+import { createImageStore, imageTargetOf, type ImageTarget } from './image-store'
 import { createSession, type Failure, type ToolCall, type ViewState } from './session'
 import './style.css'
 import { langOf, textOf, type Lang, type TextKey } from './text'
@@ -48,7 +48,7 @@ export type ViewDefinition<T> = {
   render: (data: T, context: ViewContext) => Node
 }
 
-export const startView = async <T>(view: ViewDefinition<T>): Promise<void> => {
+export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>): Promise<void> => {
   const root = document.getElementById('app') as HTMLElement
   const origin = document.documentElement.dataset.origin as string
   const app = new App(APP_INFO, {}, { autoResize: true })
@@ -74,7 +74,7 @@ export const startView = async <T>(view: ViewDefinition<T>): Promise<void> => {
     return url
   })
 
-  const targetOf = ({ call }: ViewState<T>) => JSON.stringify(call) ?? ''
+  const targetOf = ({ body }: ViewState<T>) => (body.kind === 'ready' ? imageTargetOf(body.data) : '')
 
   const contextOf = (state: ViewState<T>): ViewContext => {
     const lang = langOf(hostContext.locale ?? navigator.language)
@@ -115,7 +115,7 @@ export const startView = async <T>(view: ViewDefinition<T>): Promise<void> => {
   }
 
   const noticeText = (notice: Failure, { text }: ViewContext) =>
-    notice.kind === 'rejected' ? text('rejected') : [text('failed'), notice.message].filter(Boolean).join('\n')
+    notice.kind === 'failed' ? [text('failed'), notice.message].filter(Boolean).join('\n') : text(notice.kind)
 
   const bodyOf = ({ body, call }: ViewState<T>, context: ViewContext, url: string): Node => {
     const { text } = context

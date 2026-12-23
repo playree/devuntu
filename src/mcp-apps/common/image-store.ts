@@ -4,6 +4,16 @@
  * `get_image` は利用者ごとに 1 分 30 回までで、AI からの呼び出しと共有する。画面が使い切らないよう、
  * 同時の数と、開いているもの(チケット・ページ)ごとの自動の読み込みを絞る
  */
+export type ImageTarget = { displayId: string } | { ref: string } | readonly unknown[]
+
+/** 同じページの別の節や、別の引数で開いた同じチケットでも自動取得の上限を共有する */
+export const imageTargetOf = (data: ImageTarget): string => {
+  if ('ref' in data) {
+    return data.ref
+  }
+  return 'displayId' in data ? data.displayId : ''
+}
+
 const CONCURRENCY = 3
 const AUTO_LIMIT = 10
 
