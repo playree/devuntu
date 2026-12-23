@@ -117,7 +117,7 @@ summary {
 
 /* 先頭 12 行(行の高さ 1.5)。card.ts の FOLD_EM と揃える */
 .fold {
-  overflow: hidden;
+  overflow: clip;
   max-height: 18em;
 }
 

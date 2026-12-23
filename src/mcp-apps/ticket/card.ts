@@ -52,6 +52,16 @@ const foldable = (key: string, content: HTMLElement, { text }: ViewContext): HTM
   // 開いていたものを畳んだ高さで作ると、描き直しのたびに読んでいた位置が失われる
   show(opened.has(key))
   toggle.hidden = !opened.has(key)
+  box.addEventListener('focusin', ({ target }) => {
+    if (opened.has(key) || !(target instanceof HTMLElement)) {
+      return
+    }
+    if (target.getBoundingClientRect().bottom > box.getBoundingClientRect().bottom) {
+      setOpened(key, true)
+      update()
+      target.scrollIntoView({ block: 'center', inline: 'nearest' })
+    }
+  })
   // 画面に入れるまで高さが分からず、画像が後から入って伸びることもある
   new ResizeObserver(update).observe(content)
   return el('div', {}, box, toggle)

@@ -169,6 +169,7 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
 
   /** 前に描いたもの */
   let drawn = ''
+  let shownNotice: ViewState<T>['notice']
 
   const draw = (state: ViewState<T>) => {
     const target = targetOf(state)
@@ -218,11 +219,12 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
         : []),
       el('main', {}, bodyOf(state, context, url)),
     )
-    if (target !== drawn) {
-      // 別のものを開いたときに、前のものを読んでいた位置から始めない
+    // 失敗時は元の内容が残るので、上部のエラーと再試行ボタンが見える位置に戻す
+    if (target !== drawn || (notice && notice !== shownNotice)) {
       root.scrollTop = 0
-      drawn = target
     }
+    drawn = target
+    shownNotice = notice
   }
 
   const applyContext = (context: McpUiHostContext) => {
