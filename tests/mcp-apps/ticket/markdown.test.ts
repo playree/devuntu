@@ -1,0 +1,165 @@
+/** チケットの本文とコメントの Markdown。書かれた HTML やスクリプトは、文字以外のものにならない */
+
+import { parseMarkdown, type MarkdownNode } from '@/mcp-apps/ticket/markdown'
+import { describe, expect, it } from 'vitest'
+
+const ORIGIN = 'https://devuntu.example.com'
+
+const parse = (source: string) => parseMarkdown(source, ORIGIN)
+
+const flatten = (nodes: MarkdownNode[]): MarkdownNode[] =>
+  nodes.flatMap((node) =>
+    typeof node === 'object' && node.type === 'element' ? [node, ...flatten(node.children)] : [node],
+  )
+
+/** 木を `p(…)` の形の文字にする */
+const show = (nodes: MarkdownNode[]): string =>
+  nodes
+    .map((node) => {
+      if (typeof node === 'string') {
+        return node
+      }
+      switch (node.type) {
+        case 'link':
+          return `link(${node.label}|${node.url})`
+        case 'image':
+          return `image(${node.alt}|${node.url})`
+        case 'element':
+          return `${node.tag}(${show(node.children)})`
+      }
+    })
+    .join('')
+
+const textOf = (nodes: MarkdownNode[]) =>
+  flatten(nodes)
+    .filter((node) => typeof node === 'string')
+    .join('')
+
+describe('描く書式', () => {
+  it.each([
+    ['見出し', '# a\n\n### b', 'h2(a)h4(b)'],
+    ['強調とコード', '**a** *b* `c`', 'p(strong(a) em(b) code(c))'],
+    ['リスト', '- a\n  - b\n- c', 'ul(li(p(a)ul(li(p(b))))li(p(c)))'],
+    ['引用', '> a', 'blockquote(p(a))'],
+    ['コード', '```mermaid\ngraph TD\n```', 'pre(code(graph TD))'],
+    ['表', '| a | b |\n|---|---|\n| 1 | **2** |', 'table(tr(th(a)th(b))tr(td(1)td(strong(2))))'],
+    ['区切り線と改行', 'a  \nb\n\n---', 'p(abr()b)hr()'],
+    ['リンク', '[**a** b](https://example.com/x)', 'p(link(a b|https://example.com/x))'],
+    ['相対リンク', '[a](/t/ABC-1)', `p(link(a|${ORIGIN}/t/ABC-1))`],
+    ['参照リンク', '[a][x]\n\n[x]: https://example.com/x', 'p(link(a|https://example.com/x))'],
+    ['画像', '![a](/api/upload/k.webp)', `p(image(a|${ORIGIN}/api/upload/k.webp))`],
+    ['画像のリンク', '[![a](/i.png)](https://example.com/)', `p(image(a|${ORIGIN}/i.png)link(a|https://example.com/))`],
+    [
+      '文字のまま出すもの',
+      '~~a~~ @[a@example.com] ABC-1\n\n- [x] b',
+      'p(~~a~~ @[a@example.com] ABC-1)ul(li(p([x] b)))',
+    ],
+    ['脚注', 'a[^1]です\n\n[^1]: 詳細は別紙。', 'p(a[^1]です)p([^1]: 詳細は別紙。)'],
+    [
+      '大きさを変えた画像(行の中)',
+      'a <img height="10" width="20" alt="b" src="/api/upload/k.webp" /> c',
+      `p(a image(b|${ORIGIN}/api/upload/k.webp) c)`,
+    ],
+    [
+      '大きさを変えた画像(行全体)',
+      '<img height="10" src="/a.webp" />\n<img src="/b.webp" />',
+      `p(image(|${ORIGIN}/a.webp)image(|${ORIGIN}/b.webp))`,
+    ],
+  ])('%s', (_, source, expected) => {
+    expect(show(parse(source))).toBe(expected)
+  })
+
+  it('番号付きリストの始まりの番号を保つ', () => {
+    expect(parse('3. a')).toMatchObject([{ tag: 'ol', start: 3 }])
+  })
+})
+
+describe('HTML とスクリプト', () => {
+  it.each([
+    ['ブロックの script', '<script>alert(1)</script>'],
+    ['行の中の img', 'a <img src=x onerror=alert(1)> b'],
+    ['iframe', '<iframe src="javascript:alert(1)"></iframe>'],
+    ['svg', '<svg onload=alert(1)>'],
+    ['a', 'a <a href="javascript:alert(1)">b</a>'],
+    ['style', '<style>body{display:none}</style>'],
+    ['コメント', '<!-- a -->'],
+    ['読めない場所の img', '<img src="javascript:alert(1)">'],
+    ['属性の値に紛れた src', '<img alt=" src=x " onerror="alert(1)">'],
+    ['ほかの要素の混ざった img', '<div><img src="/a.webp"></div>'],
+  ])('%s は書かれた文字のまま出す', (_, source) => {
+    for (const markdown of [source, `> ${source}`, `- ${source}`]) {
+      const nodes = parse(markdown)
+      expect(textOf(nodes)).toBe(source)
+      const tags = flatten(nodes).flatMap((node) =>
+        typeof node === 'string' ? [] : node.type === 'element' ? node.tag : node.type,
+      )
+      expect(tags.every((tag) => ['p', 'blockquote', 'ul', 'li'].includes(tag))).toBe(true)
+    }
+  })
+
+  it('表の中の HTML も文字のまま出す', () => {
+    expect(show(parse('| <b onclick=alert(1)>a</b> |\n|---|'))).toBe('table(tr(th(<b onclick=alert(1)>a</b>)))')
+  })
+
+  it.each([
+    '[a](javascript:alert(1))',
+    '[a](JaVaScRiPt:alert(1))',
+    '[a](&#106;avascript:alert(1))',
+    '[a](java&Tab;script:alert(1))',
+    '[a](<\x01javascript:alert(1)>)',
+    '[a](data:text/html,<script>alert(1)</script>)',
+    '[a](vbscript:x)',
+    '[a](file:///etc/passwd)',
+    '[a][x]\n\n[x]: javascript:alert(1)',
+    '<javascript:alert(1)>',
+    '![a](javascript:alert(1))',
+    '![a](data:image/svg+xml,<svg/onload=alert(1)>)',
+    '![a][x]\n\n[x]: javascript:alert(1)',
+    '[![a](javascript:alert(1))](javascript:alert(1))',
+  ])('%j は、リンクにも画像にもならない', (source) => {
+    const nodes = flatten(parse(source))
+    expect(nodes.filter((node) => typeof node !== 'string' && node.type !== 'element')).toEqual([])
+    expect(textOf(nodes)).toContain('a')
+  })
+})
+
+describe('極端な本文', () => {
+  it.each([
+    ['引用', '>'.repeat(5000) + ' a'],
+    ['リスト', '- '.repeat(1000) + 'a'],
+    ['強調', '*a '.repeat(1000) + 'b' + '*'.repeat(1000)],
+    ['角括弧', '['.repeat(2000) + 'a'],
+  ])('%s の深い入れ子でも落ちず、文字が残る', (_, source) => {
+    expect(textOf(parse(source))).toContain('a')
+  })
+
+  it('深すぎるところは、書かれた文字のまま出す', () => {
+    const nodes = parse('>'.repeat(100) + ' **a**')
+    expect(flatten(nodes).filter((node) => typeof node !== 'string' && node.type === 'element')).toHaveLength(41)
+    expect(textOf(nodes)).toMatch(/^>+ \*\*a\*\*$/)
+  })
+
+  it('img の src と alt のほかの属性は捨てる', () => {
+    expect(parse('<img src="/a.webp" onerror="alert(1)" style="position:fixed">')).toEqual([
+      { type: 'element', tag: 'p', children: [{ type: 'image', url: `${ORIGIN}/a.webp`, alt: '' }] },
+    ])
+  })
+
+  it.each([
+    ['リスト', '- '.repeat(20000)],
+    ['引用', '> '.repeat(20000)],
+    ['番号付きリスト', '1. '.repeat(13000)],
+    ['強調', '*a '.repeat(13000)],
+    ['角括弧', '[a '.repeat(13000)],
+    ['上限に近い入れ子の行', ('> '.repeat(95) + 'a\n').repeat(200)],
+    ['上限に近い強調', ('*a '.repeat(490) + 'b*'.repeat(490) + '\n\n').repeat(16)],
+    ['空白と img', '<img ' + ' '.repeat(39000)],
+  ])('上限(4 万文字)いっぱいの %s でも、固まらない', (_, source) => {
+    // 固まればテストの制限時間(5 秒)で失敗する
+    expect(parse(source).length).toBeGreaterThan(0)
+  })
+
+  it('空の本文は何も出さない', () => {
+    expect(parse('')).toEqual([])
+  })
+})

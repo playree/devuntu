@@ -33,6 +33,9 @@ export type McpApps = Readonly<Record<McpAppView, McpApp>>
  */
 export const MCP_APP_CALLABLE_TOOLS: readonly string[] = ['get_ticket', 'search_tickets', 'get_wiki_page', 'get_image']
 
+/** ツールの結果を表示する画面。ここに無いツールの結果には画面を出さない */
+export const MCP_APP_TOOL_VIEWS: Readonly<Record<string, McpAppView | undefined>> = { get_ticket: 'ticket' }
+
 /** HTML の中の、Devuntu のオリジンに置き換える文字。イメージのビルド時の `BETTER_AUTH_URL` はダミーなので実行時に埋める */
 const ORIGIN_PLACEHOLDER = '__DEVUNTU_ORIGIN__'
 
@@ -79,23 +82,19 @@ export const mcpAppsExtension = (): ServerExtension => ({
 })
 
 /**
- * 以降に `registerTool` で登録するツールすべてに、画面への公開範囲を付ける。
+ * 以降に `registerTool` で登録するツールすべてに、画面への公開範囲と、結果を表示する画面の URI を付ける。
  * `guardMcpToolErrors` と同じく、生成直後に一度だけ呼ぶ
  */
-export const applyMcpAppToolMeta = (server: McpServer): void => {
+export const applyMcpAppToolMeta = (server: McpServer, apps: McpApps): void => {
   const register = server.registerTool.bind(server)
-  server.registerTool = ((name: string, config: { _meta?: Record<string, unknown> }, cb: unknown) =>
-    register(
-      name,
-      {
-        ...config,
-        _meta: {
-          ...config._meta,
-          ui: { visibility: MCP_APP_CALLABLE_TOOLS.includes(name) ? ['model', 'app'] : ['model'] },
-        },
-      } as never,
-      cb as never,
-    )) as McpServer['registerTool']
+  server.registerTool = ((name: string, config: { _meta?: Record<string, unknown> }, cb: unknown) => {
+    const view = MCP_APP_TOOL_VIEWS[name]
+    const ui = {
+      ...(view ? { resourceUri: apps[view].uri } : {}),
+      visibility: MCP_APP_CALLABLE_TOOLS.includes(name) ? ['model', 'app'] : ['model'],
+    }
+    return register(name, { ...config, _meta: { ...config._meta, ui } } as never, cb as never)
+  }) as McpServer['registerTool']
 }
 
 /**

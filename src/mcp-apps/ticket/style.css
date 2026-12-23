@@ -1,0 +1,229 @@
+article > section + section {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+h2 {
+  margin: 0 0 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+}
+
+.row > * {
+  min-width: 0;
+}
+
+/* 長い件名が Chip の下へ回らないようにする */
+.row.related {
+  flex-wrap: nowrap;
+  align-items: baseline;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rows > li + li {
+  margin-top: 4px;
+}
+
+.comments > li + li {
+  margin-top: 8px;
+}
+
+.chip {
+  --chip: var(--muted);
+
+  flex: none;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--chip) 15%, transparent);
+  color: var(--chip);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.chip.accent {
+  --chip: var(--accent);
+}
+
+.chip.warning {
+  --chip: var(--color-text-warning, light-dark(#b45309, #fbbf24));
+}
+
+.chip.success {
+  --chip: var(--color-text-success, light-dark(#15803d, #4ade80));
+}
+
+.chip.danger {
+  --chip: var(--danger);
+}
+
+.overdue {
+  color: var(--danger);
+}
+
+.criterion {
+  display: flex;
+  gap: 6px;
+}
+
+.criterion > div {
+  min-width: 0;
+}
+
+.check {
+  flex: none;
+  color: var(--muted);
+}
+
+.check.checked {
+  color: var(--color-text-success, light-dark(#15803d, #4ade80));
+}
+
+.evidence {
+  white-space: pre-wrap;
+}
+
+summary {
+  cursor: pointer;
+}
+
+.criterion summary {
+  color: var(--muted);
+}
+
+.comments summary > * {
+  margin-right: 8px;
+}
+
+/* 先頭 12 行(行の高さ 1.5)。card.ts の FOLD_EM と揃える */
+.fold {
+  overflow: hidden;
+  max-height: 18em;
+}
+
+.fold.open {
+  max-height: none;
+}
+
+/* 中身の余白を高さに含める(畳むかどうかを高さで決めるため) */
+.markdown {
+  display: flow-root;
+}
+
+.markdown > :first-child {
+  margin-top: 0;
+}
+
+.markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.markdown :is(p, ul, ol, pre, blockquote, div) {
+  margin: 0 0 8px;
+}
+
+/* 段落の中の改行は、Devuntu の画面と同じく改行として出す */
+.markdown p {
+  white-space: pre-wrap;
+}
+
+.markdown li > :is(p, ul, ol) {
+  margin-bottom: 0;
+}
+
+.markdown :is(ul, ol) {
+  padding-left: 24px;
+}
+
+/* コメントは一覧(ul)の中に描くので、行頭の記号が一段深いものにならないようにする */
+.markdown ul {
+  list-style: disc;
+}
+
+.markdown ul ul {
+  list-style: circle;
+}
+
+.markdown :is(h2, h3, h4, h5, h6) {
+  margin: 12px 0 4px;
+  color: var(--fg);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.markdown h2 {
+  font-size: 16px;
+}
+
+.markdown h3 {
+  font-size: 15px;
+}
+
+.markdown hr {
+  margin: 12px 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+.markdown blockquote {
+  padding-left: 12px;
+  border-left: 3px solid var(--border);
+  color: var(--muted);
+}
+
+.markdown code {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--bg-sub);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 12px;
+}
+
+.markdown pre {
+  overflow-x: auto;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  background: var(--bg-sub);
+}
+
+.markdown pre code {
+  padding: 0;
+  background: none;
+}
+
+.table {
+  overflow-x: auto;
+}
+
+.markdown table {
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.markdown :is(th, td) {
+  min-width: 80px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}

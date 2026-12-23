@@ -68,7 +68,7 @@ describe('ツールの公開範囲', () => {
 
     expect([...MCP_APP_CALLABLE_TOOLS].sort()).toEqual(callable)
     for (const { name, _meta } of tools) {
-      expect(_meta?.ui, name).toEqual({ visibility: callable.includes(name) ? ['model', 'app'] : ['model'] })
+      expect(_meta?.ui, name).toMatchObject({ visibility: callable.includes(name) ? ['model', 'app'] : ['model'] })
     }
     expect(
       tools
@@ -85,7 +85,18 @@ describe('ツールの公開範囲', () => {
     }
   })
 
-  it('公開範囲のほかは、画面無しのときとツールの定義が変わらない', async () => {
+  it('結果を表示する画面の URI は、中身のある画面のツールにだけ付き、今の HTML を指す', async () => {
+    const client = await connect()
+    const { tools } = await client.listTools()
+    const uris = tools.flatMap(({ name, _meta }) => {
+      const uri = (_meta?.ui as { resourceUri?: string }).resourceUri
+      return uri === undefined ? [] : [[name, uri]]
+    })
+    expect(uris).toEqual([['get_ticket', apps.ticket.uri]])
+    expect((await client.readResource({ uri: apps.ticket.uri })).contents[0]).toMatchObject({ text: apps.ticket.html })
+  })
+
+  it('_meta のほかは、画面無しのときとツールの定義が変わらない', async () => {
     const withApps = (await (await connect()).listTools()).tools
     const without = (await (await connect(oauthAuth(), { apps: undefined })).listTools()).tools
 
