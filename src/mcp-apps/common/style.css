@@ -40,6 +40,10 @@ header {
   background: var(--bg);
 }
 
+header strong {
+  white-space: nowrap;
+}
+
 main {
   padding: 12px;
 }

@@ -32,8 +32,10 @@ export type ViewContext = {
   /** 画面の中で別のチケット・ページを開けるか。開けないホストでは `link` で Devuntu を開く */
   canCallTool: boolean
   open: (call: ToolCall) => void
-  /** ホストに頼んで開くリンク。頼めないホストや、開けなかったときは、選んでコピーできる URL を出す */
+  /** ホストに頼んで開くリンク。頼めないホストや、開けなかったときは、文字の後に選んでコピーできる URL を出す */
   link: (href: string, label: string, className?: string) => HTMLElement
+  /** `link` と同じだが、頼めないときは URL だけを出す(文字がリンク先を表さない「開く」など) */
+  urlLink: (href: string, label: string, className?: string) => HTMLElement
   /** 本文の画像。画面に入ったら `get_image` で読む */
   image: (src: string, alt: string) => HTMLElement
 }
@@ -81,28 +83,31 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
     const canCallTool = Boolean(app.getHostCapabilities()?.serverTools)
     const text = (key: TextKey) => textOf(lang, key)
 
-    const link: ViewContext['link'] = (href, label, className) => {
-      const url = toHttpUrl(href, origin)
-      if (!url) {
-        return el('span', { class: className }, label)
-      }
-      const plainUrl = () => el('span', { class: 'url' }, url)
-      if (!app.getHostCapabilities()?.openLinks) {
-        return plainUrl()
-      }
-      const open = async () => {
-        // ホストは、開くのを断ったときも例外にせず isError で返すことがある
-        const opened = await app.openLink({ url }).then(
-          ({ isError }) => !isError,
-          () => false,
-        )
-        if (!opened) {
-          element.replaceWith(plainUrl())
+    const linkOr =
+      (plain: (url: string, label: string) => HTMLElement): ViewContext['link'] =>
+      (href, label, className) => {
+        const url = toHttpUrl(href, origin)
+        if (!url) {
+          return el('span', { class: className }, label)
         }
+        if (!app.getHostCapabilities()?.openLinks) {
+          return plain(url, label)
+        }
+        const open = async () => {
+          // ホストは、開くのを断ったときも例外にせず isError で返すことがある
+          const opened = await app.openLink({ url }).then(
+            ({ isError }) => !isError,
+            () => false,
+          )
+          if (!opened) {
+            element.replaceWith(plain(url, label))
+          }
+        }
+        const element = button({ class: className ?? 'link', title: url }, () => void open(), label)
+        return element
       }
-      const element = button({ class: className ?? 'link', title: url }, () => void open(), label)
-      return element
-    }
+    const plainUrl = (url: string) => el('span', { class: 'url' }, url)
+    const link = linkOr((url, label) => (label === url ? plainUrl(url) : el('span', {}, label, ' ', plainUrl(url))))
 
     return {
       lang,
@@ -113,6 +118,7 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
       canCallTool,
       open: (next) => void session.open(next),
       link,
+      urlLink: linkOr(plainUrl),
       image: (src, alt) =>
         createImage({
           src,
@@ -161,8 +167,13 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
     }
   }
 
+  /** 前に描いたもの */
+  let drawn = ''
+  let shownNotice: ViewState<T>['notice']
+
   const draw = (state: ViewState<T>) => {
-    images.switchTo(targetOf(state))
+    const target = targetOf(state)
+    images.switchTo(target)
     const context = contextOf(state)
     const { text } = context
     const { body, call, busy, notice } = state
@@ -194,7 +205,7 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
         el('strong', {}, text(view.title(data, call))),
         el('span', { class: 'space' }),
         reload,
-        body.kind === 'init_failed' ? undefined : context.link(url, text('open'), 'action'),
+        body.kind === 'init_failed' ? undefined : context.urlLink(url, text('open'), 'action'),
       ),
       ...(notice
         ? [
@@ -208,6 +219,12 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
         : []),
       el('main', {}, bodyOf(state, context, url)),
     )
+    // 失敗時は元の内容が残るので、上部のエラーと再試行ボタンが見える位置に戻す
+    if (target !== drawn || (notice && notice !== shownNotice)) {
+      root.scrollTop = 0
+    }
+    drawn = target
+    shownNotice = notice
   }
 
   const applyContext = (context: McpUiHostContext) => {

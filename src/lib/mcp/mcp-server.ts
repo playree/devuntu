@@ -94,7 +94,7 @@ export const createDevuntuMcpServer = (
   guardMcpToolErrors(server)
   opts?.skills?.attach(server)
   if (apps) {
-    applyMcpAppToolMeta(server)
+    applyMcpAppToolMeta(server, apps)
     registerMcpAppResources(server, apps)
   }
 

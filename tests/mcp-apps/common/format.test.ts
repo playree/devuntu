@@ -1,10 +1,10 @@
 /** 画面の日時・文言の言語・URL */
 
-import { dayformat } from '@/lib/day'
-import { formatDateTime } from '@/mcp-apps/common/format'
+import { dayformat, isDateOnlyOverdue } from '@/lib/day'
+import { formatDate, formatDateTime, isOverdue } from '@/mcp-apps/common/format'
 import { langOf } from '@/mcp-apps/common/text'
 import { toHttpUrl, uploadKeyOf, urlOfCall } from '@/mcp-apps/common/url'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const ORIGIN = 'https://devuntu.example.com'
 const KEY = '01a29bf0-7db1-7460-8c14-99a4c769c6f8.webp'
@@ -19,6 +19,33 @@ describe('formatDateTime', () => {
   it('空・不正な値は - にし、知らないタイムゾーンでも落ちない', () => {
     expect([null, undefined, '', 'x'].map((value) => formatDateTime(value))).toEqual(['-', '-', '-', '-'])
     expect(formatDateTime('2026-12-22T15:00:00.000Z', 'Unknown/Zone')).toMatch(/^2026-12-2\d \d\d:\d\d$/)
+  })
+})
+
+describe('formatDate / isOverdue', () => {
+  beforeEach(() => {
+    // 東京では 23 日、ニューヨークでは 22 日
+    vi.useFakeTimers({ now: new Date('2026-12-22T16:00:00.000Z') })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('期日は UTC の日付のまま出し、空・不正な値は - にする', () => {
+    expect(formatDate('2026-12-22T00:00:00.000Z')).toBe('2026-12-22')
+    expect([null, undefined, '', 'x'].map(formatDate)).toEqual(['-', '-', '-', '-'])
+  })
+
+  it('タイムゾーンの今日より前のときだけ期限切れにし、画面と同じ判定になる', () => {
+    expect(isOverdue('2026-12-22T00:00:00.000Z', 'Asia/Tokyo')).toBe(true)
+    expect(isOverdue('2026-12-22T00:00:00.000Z', 'America/New_York')).toBe(false)
+    for (const tz of ['Asia/Tokyo', 'America/New_York', 'UTC']) {
+      for (const day of ['21', '22', '23', '24']) {
+        const due = `2026-12-${day}T00:00:00.000Z`
+        expect(isOverdue(due, tz), `${tz} ${day}`).toBe(isDateOnlyOverdue(new Date(due), tz))
+      }
+    }
+    expect(isOverdue(null, 'Asia/Tokyo')).toBe(false)
   })
 })
 
