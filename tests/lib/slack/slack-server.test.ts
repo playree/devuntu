@@ -85,7 +85,7 @@ describe('postSlackMessage: 送信と結果の分類', () => {
   })
 
   describe('blocks を受け付けられなかったときの送り直し', () => {
-    const fallback = { text: 'テスト', blocks: [{ type: 'section' }, { type: 'actions' }] }
+    const fallback = { text: 'テスト', blocks: [{ type: 'section' }, { type: 'section' }] }
 
     it.each(['invalid_blocks', 'invalid_blocks_format', 'msg_blocks_too_long'])(
       '%s なら控えのメッセージで送り直す',

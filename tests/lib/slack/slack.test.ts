@@ -166,9 +166,18 @@ describe('buildLinkMessage: chat.postMessage のペイロードを組み立て�
     expect(JSON.stringify(res.blocks)).toContain(`<${base.url}|`)
   })
 
-  it('チケットを開くボタンに URL が入る', () => {
+  it('末尾にチケットを開くリンクを置く', () => {
     const res = buildLinkMessage(base)
-    expect(JSON.stringify(res.blocks)).toContain('"url":"https://devuntu.example.com/t/PRJ-12"')
+    expect(res.blocks.at(-1)).toEqual({
+      type: 'section',
+      text: { type: 'mrkdwn', verbatim: true, text: `*<${base.url}|チケットを開く>*` },
+    })
+  })
+
+  it('ボタンを使わない(押すと Slack がアプリの応答を求め、注意が出る)', () => {
+    const blocks = JSON.stringify(buildLinkMessage({ ...base, markdown: '本文' }).blocks)
+    expect(blocks).not.toContain('"actions"')
+    expect(blocks).not.toContain('"button"')
   })
 
   it('本文の差し替えで文言が切り替わる(コメント経由かどうかは呼び出し側が決める)', () => {
@@ -289,17 +298,17 @@ describe('buildLinkMessage: chat.postMessage のペイロードを組み立て�
     expect(sectionText, '入り切らない抜粋は行ごと落とす').not.toContain('\n>')
   })
 
-  it('markdown があれば section と ボタンの間に markdown ブロックを置き、section には引用を付けない', () => {
+  it('markdown があれば 見出しの section と末尾のリンクの間に markdown ブロックを置き、section には引用を付けない', () => {
     const markdown = '| a | b |\n| - | - |\n| 1 | 2 |'
     const res = buildLinkMessage({ ...base, excerpt: '本文の抜粋', markdown })
-    expect(res.blocks.map((block) => block.type)).toEqual(['section', 'markdown', 'actions'])
+    expect(res.blocks.map((block) => block.type)).toEqual(['section', 'markdown', 'section'])
     expect(res.blocks[1]).toEqual({ type: 'markdown', text: markdown })
     expect((res.blocks[0] as { text: { text: string } }).text.text).not.toContain('\n>')
     expect(res.text, '通知バナーには抜粋を引用で出す').toContain('>本文の抜粋')
   })
 
   it('markdown が無ければ markdown ブロックを置かない', () => {
-    expect(buildLinkMessage(base).blocks.map((block) => block.type)).toEqual(['section', 'actions'])
+    expect(buildLinkMessage(base).blocks.map((block) => block.type)).toEqual(['section', 'section'])
   })
 })
 

@@ -87,27 +87,19 @@ describe('deliverSlack: 送る内容', () => {
     expect(postedText()).not.toContain('\n>')
   })
 
-  it('ボタンは文面のURLへリンクする', async () => {
-    await deliverSlack({ userId: null, slackChannelId: 'C0123ABCD', content: content() })
-    const { blocks } = post.mock.calls[0][1] as { blocks: { elements?: { url?: string }[] }[] }
-    expect(blocks.at(-1)?.elements?.[0]?.url).toBe(
-      'https://devuntu.example.com/tickets/0198c0de-0000-7000-8000-000000000001',
-    )
-  })
-
-  it('ボタンの文言は文面の指定(チケットは「チケットを開く」、Wiki は「ページを開く」)を使う', async () => {
-    const label = () => {
-      const { blocks } = post.mock.calls.at(-1)?.[1] as { blocks: { elements?: { text?: { text: string } }[] }[] }
-      return blocks.at(-1)?.elements?.[0]?.text?.text
+  it('末尾のリンクは文面のURLへつなぎ、文言も文面の指定(チケットは「チケットを開く」、Wiki は「ページを開く」)を使う', async () => {
+    const link = () => {
+      const { blocks } = post.mock.calls.at(-1)?.[1] as { blocks: { text?: { text: string } }[] }
+      return blocks.at(-1)?.text?.text
     }
     await deliverSlack({ userId: null, slackChannelId: 'C0123ABCD', content: content() })
-    expect(label()).toBe('チケットを開く')
+    expect(link()).toBe(`*<${content().url}|チケットを開く>*`)
     await deliverSlack({
       userId: null,
       slackChannelId: 'C0123ABCD',
       content: content({ openLabel: 'ページを開く' }),
     })
-    expect(label()).toBe('ページを開く')
+    expect(link()).toBe(`*<${content().url}|ページを開く>*`)
   })
 })
 
@@ -122,8 +114,8 @@ describe('deliverSlack: markdown ブロックで送る本文', () => {
     })
     expect(post).toHaveBeenCalledTimes(1)
     const [, message, fallback] = post.mock.calls[0]
-    expect(blockTypes(message)).toEqual(['section', 'markdown', 'actions'])
-    expect(blockTypes(fallback)).toEqual(['section', 'actions'])
+    expect(blockTypes(message)).toEqual(['section', 'markdown', 'section'])
+    expect(blockTypes(fallback)).toEqual(['section', 'section'])
     expect(JSON.stringify(fallback)).toContain('>抜粋')
   })
 
