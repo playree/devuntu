@@ -105,6 +105,41 @@ claude.ai(Web / デスクトップ)では、カスタムコネクタとして登
 
 - 許可の取り消しは `/account` の「許可済みアプリ」から行う。取り消すと、その AI ツールからはすぐに使えなくなる
 
+### VS Code から登録する
+
+GitHub Copilot のチャットから使う場合は、ワークスペースの `.vscode/mcp.json`(またはコマンドパレットの「MCP: Open User Configuration」で開くファイル)に書く。
+
+```json
+{
+  "servers": {
+    "devuntu": {
+      "type": "http",
+      "url": "<Devuntu の URL>/api/mcp"
+    }
+  }
+}
+```
+
+ファイルの `devuntu` の上に出る「Start」を押すとブラウザが開くので、サインインして同意する。使うときは、チャットをエージェントモードにする。
+
+「動的クライアント登録はサポートされていません」と出るときは、管理者の設定([VS Code から接続させる](../admin/mcp-server.md#vs-code-から接続させる))が要る。
+設定できない場合は、`/account` で発行したトークンを使う。次の形にすると、開始するときにトークンを尋ねられ、ファイルには残らない。
+
+```json
+{
+  "inputs": [
+    { "type": "promptString", "id": "devuntu-token", "description": "Devuntu の MCP トークン", "password": true }
+  ],
+  "servers": {
+    "devuntu": {
+      "type": "http",
+      "url": "<Devuntu の URL>/api/mcp",
+      "headers": { "Authorization": "Bearer ${input:devuntu-token}" }
+    }
+  }
+}
+```
+
 ### つながったか確かめる
 
 AI ツールに「devuntu の ping を呼んで」と頼む。自分のメールアドレスが返れば接続できている。

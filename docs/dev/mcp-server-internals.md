@@ -659,6 +659,9 @@ DCR で受け付けるリダイレクトURIの判定(ループバックか逆ド
 - 認可コードが利用者自身の端末へ戻るものだけを既定で通す。外部サーバーへコードを流すクライアントを未認証の DCR で作らせないため
 - claude.ai のように戻りをサーバーで受ける MCP クライアントは、管理者が `OIDC_DCR_ALLOWED_REDIRECT_URIS` に列挙した URI と
   **完全一致**したときだけ通す(前方一致やホスト単位にすると、同じホストの別パスへコードを流せてしまう)
+- VS Code は、ループバックと一緒に `https://vscode.dev/redirect` と `https://insiders.vscode.dev/redirect` も送る。既定で通すと、
+  だれでも外部のサイトへ戻るクライアントを登録できるようになるため、ほかと同じく管理者が列挙したときだけ通す。
+  CIMD では VS Code の文書(`https://vscode.dev/oauth/client-metadata.json`)を使うので、列挙は要らない
 - `dcrPolicy` は `application_type` を `native` に倒すが、better-auth の native 検証は非ループバックの `https` を許すので、
   許可リストの URI もそのまま登録できる
 - 登録時の `client_uri` / `logo_uri` / `tos_uri` / `policy_uri` は検証しない。同意画面(`src/app/consent/page.tsx`)が
