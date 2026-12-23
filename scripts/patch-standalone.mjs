@@ -24,6 +24,7 @@ import { cp, readdir, rm, stat } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { listMcpAppViews } from './mcp-app-views.mjs'
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const standaloneDir = path.join(projectRoot, '.next', 'standalone')
@@ -64,15 +65,18 @@ console.log(
   `[patch-standalone] @swc/helpers/esm を ${files.length} ファイルコピーした: ${path.relative(projectRoot, esmDest)}`,
 )
 
-const htmlFiles = async (dir) =>
-  (await exists(dir)) ? (await readdir(dir)).filter((name) => name.endsWith('.html')) : []
-
 const appsPath = path.join('src', 'generated', 'mcp-apps')
 const appsDest = path.join(standaloneDir, appsPath)
-const builtApps = await htmlFiles(path.join(projectRoot, appsPath))
-const tracedApps = await htmlFiles(appsDest)
-if (builtApps.length === 0 || builtApps.some((name) => !tracedApps.includes(name))) {
-  throw new Error(`MCP Apps の画面が standalone に揃っていない: ${builtApps.join(', ')} / ${tracedApps.join(', ')}`)
+// ビルドした HTML ではなく画面のソースと比べ、HTML を作り損ねた画面にも気づけるようにする
+const appViews = await listMcpAppViews(projectRoot)
+const missingApps = []
+for (const view of appViews) {
+  if (!(await exists(path.join(appsDest, `${view}.html`)))) {
+    missingApps.push(view)
+  }
+}
+if (appViews.length === 0 || missingApps.length > 0) {
+  throw new Error(`MCP Apps の画面が standalone に揃っていない: ${missingApps.join(', ') || '画面が 1 つも無い'}`)
 }
 
 /** `keep` とその上位のフォルダ以外を消す */
@@ -93,5 +97,5 @@ const removeExcept = async (dir, keep) => {
 const srcDest = path.join(standaloneDir, 'src')
 await removeExcept(srcDest, appsDest)
 console.log(
-  `[patch-standalone] トレースで同梱された ${path.relative(projectRoot, srcDest)} から ${appsPath}(${tracedApps.length} ファイル)以外を削除した`,
+  `[patch-standalone] トレースで同梱された ${path.relative(projectRoot, srcDest)} から ${appsPath}(${appViews.length} 画面)以外を削除した`,
 )

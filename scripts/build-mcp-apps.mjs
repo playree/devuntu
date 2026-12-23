@@ -4,19 +4,18 @@
  * 画面は AI クライアントのサンドボックスの中で動き、外部のファイルを読めないので、JavaScript と CSS を HTML へ埋め込む。
  * 出力先は `src/generated/mcp-apps/`(Git の管理外)。サーバーは `src/lib/mcp/mcp-apps.ts` で読む。
  */
-import { mkdir, readdir, rename, rm, stat } from 'node:fs/promises'
+import { mkdir, rename, rm, stat } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'vite'
 import { viteSingleFile } from 'vite-plugin-singlefile'
+import { listMcpAppViews } from './mcp-app-views.mjs'
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const srcDir = path.join(projectRoot, 'src', 'mcp-apps')
 const outDir = path.join(projectRoot, 'src', 'generated', 'mcp-apps')
 
-const views = (await readdir(srcDir, { withFileTypes: true }))
-  .filter((entry) => entry.isDirectory() && entry.name !== 'common')
-  .map((entry) => entry.name)
+const views = await listMcpAppViews(projectRoot)
 
 // 無くなった画面の HTML を残さない
 await rm(outDir, { recursive: true, force: true })

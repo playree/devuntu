@@ -32,7 +32,7 @@ export type ViewContext = {
   /** 画面の中で別のチケット・ページを開けるか。開けないホストでは `link` で Devuntu を開く */
   canCallTool: boolean
   open: (call: ToolCall) => void
-  /** ホストに頼んで開くリンク。頼めないホストでは、選んでコピーできる URL を出す */
+  /** ホストに頼んで開くリンク。頼めないホストや、開けなかったときは、選んでコピーできる URL を出す */
   link: (href: string, label: string, className?: string) => HTMLElement
   /** 本文の画像。画面に入ったら `get_image` で読む */
   image: (src: string, alt: string) => HTMLElement
@@ -86,10 +86,22 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
       if (!url) {
         return el('span', { class: className }, label)
       }
+      const plainUrl = () => el('span', { class: 'url' }, url)
       if (!app.getHostCapabilities()?.openLinks) {
-        return el('span', { class: 'url' }, url)
+        return plainUrl()
       }
-      return button({ class: className ?? 'link', title: url }, () => void app.openLink({ url }).catch(() => {}), label)
+      const open = async () => {
+        // ホストは、開くのを断ったときも例外にせず isError で返すことがある
+        const opened = await app.openLink({ url }).then(
+          ({ isError }) => !isError,
+          () => false,
+        )
+        if (!opened) {
+          element.replaceWith(plainUrl())
+        }
+      }
+      const element = button({ class: className ?? 'link', title: url }, () => void open(), label)
+      return element
     }
 
     return {

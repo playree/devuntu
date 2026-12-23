@@ -139,4 +139,30 @@ describe('createImageStore', () => {
     expect(store.autoLoad('k3', 'a')).toBeDefined()
     expect(fetchImage).toHaveBeenLastCalledWith('k3')
   })
+
+  it('失敗した後は、まだ開いていなかったものでも、再読み込みするまで自動では読まない', async () => {
+    const { store, finish } = setup()
+    void quiet(store.autoLoad('a', 't'))
+    await finish('a', new Error('rate limited'))
+    expect(store.autoLoad('b', 'new')).toBeUndefined()
+    store.resumeAuto()
+    expect(store.autoLoad('b', 'new')).toBeDefined()
+  })
+
+  it('自動の読み込みで待っている画像を押したら、ほかの画像が失敗しても 1 回だけ読み、枚数に数えない', async () => {
+    const { store, fetchImage, finish } = setup()
+    const auto = keys(4).map((key) => store.autoLoad(key, 't'))
+    void quiet(auto[0])
+    const pressed = store.load('k3')
+    expect(pressed).toBe(auto[3])
+    await finish('k0', new Error('failed'))
+    await finish('k3')
+    expect(await pressed).toBe('url:k3')
+    expect(fetchImage.mock.calls.flat()).toEqual(['k0', 'k1', 'k2', 'k3'])
+
+    // 自動で読んだのは k1 と k2 の 2 枚なので、あと 8 枚
+    store.resumeAuto()
+    const more = Array.from({ length: 10 }, (_, i) => store.autoLoad(`m${i}`, 't'))
+    expect(more.filter(Boolean)).toHaveLength(8)
+  })
 })

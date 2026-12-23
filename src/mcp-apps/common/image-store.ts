@@ -1,9 +1,5 @@
 /** 画像の取得の順番と回数の管理(DOM と SDK に依存しない) */
 
-/**
- * `get_image` は利用者ごとに 1 分 30 回までで、AI からの呼び出しと共有する。画面が使い切らないよう、
- * 同時の数と、開いているもの(チケット・ページ)ごとの自動の読み込みを絞る
- */
 export type ImageTarget = { displayId: string } | { ref: string } | readonly unknown[]
 
 /** 同じページの別の節や、別の引数で開いた同じチケットでも自動取得の上限を共有する */
@@ -14,6 +10,10 @@ export const imageTargetOf = (data: ImageTarget): string => {
   return 'displayId' in data ? data.displayId : ''
 }
 
+/**
+ * `get_image` は利用者ごとに 1 分 30 回までで、AI からの呼び出しと共有する。画面が使い切らないよう、
+ * 同時の数と、開いているもの(チケット・ページ)ごとの自動の読み込みを絞る
+ */
 const CONCURRENCY = 3
 const AUTO_LIMIT = 10
 
@@ -24,16 +24,14 @@ export const createImageStore = (fetchImage: (key: string) => Promise<string>) =
   const images = new Map<string, Promise<string>>()
   /** 読み終えたもの */
   const urls = new Map<string, string>()
-  /** 開いているものごとの、自動で読んだ枚数(読めなかったものは除く)と、失敗して止めたか */
-  const autos = new Map<string, { count: number; stopped: boolean }>()
+  /** 開いているものごとの、自動で読んだ枚数(読めなかったものは除く) */
+  const autoCounts = new Map<string, number>()
+  /** 失敗したので、自動の読み込みを止めている。回数の制限は利用者ごとなので、開いているものによらない */
+  let autoStopped = false
   const queue: Waiting[] = []
   let running = 0
 
-  const autoOf = (target: string) => {
-    const auto = autos.get(target) ?? { count: 0, stopped: false }
-    autos.set(target, auto)
-    return auto
-  }
+  const countAuto = (target: string, diff: 1 | -1) => autoCounts.set(target, (autoCounts.get(target) ?? 0) + diff)
 
   /** まだ取りに行っていない自動の読み込みをやめる */
   const dropWaiting = (matches: (target: string) => boolean, error: unknown) => {
@@ -44,16 +42,14 @@ export const createImageStore = (fetchImage: (key: string) => Promise<string>) =
         continue
       }
       images.delete(key)
-      autoOf(target).count--
+      countAuto(target, -1)
       reject(error)
     }
   }
 
   /** 失敗したら、制限に達した場合に続けて失敗しないよう、待っている自動の読み込みもやめる */
   const stopAuto = (error: unknown) => {
-    for (const auto of autos.values()) {
-      auto.stopped = true
-    }
+    autoStopped = true
     dropWaiting(() => true, error)
   }
 
@@ -70,7 +66,7 @@ export const createImageStore = (fetchImage: (key: string) => Promise<string>) =
           (error: unknown) => {
             images.delete(key)
             if (target !== undefined) {
-              autoOf(target).count--
+              countAuto(target, -1)
             }
             stopAuto(error)
             reject(error)
@@ -104,13 +100,19 @@ export const createImageStore = (fetchImage: (key: string) => Promise<string>) =
 
     /** 利用者が再読み込みしたとき。失敗で止めた自動の読み込みを、また始められるようにする */
     resumeAuto() {
-      for (const auto of autos.values()) {
-        auto.stopped = false
-      }
+      autoStopped = false
     },
 
     /** 利用者が押したときの読み込み。枚数の制限も、失敗で止めたことも関係なく読む */
-    load: (key: string): Promise<string> => images.get(key) ?? load(key),
+    load(key: string): Promise<string> {
+      // 自動の読み込みとして待っていたら、ほかの画像の失敗でやめないよう、押したものとして扱う
+      const waiting = queue.find((item) => item.key === key)
+      if (waiting?.target !== undefined) {
+        countAuto(waiting.target, -1)
+        waiting.target = undefined
+      }
+      return images.get(key) ?? load(key)
+    },
 
     /** 画面に入ったときの自動の読み込み。読まないとき(枚数の上限・失敗した後)は undefined */
     autoLoad(key: string, target: string): Promise<string> | undefined {
@@ -118,11 +120,10 @@ export const createImageStore = (fetchImage: (key: string) => Promise<string>) =
       if (image) {
         return image
       }
-      const auto = autoOf(target)
-      if (auto.stopped || auto.count >= AUTO_LIMIT) {
+      if (autoStopped || (autoCounts.get(target) ?? 0) >= AUTO_LIMIT) {
         return undefined
       }
-      auto.count++
+      countAuto(target, 1)
       return load(key, target)
     },
   }
