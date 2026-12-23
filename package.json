@@ -15,7 +15,8 @@
   "scripts": {
     "dev": "next dev",
     "dev:domain": "DOTENV_CONFIG_PATH=.env.domain DOTENV_CONFIG_QUIET=true NODE_OPTIONS=\"--require dotenv/config\" next dev",
-    "build": "next build && node scripts/patch-standalone.mjs",
+    "build": "pnpm build:mcp-apps && next build && node scripts/patch-standalone.mjs",
+    "build:mcp-apps": "node scripts/build-mcp-apps.mjs",
     "lint": "eslint",
     "prettier": "prettier --write --ignore-path .gitignore --ignore-path .prettierignore './**/*.{js,jsx,ts,tsx,json,css}'",
     "test": "vitest run",
@@ -57,6 +58,7 @@
     "@lexical/react": "0.48.0",
     "@lezer/highlight": "^1.2.5",
     "@mdxeditor/editor": "^4.6.5",
+    "@modelcontextprotocol/ext-apps": "^2.2.0",
     "@modelcontextprotocol/server": "^2.6.0",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
@@ -122,6 +124,8 @@
     "prisma": "^7.10.1",
     "tailwindcss": "^4.3.5",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "vite": "^8.4.5",
+    "vite-plugin-singlefile": "^2.3.4",
     "vitest": "^5.1.2"
   },
   "engines": {

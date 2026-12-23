@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: MCP サーバーの仕組み(開発者向け)
-updated: 2026-12-21
+updated: 2026-12-23
 ---
 
 # MCP サーバーの仕組み(開発者向け)
@@ -51,7 +51,7 @@ SDK は v2 系(`@modelcontextprotocol/server`)。1 つのエンドポイント(`
 - トークンの検証は SDK に任せず入口で行う。2026-07-28 の経路では、検証済みの `ResourceAuth` を `authInfo.extra` に載せてサーバーの生成(`createDevuntuMcpServer`)へ渡す
   (SDK は `authInfo` をそのまま運ぶだけで、ヘッダからは作らない)
 - GET はトークン検証の直後に 405 を返す。エージェントの委任情報は、ツールを提供する POST で照会する
-- サーバーはどちらの版でもリクエストごとに 1 つ作る。ツールの定義は版で分けない
+- サーバーはどちらの版でもリクエストごとに 1 つ作る。ツールの定義は、[MCP Apps](#画面の配信mcp-apps) の `_meta.ui` を除いて版で分けない
 - 2026-07-28 の応答は、ツールが結果の前に通知を出さない限り JSON 1 本になる(`responseMode: 'auto'`)
 - ツールの一覧は接続ごとに決まり、変化を知らせる手段が無いので `tools.listChanged` は `false` を名乗る。
   2026-07-28 の `subscriptions/listen` は、応じられる通知が無いため受け付けた直後に閉じる(張りっぱなしのストリームを作らない)。
@@ -103,6 +103,64 @@ SDK は v2 系(`@modelcontextprotocol/server`)。1 つのエンドポイント(`
   `resourcesListChanged` に応じて、ストリームを張りっぱなしにしてしまう
 - 2026-07-28 の `skills/list` / `skills/get` / ファイルの読み込みには、`tools/list` と同じ `MCP_LIST_CACHE_HINT` を付ける
   (SDK のクライアント `SkillsClient` は、2026-07-28 でキャッシュ指定の無い `skills/list` を不正として扱う)
+
+## 画面の配信(MCP Apps)
+
+ツールの結果を AI クライアントのチャットの中に描く画面を、MCP Apps 拡張(SEP-1865、`io.modelcontextprotocol/ui`)で配る。
+仕様の正本は [modelcontextprotocol/ext-apps](https://github.com/modelcontextprotocol/ext-apps)。画面の付くツールは
+[mcp-tools.md](mcp-tools.md#画面mcp-apps)、ビルドと確認の手順は [development.md](development.md#mcp-apps-の画面) を参照。
+サーバー側の実装は `src/lib/mcp/mcp-apps.ts`、画面のソースは `src/mcp-apps/`。
+
+### 対象の経路
+
+拡張の宣言・ツールの `_meta.ui`・UI リソースは、2026-07-28 の人間の経路(OAuth / ユーザーの MCP トークン)でだけ出す。
+`route.ts` の `modernHandler` だけが `apps`(`loadMcpApps()`)を渡し、`createDevuntuMcpServer` はエージェントの接続なら使わない。
+
+- クライアントが MCP Apps に対応しているかでは変えない。`tools/list` のキャッシュ(5 分)は利用者ごとには分かれるがクライアントの能力では分かれないので、
+  変えると対応クライアントが非対応クライアントの一覧を使って画面が出ないことがある。仕様の SHOULD(登録前に能力を確かめる)からは意図して外れている
+- ツールの結果は変えない。画面は AI に渡すものと同じ JSON(`content` のテキスト)を読む。`structuredContent` を返すと、
+  `content` の代わりにそれだけを AI に渡すクライアントがあり、`workflow` や `boardContext` が届かなくなる
+
+### UI リソース
+
+- URI は `ui://devuntu/<画面>/<版>.html`、MIME は `text/html;profile=mcp-app`。版は HTML の SHA-256 の先頭 12 桁で、
+  中身が変わると URI も変わるので、ホストが URI 単位でキャッシュしても古い画面が残らない
+- リソーステンプレートとして登録し、`resources/list` には出さない。古い版の URI で読まれても最新の HTML を返す
+  (Devuntu の更新後も、キャッシュした一覧や会話の履歴の URI で読みに来るホストがある)。知らない画面の名前は見つからないエラーにする
+- HTML には利用者ごとの値を入れない。埋め込むのは Devuntu のオリジンだけで、読み込むときに `__DEVUNTU_ORIGIN__` を `BETTER_AUTH_URL` のオリジンへ置き換える。
+  イメージのビルド時の `BETTER_AUTH_URL` はダミー値なので、ビルドでは埋めない
+- HTML は最初に使うときに 1 回だけ読んでメモリに持つ。1 つでも読めなければログ(`mcp apps not loaded`)を出し、画面無しでサーバーを作る(ツールはそのまま使える)
+- `_meta.ui.csp` は付けない。仕様の既定(外部と通信できない)のまま、スクリプトと CSS は HTML に、画像は `data:` URL にして使う
+- Skills と同じ理由で `resources: { listChanged: false }` を明示する
+
+### ツールの公開範囲
+
+仕様では `_meta.ui.visibility` の無いツールは画面からも呼べ、利用者の確認を出さないホストもある。画面の不具合や本文に紛れたスクリプトから
+書き込みのツールを呼ばれないよう、`applyMcpAppToolMeta` が `registerTool` を包み、許可リスト(`MCP_APP_CALLABLE_TOOLS`)に無いツールをすべて
+`["model"]`(AI だけ)にする。新しいツールは、許可リストに足さない限り画面には公開されない。足せるのは `readOnly` のツールだけ。
+
+守るのはホストで、サーバーは画面からの呼び出しを見分けられない。権限の判定はこれまでどおりツールの中で行う。
+
+### 画面の共通部品
+
+`src/mcp-apps/common/`。React は使わず DOM の API で書く。HTML の文字列から要素を作らず(`innerHTML` などを使わない)、文字列は必ずテキストとして入れる。
+画面ごとの `main.ts` は `startView` に、受け取る JSON の判定・描画・URL を渡す。
+
+| ファイル                           | 役割                                                                                     |
+| ---------------------------------- | ---------------------------------------------------------------------------------------- |
+| `view.ts`                          | ホストとの接続、テーマ・言語の反映、共通の帯(再読み込み・Devuntu で開く)、状態ごとの表示 |
+| `session.ts`                       | 状態の管理(読み込み中・表示・エラー・キャンセルなど)、読めない結果の呼び直し、再読み込み |
+| `tool-result.ts`                   | 結果の読み取り                                                                           |
+| `image-store.ts` / `image.ts`      | 画像の取得の順番と回数 / 代替の枠と、見えたときの読み込み                                |
+| `text.ts` / `format.ts` / `url.ts` | 文言(ja / en)/ 日時 / Devuntu の URL とリンクの判定                                      |
+
+- **結果の読み取り**: 長い結果は、ホストが別の文に置き換えたり(Claude)、縮めたテキストを先頭に足したり(VS Code)する。
+  JSON として読める最も長いテキストを使い、無ければ同じ引数で 1 回だけ呼び直す
+- **読み込み中で止めない**: キャンセル・初期化が 10 秒で終わらない・読めない結果のどれでも、読み込みを終えて状況を出す
+- **ホストの機能差**: `serverTools` が無ければ再読み込みと画像の読み込みを出さず、`openLinks` が無ければリンクの代わりにコピーできる URL を出す
+- **画像**: `get_image` の制限(1 分 30 回)は AI からの呼び出しと共有なので、同時 3 件・自動ではチケットやページごとに 10 枚までにする。
+  会話を開き直すと中の画面がすべて同時に起動するため、会話の表示範囲に入った画像だけを読む(root を指定しない `IntersectionObserver` は iframe の外の表示範囲まで見る)。
+  失敗したら自動の読み込みをやめ、押したときだけ読み直す
 
 ## チケットのイベント(MCP Events)
 

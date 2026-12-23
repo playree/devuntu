@@ -96,6 +96,7 @@ docker compose up -d --wait
   - Supports CIMD and DCR for browser authorization and Bearer and DPoP for OAuth access tokens
   - Clients that support MCP Events (protocol 2026-07-28) can subscribe to tickets being started, completed, commented on, or waiting for your reply from an agent
   - Clients that support MCP skill delivery (the Skills extension) receive the markdown-design-doc skill, the same version the Wiki uses for design document pages
+  - Clients that support MCP Apps (protocol 2026-07-28) show tickets and Wiki pages as views inside the chat
 - AI agents can be registered as assignees and process their assigned tickets automatically
   (currently `Claude`, `Codex`, and `OpenCode` are supported)
   - Agents can split a large ticket into child tickets; once you approve the proposal, they work through the children in order

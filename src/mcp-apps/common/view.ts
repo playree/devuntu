@@ -1,0 +1,218 @@
+/** 画面の組み立て。ホストとの接続・共通の帯・状態ごとの表示を受け持ち、中身は画面ごとの `render` に任せる */
+
+import { ProtocolError } from '@modelcontextprotocol/client'
+import {
+  App,
+  applyDocumentTheme,
+  applyHostFonts,
+  applyHostStyleVariables,
+  type McpUiHostContext,
+} from '@modelcontextprotocol/ext-apps'
+import { button, el } from './dom'
+import { createImage } from './image'
+import { createImageStore } from './image-store'
+import { createSession, type Notice, type ToolCall, type ViewState } from './session'
+import './style.css'
+import { langOf, textOf, type Lang, type TextKey } from './text'
+import { errorTextOf, imageDataUrl } from './tool-result'
+import { toHttpUrl, urlOfCall } from './url'
+
+const INITIALIZE_TIMEOUT_MS = 10_000
+
+/** ホストに名乗る版。Devuntu の version にすると、画面が同じでもリリースのたびに HTML の版が変わるので固定にする */
+const APP_INFO = { name: 'devuntu', version: '1.0.0' }
+
+export type ViewContext = {
+  lang: Lang
+  timeZone?: string
+  theme?: 'light' | 'dark'
+  /** Devuntu のオリジン */
+  origin: string
+  text: (key: TextKey) => string
+  /** 画面の中で別のチケット・ページを開けるか。開けないホストでは `link` で Devuntu を開く */
+  canCallTool: boolean
+  open: (call: ToolCall) => void
+  /** ホストに頼んで開くリンク。頼めないホストでは、選んでコピーできる URL を出す */
+  link: (href: string, label: string, className?: string) => HTMLElement
+  /** 本文の画像。画面に入ったら `get_image` で読む */
+  image: (src: string, alt: string) => HTMLElement
+}
+
+export type ViewDefinition<T> = {
+  /** 帯に出す画面の種類。結果がまだ無いときは引数から決める */
+  title: (data: T | undefined, call: ToolCall | undefined) => TextKey
+  accepts: (json: unknown) => json is T
+  toolOf: (args: Record<string, unknown>) => string
+  /** Devuntu で開く URL。無ければ引数から作る */
+  urlOf: (data: T, origin: string) => string | undefined
+  render: (data: T, context: ViewContext) => Node
+}
+
+export const startView = async <T>(view: ViewDefinition<T>): Promise<void> => {
+  const root = document.getElementById('app') as HTMLElement
+  const origin = document.documentElement.dataset.origin as string
+  const app = new App(APP_INFO, {}, { autoResize: true })
+  let hostContext: McpUiHostContext = {}
+
+  const session = createSession<T>({
+    accepts: view.accepts,
+    toolOf: view.toolOf,
+    canCallTool: () => Boolean(app.getHostCapabilities()?.serverTools),
+    callTool: (call) => app.callServerTool(call),
+    // JSON-RPC のエラーで返るのは、ホストが呼び出しを断ったとき。コードと文言はホストごとに違うので見分けない
+    toNotice: (error) => (error instanceof ProtocolError ? { kind: 'rejected' } : { kind: 'failed', message: '' }),
+    onChange: (state) => draw(state),
+  })
+
+  const images = createImageStore(async (key) => {
+    const result = await app.callServerTool({ name: 'get_image', arguments: { image: key } })
+    const url = result.isError ? undefined : imageDataUrl(result)
+    if (!url) {
+      throw new Error(errorTextOf(result))
+    }
+    return url
+  })
+
+  const contextOf = ({ call }: ViewState<T>): ViewContext => {
+    const lang = langOf(hostContext.locale ?? navigator.language)
+    const canCallTool = Boolean(app.getHostCapabilities()?.serverTools)
+    const text = (key: TextKey) => textOf(lang, key)
+
+    const link: ViewContext['link'] = (href, label, className) => {
+      const url = toHttpUrl(href, origin)
+      if (!url) {
+        return el('span', { class: className }, label)
+      }
+      if (!app.getHostCapabilities()?.openLinks) {
+        return el('span', { class: 'url' }, url)
+      }
+      return button({ class: className ?? 'link', title: url }, () => void app.openLink({ url }).catch(() => {}), label)
+    }
+
+    return {
+      lang,
+      timeZone: hostContext.timeZone,
+      theme: hostContext.theme,
+      origin,
+      text,
+      canCallTool,
+      open: (next) => void session.open(next),
+      link,
+      image: (src, alt) =>
+        createImage({
+          src,
+          alt,
+          origin,
+          target: JSON.stringify(call),
+          store: canCallTool ? images : undefined,
+          text,
+          link,
+        }),
+    }
+  }
+
+  const noticeText = (notice: Notice, { text }: ViewContext) =>
+    notice.kind === 'rejected' ? text('rejected') : [text('failed'), notice.message].filter(Boolean).join('\n')
+
+  const bodyOf = ({ body, call }: ViewState<T>, context: ViewContext, url: string): Node => {
+    const { text } = context
+    const message = (...lines: (string | Node | undefined)[]) =>
+      el(
+        'div',
+        { class: 'message', role: 'status' },
+        ...lines.filter((line) => line !== undefined).map((line) => el('p', {}, line)),
+      )
+    /** 読めなかった対象。一覧には対象が無い */
+    const target = [call?.arguments.ticketId, call?.arguments.ref].find((value) => typeof value === 'string')
+
+    switch (body.kind) {
+      case 'loading':
+        return message(text('loading'))
+      case 'ready':
+        return view.render(body.data, context)
+      case 'error':
+        return message(body.message || text('tool_error'))
+      case 'unreadable':
+        return message(
+          target as string | undefined,
+          text('unreadable'),
+          call?.name === 'search_tickets' ? text('narrow_search') : undefined,
+        )
+      case 'cancelled':
+        return message(text('cancelled'))
+      case 'init_failed':
+        // ホストにリンクを開いてもらえないので、文字で出す
+        return message(text('init_failed'), el('span', { class: 'url' }, url))
+    }
+  }
+
+  const draw = (state: ViewState<T>) => {
+    const context = contextOf(state)
+    const { text } = context
+    const { body, call, busy, notice } = state
+    const data = body.kind === 'ready' ? body.data : undefined
+    const url = (data && view.urlOf(data, origin)) || urlOfCall(origin, call)
+
+    document.documentElement.lang = context.lang
+    const reload =
+      context.canCallTool && call && body.kind !== 'loading' && body.kind !== 'init_failed'
+        ? button(
+            { class: 'action', 'aria-label': text('reload') },
+            () => void session.reload(),
+            el('span', { class: 'glyph' }, '⟳'),
+            el('span', { class: 'wide' }, text(busy ? 'loading' : 'reload')),
+          )
+        : undefined
+    if (reload) {
+      reload.disabled = busy
+    }
+    root.setAttribute('aria-busy', String(busy || body.kind === 'loading'))
+    root.replaceChildren(
+      el(
+        'header',
+        {},
+        el('span', { class: 'icon', role: 'img', 'aria-label': 'Devuntu' }),
+        el('strong', {}, text(view.title(data, call))),
+        el('span', { class: 'space' }),
+        reload,
+        body.kind === 'init_failed' ? undefined : context.link(url, text('open'), 'action'),
+      ),
+      ...(notice ? [el('div', { class: 'notice', role: 'alert' }, noticeText(notice, context))] : []),
+      el('main', {}, bodyOf(state, context, url)),
+    )
+  }
+
+  const applyContext = (context: McpUiHostContext) => {
+    hostContext = { ...hostContext, ...context }
+    if (context.theme) {
+      applyDocumentTheme(context.theme)
+    }
+    if (context.styles?.variables) {
+      applyHostStyleVariables(context.styles.variables)
+    }
+    if (context.styles?.css?.fonts) {
+      applyHostFonts(context.styles.css.fonts)
+    }
+    const size = hostContext.containerDimensions
+    const maxHeight = size && ('height' in size ? size.height : size.maxHeight)
+    root.style.maxHeight = maxHeight ? `${maxHeight}px` : ''
+  }
+
+  app.addEventListener('toolinput', (input) => session.receiveInput(input.arguments ?? {}))
+  app.addEventListener('toolresult', (result) => void session.receiveResult(result))
+  app.addEventListener('toolcancelled', () => session.receiveCancel())
+  app.addEventListener('hostcontextchanged', (context) => {
+    applyContext(context)
+    draw(session.state)
+  })
+
+  draw(session.state)
+  try {
+    await app.connect(undefined, { timeout: INITIALIZE_TIMEOUT_MS })
+  } catch {
+    session.failInitialize()
+    return
+  }
+  applyContext(app.getHostContext() ?? {})
+  draw(session.state)
+}

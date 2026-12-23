@@ -10,12 +10,15 @@
  *
  * next 側で解決されたら(トレースが esm を含む、または `@swc/helpers` から `module-sync` が消える)この処理ごと削除する。
  *
- * ## 同梱された `src/` を取り除く
+ * ## 同梱された `src/` を、MCP Apps の画面の HTML だけ残して取り除く
  *
  * `src/lib/command/command-catalog.ts` は環境変数から作ったパス(`resolve` / `join` の結果)を fs 関数へ渡すため、
  * Turbopack のファイルトレースがビルド時にパスを決められず、`src/lib/command` の .ts を丸ごと
  * instrumentation のトレースへ含める。実行時に使うのはバンドル済みの `.next/server` だけなので不要。
  * instrumentation のトレースには `outputFileTracingExcludes` が効かず、`turbopackIgnore` コメントも効かないためここで消す。
+ *
+ * 画面の HTML(`src/generated/mcp-apps/`、next.config.ts の `outputFileTracingIncludes`)は実行時に読むので残す。
+ * 無くてもサーバーは画面無しで動いてしまい漏れに気づけないため、揃っていなければビルドを失敗にする。
  */
 import { cp, readdir, rm, stat } from 'node:fs/promises'
 import { createRequire } from 'node:module'
@@ -61,8 +64,34 @@ console.log(
   `[patch-standalone] @swc/helpers/esm を ${files.length} ファイルコピーした: ${path.relative(projectRoot, esmDest)}`,
 )
 
-const srcDest = path.join(standaloneDir, 'src')
-if (await exists(srcDest)) {
-  await rm(srcDest, { recursive: true, force: true })
-  console.log(`[patch-standalone] トレースで同梱された ${path.relative(projectRoot, srcDest)} を削除した`)
+const htmlFiles = async (dir) =>
+  (await exists(dir)) ? (await readdir(dir)).filter((name) => name.endsWith('.html')) : []
+
+const appsPath = path.join('src', 'generated', 'mcp-apps')
+const appsDest = path.join(standaloneDir, appsPath)
+const builtApps = await htmlFiles(path.join(projectRoot, appsPath))
+const tracedApps = await htmlFiles(appsDest)
+if (builtApps.length === 0 || builtApps.some((name) => !tracedApps.includes(name))) {
+  throw new Error(`MCP Apps の画面が standalone に揃っていない: ${builtApps.join(', ')} / ${tracedApps.join(', ')}`)
 }
+
+/** `keep` とその上位のフォルダ以外を消す */
+const removeExcept = async (dir, keep) => {
+  for (const name of await readdir(dir)) {
+    const target = path.join(dir, name)
+    if (target === keep) {
+      continue
+    }
+    if (keep.startsWith(target + path.sep)) {
+      await removeExcept(target, keep)
+    } else {
+      await rm(target, { recursive: true, force: true })
+    }
+  }
+}
+
+const srcDest = path.join(standaloneDir, 'src')
+await removeExcept(srcDest, appsDest)
+console.log(
+  `[patch-standalone] トレースで同梱された ${path.relative(projectRoot, srcDest)} から ${appsPath}(${tracedApps.length} ファイル)以外を削除した`,
+)

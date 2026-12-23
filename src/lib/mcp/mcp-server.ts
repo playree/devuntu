@@ -1,10 +1,11 @@
 import { hasDelegation, isHumanOrDelegated } from '@/lib/agent/agent-proxy'
 import { AGENT_MCP_SERVER_NAME, MCP_SERVER_NAME } from '@/lib/mcp/mcp'
 import { registerAgentSetupTool, registerAgentTools } from '@/lib/mcp/mcp-agent'
+import { applyMcpAppToolMeta, mcpAppsExtension, registerMcpAppResources, type McpApps } from '@/lib/mcp/mcp-apps'
 import { registerCreateBoardTool, registerUpdateBoardTool } from '@/lib/mcp/mcp-board-manage'
 import { registerBoardNoteTools } from '@/lib/mcp/mcp-board-note'
 import { registerCommonTools } from '@/lib/mcp/mcp-common-tools'
-import { type McpEventsOptions, ticketEventsExtension } from '@/lib/mcp/mcp-events'
+import { ticketEventsExtension, type McpEventsOptions } from '@/lib/mcp/mcp-events'
 import { registerFileTools } from '@/lib/mcp/mcp-file'
 import { registerImageTools } from '@/lib/mcp/mcp-image'
 import { mcpInstructions } from '@/lib/mcp/mcp-instructions'
@@ -53,11 +54,15 @@ const LEGACY_SERVER_NAME = {
  * 2026-07-28 の接続でだけ渡す(2025 系の応答は JSON 1 本で、push を流せない)
  *
  * `skills`(`loadMcpSkills()`)を渡すと Skills 拡張を載せる。読み取りだけなので経路を問わない
+ *
+ * `apps`(`loadMcpApps()`)を渡すと MCP Apps 拡張(画面)を載せる。2026-07-28 の接続でだけ渡す。
+ * エージェントの接続は画面を持つクライアントではないので、渡されても載せない
  */
 export const createDevuntuMcpServer = (
   auth: ResourceAuth,
-  opts?: { protocolEra?: 'legacy' | 'modern'; events?: McpEventsOptions; skills?: SkillsExtension },
+  opts?: { protocolEra?: 'legacy' | 'modern'; events?: McpEventsOptions; skills?: SkillsExtension; apps?: McpApps },
 ) => {
+  const apps = opts?.protocolEra === 'modern' && auth.kind !== 'agent' ? opts.apps : undefined
   const server = new McpServer(
     {
       name: opts?.protocolEra === 'modern' ? MCP_SERVER_INSTANCE_NAME : LEGACY_SERVER_NAME[auth.kind],
@@ -77,14 +82,21 @@ export const createDevuntuMcpServer = (
        */
       capabilities: {
         tools: { listChanged: false },
-        // スキルはリソースとして読ませる。同梱のものは接続中に変わらないので、tools と同じく listChanged を出さない
-        ...(opts?.skills ? { resources: { listChanged: false } } : {}),
+        // スキルと画面はリソースとして読ませる。同梱のものは接続中に変わらないので、tools と同じく listChanged を出さない
+        ...(opts?.skills || apps ? { resources: { listChanged: false } } : {}),
       },
-      extensions: opts?.events ? [ticketEventsExtension(auth, opts.events)] : [],
+      extensions: [
+        ...(opts?.events ? [ticketEventsExtension(auth, opts.events)] : []),
+        ...(apps ? [mcpAppsExtension()] : []),
+      ],
     },
   )
   guardMcpToolErrors(server)
   opts?.skills?.attach(server)
+  if (apps) {
+    applyMcpAppToolMeta(server)
+    registerMcpAppResources(server, apps)
+  }
 
   registerCommonTools(server, auth)
   registerTicketTools(server, auth)

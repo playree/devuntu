@@ -1,0 +1,89 @@
+import { createImageStore } from '@/mcp-apps/common/image-store'
+import { describe, expect, it, vi } from 'vitest'
+
+/** 待っている取得を、テストから 1 件ずつ終わらせる */
+const setup = () => {
+  const pending = new Map<string, { resolve: (url: string) => void; reject: (error: Error) => void }>()
+  const fetchImage = vi.fn(
+    (key: string) => new Promise<string>((resolve, reject) => void pending.set(key, { resolve, reject })),
+  )
+  const finish = async (key: string, error?: Error) => {
+    const { resolve, reject } = pending.get(key)!
+    if (error) {
+      reject(error)
+    } else {
+      resolve(`url:${key}`)
+    }
+    await new Promise((r) => setTimeout(r))
+  }
+  return { store: createImageStore(fetchImage), fetchImage, finish }
+}
+
+const keys = (count: number) => Array.from({ length: count }, (_, i) => `k${i}`)
+const quiet = (image?: Promise<string>) => image?.catch(() => {})
+
+describe('createImageStore', () => {
+  it('同時に読むのは 3 件まで', async () => {
+    const { store, fetchImage, finish } = setup()
+    keys(5).forEach((key) => store.autoLoad(key, 't'))
+    expect(fetchImage.mock.calls.flat()).toEqual(['k0', 'k1', 'k2'])
+    await finish('k1')
+    expect(fetchImage.mock.calls.flat()).toEqual(['k0', 'k1', 'k2', 'k3'])
+  })
+
+  it('自動で読むのは開いているものごとに 10 枚までで、押せばそれを超えて読める', async () => {
+    const { store, fetchImage, finish } = setup()
+    for (const key of keys(10)) {
+      expect(store.autoLoad(key, 't')).toBeDefined()
+      await finish(key)
+    }
+    expect(store.autoLoad('k10', 't')).toBeUndefined()
+    expect(fetchImage).toHaveBeenCalledTimes(10)
+
+    void store.load('k10')
+    expect(fetchImage).toHaveBeenCalledTimes(11)
+    expect(store.autoLoad('other', 't2')).toBeDefined()
+  })
+
+  it('同じ画像は、読んでいる途中でも読み終えた後でも取り直さず、枚数にも数えない', async () => {
+    const { store, fetchImage, finish } = setup()
+    const first = store.autoLoad('a', 't')
+    expect(store.autoLoad('a', 't2')).toBe(first)
+    await finish('a')
+    expect(await store.load('a')).toBe('url:a')
+    expect(fetchImage).toHaveBeenCalledTimes(1)
+  })
+
+  it('失敗したら自動では再試行せず、待っている自動の読み込みもやめる。押せば読み直せる', async () => {
+    const { store, fetchImage, finish } = setup()
+    const images = keys(5).map((key) => store.autoLoad(key, 't'))
+    const results = Promise.allSettled(images)
+    await finish('k0', new Error('rate limited'))
+    await finish('k1')
+    await finish('k2')
+
+    expect((await results).map(({ status }) => status)).toEqual([
+      'rejected',
+      'fulfilled',
+      'fulfilled',
+      'rejected',
+      'rejected',
+    ])
+    expect(fetchImage).toHaveBeenCalledTimes(3)
+    expect(store.autoLoad('k0', 't')).toBeUndefined()
+    expect(store.autoLoad('new', 't')).toBeUndefined()
+
+    const retried = store.load('k0')
+    expect(fetchImage).toHaveBeenCalledTimes(4)
+    await finish('k0')
+    expect(await retried).toBe('url:k0')
+  })
+
+  it('自動の読み込みが失敗しても、利用者が押して待っているものは読む', async () => {
+    const { store, fetchImage, finish } = setup()
+    keys(3).forEach((key) => quiet(store.autoLoad(key, 't')))
+    void store.load('manual')
+    await finish('k0', new Error('failed'))
+    expect(fetchImage).toHaveBeenLastCalledWith('manual')
+  })
+})
