@@ -15,8 +15,11 @@ export type ViewBody<T> =
   /** ホストとの初期化が終わらなかった */
   | { kind: 'init_failed' }
 
-/** 今の表示を残したまま上部に出す、画面からの呼び出しの失敗 */
-export type Notice = { kind: 'rejected' } | { kind: 'failed'; message: string }
+/** 画面からの呼び出しの失敗。今の表示を残したまま上部に出す */
+export type Failure = { kind: 'rejected' } | { kind: 'failed'; message: string }
+
+/** `call` は失敗した呼び出し。今出しているものとは別のものを開こうとしていることがある */
+export type Notice = Failure & { call: ToolCall }
 
 export type ViewState<T> = {
   body: ViewBody<T>
@@ -34,11 +37,18 @@ export type SessionOptions<T> = {
   canCallTool: () => boolean
   callTool: (call: ToolCall) => Promise<ToolResult>
   /** `callTool` の例外を、画面に出す内容にする */
-  toNotice: (error: unknown) => Notice
+  toFailure: (error: unknown) => Failure
   onChange: (state: ViewState<T>) => void
 }
 
-export const createSession = <T>({ accepts, toolOf, canCallTool, callTool, toNotice, onChange }: SessionOptions<T>) => {
+export const createSession = <T>({
+  accepts,
+  toolOf,
+  canCallTool,
+  callTool,
+  toFailure,
+  onChange,
+}: SessionOptions<T>) => {
   let state: ViewState<T> = { body: { kind: 'loading' }, busy: false }
   /** 最後に頼んだものだけを描くための番号。待っている間に別のことが起きたら、届いた結果を捨てる */
   let latest = 0
@@ -70,12 +80,12 @@ export const createSession = <T>({ accepts, toolOf, canCallTool, callTool, toNot
       // 開いているものがあるときのエラーは、表示を残して知らせる
       set(
         body.kind === 'error' && state.body.kind === 'ready'
-          ? { ...state, busy: false, notice: { kind: 'failed', message: body.message } }
+          ? { ...state, busy: false, notice: { kind: 'failed', message: body.message, call } }
           : { body, call, busy: false },
       )
     } catch (error) {
       if (id === latest) {
-        set({ ...state, busy: false, notice: toNotice(error) })
+        set({ ...state, busy: false, notice: { ...toFailure(error), call } })
       }
     }
   }
@@ -125,6 +135,13 @@ export const createSession = <T>({ accepts, toolOf, canCallTool, callTool, toNot
     async reload(): Promise<void> {
       if (state.call) {
         await open(state.call)
+      }
+    },
+
+    /** 失敗した呼び出しをやり直す */
+    async retry(): Promise<void> {
+      if (state.notice) {
+        await open(state.notice.call)
       }
     },
   }

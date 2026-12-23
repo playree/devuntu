@@ -15,7 +15,7 @@ const setup = (options: Partial<SessionOptions<Item>> = {}) => {
     toolOf: () => 'get_item',
     canCallTool: () => true,
     callTool,
-    toNotice: () => ({ kind: 'rejected' }),
+    toFailure: () => ({ kind: 'rejected' }),
     onChange: () => {},
     ...options,
   })
@@ -148,11 +148,28 @@ describe('画面からの呼び出し', () => {
       body: { kind: 'ready', data: { id: 'a' } },
       call: callOf('a'),
       busy: false,
-      notice: { kind: 'failed', message: 'Not found' },
+      notice: { kind: 'failed', message: 'Not found', call: callOf('b') },
     })
 
     callTool.mockRejectedValueOnce(new Error('denied'))
     await session.open(callOf('b'))
     expect(session.state).toMatchObject({ body: { kind: 'ready' }, busy: false, notice: { kind: 'rejected' } })
+  })
+
+  it('別のものを開けなかったとき、やり直すとそれを開き、再読み込みすると今出しているものを取り直す', async () => {
+    const { session, callTool } = await opened()
+    callTool.mockRejectedValueOnce(new Error('timeout'))
+    await session.open(callOf('b'))
+    callTool.mockResolvedValueOnce(ok('b'))
+    await session.retry()
+    expect(callTool).toHaveBeenLastCalledWith(callOf('b'))
+    expect(session.state).toEqual({ body: { kind: 'ready', data: { id: 'b' } }, call: callOf('b'), busy: false })
+
+    callTool.mockRejectedValueOnce(new Error('timeout'))
+    await session.open(callOf('c'))
+    callTool.mockResolvedValueOnce(ok('b'))
+    await session.reload()
+    expect(callTool).toHaveBeenLastCalledWith(callOf('b'))
+    expect(session.state.notice).toBeUndefined()
   })
 })

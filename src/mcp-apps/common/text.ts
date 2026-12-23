@@ -14,8 +14,9 @@ const ja = {
   narrow_search: '条件を絞ると表示できることがあります',
   init_failed: 'このクライアントでは表示できません',
   tool_error: 'エラーが返されました',
-  rejected: 'この操作はこのクライアントでは使えません',
-  failed: '取得できませんでした。再読み込みをお試しください',
+  rejected: '取得できませんでした。このクライアントでは使えない操作か、一時的な障害の可能性があります',
+  failed: '取得できませんでした',
+  retry: 'もう一度試す',
   load_image: '画像を読み込む',
   image: '画像',
 }
@@ -32,8 +33,9 @@ const en: Record<keyof typeof ja, string> = {
   narrow_search: 'Narrowing the search may help',
   init_failed: 'This client cannot display this view',
   tool_error: 'The tool returned an error',
-  rejected: 'This action is not available in this client',
-  failed: 'Could not load. Please try reloading',
+  rejected: 'Could not load. This client may not support this action, or there may be a temporary problem',
+  failed: 'Could not load',
+  retry: 'Try again',
   load_image: 'Load image',
   image: 'Image',
 }

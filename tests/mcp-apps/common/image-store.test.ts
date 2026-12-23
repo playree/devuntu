@@ -86,4 +86,38 @@ describe('createImageStore', () => {
     await finish('k0', new Error('failed'))
     expect(fetchImage).toHaveBeenLastCalledWith('manual')
   })
+
+  it('再読み込みしたら、失敗で止めた自動の読み込みを再開し、読めなかったものは枚数に数えない', async () => {
+    const { store, fetchImage, finish } = setup()
+    const images = keys(10).map((key) => quiet(store.autoLoad(key, 't')))
+    await finish('k0', new Error('rate limited'))
+    await finish('k1')
+    await finish('k2')
+    await Promise.all(images)
+    expect(store.autoLoad('k3', 't')).toBeUndefined()
+
+    store.resumeAuto()
+    // 読めたのは 2 枚なので、あと 8 枚
+    const resumed = [...keys(12)].filter((key) => !store.loaded(key)).map((key) => store.autoLoad(key, 't'))
+    expect(resumed.filter(Boolean)).toHaveLength(8)
+    expect(fetchImage.mock.calls.flat().slice(3)).toEqual(['k0', 'k3', 'k4'])
+  })
+
+  it('別のものを開いたら、前のものの待っている画像は取りに行かず、戻れば読める', async () => {
+    const { store, fetchImage, finish } = setup()
+    const before = keys(5).map((key) => quiet(store.autoLoad(key, 'a')))
+    store.switchTo('b')
+    // 前のものにもあった画像でも、開いたものの分として読む
+    void store.autoLoad('k4', 'b')
+    for (const key of ['k0', 'k1', 'k2', 'k4']) {
+      await finish(key)
+    }
+    await Promise.all(before)
+    expect(fetchImage.mock.calls.flat()).toEqual(['k0', 'k1', 'k2', 'k4'])
+    expect(store.loaded('k0')).toBe('url:k0')
+
+    store.switchTo('a')
+    expect(store.autoLoad('k3', 'a')).toBeDefined()
+    expect(fetchImage).toHaveBeenLastCalledWith('k3')
+  })
 })

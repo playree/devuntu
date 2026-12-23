@@ -11,7 +11,7 @@ import {
 import { button, el } from './dom'
 import { createImage } from './image'
 import { createImageStore } from './image-store'
-import { createSession, type Notice, type ToolCall, type ViewState } from './session'
+import { createSession, type Failure, type ToolCall, type ViewState } from './session'
 import './style.css'
 import { langOf, textOf, type Lang, type TextKey } from './text'
 import { errorTextOf, imageDataUrl } from './tool-result'
@@ -59,8 +59,9 @@ export const startView = async <T>(view: ViewDefinition<T>): Promise<void> => {
     toolOf: view.toolOf,
     canCallTool: () => Boolean(app.getHostCapabilities()?.serverTools),
     callTool: (call) => app.callServerTool(call),
-    // JSON-RPC のエラーで返るのは、ホストが呼び出しを断ったとき。コードと文言はホストごとに違うので見分けない
-    toNotice: (error) => (error instanceof ProtocolError ? { kind: 'rejected' } : { kind: 'failed', message: '' }),
+    // JSON-RPC のエラーは、ホストが呼び出しを断ったときも、サーバーや中継の障害でも返る。コードと文言はホストごとに
+    // 違って見分けられないので、文言でどちらの可能性も示す
+    toFailure: (error) => (error instanceof ProtocolError ? { kind: 'rejected' } : { kind: 'failed', message: '' }),
     onChange: (state) => draw(state),
   })
 
@@ -73,7 +74,9 @@ export const startView = async <T>(view: ViewDefinition<T>): Promise<void> => {
     return url
   })
 
-  const contextOf = ({ call }: ViewState<T>): ViewContext => {
+  const targetOf = ({ call }: ViewState<T>) => JSON.stringify(call) ?? ''
+
+  const contextOf = (state: ViewState<T>): ViewContext => {
     const lang = langOf(hostContext.locale ?? navigator.language)
     const canCallTool = Boolean(app.getHostCapabilities()?.serverTools)
     const text = (key: TextKey) => textOf(lang, key)
@@ -103,7 +106,7 @@ export const startView = async <T>(view: ViewDefinition<T>): Promise<void> => {
           src,
           alt,
           origin,
-          target: JSON.stringify(call),
+          target: targetOf(state),
           store: canCallTool ? images : undefined,
           text,
           link,
@@ -111,7 +114,7 @@ export const startView = async <T>(view: ViewDefinition<T>): Promise<void> => {
     }
   }
 
-  const noticeText = (notice: Notice, { text }: ViewContext) =>
+  const noticeText = (notice: Failure, { text }: ViewContext) =>
     notice.kind === 'rejected' ? text('rejected') : [text('failed'), notice.message].filter(Boolean).join('\n')
 
   const bodyOf = ({ body, call }: ViewState<T>, context: ViewContext, url: string): Node => {
@@ -147,6 +150,7 @@ export const startView = async <T>(view: ViewDefinition<T>): Promise<void> => {
   }
 
   const draw = (state: ViewState<T>) => {
+    images.switchTo(targetOf(state))
     const context = contextOf(state)
     const { text } = context
     const { body, call, busy, notice } = state
@@ -158,7 +162,10 @@ export const startView = async <T>(view: ViewDefinition<T>): Promise<void> => {
       context.canCallTool && call && body.kind !== 'loading' && body.kind !== 'init_failed'
         ? button(
             { class: 'action', 'aria-label': text('reload') },
-            () => void session.reload(),
+            () => {
+              images.resumeAuto()
+              void session.reload()
+            },
             el('span', { class: 'glyph' }, '⟳'),
             el('span', { class: 'wide' }, text(busy ? 'loading' : 'reload')),
           )
@@ -177,7 +184,16 @@ export const startView = async <T>(view: ViewDefinition<T>): Promise<void> => {
         reload,
         body.kind === 'init_failed' ? undefined : context.link(url, text('open'), 'action'),
       ),
-      ...(notice ? [el('div', { class: 'notice', role: 'alert' }, noticeText(notice, context))] : []),
+      ...(notice
+        ? [
+            el(
+              'div',
+              { class: 'notice', role: 'alert' },
+              el('div', {}, noticeText(notice, context)),
+              button({ class: 'link' }, () => void session.retry(), text('retry')),
+            ),
+          ]
+        : []),
       el('main', {}, bodyOf(state, context, url)),
     )
   }
@@ -202,8 +218,12 @@ export const startView = async <T>(view: ViewDefinition<T>): Promise<void> => {
   app.addEventListener('toolresult', (result) => void session.receiveResult(result))
   app.addEventListener('toolcancelled', () => session.receiveCancel())
   app.addEventListener('hostcontextchanged', (context) => {
+    const { locale, timeZone, theme } = hostContext
     applyContext(context)
-    draw(session.state)
+    // 大きさだけの変化で描き直すと、画面の高さの通知とホストの応答が繰り返されうる
+    if (hostContext.locale !== locale || hostContext.timeZone !== timeZone || hostContext.theme !== theme) {
+      draw(session.state)
+    }
   })
 
   draw(session.state)

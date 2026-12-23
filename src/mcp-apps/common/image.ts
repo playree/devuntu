@@ -45,14 +45,25 @@ export const createImage = ({ src, alt, origin, target, store, text, link }: Ima
     return frame
   }
 
+  const showImage = (url: string) => {
+    const image = el('img')
+    image.alt = alt
+    image.src = url
+    frame.replaceChildren(image)
+    frame.classList.add('loaded')
+  }
+
+  // 描き直すたびに枠へ戻ると高さが変わるので、読み終えたものは最初から画像で出す
+  const loaded = store.loaded(key)
+  if (loaded) {
+    showImage(loaded)
+    return frame
+  }
+
   const show = async (loading: Promise<string>) => {
     frame.replaceChildren(el('span', {}, `${label} ${text('loading')}`))
     try {
-      const image = el('img')
-      image.alt = alt
-      image.src = await loading
-      frame.replaceChildren(image)
-      frame.classList.add('loaded')
+      showImage(await loading)
     } catch {
       showButton()
     }

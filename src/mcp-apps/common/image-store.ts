@@ -12,7 +12,9 @@ type Waiting = { key: string; target?: string; resolve: (url: string) => void; r
 export const createImageStore = (fetchImage: (key: string) => Promise<string>) => {
   /** 読み終えたもの・読んでいる途中のもの。失敗したら外し、押したときに読み直せるようにする */
   const images = new Map<string, Promise<string>>()
-  /** 開いているものごとの、自動で読んだ枚数と、失敗して止めたか */
+  /** 読み終えたもの */
+  const urls = new Map<string, string>()
+  /** 開いているものごとの、自動で読んだ枚数(読めなかったものは除く)と、失敗して止めたか */
   const autos = new Map<string, { count: number; stopped: boolean }>()
   const queue: Waiting[] = []
   let running = 0
@@ -23,29 +25,47 @@ export const createImageStore = (fetchImage: (key: string) => Promise<string>) =
     return auto
   }
 
+  /** まだ取りに行っていない自動の読み込みをやめる */
+  const dropWaiting = (matches: (target: string) => boolean, error: unknown) => {
+    for (const waiting of queue.splice(0)) {
+      const { key, target, reject } = waiting
+      if (target === undefined || !matches(target)) {
+        queue.push(waiting)
+        continue
+      }
+      images.delete(key)
+      autoOf(target).count--
+      reject(error)
+    }
+  }
+
   /** 失敗したら、制限に達した場合に続けて失敗しないよう、待っている自動の読み込みもやめる */
   const stopAuto = (error: unknown) => {
     for (const auto of autos.values()) {
       auto.stopped = true
     }
-    for (const waiting of queue.splice(0)) {
-      if (waiting.target === undefined) {
-        queue.push(waiting)
-      } else {
-        waiting.reject(error)
-      }
-    }
+    dropWaiting(() => true, error)
   }
 
   const run = () => {
     while (running < CONCURRENCY && queue.length > 0) {
-      const { key, resolve, reject } = queue.shift() as Waiting
+      const { key, target, resolve, reject } = queue.shift() as Waiting
       running++
       fetchImage(key)
-        .then(resolve, (error: unknown) => {
-          stopAuto(error)
-          reject(error)
-        })
+        .then(
+          (url) => {
+            urls.set(key, url)
+            resolve(url)
+          },
+          (error: unknown) => {
+            images.delete(key)
+            if (target !== undefined) {
+              autoOf(target).count--
+            }
+            stopAuto(error)
+            reject(error)
+          },
+        )
         .finally(() => {
           running--
           run()
@@ -58,12 +78,27 @@ export const createImageStore = (fetchImage: (key: string) => Promise<string>) =
       queue.push({ key, target, resolve, reject })
     })
     images.set(key, image)
-    image.catch(() => images.delete(key))
+    // 誰も待っていない失敗を、未処理の例外にしない
+    image.catch(() => {})
     run()
     return image
   }
 
   return {
+    loaded: (key: string): string | undefined => urls.get(key),
+
+    /** 開いているものが変わったとき。もう見えない画像に、取得の回数と同時の数を使わない */
+    switchTo(target: string) {
+      dropWaiting((waiting) => waiting !== target, new Error('switched'))
+    },
+
+    /** 利用者が再読み込みしたとき。失敗で止めた自動の読み込みを、また始められるようにする */
+    resumeAuto() {
+      for (const auto of autos.values()) {
+        auto.stopped = false
+      }
+    },
+
     /** 利用者が押したときの読み込み。枚数の制限も、失敗で止めたことも関係なく読む */
     load: (key: string): Promise<string> => images.get(key) ?? load(key),
 
