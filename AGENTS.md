@@ -89,6 +89,7 @@ Keep in sync with `path_filters` in `.coderabbit.yaml`.
 # Branches
 
 - Branch from `develop` (the default branch) and open PRs into `develop`. `main` holds release candidates and released versions and is the usual source for edge builds
+- For a large feature split into several tickets, create an integration branch `epic/<topic>` from `develop`, then branch from it and open the ticket PRs into it. Merge it into `develop` when all of them are in
 - For urgent fixes to a released version, branch as `hotfix/<ticket ID>` from `main` when it matches the latest release tag. If `main` has an unpublished candidate, use `maintenance/v<version>` based on the latest release tag as the hotfix base and PR target. Maintenance edge builds preserve the released schema and migrations
 - Details (release PRs, merging a hotfix back into develop) are in [branch workflow](docs/dev/development.md#ブランチ運用)
 
@@ -102,7 +103,7 @@ Keep in sync with `path_filters` in `.coderabbit.yaml`.
 # Self-review before creating a PR
 
 - Before creating a PR, check that it changes 100 files or fewer against its base branch, not counting the files excluded from code review (command in CONTRIBUTING.md). If it exceeds 100, split it into multiple PRs
-  - PRs from an integration branch (e.g. `feature/wiki`, whose changes were already reviewed in ticket-branch PRs into it) to develop, and release PRs from develop to main, are exempt
+  - PRs from an integration branch (`epic/<topic>`, whose changes were already reviewed in ticket-branch PRs into it) to develop, and release PRs from develop to main, are exempt
 - Before creating a PR, self-review the diff against its base branch, including `main` or the maintenance branch for a hotfix. Release PRs from develop to main need no self-review
 - Fix each finding, or decide why not to, before opening the PR. List unfixed findings and the reasons in the PR description
 - If you fixed anything during self-review, re-run `pnpm lint` / `pnpm typecheck` / `pnpm test` before opening the PR
