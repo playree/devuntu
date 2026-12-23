@@ -76,7 +76,9 @@ const htmlImagesOf = (html: string): { src: string; alt: string }[] => {
     // 値を省略可にして、値の無い長い名前も 1 回で読み進める(必須にすると、1 文字ずつずらして読み直す)
     const attributes = [...tag.matchAll(/([^\s=<>"']+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'))?/g)]
     const valueOf = (name: string) => {
-      const attribute = attributes.find(([, key]) => key.toLowerCase() === name)
+      const attribute = attributes.find(
+        ([, key, double, single]) => key.toLowerCase() === name && (double ?? single) !== undefined,
+      )
       return (attribute?.[2] ?? attribute?.[3])?.replaceAll('&quot;', '"').replaceAll('&amp;', '&')
     }
     return { src: valueOf('src'), alt: valueOf('alt') ?? '' }

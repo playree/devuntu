@@ -167,6 +167,7 @@ describe('極端な本文', () => {
     expect(show(parse(`<img hidden width=10 data-src="/x.webp" src = '/a.webp' alt="b">`))).toBe(
       `p(image(b|${ORIGIN}/a.webp))`,
     )
+    expect(show(parse('<img src src="/a.webp">'))).toBe(`p(image(|${ORIGIN}/a.webp))`)
   })
 
   it('読めない場所の img が、読める img に混ざっていても消えない', () => {
