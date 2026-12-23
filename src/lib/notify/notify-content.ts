@@ -38,7 +38,7 @@ export type NotifyContent = {
   excerpt?: string
   /** Slack の markdown ブロックで出す本文(Wiki のアナウンス)。無い場合は持たせない */
   markdown?: string
-  /** 遷移先を開くボタンの文言(Slack) */
+  /** 遷移先を開くリンクの文言(Slack) */
   openLabel: string
   /** Slack の投稿の先頭に付けるメンション(Wiki のアナウンス)。無い場合は持たせない */
   slackMention?: SlackMention
@@ -47,7 +47,7 @@ export type NotifyContent = {
 }
 
 /**
- * チケットの通知に共通の見出し・まとめキー・ボタンの文言。
+ * チケットの通知に共通の見出し・まとめキー・リンクの文言。
  * 見出しは表示IDを先頭に置く。受け取った側が本文を開かなくてもどのチケットの話かが分かる。
  * 利用者の入力(チケット名)を含むため、ログには出さない。
  */

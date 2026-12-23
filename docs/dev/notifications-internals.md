@@ -281,6 +281,9 @@ URL までリンクにならないのは困るので、本文と抜粋にある 
 
 通知バナーの `text` でも `link_names` を渡さず、メンションの自動変換を有効化しない。
 
+対象を開く導線は、見出しと末尾(`openLabel`。先頭に 🔗 を付ける)の文字リンクにする。Block Kit のボタンは `url` だけのものでも、押すたびに Slack がアプリの応答を求める。
+受け口(Interactivity の Request URL)が無いと利用者に注意が出るため使わない。
+
 ## Webプッシュ通知
 
 届く条件(VAPID 鍵・端末の購読・通知 ON の 3 段)は [notifications.md](../admin/notifications.md#webプッシュ通知の前提) を参照。
@@ -404,13 +407,13 @@ Proxy が `isProxyAuthBypassPath()` で素通しにし、認証をかけずに�
 Wiki のアナウンス用スペースのページを、スペースに設定した Slack チャンネルへ流すイベント(`wiki_announcement`)。
 ほかのイベントと違い**チケットを参照しない**ので、通知基盤のうちチケットを前提にしていた所を一般化している。
 
-| 対象                            | 扱い                                                                                                                                                                                                                                               |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ペイロード(`notify-payload.ts`) | `scWikiAnnouncement` は `scTicketRef` を継承しない。スペース・ページ(`KEY/番号`・タイトル)・種類・送信者名・抜粋を持つ                                                                                                                             |
-| 文面(`notify-content.ts`)       | 件名は `[KEY/番号] タイトル`、リンクは `/wiki/KEY/番号`。初回(`published`)と更新(`updated`)で本文を分ける。ボタンの文言(`openLabel`)は「ページを開く」、まとめキー(`tag`)は `wiki:<pageId>`(Webプッシュは送らないが、どのイベントも文面が必ず返す) |
-| Slack(`notify-slack.ts`)        | 文面の `openLabel` をそのままボタンにする(チケットの通知は「チケットを開く」)                                                                                                                                                                      |
-| 宛先(`notify-recipient.ts`)     | DM は空。チャンネルは**配信時点の** `WikiSpace.announceSlackChannelId`(区分は作成後に変わらないので、値を持つのはアナウンス用スペースだけ)                                                                                                         |
-| 定義表(`notify.ts`)             | `NOTIFY_EVENT_SPEC` で `dm: false` / `channel: 'space'`。個人設定とボード設定には出ない                                                                                                                                                            |
+| 対象                            | 扱い                                                                                                                                                                                                                                                     |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ペイロード(`notify-payload.ts`) | `scWikiAnnouncement` は `scTicketRef` を継承しない。スペース・ページ(`KEY/番号`・タイトル)・種類・送信者名・抜粋を持つ                                                                                                                                   |
+| 文面(`notify-content.ts`)       | 件名は `[KEY/番号] タイトル`、リンクは `/wiki/KEY/番号`。初回(`published`)と更新(`updated`)で本文を分ける。末尾のリンクの文言(`openLabel`)は「ページを開く」、まとめキー(`tag`)は `wiki:<pageId>`(Webプッシュは送らないが、どのイベントも文面が必ず返す) |
+| Slack(`notify-slack.ts`)        | 文面の `openLabel` をそのまま末尾のリンクの文言にする(チケットの通知は「チケットを開く」)                                                                                                                                                                |
+| 宛先(`notify-recipient.ts`)     | DM は空。チャンネルは**配信時点の** `WikiSpace.announceSlackChannelId`(区分は作成後に変わらないので、値を持つのはアナウンス用スペースだけ)                                                                                                               |
+| 定義表(`notify.ts`)             | `NOTIFY_EVENT_SPEC` で `dm: false` / `channel: 'space'`。個人設定とボード設定には出ない                                                                                                                                                                  |
 
 - 送る操作は保存とは別で、`src/lib/wiki/wiki-announcement-notify.ts` にまとめている。送れるのは `canWrite`(editor 以上、未アーカイブ)。
   スペース行を `shareLockWikiSpace`(FOR SHARE。`src/lib/wiki/wiki-lock.ts`)でロックして、アーカイブ・ページの削除(どちらも排他ロック)と直列にする。
@@ -436,7 +439,7 @@ Wiki のアナウンス用スペースのページを、スペースに設定し
 - 予約の作成は、ページ行を `FOR NO KEY UPDATE` でロックしてから予約中の件数を数える(スペース行の共有ロック同士は競合しないので、1 ページの上限 `MAX_WIKI_ANNOUNCE_SCHEDULED_PER_PAGE` を同時の作成で超えないように)
 - `sent` は通知キューへ投入したことを表す。宛先は配信時点のスペースの設定から引くので、投入の後にチャンネルを外した・Slack への投稿に失敗した場合でも `sent` のまま残る(投稿の失敗はほかの通知と同じくログにだけ残る)
 - ページの削除は、同じトランザクションで配下を含む予約を `skipped(page_deleted)` にする(復元しても予約は戻さない)
-- 本文は Slack の markdown ブロック(`{ type: 'markdown', text }`)で送る。ペイロードの `markdown` は本文を `announcementMarkdown()`(`notify-markdown.ts`)に通したもの。`buildLinkMessage()` は section(見出し・文面・一言)→ markdown → actions の順に組む
+- 本文は Slack の markdown ブロック(`{ type: 'markdown', text }`)で送る。ペイロードの `markdown` は本文を `announcementMarkdown()`(`notify-markdown.ts`)に通したもの。`buildLinkMessage()` は section(見出し・文面・一言)→ markdown → section(対象を開くリンク)の順に組む
   - Slack は markdown ブロックを header / rich_text / table / divider などのブロックへ変換して描画する。変換後もメッセージの上限(50 ブロック、テーブルのセルの合計 10,000 文字・1 テーブル 100 行)が掛かり、超えると `invalid_blocks` で落ちる
   - `announcementMarkdown()` は記法を残し、コードの中身は変えない。画像は代替テキスト、相対パスのリンクはラベルだけ、生の HTML タグは落とす。文字参照は実体へ戻してから `&` `<` を `&amp;` `&lt;` にエスケープする(`<!channel>` などを効かせないため。`>` は引用の記法なので残す。コードの中は Slack が記法として読まず、エスケープするとそのまま出るので触らない)
   - 改行は LF に揃えてからコードの囲みと見出しを判定する。外部リンクは山括弧で囲まれた URL とラベル内のインラインコードも保持する。本文・抜粋・一言を切り詰めるときはサロゲートペアの途中で切らない
@@ -495,7 +498,7 @@ DM は `ticketRequesterIds()`(エージェント用ユーザーは DM を読ま�
 
 - 投稿には表示ID・チケット名・エージェント名・処理種別・結果・所要時間と、エージェントが報告した要約を載せる。
   要約は `commentExcerpt()` で記法を落として引用 1 行にし、**投入時に確定させる**
-- ボタンのリンク先は**短縮URLではなくチケット詳細(`/tickets/<id>`)**。短縮URLはボードメンバーの
+- 投稿のリンク先は**短縮URLではなくチケット詳細(`/tickets/<id>`)**。短縮URLはボードメンバーの
   可視スコープで解決するため、実行履歴の一覧(`agent-run-history.tsx`)と同じ判断に揃えている
 - **チャンネル宛はロケールを解決する相手がいない**ので、文面は既定ロケール(`DEFAULT_LOCALE`)に固定する。
   DM は宛先ユーザーのロケールで組み立てる
@@ -625,7 +628,7 @@ docker compose exec -T db psql -U devuser -d devuntu \
 3. `NOTIFY_PAYLOAD_SCHEMA`(`notify-payload.ts`)・文面(`notify-content.ts`)・宛先の決め方
    (`notify-recipient.ts`)へ追加する。いずれも `satisfies Record<NotifyEvent, …>` なので、
    **定義漏れはコンパイルエラーになる**。DM とチャネルで文面が変わるイベントは
-   `NotifyAudience` で出し分ける。文面はまとめキー(`tag`)とボタンの文言(`openLabel`)も必ず返す。
+   `NotifyAudience` で出し分ける。文面はまとめキー(`tag`)とリンクの文言(`openLabel`)も必ず返す。
    宛先の決め方は定義表と合わせる(`notify-recipient.test.ts` が全イベントで突き合わせる)
 4. ロケールキー(DM 通知は `notify_event_*`、チャネル通知は `board_notify_event_*`、文面は `notify_msg_*`)を `src/locale/index.ts` と ja / en へ追加する
 5. `notify-trigger.ts` の発火条件を足す。**呼び出し元(Server Action / MCP)は触らない**

@@ -227,7 +227,7 @@ export type LinkMessageParam = {
    * 渡すと blocks では抜粋の引用を出さず、`text`(通知バナー)にだけ抜粋を使う
    */
   markdown?: string
-  /** ボタンのラベル */
+  /** 末尾に置く、対象を開くリンクのラベル(先頭の絵文字はこちらで付ける) */
   openLabel: string
   /** 投稿の先頭に付けるメンション(Wiki のアナウンス)。通知バナーと最初の section の両方に付ける */
   mention?: SlackMention
@@ -304,7 +304,7 @@ const withQuote = (lines: string[], excerpt: string | undefined): string => {
 
 /**
  * 対象へのリンクを持つ通知の chat.postMessage ペイロードを組み立てる。
- * 見出しのリンクと、対象を開くボタンを持つ。DM・ボードのチャンネル通知・Wiki スペースのチャンネル通知で共用する。
+ * 見出しと末尾に、対象を開くリンクを持つ。DM・ボードのチャンネル通知・Wiki スペースのチャンネル通知で共用する。
  *
  * `text` は通知バナー / プッシュ通知のフォールバックに使われるため必ず埋める
  * (blocks だけだと通知に本文が出ない)。抜粋もここに含めて、開かなくても内容が分かるようにする。
@@ -336,14 +336,13 @@ export const buildLinkMessage = ({ subject, url, body, excerpt, markdown, openLa
       },
       ...(markdown ? [{ type: 'markdown', text: markdown }] : []),
       {
-        type: 'actions',
-        elements: [
-          {
-            type: 'button',
-            text: { type: 'plain_text', text: openLabel },
-            url,
-          },
-        ],
+        // ボタンは url だけのものでも押すたびに Slack がアプリへ応答を求め、受け口(Interactivity)が無いと注意を出すので使わない
+        type: 'section',
+        text: {
+          type: 'mrkdwn',
+          verbatim: true,
+          text: boldLink(url, `🔗 ${escapeSlackText(openLabel)}`, SECTION_TEXT_MAX),
+        },
       },
     ],
   }
