@@ -93,13 +93,13 @@ describe('deliverSlack: 送る内容', () => {
       return blocks.at(-1)?.text?.text
     }
     await deliverSlack({ userId: null, slackChannelId: 'C0123ABCD', content: content() })
-    expect(link()).toBe(`*<${content().url}|チケットを開く>*`)
+    expect(link()).toBe(`*<${content().url}|🔗 チケットを開く>*`)
     await deliverSlack({
       userId: null,
       slackChannelId: 'C0123ABCD',
       content: content({ openLabel: 'ページを開く' }),
     })
-    expect(link()).toBe(`*<${content().url}|ページを開く>*`)
+    expect(link()).toBe(`*<${content().url}|🔗 ページを開く>*`)
   })
 })
 

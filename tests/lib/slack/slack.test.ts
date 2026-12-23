@@ -170,7 +170,7 @@ describe('buildLinkMessage: chat.postMessage のペイロードを組み立て�
     const res = buildLinkMessage(base)
     expect(res.blocks.at(-1)).toEqual({
       type: 'section',
-      text: { type: 'mrkdwn', verbatim: true, text: `*<${base.url}|チケットを開く>*` },
+      text: { type: 'mrkdwn', verbatim: true, text: `*<${base.url}|🔗 チケットを開く>*` },
     })
   })
 

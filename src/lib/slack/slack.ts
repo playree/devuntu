@@ -227,7 +227,7 @@ export type LinkMessageParam = {
    * 渡すと blocks では抜粋の引用を出さず、`text`(通知バナー)にだけ抜粋を使う
    */
   markdown?: string
-  /** 末尾に置く、対象を開くリンクのラベル */
+  /** 末尾に置く、対象を開くリンクのラベル(先頭の絵文字はこちらで付ける) */
   openLabel: string
   /** 投稿の先頭に付けるメンション(Wiki のアナウンス)。通知バナーと最初の section の両方に付ける */
   mention?: SlackMention
@@ -341,7 +341,7 @@ export const buildLinkMessage = ({ subject, url, body, excerpt, markdown, openLa
         text: {
           type: 'mrkdwn',
           verbatim: true,
-          text: boldLink(url, escapeSlackText(openLabel), SECTION_TEXT_MAX),
+          text: boldLink(url, `🔗 ${escapeSlackText(openLabel)}`, SECTION_TEXT_MAX),
         },
       },
     ],
