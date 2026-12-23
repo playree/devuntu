@@ -73,7 +73,8 @@ const htmlImagesOf = (html: string): { src: string; alt: string }[] => {
     return []
   }
   const images = (html.match(/<img\s[^<>]*>/gi) ?? []).map((tag) => {
-    const attributes = [...tag.matchAll(/([^\s=<>"']+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)]
+    // 値を省略可にして、値の無い長い名前も 1 回で読み進める(必須にすると、1 文字ずつずらして読み直す)
+    const attributes = [...tag.matchAll(/([^\s=<>"']+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'))?/g)]
     const valueOf = (name: string) => {
       const attribute = attributes.find(([, key]) => key.toLowerCase() === name)
       return (attribute?.[2] ?? attribute?.[3])?.replaceAll('&quot;', '"').replaceAll('&amp;', '&')
@@ -83,18 +84,33 @@ const htmlImagesOf = (html: string): { src: string; alt: string }[] => {
   return images.every((image): image is { src: string; alt: string } => image.src !== undefined) ? images : []
 }
 
-/** 解析の時間は、行頭の入れ子の記号や、段落の中の強調の記号の数の 2 乗で伸びる。画面が固まるほど多い本文は解析しない */
+/**
+ * 解析の時間は、行頭の入れ子の記号・下線形式の見出し(次の行の `===` / `---`)・段落の中の強調や角括弧の数の
+ * 2 乗で伸びる。画面が固まるほど多い本文は解析しない。段落の中は、`***` のように続く記号を 1 組とした数と、総数の両方で見る
+ */
 const MAX_LINE_MARKERS = 100
-const MAX_PARAGRAPH_MARKERS = 1000
+const MAX_UNDERLINES = 200
+const MAX_PARAGRAPH_MARKER_RUNS = 1000
+const MAX_PARAGRAPH_MARKERS = 2000
 
-const isTooComplex = (source: string): boolean =>
-  source
-    .split(/\r\n|\r|\n/)
-    .some(
-      (line) =>
-        (/^(?:[ \t]*(?:>|[-+*](?=[ \t])|\d{1,9}[.)](?=[ \t])))+/.exec(line)?.[0].match(/>|[-+*.)]/g)?.length ?? 0) >
-        MAX_LINE_MARKERS,
-    ) || source.split(/\n[ \t]*\r?\n/).some((block) => (block.match(/[*_[\]]+/g)?.length ?? 0) > MAX_PARAGRAPH_MARKERS)
+const countOf = (text: string, pattern: RegExp) => text.match(pattern)?.length ?? 0
+
+const lineMarkersOf = (line: string) =>
+  countOf(/^(?:[ \t]*(?:>|[-+*](?=[ \t])|\d{1,9}[.)](?=[ \t])))+/.exec(line)?.[0] ?? '', />|[-+*.)]/g)
+
+const isTooComplex = (source: string): boolean => {
+  const lines = source.split(/\r\n|\r|\n/)
+  return (
+    lines.some((line) => lineMarkersOf(line) > MAX_LINE_MARKERS) ||
+    lines.filter((line) => /^[ \t>]*(?:=+|-+)[ \t]*$/.test(line)).length > MAX_UNDERLINES ||
+    source
+      .split(/\n[ \t]*\r?\n/)
+      .some(
+        (block) =>
+          countOf(block, /[*_[\]]+/g) > MAX_PARAGRAPH_MARKER_RUNS || countOf(block, /[*_[\]]/g) > MAX_PARAGRAPH_MARKERS,
+      )
+  )
+}
 
 const convertMarkdown = (source: string, origin: string): MarkdownNode[] => {
   const root = fromMarkdown(source, {
@@ -187,11 +203,13 @@ const convertMarkdown = (source: string, origin: string): MarkdownNode[] => {
       case 'definition':
         return []
       case 'html': {
-        const images = htmlImagesOf(node.value ?? '').flatMap(({ src, alt }): MarkdownNode[] => {
+        const sources = htmlImagesOf(node.value ?? '')
+        const images = sources.flatMap(({ src, alt }): MarkdownNode[] => {
           const url = toHttpUrl(src, origin)
           return url ? [{ type: 'image', url, alt }] : []
         })
-        if (images.length > 0) {
+        // 読めない場所の画像が混ざっていたら、その記述が消えないよう、まとめて文字のまま出す
+        if (images.length > 0 && images.length === sources.length) {
           return isBlock ? [element('p', images)] : images
         }
         return plain(sourceOf(node))

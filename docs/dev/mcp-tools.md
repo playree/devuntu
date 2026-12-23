@@ -433,18 +433,17 @@ instructions には `wikiSpaces` の読み方(関係する文書を `search_wiki
 
 ## 画面(MCP Apps)
 
-MCP Apps 拡張(`io.modelcontextprotocol/ui`)に対応したクライアントでは、次のツールの結果をチャットの中の画面で表示する。
+MCP Apps 拡張(`io.modelcontextprotocol/ui`)に対応したクライアントでは、`get_ticket` の結果をチャットの中の画面で表示する。
 対応していないクライアントでは何も変わらない(結果は同じ JSON のテキスト)。
 
 | ツール           | 画面(UI リソース)               | 画面からの呼び出し |
 | ---------------- | ------------------------------- | ------------------ |
 | `get_ticket`     | `ui://devuntu/ticket/<版>.html` | できる             |
-| `search_tickets` | `ui://devuntu/ticket/<版>.html` | できる             |
-| `get_wiki_page`  | `ui://devuntu/wiki/<版>.html`   | できる             |
+| `search_tickets` | なし                            | できる             |
+| `get_wiki_page`  | なし                            | できる             |
 | `get_image`      | なし(本文の画像を読むのに使う)  | できる             |
 | それ以外         | なし                            | できない(AI だけ)  |
 
-- 画面が出るのは今は `get_ticket` だけ。`search_tickets` と `get_wiki_page` は、画面からの呼び出しだけができる
 - プロトコル 2026-07-28 の人間の経路(OAuth / ユーザーの MCP トークン)でだけ出す。2025 系とエージェントの接続ではツールの定義も変わらない
 - capability は `extensions["io.modelcontextprotocol/ui"]: {}`。画面からの呼び出しの可否は、各ツールの `_meta.ui.visibility` で伝える
 - 画面は参照だけで、書き込みのツールは呼べない。権限の判定は AI からの呼び出しと同じ

@@ -153,10 +153,27 @@ describe('極端な本文', () => {
     ['角括弧', '[a '.repeat(13000)],
     ['上限に近い入れ子の行', ('> '.repeat(95) + 'a\n').repeat(200)],
     ['上限に近い強調', ('*a '.repeat(490) + 'b*'.repeat(490) + '\n\n').repeat(16)],
+    ['続けて書いた強調の記号', '*'.repeat(19500) + 'a' + '*'.repeat(19500)],
+    ['続けて書いた角括弧', '['.repeat(19500) + 'a' + ']'.repeat(19500)],
+    ['下線形式の見出し', 'a\n=\n'.repeat(9700)],
     ['空白と img', '<img ' + ' '.repeat(39000)],
+    ['長い属性名の img', '<img ' + 'a'.repeat(39000) + '>'],
   ])('上限(4 万文字)いっぱいの %s でも、固まらない', (_, source) => {
     // 固まればテストの制限時間(5 秒)で失敗する
     expect(parse(source).length).toBeGreaterThan(0)
+  })
+
+  it('値の無い属性や引用符の無い属性があっても、img の src と alt を読む', () => {
+    expect(show(parse(`<img hidden width=10 data-src="/x.webp" src = '/a.webp' alt="b">`))).toBe(
+      `p(image(b|${ORIGIN}/a.webp))`,
+    )
+  })
+
+  it('読めない場所の img が、読める img に混ざっていても消えない', () => {
+    const ok = '<img src="/ok.png">'
+    const ng = '<img src="javascript:alert(1)" alt="note">'
+    expect(show(parse(`${ok}\n${ng}`))).toBe(`p(${ok}\n${ng})`)
+    expect(show(parse(`${ok} ${ng}`))).toBe(`p(image(|${ORIGIN}/ok.png) ${ng})`)
   })
 
   it('空の本文は何も出さない', () => {
