@@ -91,7 +91,7 @@ const details = (key: string, summary: (Node | string | undefined)[], build: () 
 }
 
 const section = (heading: string, ...children: (Node | undefined)[]) =>
-  el('section', {}, el('h2', {}, heading), ...children)
+  el('section', {}, el('h2', { class: 'heading' }, heading), ...children)
 
 const listSection = <T>(heading: string, items: T[] | undefined, render: (item: T) => Node) =>
   items?.length

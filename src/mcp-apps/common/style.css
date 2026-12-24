@@ -1,3 +1,5 @@
+/* Wiki の本文(設計書ビューアの DOM)にも効くので、本文に出うる見出しなどは要素名だけで指定しない */
+
 /* 色・文字・角丸はホストの変数を使い、無ければ Devuntu の配色にする */
 :root {
   color-scheme: light dark;
@@ -28,7 +30,7 @@ body {
   overflow-y: auto;
 }
 
-header {
+#app > header {
   position: sticky;
   top: 0;
   z-index: 1;
@@ -40,22 +42,16 @@ header {
   background: var(--bg);
 }
 
-header strong {
+#app > header strong {
   white-space: nowrap;
 }
 
-main {
+#app > main {
   padding: 12px;
 }
 
 .back {
   margin-bottom: 8px;
-}
-
-h1 {
-  margin: 0;
-  font-size: 16px;
-  line-height: 1.4;
 }
 
 button {
@@ -126,6 +122,78 @@ button:disabled {
 
 .message p {
   margin: 0 0 4px;
+}
+
+main > article > section + section {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.heading {
+  margin: 0 0 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.title {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.4;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+}
+
+.row > * {
+  min-width: 0;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rows > li + li {
+  margin-top: 4px;
+}
+
+.chip {
+  --chip: var(--muted);
+
+  flex: none;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--chip) 15%, transparent);
+  color: var(--chip);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.chip.accent {
+  --chip: var(--accent);
+}
+
+.chip.warning {
+  --chip: var(--color-text-warning, light-dark(#b45309, #fbbf24));
+}
+
+.chip.success {
+  --chip: var(--color-text-success, light-dark(#15803d, #4ade80));
+}
+
+.chip.danger {
+  --chip: var(--danger);
 }
 
 .image {
