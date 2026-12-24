@@ -448,6 +448,15 @@ describe('createDevuntuMcpServer', () => {
     expect(logError).toHaveBeenCalledTimes(1)
   })
 
+  it('search_tickets の boardId は省略でき、省略時の対象が説明から分かる', async () => {
+    const { tools } = await (await connectDevuntuMcp()).listTools()
+    const schema = tools.find((tool) => tool.name === 'search_tickets')?.inputSchema
+    const properties = schema?.properties as Record<string, { description?: string }>
+
+    expect(properties.boardId.description).toContain('Omit to search all accessible boards')
+    expect(schema?.required ?? []).not.toContain('boardId')
+  })
+
   it('search_tickets は検索条件を渡し、結果をJSONテキストとして返す', async () => {
     vi.mocked(searchTicketsForMcp).mockResolvedValueOnce([{ title: 'テストチケット' } as never])
 

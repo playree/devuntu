@@ -139,7 +139,9 @@ const mcpUpdateTicketSchema = scPatchTicket.omit({ id: true }).extend({
 })
 
 const mcpTicketSearchSchema = scTicketSearch.extend({
-  boardId: zMcpBoardRef.optional().describe('Board ID or board key (e.g. ABC)'),
+  boardId: zMcpBoardRef
+    .optional()
+    .describe('Board ID or board key (e.g. ABC). Omit to search all accessible boards. Archived boards are excluded'),
   assignee: z
     .union([z.uuidv7(), z.literal(MCP_ASSIGNEE_ME), z.literal(ASSIGNEE_NONE)])
     .optional()
