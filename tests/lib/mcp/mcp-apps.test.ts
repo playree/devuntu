@@ -4,7 +4,13 @@
  * HTTP の経路ごとの違いは mcp-route.test.ts で見る。CI ではテストがビルドより先なので、HTML はダミーを使う。
  */
 
-import { MCP_APP_CALLABLE_TOOLS, MCP_APP_VIEWS, readMcpApps, type McpApps } from '@/lib/mcp/mcp-apps'
+import {
+  MCP_APP_CALLABLE_TOOLS,
+  MCP_APP_ONLY_TOOLS,
+  MCP_APP_VIEWS,
+  readMcpApps,
+  type McpApps,
+} from '@/lib/mcp/mcp-apps'
 import { createDevuntuMcpServer } from '@/lib/mcp/mcp-server'
 import type { ResourceAuth } from '@/lib/oauth/oauth-resource'
 import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
@@ -64,11 +70,12 @@ describe('ツールの公開範囲', () => {
     ['PAT', patAuth()],
   ])('%s の経路で、画面から呼べるのは許可リストの 4 つだけ', async (_, auth) => {
     const { tools } = await (await connect(auth)).listTools()
-    const callable = ['get_image', 'get_ticket', 'get_wiki_page', 'search_tickets']
+    const callable = ['get_ticket', 'get_view_image', 'get_wiki_page', 'search_tickets']
 
     expect([...MCP_APP_CALLABLE_TOOLS].sort()).toEqual(callable)
     for (const { name, _meta } of tools) {
-      expect(_meta?.ui, name).toMatchObject({ visibility: callable.includes(name) ? ['model', 'app'] : ['model'] })
+      const visibility = name === 'get_view_image' ? ['app'] : callable.includes(name) ? ['model', 'app'] : ['model']
+      expect(_meta?.ui, name).toMatchObject({ visibility })
     }
     expect(
       tools
@@ -100,12 +107,15 @@ describe('ツールの公開範囲', () => {
     expect((await client.readResource({ uri: apps.ticket.uri })).contents[0]).toMatchObject({ text: apps.ticket.html })
   })
 
-  it('_meta のほかは、画面無しのときとツールの定義が変わらない', async () => {
+  it('_meta と画面だけのツールのほかは、画面無しのときとツールの定義が変わらない', async () => {
     const withApps = (await (await connect()).listTools()).tools
     const without = (await (await connect(oauthAuth(), { apps: undefined })).listTools()).tools
 
     expect(without.every((tool) => tool._meta === undefined)).toBe(true)
-    expect(withApps.map(({ _meta, ...tool }) => tool)).toEqual(without)
+    expect(MCP_APP_ONLY_TOOLS).toEqual(['get_view_image'])
+    expect(withApps.filter(({ name }) => !MCP_APP_ONLY_TOOLS.includes(name)).map(({ _meta, ...tool }) => tool)).toEqual(
+      without,
+    )
   })
 })
 
@@ -120,13 +130,14 @@ describe('経路', () => {
     ['エージェント', agentAuth(), {}],
     ['2025 系', oauthAuth(), { protocolEra: 'legacy' }],
     ['HTML が無い環境', oauthAuth(), { apps: undefined }],
-  ] as const)('%s では拡張も _meta.ui も付けず、ツールは使える', async (_, auth, options) => {
+  ] as const)('%s では拡張も _meta.ui も画面だけのツールも出さず、ツールは使える', async (_, auth, options) => {
     const client = await connect(auth, options)
     expect(client.getServerCapabilities()?.extensions?.[UI_EXTENSION]).toBeUndefined()
     expect(client.getServerCapabilities()?.resources).toBeUndefined()
 
     const { tools } = await client.listTools()
     expect(tools.every(({ _meta }) => _meta === undefined)).toBe(true)
+    expect(tools.some(({ name }) => MCP_APP_ONLY_TOOLS.includes(name))).toBe(false)
     expect((await client.callTool({ name: 'ping', arguments: {} })).isError).toBeFalsy()
   })
 })

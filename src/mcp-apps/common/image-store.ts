@@ -11,7 +11,7 @@ export const imageTargetOf = (data: ImageTarget): string => {
 }
 
 /**
- * `get_image` は利用者ごとに 1 分 30 回までで、AI からの呼び出しと共有する。画面が使い切らないよう、
+ * `get_view_image` は利用者ごとに 1 分 60 回までで、同時に開いているほかの画面と共有する。1 つの画面が使い切らないよう、
  * 同時の数と、開いているもの(チケット・ページ)ごとの自動の読み込みを絞る
  */
 const CONCURRENCY = 3

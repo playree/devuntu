@@ -19,6 +19,7 @@ MCP サーバー(`/api/mcp`)が提供するツールと、その権限・入力�
 人間の2経路(認可コードフロー / ユーザーの MCP トークン)は使えるツールも権限も同じ。
 `report_acceptance_criteria` / `get_skill_install_guide` / `create_board` / `update_board` / `set_agent_mode` は人間の経路でだけ、`get_agent_task` / `finish_agent_task` / `propose_child_tickets` はエージェント用トークンで
 接続した場合だけ使える。
+`get_view_image` は AI が使うものではなく、[画面(MCP Apps)](#画面mcp-apps)が画像を読むためのもの。
 
 ツールの説明・エラーメッセージなど MCP 経由で返す文字列は英語。下の表の「用途」は日本語での要約。
 入力の細かな仕様(受け付ける ID の形式、文字数、親子の順番など)は
@@ -119,13 +120,13 @@ Devuntu の外(GitHub など)へ書き込むツールは無いので、`openWorl
 MCP の仕様に合わせ、追加だけで済まない(既存の値を上書き・削除しうる)ものを destructive、
 同じ入力で繰り返しても結果が変わらないものを idempotent とする。
 
-| 分類                    | readOnly | destructive | idempotent | ツール                                                                                                                                                                                                                                                                           |
-| ----------------------- | -------- | ----------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `readOnly`              | true     | -           | -          | `ping` / `echo` / `list_boards` / `get_board` / `get_ticket` / `search_tickets` / `get_image` / `get_file` / `get_agent_setup_guide` / `get_skill_install_guide` / `get_agent_task` / `get_board_notes` / `list_wiki_spaces` / `get_wiki_tree` / `search_wiki` / `get_wiki_page` |
-| `additive`              | false    | false       | false      | `create_ticket` / `create_board` / `add_ticket_comment` / `create_image_upload_token` / `create_file_upload_token` / `upload_image` / `propose_child_tickets`                                                                                                                    |
-| `additiveIdempotent`    | false    | false       | true       | `link_ticket_artifact` / `link_related_ticket`                                                                                                                                                                                                                                   |
-| `destructive`           | false    | true        | false      | `update_ticket` / `finish_agent_task` / `save_board_note` / `save_wiki_page`                                                                                                                                                                                                     |
-| `destructiveIdempotent` | false    | true        | true       | `update_ticket_comment` / `update_board` / `set_agent_mode` / `report_acceptance_criteria` / `delete_ticket` / `delete_ticket_comment` / `unlink_ticket_artifact` / `unlink_ticket_relation` / `delete_board_note` / `delete_wiki_page`                                          |
+| 分類                    | readOnly | destructive | idempotent | ツール                                                                                                                                                                                                                                                                                              |
+| ----------------------- | -------- | ----------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `readOnly`              | true     | -           | -          | `ping` / `echo` / `list_boards` / `get_board` / `get_ticket` / `search_tickets` / `get_image` / `get_view_image` / `get_file` / `get_agent_setup_guide` / `get_skill_install_guide` / `get_agent_task` / `get_board_notes` / `list_wiki_spaces` / `get_wiki_tree` / `search_wiki` / `get_wiki_page` |
+| `additive`              | false    | false       | false      | `create_ticket` / `create_board` / `add_ticket_comment` / `create_image_upload_token` / `create_file_upload_token` / `upload_image` / `propose_child_tickets`                                                                                                                                       |
+| `additiveIdempotent`    | false    | false       | true       | `link_ticket_artifact` / `link_related_ticket`                                                                                                                                                                                                                                                      |
+| `destructive`           | false    | true        | false      | `update_ticket` / `finish_agent_task` / `save_board_note` / `save_wiki_page`                                                                                                                                                                                                                        |
+| `destructiveIdempotent` | false    | true        | true       | `update_ticket_comment` / `update_board` / `set_agent_mode` / `report_acceptance_criteria` / `delete_ticket` / `delete_ticket_comment` / `unlink_ticket_artifact` / `unlink_ticket_relation` / `delete_board_note` / `delete_wiki_page`                                                             |
 
 - `update_ticket` は値を上書きし、`acceptanceCriteria` は全件置き換え(含めなかった項目はチェックや申告ごと消える)、
   `parentId: null` で親子を外せる。id の無い受け入れ条件は呼ぶたびに作り直されて変更履歴も残るので、冪等にもしない
@@ -442,12 +443,14 @@ MCP Apps 拡張(`io.modelcontextprotocol/ui`)に対応したクライアント�
 | `get_ticket`     | `ui://devuntu/ticket/<版>.html` | できる             |
 | `search_tickets` | `ui://devuntu/ticket/<版>.html` | できる             |
 | `get_wiki_page`  | `ui://devuntu/wiki/<版>.html`   | できる             |
-| `get_image`      | なし(本文の画像を読むのに使う)  | できる             |
+| `get_view_image` | なし(本文の画像を読むのに使う)  | できる(画面だけ)   |
 | それ以外         | なし                            | できない(AI だけ)  |
 
-- プロトコル 2026-07-28 の人間の経路(OAuth / ユーザーの MCP トークン)でだけ出す。2025 系とエージェントの接続ではツールの定義も変わらない
+- プロトコル 2026-07-28 の人間の経路(OAuth / ユーザーの MCP トークン)でだけ出す。2025 系とエージェントの接続ではツールの定義も変わらず、`get_view_image` も出さない
 - capability は `extensions["io.modelcontextprotocol/ui"]: {}`。画面からの呼び出しの可否は、各ツールの `_meta.ui.visibility` で伝える
 - 画面は参照だけで、書き込みのツールは呼べない。権限の判定は AI からの呼び出しと同じ
+- `get_view_image` の中身と権限の判定は `get_image` と同じで、[回数の枠](#制限)だけが違う(入力は `image` だけ)。
+  MCP Apps に対応していないクライアントでは AI の一覧にも出うるので、説明で `get_image` を使うよう案内する
 - 仕組みは [mcp-server-internals.md](mcp-server-internals.md#画面の配信mcp-apps) を参照
 
 ## スキルのインストール
@@ -516,6 +519,7 @@ curl -sS -X POST <BETTER_AUTH_URL>/api/upload \
 
 - 画像は 5MB まで、形式は JPEG / PNG / WebP / GIF。形式は申告された Content-Type ではなく実データで判定する
 - 保存時に長辺 2000px の webp へ変換する。`get_image` は既定で長辺 1024px まで縮めて返す(`maxSize` で変更可)
+- 画像の取得は利用者ごとに、`get_image` が 1 分 30 回、画面が使う `get_view_image` が 1 分 60 回まで
 - アップロードトークンは `/api/upload` 専用で、有効期限は10分・1回限り(詳細は [mcp-server-internals.md](mcp-server-internals.md#画像の添付))。アーカイブ済みのボード・スペースへは添付できない
 - Wiki スペースへの添付を読めるのは、そのスペースを閲覧できる人
 - 添付を読めるのは貼り付け先ボードのメンバーと、その添付を本文・コメントで参照しているチケットの担当エージェントの承認者。

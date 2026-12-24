@@ -7,7 +7,7 @@ import { registerBoardNoteTools } from '@/lib/mcp/mcp-board-note'
 import { registerCommonTools } from '@/lib/mcp/mcp-common-tools'
 import { ticketEventsExtension, type McpEventsOptions } from '@/lib/mcp/mcp-events'
 import { registerFileTools } from '@/lib/mcp/mcp-file'
-import { registerImageTools } from '@/lib/mcp/mcp-image'
+import { registerImageTools, registerViewImageTool } from '@/lib/mcp/mcp-image'
 import { mcpInstructions } from '@/lib/mcp/mcp-instructions'
 import {
   MCP_LIST_CACHE_HINT,
@@ -103,6 +103,9 @@ export const createDevuntuMcpServer = (
 
   // 画像・ファイルの添付・取得は人間の利用者もエージェントも使う
   registerImageTools(server, auth)
+  if (apps) {
+    registerViewImageTool(server, auth)
+  }
   registerFileTools(server, auth)
 
   // ボードノートも両方の経路で使う(ナレッジの変更可否は経路で判定する)
