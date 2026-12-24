@@ -1,7 +1,7 @@
 /**
  * Wiki の本文。通常ページも設計書ページも、Devuntu の設計書の表示と同じビューアで描く。
  *
- * 画面は状態が変わるたびに要素を作り直すが、ビューアは作り直すと図を描き直し、読んでいた位置も失うので、使い回して中身だけを変える
+ * 画面は状態が変わるたびに要素を作り直すが、ビューアは作り直すと図を描き直し、読んでいた位置も失うので、同じ文書の間は使い回して中身だけを変える
  */
 
 import { createViewer, type Viewer } from 'markdown-design-doc-viewer-embed'
@@ -21,7 +21,7 @@ const XLINK = 'http://www.w3.org/1999/xlink'
 type Current = { page: WikiPage; context: ViewContext; pageUrl: string }
 
 let current: Current
-let shown: { box: HTMLElement; viewer: Viewer; lang: string } | undefined
+let shown: { box: HTMLElement; viewer: Viewer; lang: string; destroy: () => void } | undefined
 
 type Frame = { element: HTMLElement; src: string; template: ImageTemplate }
 
@@ -61,7 +61,8 @@ const openLink = async (box: HTMLElement, href: string) => {
     context.open({ name: 'get_wiki_page', arguments: { ref: link.ref } })
     return
   }
-  if (context.openLink && !(await context.openLink(link.url))) {
+  // 応答を待つ間に別の文書へ移っていたら、そこにある同じ文字列のリンクは別の URL を指す
+  if (context.openLink && !(await context.openLink(link.url)) && shown?.box === box) {
     anchorsOf(box)
       .filter((anchor) => anchor.getAttribute('href') === href)
       .forEach((anchor) => showUrl(anchor, link.url))
@@ -147,15 +148,14 @@ const complete = (box: HTMLElement) => {
 
 const optionsOf = ({ page, context }: Current) => ({
   markdown: page.type === 'design_doc' ? (page.content ?? '') : toViewerMarkdown(page.content ?? ''),
-  // 節だけの表示と行き来したときは、別の文書として先頭から出す
-  documentId: documentIdOf(page),
   theme: context.theme ?? ('auto' as const),
 })
 
 const create = (lang: ViewContext['lang']) => {
   const box = el('div', { class: 'document' })
   // テーマが変わったときなど、ビューアが自分で描き直すこともあり、終わりを知らせないので、要素の変化で足す
-  new MutationObserver(() => complete(box)).observe(box, { childList: true, subtree: true })
+  const observer = new MutationObserver(() => complete(box))
+  observer.observe(box, { childList: true, subtree: true })
   const viewer = createViewer(box, {
     ...optionsOf(current),
     lang,
@@ -174,33 +174,35 @@ const create = (lang: ViewContext['lang']) => {
       scrollTop = scroller.scrollTop
     }
   })
-  return { box, viewer, lang }
+  const destroy = () => {
+    observer.disconnect()
+    viewer.destroy()
+  }
+  return { box, viewer, lang, destroy }
 }
 
 export const createWikiDocument = (page: WikiPage, context: ViewContext): HTMLElement => {
+  // 節だけの表示も別の文書として扱い、先頭から出す
   const isSame = shown?.lang === context.lang && documentIdOf(current.page) === documentIdOf(page)
-  if (!isSame) {
-    frames = []
-    scrollTop = 0
-  }
   current = {
     page,
     context,
     pageUrl: page.url ?? urlOfCall(context.origin, { name: 'get_wiki_page', arguments: { ref: page.ref } }),
   }
-  if (shown?.lang !== context.lang) {
-    shown?.viewer.destroy()
+  if (!shown || !isSame) {
+    // ビューアは新しい中身を描き終えるまで前の中身を残すので、使い回すと、前の文書のリンクが新しいページを基準に開く
+    shown?.destroy()
+    frames = []
+    scrollTop = 0
     shown = create(context.lang)
     return shown.box
   }
   const { box, viewer } = shown
-  if (isSame) {
-    renewFrames()
-    // 画面を作り直すときに一度外れ、位置が先頭に戻る。ビューアが新しい中身で位置を決めるより前に戻す
-    const scroller = scrollerOf(box)
-    const { scrollTop: top = 0, scrollLeft: left = 0 } = scroller ?? {}
-    queueMicrotask(() => scroller?.scrollTo(left, top))
-  }
+  renewFrames()
+  // 画面を作り直すときに一度外れ、位置が先頭に戻る。ビューアが新しい中身で位置を決めるより前に戻す
+  const scroller = scrollerOf(box)
+  const { scrollTop: top = 0, scrollLeft: left = 0 } = scroller ?? {}
+  queueMicrotask(() => scroller?.scrollTo(left, top))
   void viewer.update(optionsOf(current))
   return box
 }
