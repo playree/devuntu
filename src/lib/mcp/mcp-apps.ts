@@ -31,7 +31,15 @@ export type McpApps = Readonly<Record<McpAppView, McpApp>>
  * 画面から呼べるツール。仕様では何も指定しないツールは画面からも呼べ、利用者の確認が出ないホストもあるので、
  * ここに無いツールはすべて AI だけに公開する。足せるのは注釈が readOnly のツールだけ
  */
-export const MCP_APP_CALLABLE_TOOLS: readonly string[] = ['get_ticket', 'search_tickets', 'get_wiki_page', 'get_image']
+export const MCP_APP_CALLABLE_TOOLS: readonly string[] = [
+  'get_ticket',
+  'search_tickets',
+  'get_wiki_page',
+  'get_view_image',
+]
+
+/** 画面から呼べるツールのうち、AI には公開しないもの */
+export const MCP_APP_ONLY_TOOLS: readonly string[] = ['get_view_image']
 
 /** ツールの結果を表示する画面。ここに無いツールの結果には画面を出さない */
 export const MCP_APP_TOOL_VIEWS: Readonly<Record<string, McpAppView | undefined>> = {
@@ -85,6 +93,11 @@ export const mcpAppsExtension = (): ServerExtension => ({
   },
 })
 
+const visibilityOf = (name: string) => [
+  ...(MCP_APP_ONLY_TOOLS.includes(name) ? [] : ['model']),
+  ...(MCP_APP_CALLABLE_TOOLS.includes(name) ? ['app'] : []),
+]
+
 /**
  * 以降に `registerTool` で登録するツールすべてに、画面への公開範囲と、結果を表示する画面の URI を付ける。
  * `guardMcpToolErrors` と同じく、生成直後に一度だけ呼ぶ
@@ -95,7 +108,7 @@ export const applyMcpAppToolMeta = (server: McpServer, apps: McpApps): void => {
     const view = MCP_APP_TOOL_VIEWS[name]
     const ui = {
       ...(view ? { resourceUri: apps[view].uri } : {}),
-      visibility: MCP_APP_CALLABLE_TOOLS.includes(name) ? ['model', 'app'] : ['model'],
+      visibility: visibilityOf(name),
     }
     return register(name, { ...config, _meta: { ...config._meta, ui } } as never, cb as never)
   }) as McpServer['registerTool']

@@ -229,7 +229,7 @@ MCP Apps 拡張(`io.modelcontextprotocol/ui`)に対応したクライアント�
 - Devuntu 側の追加設定は不要。リバースプロキシや CSP の設定も要らない。画面は AI クライアントのサンドボックスの中で動き、Devuntu とは直接通信しない
   (データはすべて `/api/mcp` のツールの呼び出しで届く)
 - プロトコル 2026-07-28 で接続した人間の利用者にだけ出す。2025 系の接続とエージェントトークンの接続は今までどおり
-- 画面は参照だけで、呼べるのは読み取りのツール 4 つ(`get_ticket` / `search_tickets` / `get_wiki_page` / `get_image`)に限る。
+- 画面は参照だけで、呼べるのは読み取りのツール 4 つ(`get_ticket` / `search_tickets` / `get_wiki_page` / `get_view_image`)に限る。
   権限の判定は AI からの呼び出しと同じで、AI に見せていない情報が画面に出ることはない
 - 画面を読み込めなかったときはサーバーログに `mcp apps not loaded` を出し、画面無しで MCP を動かし続ける
 

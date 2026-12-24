@@ -40,7 +40,7 @@ export type ViewContext = {
   link: (href: string, label: string, className?: string) => HTMLElement
   /** `link` と同じだが、頼めないときは URL だけを出す(文字がリンク先を表さない「開く」など) */
   urlLink: (href: string, label: string, className?: string) => HTMLElement
-  /** 本文の画像。画面に入ったら `get_image` で読む */
+  /** 本文の画像。画面に入ったら `get_view_image` で読む */
   image: (src: string, alt: string, template?: ImageTemplate) => HTMLElement
 }
 
@@ -75,7 +75,7 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
   })
 
   const images = createImageStore(async (key) => {
-    const result = await app.callServerTool({ name: 'get_image', arguments: { image: key } })
+    const result = await app.callServerTool({ name: 'get_view_image', arguments: { image: key } })
     const url = result.isError ? undefined : imageDataUrl(result)
     if (!url) {
       throw new Error(errorTextOf(result))
