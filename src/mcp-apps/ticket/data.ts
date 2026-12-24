@@ -1,7 +1,7 @@
 /** `get_ticket` と `search_tickets` の結果のうち画面が使う項目(DOM に依存しない) */
 
 import type { GitProvider, TicketLinkKind } from '@/generated/prisma/enums'
-import { PRIVATE_BOARD_NAME } from '@/lib/ticket/ticket-id'
+import { parseTicketDisplayId, PRIVATE_BOARD_NAME } from '@/lib/ticket/ticket-id'
 import { DEFAULT_TICKET_SEARCH_LIMIT } from '@/lib/ticket/ticket-search'
 import type { TextKey } from '../common/text'
 
@@ -79,7 +79,7 @@ export const isLimitReached = (tickets: Ticket[], limit: unknown): boolean =>
   tickets.length >= (typeof limit === 'number' ? limit : DEFAULT_TICKET_SEARCH_LIMIT)
 
 export const hasMultipleBoards = (tickets: Ticket[]): boolean =>
-  new Set(tickets.map(({ boardName }) => boardName)).size > 1
+  new Set(tickets.map(({ displayId }) => parseTicketDisplayId(displayId)?.key)).size > 1
 
 /** 担当の横に出すエージェントの処理状態。かんばんと同じく、任せていないチケットと完了したチケットには出さない */
 export const agentStateOf = ({ agentMode, agentState, status, waitingForSiblings }: Ticket): string | undefined => {

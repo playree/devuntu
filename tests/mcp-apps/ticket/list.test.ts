@@ -26,7 +26,7 @@ describe('ボード名', () => {
     expect(
       hasMultipleBoards([
         { ...a, boardName: 'A' },
-        { ...b, boardName: 'B' },
+        { displayId: 'XYZ-1', boardName: 'B' },
       ]),
     ).toBe(true)
     expect(
@@ -36,6 +36,15 @@ describe('ボード名', () => {
       ]),
     ).toBe(false)
     expect(hasMultipleBoards([a, b])).toBe(false)
+  })
+
+  it('同名でもボードキーが異なればボード名を出す', () => {
+    expect(
+      hasMultipleBoards([
+        { displayId: 'ABC-1', boardName: '開発' },
+        { displayId: 'XYZ-2', boardName: '開発' },
+      ]),
+    ).toBe(true)
   })
 
   it('プライベートボードは、内部の値ではなく画面の言語の名前にする', () => {
