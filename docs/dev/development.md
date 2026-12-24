@@ -318,7 +318,7 @@ pnpm build:mcp-apps  # src/mcp-apps/<画面>/ を 1 ファイルの HTML にま�
 - 実行時に HTML をファイルとして読むので、`next.config.ts` の `outputFileTracingIncludes` で standalone に含めている。
   揃っていなければ `scripts/patch-standalone.mjs` がビルドを失敗させる
 - 判断のロジックは DOM に依存しないファイルに分け、`tests/mcp-apps/` でテストする
-- 画面の表示は、対応クライアント(VS Code は `http://localhost:3000/api/mcp` にそのままつなげる)か、
+- 画面の表示は、対応クライアント(VS Code は `http://localhost:3000/api/mcp` に直接つなげる。[認可の設定](../admin/mcp-server.md#vs-code-から接続させる)かトークンが要る)か、
   ext-apps の [basic-host](https://github.com/modelcontextprotocol/ext-apps/tree/main/examples/basic-host) で確かめる。
   幅 320px、ライト / ダーク、ja / en も見る
 

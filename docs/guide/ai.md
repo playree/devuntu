@@ -105,6 +105,39 @@ claude.ai(Web / デスクトップ)では、カスタムコネクタとして登
 
 - 許可の取り消しは `/account` の「許可済みアプリ」から行う。取り消すと、その AI ツールからはすぐに使えなくなる
 
+### VS Code から登録する
+
+GitHub Copilot のチャットから使う場合は、次のどちらかのファイルに書く。
+
+- 自分だけで使う: `~/.copilot/mcp-config.json`(Remote SSH や Dev Container では接続先のホームディレクトリ)
+- ワークスペースで共有する: ワークスペース直下の `.mcp.json`
+
+```json
+{
+  "mcpServers": {
+    "devuntu": {
+      "type": "http",
+      "url": "<Devuntu の URL>/api/mcp",
+      "tools": ["*"]
+    }
+  }
+}
+```
+
+チャットで devuntu のツールを使おうとすると認証を求められるので、ブラウザでサインインして同意する。
+
+「動的クライアント登録はサポートされていません」と出るときは、管理者の設定([VS Code から接続させる](../admin/mcp-server.md#vs-code-から接続させる))が要る。
+設定できない場合は、`/account` で発行したトークンを環境変数 `DEVUNTU_MCP_TOKEN` に置き、サーバーの設定に次の行を足す。
+
+```json
+"headers": { "Authorization": "Bearer ${DEVUNTU_MCP_TOKEN}" }
+```
+
+- 環境変数は、VS Code(Remote SSH では接続先)から見える場所に置く。変えたときは VS Code を起動し直す
+- トークンそのものはファイルに書かない。`.mcp.json` は共有されることがある
+- 以前の `.vscode/mcp.json`(`servers` に書く形式)でも接続できるが、VS Code が 2027 年 2 月に廃止を予定している。
+  この形式の `${input:…}` で入力したトークンは VS Code が保存して使い回すので、発行し直したときは、ファイルの入力の `id` の横に出る `= ****` にカーソルを合わせ、「Edit」か「Clear」で入れ直す
+
 ### つながったか確かめる
 
 AI ツールに「devuntu の ping を呼んで」と頼む。自分のメールアドレスが返れば接続できている。
