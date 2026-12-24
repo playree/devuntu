@@ -59,3 +59,12 @@ it('解析で固まるほど記号の多い本文や、入れ子の深い本文�
   }
   expect(performance.now() - start).toBeLessThan(1000)
 })
+
+it.each([
+  ['空白', 'a' + ' '.repeat(100_000) + 'b'],
+  ['タグ風の文字', '<div>\n' + '<a'.repeat(50_000)],
+])('続けて書いた%sでも固まらない', (_, source) => {
+  const start = performance.now()
+  toViewerMarkdown(source)
+  expect(performance.now() - start).toBeLessThan(1000)
+})
