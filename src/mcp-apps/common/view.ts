@@ -29,6 +29,8 @@ export type ViewContext = {
   /** Devuntu のオリジン */
   origin: string
   text: (key: TextKey) => string
+  /** 今出しているものを取った呼び出し */
+  call?: ToolCall
   /** 画面の中で別のチケット・ページを開けるか。開けないホストでは `link` で Devuntu を開く */
   canCallTool: boolean
   open: (call: ToolCall) => void
@@ -42,11 +44,13 @@ export type ViewContext = {
 
 export type ViewDefinition<T> = {
   /** 帯に出す画面の種類。結果がまだ無いときは引数から決める */
-  title: (data: T | undefined, call: ToolCall | undefined) => TextKey
+  title: (data: T | undefined, context: ViewContext) => string
   accepts: (json: unknown) => json is T
+  /** 一覧か。一覧から開いたものには、戻るボタンを出す */
+  isList?: (data: T) => boolean
   toolOf: (args: Record<string, unknown>) => string
-  /** Devuntu で開く URL。無ければ引数から作る */
-  urlOf: (data: T, origin: string) => string | undefined
+  /** Devuntu で開く URL。undefined なら引数から作り、null なら開くボタンを出さない */
+  urlOf: (data: T, origin: string) => string | null | undefined
   render: (data: T, context: ViewContext) => Node
 }
 
@@ -58,6 +62,7 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
 
   const session = createSession<T>({
     accepts: view.accepts,
+    isList: (data) => view.isList?.(data) ?? false,
     toolOf: view.toolOf,
     canCallTool: () => Boolean(app.getHostCapabilities()?.serverTools),
     callTool: (call) => app.callServerTool(call),
@@ -115,6 +120,7 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
       theme: hostContext.theme,
       origin,
       text,
+      call: state.call,
       canCallTool,
       open: (next) => void session.open(next),
       link,
@@ -135,7 +141,7 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
   const noticeText = (notice: Failure, { text }: ViewContext) =>
     notice.kind === 'failed' ? [text('failed'), notice.message].filter(Boolean).join('\n') : text(notice.kind)
 
-  const bodyOf = ({ body, call }: ViewState<T>, context: ViewContext, url: string): Node => {
+  const bodyOf = ({ body, call }: ViewState<T>, context: ViewContext): Node => {
     const { text } = context
     const message = (...lines: (string | Node | undefined)[]) =>
       el(
@@ -163,22 +169,30 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
         return message(text('cancelled'))
       case 'init_failed':
         // ホストにリンクを開いてもらえないので、文字で出す
-        return message(text('init_failed'), el('span', { class: 'url' }, url))
+        return message(text('init_failed'), el('span', { class: 'url' }, urlOfCall(origin, call)))
     }
   }
 
   /** 前に描いたもの */
   let drawn = ''
+  let wasReady = false
   let shownNotice: ViewState<T>['notice']
+  let shownBack: ViewState<T>['back']
+  /** 一覧から開いたときの、一覧のスクロール位置 */
+  let listScrollTop = 0
 
   const draw = (state: ViewState<T>) => {
     const target = targetOf(state)
     images.switchTo(target)
     const context = contextOf(state)
     const { text } = context
-    const { body, call, busy, notice } = state
+    const { body, call, busy, notice, back } = state
     const data = body.kind === 'ready' ? body.data : undefined
-    const url = (data && view.urlOf(data, origin)) || urlOfCall(origin, call)
+    const dataUrl = data && view.urlOf(data, origin)
+    const url = dataUrl === null || body.kind === 'init_failed' ? undefined : dataUrl || urlOfCall(origin, call)
+    if (back && !shownBack) {
+      listScrollTop = root.scrollTop
+    }
 
     document.documentElement.lang = context.lang
     const reload =
@@ -197,16 +211,17 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
       reload.disabled = busy
     }
     root.setAttribute('aria-busy', String(busy || body.kind === 'loading'))
+    const header = el(
+      'header',
+      {},
+      el('span', { class: 'icon', role: 'img', 'aria-label': 'Devuntu' }),
+      el('strong', {}, view.title(data, context)),
+      el('span', { class: 'space' }),
+      reload,
+      url && context.urlLink(url, text('open'), 'action'),
+    )
     root.replaceChildren(
-      el(
-        'header',
-        {},
-        el('span', { class: 'icon', role: 'img', 'aria-label': 'Devuntu' }),
-        el('strong', {}, text(view.title(data, call))),
-        el('span', { class: 'space' }),
-        reload,
-        body.kind === 'init_failed' ? undefined : context.urlLink(url, text('open'), 'action'),
-      ),
+      header,
       ...(notice
         ? [
             el(
@@ -217,14 +232,34 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
             ),
           ]
         : []),
-      el('main', {}, bodyOf(state, context, url)),
+      el(
+        'main',
+        {},
+        back &&
+          el(
+            'div',
+            { class: 'back' },
+            button({ class: 'link' }, () => session.back(), text('back_to_list')),
+          ),
+        bodyOf(state, context),
+      ),
     )
     // 失敗時は元の内容が残るので、上部のエラーと再試行ボタンが見える位置に戻す
-    if (target !== drawn || (notice && notice !== shownNotice)) {
+    const isNewNotice = notice && notice !== shownNotice
+    if (shownBack && data === shownBack.data) {
+      root.scrollTop = listScrollTop
+    } else if (target !== drawn || isNewNotice) {
       root.scrollTop = 0
+      // 高さを制限しないホストでは会話の側がスクロールするので、長い一覧の下の行から開くと先頭が見えない。
+      // 会話を開き直したときに位置を動かさないよう、最初の表示では行わない
+      if (wasReady || isNewNotice) {
+        header.scrollIntoView({ block: 'nearest' })
+      }
     }
     drawn = target
+    wasReady = body.kind === 'ready'
     shownNotice = notice
+    shownBack = back
   }
 
   const applyContext = (context: McpUiHostContext) => {

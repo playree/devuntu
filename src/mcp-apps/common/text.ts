@@ -5,6 +5,10 @@
 const ja = {
   ticket: 'チケット',
   tickets: '検索結果',
+  tickets_count: '検索結果 {n} 件',
+  no_tickets: '該当するチケットはありません',
+  more_tickets: 'さらにある可能性があります。条件を絞ると探しやすくなります',
+  back_to_list: '← 一覧に戻る',
   wiki: 'Wiki',
   reload: '再読み込み',
   open: 'Devuntu で開く',
@@ -74,6 +78,10 @@ const ja = {
 const en: Record<keyof typeof ja, string> = {
   ticket: 'Ticket',
   tickets: 'Search results',
+  tickets_count: 'Search results ({n})',
+  no_tickets: 'No matching tickets',
+  more_tickets: 'There may be more. Narrowing the search may help',
+  back_to_list: '← Back to list',
   wiki: 'Wiki',
   reload: 'Reload',
   open: 'Open in Devuntu',

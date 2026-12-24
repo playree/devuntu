@@ -48,7 +48,7 @@ import {
   zTicketStatus,
 } from '@/lib/schema/schema-ticket'
 import { TICKET_CHILD_ADVANCES, TICKET_RELATION_FILTERS } from '@/lib/ticket/ticket-relation-rule'
-import { ASSIGNEE_NONE } from '@/lib/ticket/ticket-search'
+import { ASSIGNEE_NONE, MAX_TICKET_SEARCH_LIMIT } from '@/lib/ticket/ticket-search'
 import type { McpServer } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 import { jsonResult, TOOL_ANNOTATIONS } from './mcp'
@@ -151,7 +151,7 @@ const mcpTicketSearchSchema = scTicketSearch.extend({
     .describe(
       'Relation as seen from the relatedTo ticket. child=direct children / related=related tickets / all=both (default)',
     ),
-  limit: z.number().int().min(1).max(50).optional(),
+  limit: z.number().int().min(1).max(MAX_TICKET_SEARCH_LIMIT).optional(),
 })
 
 /** エージェントモードの変更は自動実行の承認を兼ねるので、承認者(人)の経路と、委任されたエージェントにだけ出す */

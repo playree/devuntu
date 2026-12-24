@@ -8,7 +8,7 @@ type WikiPage = { ref: string; title: string; url?: string }
 const isWikiPage = (json: unknown): json is WikiPage => typeof (json as WikiPage | null)?.ref === 'string'
 
 void startView<WikiPage>({
-  title: () => 'wiki',
+  title: (_, { text }) => text('wiki'),
   accepts: isWikiPage,
   toolOf: () => 'get_wiki_page',
   urlOf: (data) => data.url,

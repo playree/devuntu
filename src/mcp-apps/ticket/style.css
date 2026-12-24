@@ -45,6 +45,41 @@ h2 {
   margin-top: 4px;
 }
 
+.tickets > li {
+  position: relative;
+  padding: 8px 0;
+}
+
+.tickets > li + li {
+  margin-top: 0;
+  border-top: 1px solid var(--border);
+}
+
+.tickets > li:has(> button):hover {
+  background: var(--bg-sub);
+}
+
+/* 1 行で切る。頼めないホストで出す URL は、切れるとコピーできないので対象にしない */
+.tickets > li > button {
+  display: block;
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 行のどこを押しても開けるようにする */
+.tickets > li > button::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.more {
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
 .comments > li + li {
   margin-top: 8px;
 }

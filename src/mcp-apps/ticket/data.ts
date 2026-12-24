@@ -1,6 +1,9 @@
-/** `get_ticket` の結果のうち画面が使う項目(DOM に依存しない) */
+/** `get_ticket` と `search_tickets` の結果のうち画面が使う項目(DOM に依存しない) */
 
 import type { GitProvider, TicketLinkKind } from '@/generated/prisma/enums'
+import { parseTicketDisplayId, PRIVATE_BOARD_NAME } from '@/lib/ticket/ticket-id'
+import { DEFAULT_TICKET_SEARCH_LIMIT } from '@/lib/ticket/ticket-search'
+import type { TextKey } from '../common/text'
 
 export type RelatedTicket = { displayId: string; title?: string; status?: string }
 
@@ -62,9 +65,21 @@ export type Ticket = {
   related?: RelatedTicket[]
   links?: ArtifactLink[]
   comments?: TicketComment[]
+  /** `search_tickets` の結果にだけある */
+  commentCount?: number
 }
 
 export const isTicket = (json: unknown): json is Ticket => typeof (json as Ticket | null)?.displayId === 'string'
+
+export const boardLabel = (boardName: string | undefined, text: (key: TextKey) => string): string | undefined =>
+  boardName === PRIVATE_BOARD_NAME ? text('private') : boardName
+
+/** 検索の件数が上限に達したか。`limit` は `search_tickets` の引数 */
+export const isLimitReached = (tickets: Ticket[], limit: unknown): boolean =>
+  tickets.length >= (typeof limit === 'number' ? limit : DEFAULT_TICKET_SEARCH_LIMIT)
+
+export const hasMultipleBoards = (tickets: Ticket[]): boolean =>
+  new Set(tickets.map(({ displayId }) => parseTicketDisplayId(displayId)?.key)).size > 1
 
 /** 担当の横に出すエージェントの処理状態。かんばんと同じく、任せていないチケットと完了したチケットには出さない */
 export const agentStateOf = ({ agentMode, agentState, status, waitingForSiblings }: Ticket): string | undefined => {
