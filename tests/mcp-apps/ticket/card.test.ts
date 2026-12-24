@@ -70,6 +70,8 @@ describe('文言', () => {
       'related_tickets',
       'ticket_links',
       'comment',
+      'wiki_page_type_design_doc',
+      'wiki_child_pages',
     ]
     for (const key of keys) {
       expect(textOf(lang, key), key).toBe(LOCALES[lang][key])

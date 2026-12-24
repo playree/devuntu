@@ -31,7 +31,7 @@ export type ViewContext = {
   text: (key: TextKey) => string
   /** 今出しているものを取った呼び出し */
   call?: ToolCall
-  /** 画面の中で別のチケット・ページを開けるか。開けないホストでは `link` で Devuntu を開く */
+  /** 画面の中で別のチケット・ページを開けるか */
   canCallTool: boolean
   open: (call: ToolCall) => void
   /** ホストに頼んでリンクを開き、開けたかを返す。頼めないホストでは undefined */
@@ -40,6 +40,8 @@ export type ViewContext = {
   link: (href: string, label: string, className?: string) => HTMLElement
   /** `link` と同じだが、頼めないときは URL だけを出す(文字がリンク先を表さない「開く」など) */
   urlLink: (href: string, label: string, className?: string) => HTMLElement
+  /** 別のチケット・ページを画面の中で開くボタン。ツールを呼べないホストでは、Devuntu を開く `link` にする */
+  callLink: (call: ToolCall, label: string, title?: string) => HTMLElement
   /** 本文の画像。画面に入ったら `get_view_image` で読む */
   image: (src: string, alt: string, template?: ImageTemplate) => HTMLElement
 }
@@ -62,11 +64,13 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
   const app = new App(APP_INFO, {}, { autoResize: true })
   let hostContext: McpUiHostContext = {}
 
+  const canCallTool = () => Boolean(app.getHostCapabilities()?.serverTools)
+
   const session = createSession<T>({
     accepts: view.accepts,
     isList: (data) => view.isList?.(data) ?? false,
     toolOf: view.toolOf,
-    canCallTool: () => Boolean(app.getHostCapabilities()?.serverTools),
+    canCallTool,
     callTool: (call) => app.callServerTool(call),
     // JSON-RPC のエラーは、ホストが呼び出しを断ったときも、サーバーや中継の障害でも返る。コードと文言はホストごとに
     // 違って見分けられないので、文言でどちらの可能性も示す
@@ -87,7 +91,6 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
 
   const contextOf = (state: ViewState<T>): ViewContext => {
     const lang = langOf(hostContext.locale ?? navigator.language)
-    const canCallTool = Boolean(app.getHostCapabilities()?.serverTools)
     const text = (key: TextKey) => textOf(lang, key)
 
     const openLink = app.getHostCapabilities()?.openLinks
@@ -119,6 +122,7 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
       }
     const plainUrl = (url: string) => el('span', { class: 'url' }, url)
     const link = linkOr((url, label) => (label === url ? plainUrl(url) : el('span', {}, label, ' ', plainUrl(url))))
+    const open = (call: ToolCall) => void session.open(call)
 
     return {
       lang,
@@ -127,11 +131,15 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
       origin,
       text,
       call: state.call,
-      canCallTool,
-      open: (next) => void session.open(next),
+      canCallTool: canCallTool(),
+      open,
       openLink,
       link,
       urlLink: linkOr(plainUrl),
+      callLink: (call, label, title) =>
+        canCallTool()
+          ? button({ class: 'link', title }, () => open(call), label)
+          : link(urlOfCall(origin, call), label),
       image: (src, alt, template) =>
         createImage({
           src,
@@ -139,7 +147,7 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
           template,
           origin,
           target: targetOf(state),
-          store: canCallTool ? images : undefined,
+          store: canCallTool() ? images : undefined,
           text,
           link,
         }),

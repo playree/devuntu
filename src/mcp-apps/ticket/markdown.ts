@@ -5,13 +5,8 @@
  * リンクと画像は `http:` / `https:` だけにする。HTML の文字列を経由しないので、サニタイズに頼らない
  */
 
-import { resolveMarkdownReferences, type MdastLike } from '@/lib/markdown-reference'
-import { fromMarkdown } from 'mdast-util-from-markdown'
-import { gfmFootnoteFromMarkdown } from 'mdast-util-gfm-footnote'
-import { gfmTableFromMarkdown } from 'mdast-util-gfm-table'
-import { gfmFootnote } from 'micromark-extension-gfm-footnote'
-import { gfmTable } from 'micromark-extension-gfm-table'
-import { isTooComplex } from '../common/markdown-limit'
+import { resolveMarkdownReferences } from '@/lib/markdown-reference'
+import { convertMarkdown, type Mdast } from '../common/markdown-ast'
 import { toHttpUrl } from '../common/url'
 
 export type MarkdownTag =
@@ -41,16 +36,6 @@ export type MarkdownNode =
   | { type: 'element'; tag: MarkdownTag; children: MarkdownNode[]; start?: number }
   | { type: 'link'; url: string; label: string }
   | { type: 'image'; url: string; alt: string }
-
-type Mdast = MdastLike & {
-  children?: Mdast[]
-  value?: string
-  alt?: string | null
-  depth?: number
-  ordered?: boolean | null
-  start?: number | null
-  position?: { start: { offset?: number }; end: { offset?: number } }
-}
 
 /** これより深い入れ子は、書かれた文字のまま出す(再帰が深くなりすぎないように) */
 const MAX_DEPTH = 40
@@ -87,12 +72,7 @@ const htmlImagesOf = (html: string): { src: string; alt: string }[] => {
   return images.every((image): image is { src: string; alt: string } => image.src !== undefined) ? images : []
 }
 
-const convertMarkdown = (source: string, origin: string): MarkdownNode[] => {
-  const root = fromMarkdown(source, {
-    // 脚注は書かれた文字のまま出すが、読まないと `[^1]: …` がリンクの定義とみなされて本文から消える
-    extensions: [gfmTable(), gfmFootnote()],
-    mdastExtensions: [gfmTableFromMarkdown(), gfmFootnoteFromMarkdown()],
-  }) as Mdast
+const toNodes = (root: Mdast, source: string, origin: string): MarkdownNode[] => {
   const references = resolveMarkdownReferences(root)
 
   const sourceOf = ({ position }: Mdast) => source.slice(position?.start.offset, position?.end.offset)
@@ -198,14 +178,6 @@ const convertMarkdown = (source: string, origin: string): MarkdownNode[] => {
   return convertAll(root.children, 0, true)
 }
 
-export const parseMarkdown = (source: string, origin: string): MarkdownNode[] => {
-  if (isTooComplex(source)) {
-    return [element('p', [source])]
-  }
-  try {
-    return convertMarkdown(source, origin)
-  } catch {
-    // 入れ子が極端に深いと、解析の再帰でスタックが足りなくなる
-    return [element('p', [source])]
-  }
-}
+/** 解析できない本文は、書かれた文字のまま出す */
+export const parseMarkdown = (source: string, origin: string): MarkdownNode[] =>
+  convertMarkdown(source, (root) => toNodes(root, source, origin)) ?? [element('p', [source])]

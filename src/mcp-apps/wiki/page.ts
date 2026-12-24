@@ -1,9 +1,8 @@
 /** Wiki のページ(`get_wiki_page` の結果) */
 
 import { wikiSpacePath } from '@/lib/wiki/wiki-rule'
-import { button, el } from '../common/dom'
+import { el } from '../common/dom'
 import { formatDateTime } from '../common/format'
-import { urlOfCall } from '../common/url'
 import type { ViewContext } from '../common/view'
 import type { WikiPage, WikiPageLink } from './data'
 import { createWikiDocument } from './document'
@@ -12,13 +11,8 @@ export const createPage = (page: WikiPage, context: ViewContext): HTMLElement =>
   const { ref, space, title, type, breadcrumbs, children, tags, content, section, updatedAt, updatedByName } = page
   const { text, timeZone, origin } = context
 
-  const pageLink = ({ ref: target, title: name }: WikiPageLink) => {
-    const call = { name: 'get_wiki_page', arguments: { ref: target } }
-    const label = name || target
-    return context.canCallTool
-      ? button({ class: 'link' }, () => context.open(call), label)
-      : context.link(urlOfCall(origin, call), label)
-  }
+  const pageLink = ({ ref: target, title: name }: WikiPageLink) =>
+    context.callLink({ name: 'get_wiki_page', arguments: { ref: target } }, name || target)
 
   const crumbs = [
     // スペースのトップはページではないので、画面の中では開けない
