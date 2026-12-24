@@ -1,4 +1,5 @@
-/* Wiki の本文(設計書ビューアの DOM)にも効くので、本文に出うる見出しなどは要素名だけで指定しない */
+/* Wiki の本文(設計書ビューアの DOM)と図の SVG)にも効くので、
+   本文に出うる要素は要素名だけで、図に出うるクラス名はクラス名だけで指定しない */
 
 /* 色・文字・角丸はホストの変数を使い、無ければ Devuntu の配色にする */
 :root {
@@ -33,7 +34,8 @@ body {
 #app > header {
   position: sticky;
   top: 0;
-  z-index: 1;
+  /* ビューアの表の見出しなど(15 まで)より上、図の拡大(20)より下 */
+  z-index: 16;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -64,7 +66,7 @@ button:disabled {
   opacity: 0.6;
 }
 
-.icon {
+span.icon {
   flex: none;
   width: 20px;
   height: 20px;
@@ -89,7 +91,7 @@ button:disabled {
   margin-right: 4px;
 }
 
-.link {
+button.link {
   padding: 0;
   border: 0;
   background: none;
@@ -97,7 +99,7 @@ button:disabled {
   text-align: left;
 }
 
-.url {
+span.url {
   user-select: all;
   color: var(--muted);
   font-size: 12px;
@@ -114,13 +116,13 @@ button:disabled {
   white-space: pre-wrap;
 }
 
-.message {
+div.message {
   padding: 16px 0;
   text-align: center;
   white-space: pre-wrap;
 }
 
-.message p {
+div.message p {
   margin: 0 0 4px;
 }
 
@@ -130,14 +132,14 @@ main > article > section + section {
   border-top: 1px solid var(--border);
 }
 
-.heading {
+h2.heading {
   margin: 0 0 4px;
   color: var(--muted);
   font-size: 12px;
   font-weight: 600;
 }
 
-.title {
+h1.title {
   margin: 0;
   font-size: 16px;
   line-height: 1.4;
@@ -147,14 +149,14 @@ main > article > section + section {
   -webkit-line-clamp: 2;
 }
 
-.row {
+div.row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 2px 8px;
 }
 
-.row > * {
+div.row > * {
   min-width: 0;
 }
 
@@ -168,7 +170,7 @@ main > article > section + section {
   margin-top: 4px;
 }
 
-.chip {
+span.chip {
   --chip: var(--muted);
 
   flex: none;
@@ -180,23 +182,23 @@ main > article > section + section {
   white-space: nowrap;
 }
 
-.chip.accent {
+span.chip.accent {
   --chip: var(--accent);
 }
 
-.chip.warning {
+span.chip.warning {
   --chip: var(--color-text-warning, light-dark(#b45309, #fbbf24));
 }
 
-.chip.success {
+span.chip.success {
   --chip: var(--color-text-success, light-dark(#15803d, #4ade80));
 }
 
-.chip.danger {
+span.chip.danger {
   --chip: var(--danger);
 }
 
-.image {
+span.image {
   display: inline-block;
   max-width: 100%;
   padding: 8px 12px;
@@ -204,12 +206,12 @@ main > article > section + section {
   border-radius: var(--radius);
 }
 
-.image.loaded {
+span.image.loaded {
   padding: 0;
   border: 0;
 }
 
-.image img {
+span.image img {
   display: block;
   max-width: 100%;
 }

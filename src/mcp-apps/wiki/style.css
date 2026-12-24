@@ -28,6 +28,6 @@
 }
 
 /* 読む前の枠まで狭めると、中の文字が読めない */
-.document .image.loaded {
+.document span.image.loaded {
   max-width: min(100%, var(--image-width, 100%));
 }

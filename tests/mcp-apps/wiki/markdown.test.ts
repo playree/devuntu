@@ -1,0 +1,61 @@
+/** 通常ページの本文を、設計書ビューアで描く前に直す処理 */
+
+import { toViewerMarkdown } from '@/mcp-apps/wiki/markdown'
+import { describe, expect, it } from 'vitest'
+
+describe('タグ風の文字', () => {
+  it.each([
+    ['閉じていないタグ', 'ssh admin@<host> とする', 'ssh admin@&lt;host> とする'],
+    ['型引数', 'Array<string>', 'Array&lt;string>'],
+    ['行だけのタグ', '<host>\n', '&lt;host>\n'],
+    ['閉じたタグ', '<Foo>x</Foo>', '&lt;Foo>x&lt;/Foo>'],
+    ['使えるタグの中', '<div>\n<host>\n</div>', '<div>\n&lt;host>\n</div>'],
+    ['ビューアが中身ごと捨てるタグ', 'a <script>alert(1)</script>', 'a &lt;script>alert(1)&lt;/script>'],
+    [
+      'SVG',
+      '<svg><a xlink:href="https://example.com/">x</a></svg>',
+      '&lt;svg><a xlink:href="https://example.com/">x</a>&lt;/svg>',
+    ],
+  ])('文字にする: %s', (_, source, expected) => {
+    expect(toViewerMarkdown(source)).toBe(expected)
+  })
+
+  it.each([
+    ['改行・下線・画像', 'a<br>b <u>c</u> <img width="20" src="/api/upload/a.webp" />'],
+    ['コード', '`<host>`\n\n```\n<host>\n```\n\n    <host>'],
+    ['自動リンク', '<https://example.com/>'],
+    ['コメント', '<!-- <host> -->'],
+    ['エスケープ済み', '\\<host>'],
+  ])('変えない: %s', (_, source) => {
+    expect(toViewerMarkdown(source)).toBe(source)
+  })
+})
+
+describe('段落の中の改行', () => {
+  it.each([
+    ['段落', '担当: A\n期限: 金曜', '担当: A  \n期限: 金曜'],
+    ['CRLF', 'a\r\nb', 'a  \r\nb'],
+    ['リストと引用', '- a\n  b\n\n> c\n> d', '- a  \n  b\n\n> c  \n> d'],
+    ['装飾の間', '**a**\n`b`\n[c](/c)', '**a**  \n`b`  \n[c](/c)'],
+  ])('改行として描かせる: %s', (_, source, expected) => {
+    expect(toViewerMarkdown(source)).toBe(expected)
+  })
+
+  it.each([
+    ['ブロックの間', '# a\n\nb\n\n- c\n- d\n'],
+    ['表', '| a | b |\n|---|---|\n| 1 | 2 |\n'],
+    ['コード', '```\na\nb\n```'],
+    ['改行の記法', 'a  \nb\\\nc'],
+    ['空', ''],
+  ])('変えない: %s', (_, source) => {
+    expect(toViewerMarkdown(source)).toBe(source)
+  })
+})
+
+it('解析で固まるほど記号の多い本文や、入れ子の深い本文は、直さずに返す', () => {
+  const start = performance.now()
+  for (const source of ['*a_ '.repeat(20_000), '>'.repeat(20_000), '[a]('.repeat(20_000)]) {
+    expect(toViewerMarkdown(source)).toBe(source)
+  }
+  expect(performance.now() - start).toBeLessThan(1000)
+})

@@ -1,5 +1,5 @@
 /* 長い件名が Chip の下へ回らないようにする */
-.row.related {
+div.row.related {
   flex-wrap: nowrap;
   align-items: baseline;
 }
