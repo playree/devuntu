@@ -108,15 +108,12 @@ export const createCard = (ticket: Ticket, context: ViewContext): HTMLElement =>
   const keyOf = (name: string) => `${displayId}/${name}`
 
   const relatedRow = ({ displayId: ticketId, title: name, status: state }: RelatedTicket) => {
-    const call = { name: 'get_ticket', arguments: { ticketId } }
     const label = [ticketId, name].filter(Boolean).join(' ')
     return el(
       'div',
       { class: 'row related' },
       chip('status', state, text),
-      context.canCallTool
-        ? button({ class: 'link' }, () => context.open(call), label)
-        : context.link(urlOfCall(origin, call), label),
+      context.callLink({ name: 'get_ticket', arguments: { ticketId } }, label),
     )
   }
 
