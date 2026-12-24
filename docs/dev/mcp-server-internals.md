@@ -528,6 +528,7 @@ Announce: if the result is worth telling all board members (e.g. a release), pro
 - `create_ticket` の `assigneeId` / `tagIds` は `get_board` が返すメンバー・タグの ID を使う。
   他ボードのタグは付けられず、メンバー以外は担当者にできない。
   `create_ticket` / `update_ticket` の `assigneeId` の `me` は、MCP 側で接続しているユーザーの ID に置き換えてから渡す
+- `search_tickets` の `boardId` を省略すると、アクセスできるすべてのボードが対象になる。アーカイブ済みのボードは、指定しても対象外(0件)
 - `search_tickets` の `assignee` は ユーザーID / `me`(自分) / `none`(未割り当て)。`limit` は既定20・最大50
 - `search_tickets` の `relatedTo` は表示ID。`relation` は `child`(直下の子) / `related`(関連) / `all`(両方。既定)
 - 親子・関連は**同じボードのチケット同士だけ**。`parentId` / `relatedTicketId` は表示ID・チケットID・番号だけ(`12`)のいずれでも受け、
