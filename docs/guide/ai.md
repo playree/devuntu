@@ -107,38 +107,36 @@ claude.ai(Web / デスクトップ)では、カスタムコネクタとして登
 
 ### VS Code から登録する
 
-GitHub Copilot のチャットから使う場合は、ワークスペースの `.vscode/mcp.json`(またはコマンドパレットの「MCP: Open User Configuration」で開くファイル)に書く。
+GitHub Copilot のチャットから使う場合は、次のどちらかのファイルに書く。
+
+- 自分だけで使う: `~/.copilot/mcp-config.json`(Remote SSH や Dev Container では接続先のホームディレクトリ)
+- ワークスペースで共有する: ワークスペース直下の `.mcp.json`
 
 ```json
 {
-  "servers": {
-    "devuntu": {
-      "type": "http",
-      "url": "<Devuntu の URL>/api/mcp"
-    }
-  }
-}
-```
-
-ファイルの `devuntu` の上に出る「Start」を押すとブラウザが開くので、サインインして同意する。使うときは、チャットをエージェントモードにする。
-
-「動的クライアント登録はサポートされていません」と出るときは、管理者の設定([VS Code から接続させる](../admin/mcp-server.md#vs-code-から接続させる))が要る。
-設定できない場合は、`/account` で発行したトークンを使う。次の形にすると、開始するときにトークンを尋ねられ、ファイルには残らない。
-
-```json
-{
-  "inputs": [
-    { "type": "promptString", "id": "devuntu-token", "description": "Devuntu の MCP トークン", "password": true }
-  ],
-  "servers": {
+  "mcpServers": {
     "devuntu": {
       "type": "http",
       "url": "<Devuntu の URL>/api/mcp",
-      "headers": { "Authorization": "Bearer ${input:devuntu-token}" }
+      "tools": ["*"]
     }
   }
 }
 ```
+
+チャットで devuntu のツールを使おうとすると認証を求められるので、ブラウザでサインインして同意する。
+
+「動的クライアント登録はサポートされていません」と出るときは、管理者の設定([VS Code から接続させる](../admin/mcp-server.md#vs-code-から接続させる))が要る。
+設定できない場合は、`/account` で発行したトークンを環境変数 `DEVUNTU_MCP_TOKEN` に置き、サーバーの設定に次の行を足す。
+
+```json
+"headers": { "Authorization": "Bearer ${DEVUNTU_MCP_TOKEN}" }
+```
+
+- 環境変数は、VS Code(Remote SSH では接続先)から見える場所に置く。変えたときは VS Code を起動し直す
+- トークンそのものはファイルに書かない。`.mcp.json` は共有されることがある
+- 以前の `.vscode/mcp.json`(`servers` に書く形式)でも接続できるが、VS Code が 2027 年 2 月に廃止を予定している。
+  この形式の `${input:…}` で入力したトークンは VS Code が保存して使い回すので、発行し直したときは、ファイルの入力の `id` の横に出る `= ****` にカーソルを合わせ、「Edit」か「Clear」で入れ直す
 
 ### つながったか確かめる
 
