@@ -9,6 +9,7 @@ describe('タグ風の文字', () => {
     ['型引数', 'Array<string>', 'Array&lt;string>'],
     ['行だけのタグ', '<host>\n', '&lt;host>\n'],
     ['閉じたタグ', '<Foo>x</Foo>', '&lt;Foo>x&lt;/Foo>'],
+    ['コメントの後と、閉じないコメントの中', '<!-- <a> --><host><!-- <host>', '<!-- <a> -->&lt;host><!-- &lt;host>'],
     ['使えるタグの中', '<div>\n<host>\n</div>', '<div>\n&lt;host>\n</div>'],
     ['ビューアが中身ごと捨てるタグ', 'a <script>alert(1)</script>', 'a &lt;script>alert(1)&lt;/script>'],
     [
@@ -25,6 +26,7 @@ describe('タグ風の文字', () => {
     ['コード', '`<host>`\n\n```\n<host>\n```\n\n    <host>'],
     ['自動リンク', '<https://example.com/>'],
     ['コメント', '<!-- <host> -->'],
+    ['記号の重なったコメント', '<!--> <host> -->'],
     ['エスケープ済み', '\\<host>'],
   ])('変えない: %s', (_, source) => {
     expect(toViewerMarkdown(source)).toBe(source)
@@ -61,10 +63,14 @@ it('解析で固まるほど記号の多い本文や、入れ子の深い本文�
 })
 
 it.each([
-  ['空白', 'a' + ' '.repeat(100_000) + 'b'],
-  ['タグ風の文字', '<div>\n' + '<a'.repeat(50_000)],
-])('続けて書いた%sでも固まらない', (_, source) => {
+  ['空白', 'a' + ' '.repeat(100_000) + 'b', 'a' + ' '.repeat(100_000) + 'b'],
+  ['タグ風の文字', '<div>\n' + '<a'.repeat(50_000), '<div>\n' + '&lt;a'.repeat(49_999) + '<a'],
+  // 10 万文字では遅さが目立たないので、長くして確かめる
+  ['閉じないコメント', '<!--'.repeat(100_000) + '<host>', '<!--'.repeat(100_000) + '&lt;host>'],
+])('続けて書いた%sでも固まらない', (_, source, expected) => {
   const start = performance.now()
-  toViewerMarkdown(source)
+  const result = toViewerMarkdown(source)
   expect(performance.now() - start).toBeLessThan(1000)
+  // 長い文字列の差分は表示に時間がかかるので、一致したかだけを見る
+  expect(result === expected).toBe(true)
 })

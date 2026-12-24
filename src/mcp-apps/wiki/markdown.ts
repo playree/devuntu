@@ -17,12 +17,21 @@ const HTML_TAGS: ReadonlySet<string> = new Set([
 
 /**
  * コメントの中は表示されないので変えない。
- * タグ名は、使えるタグのどれよりも長いところで読むのをやめる。最後まで読むと、`<a<a…` のような本文で時間が長さの 2 乗で伸びる
+ *
+ * どちらも、`<a<a…` や `<!--<!--…` のような本文で時間が長さの 2 乗で伸びないようにするため:
+ * - タグ名は、使えるタグのどれよりも長いところで読むのをやめる
+ * - 最後の `-->` より後ろではコメントが閉じないので、コメントを探さない
  */
-const escapeTags = (html: string) =>
-  html.replace(/<!--[\s\S]*?-->|<(?=\/?([a-z][^\s/>]{0,20}))/gi, (matched: string, name: string | undefined) =>
-    name === undefined || HTML_TAGS.has(name.toLowerCase()) ? matched : '&lt;',
+const escapeTags = (html: string) => {
+  const escape = (matched: string, name: string | undefined) =>
+    name === undefined || HTML_TAGS.has(name.toLowerCase()) ? matched : '&lt;'
+  const last = html.lastIndexOf('-->')
+  const end = last < 0 ? 0 : last + '-->'.length
+  return (
+    html.slice(0, end).replace(/<!--[\s\S]*?-->|<(?=\/?([a-z][^\s/>]{0,20}))/gi, escape) +
+    html.slice(end).replace(/<(?=\/?([a-z][^\s/>]{0,20}))/gi, escape)
   )
+}
 
 /** 行末の空白 2 つで、改行として描かせる。空白の並びの途中からは探さない(長い並びで、時間が長さの 2 乗で伸びる) */
 const breakLines = (text: string) => text.replace(/(?<![ \t])[ \t]*(\r?\n)/g, '  $1')
