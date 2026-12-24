@@ -3,7 +3,10 @@ import type { ImageStore } from './image-store'
 import type { TextKey } from './text'
 import { uploadKeyOf } from './url'
 
+export type ImageTemplate = { image: HTMLImageElement; linked: boolean }
+
 type ImageOptions = {
+  template?: ImageTemplate
   src: string
   alt: string
   origin: string
@@ -36,17 +39,27 @@ const observe = (element: Element, callback: () => void) => {
 }
 
 /** 代替の枠を出し、読めたら画像に差し替える。Devuntu の画像でないもの(CSP で読めない)は、枠とリンクにする */
-export const createImage = ({ src, alt, origin, target, store, text, link }: ImageOptions): HTMLElement => {
+export const createImage = ({ src, alt, origin, target, store, text, link, template }: ImageOptions): HTMLElement => {
   const label = alt || text('image')
   const key = uploadKeyOf(src, origin)
   const frame = el('span', { class: 'image' })
   if (!key || !store) {
-    frame.append(link(src, label))
+    // 親リンクの中に別のリンクを作ると、画像を押しても親のリンク先に移動できない
+    frame.append(template?.linked ? label : link(src, label))
     return frame
   }
 
   const showImage = (url: string) => {
     const image = el('img')
+    // srcset や寸法は引き継がず、ビューアが設定した拡大操作と読み上げ用の属性だけを残す
+    if (template) {
+      for (const name of ['class', 'tabindex', 'role', 'aria-label']) {
+        const value = template.image.getAttribute(name)
+        if (value !== null) {
+          image.setAttribute(name, value)
+        }
+      }
+    }
     image.alt = alt
     image.src = url
     frame.replaceChildren(image)

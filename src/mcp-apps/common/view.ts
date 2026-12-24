@@ -9,7 +9,7 @@ import {
   type McpUiHostContext,
 } from '@modelcontextprotocol/ext-apps'
 import { button, el } from './dom'
-import { createImage } from './image'
+import { createImage, type ImageTemplate } from './image'
 import { createImageStore, imageTargetOf, type ImageTarget } from './image-store'
 import { createSession, type Failure, type ToolCall, type ViewState } from './session'
 import './style.css'
@@ -41,7 +41,7 @@ export type ViewContext = {
   /** `link` と同じだが、頼めないときは URL だけを出す(文字がリンク先を表さない「開く」など) */
   urlLink: (href: string, label: string, className?: string) => HTMLElement
   /** 本文の画像。画面に入ったら `get_image` で読む */
-  image: (src: string, alt: string) => HTMLElement
+  image: (src: string, alt: string, template?: ImageTemplate) => HTMLElement
 }
 
 export type ViewDefinition<T> = {
@@ -132,10 +132,11 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
       openLink,
       link,
       urlLink: linkOr(plainUrl),
-      image: (src, alt) =>
+      image: (src, alt, template) =>
         createImage({
           src,
           alt,
+          template,
           origin,
           target: targetOf(state),
           store: canCallTool ? images : undefined,

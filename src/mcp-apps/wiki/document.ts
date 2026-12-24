@@ -7,6 +7,7 @@
 import { createViewer, type Viewer } from 'markdown-design-doc-viewer-embed'
 import 'markdown-design-doc-viewer-embed/viewer.css'
 import { el } from '../common/dom'
+import type { ImageTemplate } from '../common/image'
 import { toHttpUrl, urlOfCall } from '../common/url'
 import type { ViewContext } from '../common/view'
 import { placeholderOf, placeholderSrcOf, wikiLinkOf, type WikiPage } from './data'
@@ -22,7 +23,7 @@ type Current = { page: WikiPage; context: ViewContext; pageUrl: string }
 let current: Current
 let shown: { box: HTMLElement; viewer: Viewer; lang: string } | undefined
 
-type Frame = { element: HTMLElement; src: string; alt: string; width: number }
+type Frame = { element: HTMLElement; src: string; template: ImageTemplate }
 
 /** 今の文書の画像の枠 */
 let frames: Frame[] = []
@@ -67,9 +68,11 @@ const openLink = async (box: HTMLElement, href: string) => {
   }
 }
 
-const createFrame = (src: string, alt: string, width: number): Frame => {
+const createFrame = (src: string, template: ImageTemplate): Frame => {
   const { context, pageUrl } = current
-  const element = context.image(toHttpUrl(src, pageUrl) ?? src, alt)
+  const { image } = template
+  const element = context.image(toHttpUrl(src, pageUrl) ?? src, image.alt, template)
+  const width = Number(image.getAttribute('width'))
   // エディタで大きさを変えた画像は、幅を属性に持つ
   if (width > 0) {
     element.style.setProperty('--image-width', `${width}px`)
@@ -81,7 +84,7 @@ const createFrame = (src: string, alt: string, width: number): Frame => {
       event.stopPropagation()
     }
   })
-  return { element, src, alt, width }
+  return { element, src, template }
 }
 
 /** 読めていない画像の枠を作り直す。読み込みに失敗した画像を、再読み込みで読み直せるようにする */
@@ -90,7 +93,7 @@ const renewFrames = () => {
     if (frame.element.classList.contains('loaded')) {
       return frame
     }
-    const next = createFrame(frame.src, frame.alt, frame.width)
+    const next = createFrame(frame.src, frame.template)
     frame.element.replaceWith(next.element)
     return next
   })
@@ -109,9 +112,11 @@ const placeImages = (box: HTMLElement) => {
   const spares = frames.filter(({ element }) => !element.isConnected)
   frames = frames.filter(({ element }) => element.isConnected)
   for (const { image, src } of placeholders) {
-    const width = Number(image.getAttribute('width'))
-    const index = spares.findIndex((frame) => frame.src === src && frame.alt === image.alt && frame.width === width)
-    const frame = index < 0 ? createFrame(src, image.alt, width) : spares.splice(index, 1)[0]
+    const linked = image.closest('a[href]') !== null
+    const index = spares.findIndex(
+      (frame) => frame.template.linked === linked && frame.template.image.isEqualNode(image),
+    )
+    const frame = index < 0 ? createFrame(src, { image, linked }) : spares.splice(index, 1)[0]
     frames.push(frame)
     image.replaceWith(frame.element)
   }
