@@ -15,6 +15,17 @@ const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 const srcDir = path.join(projectRoot, 'src', 'mcp-apps')
 const outDir = path.join(projectRoot, 'src', 'generated', 'mcp-apps')
 
+/**
+ * mermaid の図をテキストで出す処理。使うのは SVG だけだが、1 ファイルにまとめると後から読む分もすべて入るので、
+ * 読み込みの表を空にして除く
+ */
+const withoutMermaidAscii = {
+  name: 'without-mermaid-ascii',
+  enforce: 'pre',
+  load: (id) =>
+    /\/mermaid\/dist\/ascii\/generated\/loaders\.js$/.test(id) ? 'export const ASCII_LOADERS = {}' : undefined,
+}
+
 const views = await listMcpAppViews(projectRoot)
 
 // 無くなった画面の HTML を残さない
@@ -33,7 +44,7 @@ for (const view of views) {
     // Next.js 用の postcss.config.mjs(Tailwind CSS)を読ませない
     css: { postcss: {} },
     resolve: { alias: { '@': path.join(projectRoot, 'src') } },
-    plugins: [viteSingleFile()],
+    plugins: [withoutMermaidAscii, viteSingleFile()],
     build: {
       outDir: tmpDir,
       emptyOutDir: true,

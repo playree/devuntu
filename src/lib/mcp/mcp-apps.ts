@@ -37,6 +37,7 @@ export const MCP_APP_CALLABLE_TOOLS: readonly string[] = ['get_ticket', 'search_
 export const MCP_APP_TOOL_VIEWS: Readonly<Record<string, McpAppView | undefined>> = {
   get_ticket: 'ticket',
   search_tickets: 'ticket',
+  get_wiki_page: 'wiki',
 }
 
 /** HTML の中の、Devuntu のオリジンに置き換える文字。イメージのビルド時の `BETTER_AUTH_URL` はダミーなので実行時に埋める */

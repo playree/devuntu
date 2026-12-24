@@ -1,3 +1,6 @@
+/* Wiki の本文(設計書ビューアの DOM)と図の SVG)にも効くので、
+   本文に出うる要素は要素名だけで、図に出うるクラス名はクラス名だけで指定しない */
+
 /* 色・文字・角丸はホストの変数を使い、無ければ Devuntu の配色にする */
 :root {
   color-scheme: light dark;
@@ -28,10 +31,11 @@ body {
   overflow-y: auto;
 }
 
-header {
+#app > header {
   position: sticky;
   top: 0;
-  z-index: 1;
+  /* ビューアの表の見出しなど(15 まで)より上、図の拡大(20)より下 */
+  z-index: 16;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -40,22 +44,16 @@ header {
   background: var(--bg);
 }
 
-header strong {
+#app > header strong {
   white-space: nowrap;
 }
 
-main {
+#app > main {
   padding: 12px;
 }
 
 .back {
   margin-bottom: 8px;
-}
-
-h1 {
-  margin: 0;
-  font-size: 16px;
-  line-height: 1.4;
 }
 
 button {
@@ -68,7 +66,7 @@ button:disabled {
   opacity: 0.6;
 }
 
-.icon {
+span.icon {
   flex: none;
   width: 20px;
   height: 20px;
@@ -93,7 +91,7 @@ button:disabled {
   margin-right: 4px;
 }
 
-.link {
+button.link {
   padding: 0;
   border: 0;
   background: none;
@@ -101,7 +99,7 @@ button:disabled {
   text-align: left;
 }
 
-.url {
+span.url {
   user-select: all;
   color: var(--muted);
   font-size: 12px;
@@ -118,17 +116,89 @@ button:disabled {
   white-space: pre-wrap;
 }
 
-.message {
+div.message {
   padding: 16px 0;
   text-align: center;
   white-space: pre-wrap;
 }
 
-.message p {
+div.message p {
   margin: 0 0 4px;
 }
 
-.image {
+main > article > section + section {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+h2.heading {
+  margin: 0 0 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+h1.title {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.4;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+div.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+}
+
+div.row > * {
+  min-width: 0;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rows > li + li {
+  margin-top: 4px;
+}
+
+span.chip {
+  --chip: var(--muted);
+
+  flex: none;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--chip) 15%, transparent);
+  color: var(--chip);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+span.chip.accent {
+  --chip: var(--accent);
+}
+
+span.chip.warning {
+  --chip: var(--color-text-warning, light-dark(#b45309, #fbbf24));
+}
+
+span.chip.success {
+  --chip: var(--color-text-success, light-dark(#15803d, #4ade80));
+}
+
+span.chip.danger {
+  --chip: var(--danger);
+}
+
+span.image {
   display: inline-block;
   max-width: 100%;
   padding: 8px 12px;
@@ -136,12 +206,12 @@ button:disabled {
   border-radius: var(--radius);
 }
 
-.image.loaded {
+span.image.loaded {
   padding: 0;
   border: 0;
 }
 
-.image img {
+span.image img {
   display: block;
   max-width: 100%;
 }

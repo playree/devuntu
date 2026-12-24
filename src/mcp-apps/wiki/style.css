@@ -1,0 +1,33 @@
+.crumbs {
+  margin-bottom: 4px;
+  font-size: 12px;
+}
+
+.section-only {
+  margin-top: 8px;
+  padding: 4px 8px;
+  border-radius: var(--radius);
+  background: var(--bg-sub);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/*
+ * ビューアは高さを決めた枠に描く前提なので、内容の高さに合わせ、上限を超えたら中でスクロールするように変える。
+ * ホストが画面の高さを制限しているときは、本文だけで画面を超えないように帯の分を引く
+ */
+.document > .seqnotes-viewer.seqnotes-embedded {
+  height: auto;
+  background: none;
+}
+
+.document > .seqnotes-embedded > .seqnotes-viewer-scroller {
+  height: auto;
+  max-height: max(160px, min(600px, var(--view-max-height, 600px) - 48px));
+  padding: 0;
+}
+
+/* 読む前の枠まで狭めると、中の文字が読めない */
+.document span.image.loaded {
+  max-width: min(100%, var(--image-width, 100%));
+}

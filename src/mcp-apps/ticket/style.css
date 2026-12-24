@@ -1,48 +1,7 @@
-article > section + section {
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
-}
-
-h2 {
-  margin: 0 0 4px;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.title {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 8px;
-}
-
-.row > * {
-  min-width: 0;
-}
-
 /* 長い件名が Chip の下へ回らないようにする */
-.row.related {
+div.row.related {
   flex-wrap: nowrap;
   align-items: baseline;
-}
-
-.rows {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.rows > li + li {
-  margin-top: 4px;
 }
 
 .tickets > li {
@@ -82,34 +41,6 @@ h2 {
 
 .comments > li + li {
   margin-top: 8px;
-}
-
-.chip {
-  --chip: var(--muted);
-
-  flex: none;
-  padding: 0 8px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--chip) 15%, transparent);
-  color: var(--chip);
-  font-size: 12px;
-  white-space: nowrap;
-}
-
-.chip.accent {
-  --chip: var(--accent);
-}
-
-.chip.warning {
-  --chip: var(--color-text-warning, light-dark(#b45309, #fbbf24));
-}
-
-.chip.success {
-  --chip: var(--color-text-success, light-dark(#15803d, #4ade80));
-}
-
-.chip.danger {
-  --chip: var(--danger);
 }
 
 .overdue {

@@ -9,7 +9,7 @@ import {
   type McpUiHostContext,
 } from '@modelcontextprotocol/ext-apps'
 import { button, el } from './dom'
-import { createImage } from './image'
+import { createImage, type ImageTemplate } from './image'
 import { createImageStore, imageTargetOf, type ImageTarget } from './image-store'
 import { createSession, type Failure, type ToolCall, type ViewState } from './session'
 import './style.css'
@@ -34,12 +34,14 @@ export type ViewContext = {
   /** 画面の中で別のチケット・ページを開けるか。開けないホストでは `link` で Devuntu を開く */
   canCallTool: boolean
   open: (call: ToolCall) => void
+  /** ホストに頼んでリンクを開き、開けたかを返す。頼めないホストでは undefined */
+  openLink?: (url: string) => Promise<boolean>
   /** ホストに頼んで開くリンク。頼めないホストや、開けなかったときは、文字の後に選んでコピーできる URL を出す */
   link: (href: string, label: string, className?: string) => HTMLElement
   /** `link` と同じだが、頼めないときは URL だけを出す(文字がリンク先を表さない「開く」など) */
   urlLink: (href: string, label: string, className?: string) => HTMLElement
   /** 本文の画像。画面に入ったら `get_image` で読む */
-  image: (src: string, alt: string) => HTMLElement
+  image: (src: string, alt: string, template?: ImageTemplate) => HTMLElement
 }
 
 export type ViewDefinition<T> = {
@@ -88,6 +90,15 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
     const canCallTool = Boolean(app.getHostCapabilities()?.serverTools)
     const text = (key: TextKey) => textOf(lang, key)
 
+    const openLink = app.getHostCapabilities()?.openLinks
+      ? // ホストは、開くのを断ったときも例外にせず isError で返すことがある
+        (url: string) =>
+          app.openLink({ url }).then(
+            ({ isError }) => !isError,
+            () => false,
+          )
+      : undefined
+
     const linkOr =
       (plain: (url: string, label: string) => HTMLElement): ViewContext['link'] =>
       (href, label, className) => {
@@ -95,16 +106,11 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
         if (!url) {
           return el('span', { class: className }, label)
         }
-        if (!app.getHostCapabilities()?.openLinks) {
+        if (!openLink) {
           return plain(url, label)
         }
         const open = async () => {
-          // ホストは、開くのを断ったときも例外にせず isError で返すことがある
-          const opened = await app.openLink({ url }).then(
-            ({ isError }) => !isError,
-            () => false,
-          )
-          if (!opened) {
+          if (!(await openLink(url))) {
             element.replaceWith(plain(url, label))
           }
         }
@@ -123,12 +129,14 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
       call: state.call,
       canCallTool,
       open: (next) => void session.open(next),
+      openLink,
       link,
       urlLink: linkOr(plainUrl),
-      image: (src, alt) =>
+      image: (src, alt, template) =>
         createImage({
           src,
           alt,
+          template,
           origin,
           target: targetOf(state),
           store: canCallTool ? images : undefined,
@@ -276,6 +284,7 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
     const size = hostContext.containerDimensions
     const maxHeight = size && ('height' in size ? size.height : size.maxHeight)
     root.style.maxHeight = maxHeight ? `${maxHeight}px` : ''
+    root.style.setProperty('--view-max-height', maxHeight ? `${maxHeight}px` : null)
   }
 
   app.addEventListener('toolinput', (input) => session.receiveInput(input.arguments ?? {}))

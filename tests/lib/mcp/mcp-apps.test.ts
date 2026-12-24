@@ -95,6 +95,7 @@ describe('ツールの公開範囲', () => {
     expect(uris).toEqual([
       ['get_ticket', apps.ticket.uri],
       ['search_tickets', apps.ticket.uri],
+      ['get_wiki_page', apps.wiki.uri],
     ])
     expect((await client.readResource({ uri: apps.ticket.uri })).contents[0]).toMatchObject({ text: apps.ticket.html })
   })
