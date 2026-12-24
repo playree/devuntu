@@ -92,7 +92,10 @@ describe('ツールの公開範囲', () => {
       const uri = (_meta?.ui as { resourceUri?: string }).resourceUri
       return uri === undefined ? [] : [[name, uri]]
     })
-    expect(uris).toEqual([['get_ticket', apps.ticket.uri]])
+    expect(uris).toEqual([
+      ['get_ticket', apps.ticket.uri],
+      ['search_tickets', apps.ticket.uri],
+    ])
     expect((await client.readResource({ uri: apps.ticket.uri })).contents[0]).toMatchObject({ text: apps.ticket.html })
   })
 

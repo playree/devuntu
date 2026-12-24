@@ -1,7 +1,6 @@
 /** チケットのカード(`get_ticket` の結果) */
 
 import { ticketLinkLabel } from '@/lib/git/git'
-import { PRIVATE_BOARD_NAME } from '@/lib/ticket/ticket-id'
 import { button, el } from '../common/dom'
 import { formatDate, formatDateTime, isOverdue } from '../common/format'
 import { urlOfCall } from '../common/url'
@@ -9,6 +8,7 @@ import type { ViewContext } from '../common/view'
 import { chip } from './chip'
 import {
   agentStateOf,
+  boardLabel,
   isFoldedComment,
   latestComments,
   type ArtifactLink,
@@ -182,11 +182,7 @@ export const createCard = (ticket: Ticket, context: ViewContext): HTMLElement =>
     el(
       'section',
       {},
-      el(
-        'div',
-        { class: 'muted' },
-        [displayId, boardName === PRIVATE_BOARD_NAME ? text('private') : boardName].filter(Boolean).join(' · '),
-      ),
+      el('div', { class: 'muted' }, [displayId, boardLabel(boardName, text)].filter(Boolean).join(' · ')),
       title !== undefined && el('h1', { class: 'title', title }, title),
       el(
         'div',

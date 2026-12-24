@@ -34,7 +34,10 @@ export type McpApps = Readonly<Record<McpAppView, McpApp>>
 export const MCP_APP_CALLABLE_TOOLS: readonly string[] = ['get_ticket', 'search_tickets', 'get_wiki_page', 'get_image']
 
 /** ツールの結果を表示する画面。ここに無いツールの結果には画面を出さない */
-export const MCP_APP_TOOL_VIEWS: Readonly<Record<string, McpAppView | undefined>> = { get_ticket: 'ticket' }
+export const MCP_APP_TOOL_VIEWS: Readonly<Record<string, McpAppView | undefined>> = {
+  get_ticket: 'ticket',
+  search_tickets: 'ticket',
+}
 
 /** HTML の中の、Devuntu のオリジンに置き換える文字。イメージのビルド時の `BETTER_AUTH_URL` はダミーなので実行時に埋める */
 const ORIGIN_PLACEHOLDER = '__DEVUNTU_ORIGIN__'

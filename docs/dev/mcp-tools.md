@@ -433,13 +433,14 @@ instructions には `wikiSpaces` の読み方(関係する文書を `search_wiki
 
 ## 画面(MCP Apps)
 
-MCP Apps 拡張(`io.modelcontextprotocol/ui`)に対応したクライアントでは、`get_ticket` の結果をチャットの中の画面で表示する。
+MCP Apps 拡張(`io.modelcontextprotocol/ui`)に対応したクライアントでは、`get_ticket` の結果をカード、`search_tickets` の結果を一覧として、
+チャットの中の画面で表示する。
 対応していないクライアントでは何も変わらない(結果は同じ JSON のテキスト)。
 
 | ツール           | 画面(UI リソース)               | 画面からの呼び出し |
 | ---------------- | ------------------------------- | ------------------ |
 | `get_ticket`     | `ui://devuntu/ticket/<版>.html` | できる             |
-| `search_tickets` | なし                            | できる             |
+| `search_tickets` | `ui://devuntu/ticket/<版>.html` | できる             |
 | `get_wiki_page`  | なし                            | できる             |
 | `get_image`      | なし(本文の画像を読むのに使う)  | できる             |
 | それ以外         | なし                            | できない(AI だけ)  |

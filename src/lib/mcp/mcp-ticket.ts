@@ -59,7 +59,12 @@ import {
   removeTicketRelation,
 } from '@/lib/ticket/ticket-relation'
 import type { TicketRelationFilter } from '@/lib/ticket/ticket-relation-rule'
-import { buildTicketWhere, ticketListOrderBy } from '@/lib/ticket/ticket-search'
+import {
+  buildTicketWhere,
+  DEFAULT_TICKET_SEARCH_LIMIT,
+  MAX_TICKET_SEARCH_LIMIT,
+  ticketListOrderBy,
+} from '@/lib/ticket/ticket-search'
 import { findWaitingTicketIds } from '@/lib/ticket/ticket-sequence'
 import { findTicketTemplate } from '@/lib/ticket/ticket-template'
 import { applyTicketTemplate } from '@/lib/ticket/ticket-template-rule'
@@ -310,9 +315,6 @@ export type McpTicketSearchInput = {
 const resolveAssignee = (assignee: string | undefined, userId: string): string | null =>
   assignee === MCP_ASSIGNEE_ME ? userId : (assignee ?? null)
 
-const DEFAULT_SEARCH_LIMIT = 20
-const MAX_SEARCH_LIMIT = 50
-
 export const searchTicketsForMcp = async (auth: ResourceAuth, input: McpTicketSearchInput) => {
   const accessibleBoardIds = await getAccessibleBoardIds(auth.user.id)
   // 未知キーもアクセス外と同じ 0 件に寄せる(応答差でボードの存在を推測させない)
@@ -344,7 +346,7 @@ export const searchTicketsForMcp = async (auth: ResourceAuth, input: McpTicketSe
       updatedAt: true,
     },
     orderBy: ticketListOrderBy('updatedAt', 'descending'),
-    take: Math.min(input.limit ?? DEFAULT_SEARCH_LIMIT, MAX_SEARCH_LIMIT),
+    take: Math.min(input.limit ?? DEFAULT_TICKET_SEARCH_LIMIT, MAX_TICKET_SEARCH_LIMIT),
   })
 
   return tickets.map((ticket) => ({

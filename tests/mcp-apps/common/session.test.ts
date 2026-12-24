@@ -3,15 +3,17 @@ import type { ToolResult } from '@/mcp-apps/common/tool-result'
 import { describe, expect, it, vi } from 'vitest'
 
 type Item = { id: string }
+type View = Item | Item[]
 
 const ok = (id: string): ToolResult => ({ content: [{ type: 'text', text: JSON.stringify({ id }) }] })
 const unreadable: ToolResult = { content: [{ type: 'text', text: 'saved to a file' }] }
 const failed: ToolResult = { isError: true, content: [{ type: 'text', text: 'Not found' }] }
 
-const setup = (options: Partial<SessionOptions<Item>> = {}) => {
+const setup = (options: Partial<SessionOptions<View>> = {}) => {
   const callTool = vi.fn<(call: ToolCall) => Promise<ToolResult>>()
-  const session = createSession<Item>({
-    accepts: (json): json is Item => typeof (json as Item | null)?.id === 'string',
+  const session = createSession<View>({
+    accepts: (json): json is View => Array.isArray(json) || typeof (json as Item | null)?.id === 'string',
+    isList: Array.isArray,
     toolOf: () => 'get_item',
     canCallTool: () => true,
     callTool,
@@ -187,5 +189,74 @@ describe('画面からの呼び出し', () => {
     await session.reload()
     expect(callTool).toHaveBeenLastCalledWith(callOf('b'))
     expect(session.state.notice).toBeUndefined()
+  })
+})
+
+describe('一覧へ戻る', () => {
+  const list = [{ id: 'a' }, { id: 'b' }]
+  const search = { name: 'get_item', arguments: { keyword: 'x', limit: 2 } }
+  const listState = { body: { kind: 'ready', data: list }, call: search, busy: false }
+  const listed = async () => {
+    const context = setup()
+    context.session.receiveInput(search.arguments)
+    await context.session.receiveResult({ content: [{ type: 'text', text: JSON.stringify(list) }] })
+    return context
+  }
+
+  it('呼び直さずに戻り、戻った後の再読み込みは最初と同じ引数で呼ぶ', async () => {
+    const { session, callTool } = await listed()
+    expect(session.state.back).toBeUndefined()
+    callTool.mockResolvedValue(ok('a'))
+    await session.open(callOf('a'))
+    expect(session.state).toMatchObject({ body: { data: { id: 'a' } }, back: { data: list, call: search } })
+
+    session.back()
+    expect(session.state).toEqual(listState)
+    expect(callTool).toHaveBeenCalledTimes(1)
+
+    callTool.mockResolvedValue({ content: [{ type: 'text', text: '[]' }] })
+    await session.reload()
+    expect(callTool).toHaveBeenLastCalledWith(search)
+    expect(session.state).toEqual({ body: { kind: 'ready', data: [] }, call: search, busy: false })
+  })
+
+  it('開いたものからさらに別のものを開いても、再読み込みや失敗の後でも、元の一覧に戻る', async () => {
+    const { session, callTool } = await listed()
+    callTool.mockImplementation(({ arguments: args }) => Promise.resolve(ok(args.id as string)))
+    await session.open(callOf('a'))
+    await session.open(callOf('c'))
+    await session.reload()
+    callTool.mockResolvedValue(failed)
+    await session.open(callOf('d'))
+    expect(session.state).toMatchObject({ body: { data: { id: 'c' } }, notice: { kind: 'failed' } })
+    session.back()
+    expect(session.state).toEqual(listState)
+  })
+
+  it('別のものを開く途中で戻ったら、後から届いた結果を描かない', async () => {
+    const { session, callTool } = await listed()
+    callTool.mockResolvedValue(ok('a'))
+    await session.open(callOf('a'))
+    const opening = session.open(callOf('c'))
+    session.back()
+    await opening
+    expect(session.state).toEqual(listState)
+  })
+
+  it('一覧から開けなかったら、一覧を残して知らせる', async () => {
+    const { session, callTool } = await listed()
+    callTool.mockResolvedValue(failed)
+    await session.open(callOf('a'))
+    expect(session.state).toEqual({ ...listState, notice: { kind: 'failed', message: 'Not found', call: callOf('a') } })
+  })
+
+  it('AI の新しい結果が届いたら、前の一覧には戻れない', async () => {
+    const { session, callTool } = await listed()
+    callTool.mockResolvedValue(ok('a'))
+    await session.open(callOf('a'))
+    await session.receiveResult(ok('z'))
+    expect(session.state.back).toBeUndefined()
+    session.back()
+    expect(session.state.body).toEqual({ kind: 'ready', data: { id: 'z' } })
   })
 })

@@ -28,10 +28,14 @@ export type ViewState<T> = {
   /** 画面からの呼び出しの結果を待っている */
   busy: boolean
   notice?: Notice
+  /** 今出しているものを開く前の一覧。呼び直さずに戻るために持っておく */
+  back?: { data: T; call?: ToolCall }
 }
 
 export type SessionOptions<T> = {
   accepts: (json: unknown) => json is T
+  /** ここから開いたものから、戻れるようにするか */
+  isList: (data: T) => boolean
   /** 引数から、AI が呼んだツールの名前を決める。ホストはツールの名前を渡さないことがある */
   toolOf: (args: Record<string, unknown>) => string
   canCallTool: () => boolean
@@ -43,6 +47,7 @@ export type SessionOptions<T> = {
 
 export const createSession = <T>({
   accepts,
+  isList,
   toolOf,
   canCallTool,
   callTool,
@@ -84,7 +89,11 @@ export const createSession = <T>({
         set({ ...state, busy: false, notice })
         return
       }
-      set({ body, call, busy: false })
+      const back =
+        state.body.kind === 'ready' && isList(state.body.data)
+          ? { data: state.body.data, call: state.call }
+          : state.back
+      set({ body, call, busy: false, back: body.kind === 'ready' && isList(body.data) ? undefined : back })
     } catch (error) {
       if (id === latest) {
         set({ ...state, busy: false, notice: { ...toFailure(error), call } })
@@ -107,7 +116,7 @@ export const createSession = <T>({
       const id = ++latest
       let body = bodyOf(result)
       if (body.kind === 'unreadable' && state.call && canCallTool()) {
-        set({ ...state, body: { kind: 'loading' }, busy: false, notice: undefined })
+        set({ ...state, body: { kind: 'loading' }, busy: false, notice: undefined, back: undefined })
         try {
           body = bodyOf(await callTool(state.call))
         } catch {
@@ -117,7 +126,7 @@ export const createSession = <T>({
           return
         }
       }
-      set({ ...state, body, busy: false, notice: undefined })
+      set({ ...state, body, busy: false, notice: undefined, back: undefined })
     },
 
     receiveCancel() {
@@ -133,6 +142,15 @@ export const createSession = <T>({
     },
 
     open,
+
+    /** 開く前の一覧に戻る。待っている結果は捨てる */
+    back() {
+      if (state.back) {
+        latest++
+        const { data, call } = state.back
+        set({ body: { kind: 'ready', data }, call, busy: false })
+      }
+    },
 
     async reload(): Promise<void> {
       if (state.call) {

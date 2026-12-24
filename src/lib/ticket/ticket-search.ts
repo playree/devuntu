@@ -18,6 +18,10 @@ export type TicketSortColumn = (typeof TICKET_SORT_COLUMNS)[number]
 /** 未割り当てを表す assignee の値。チケット一覧・かんばんの絞り込みで共通に使う */
 export const ASSIGNEE_NONE = 'none'
 
+/** MCP の `search_tickets` の件数。結果に続きの有無は入らないので、画面(`src/mcp-apps/ticket`)もこの値で判断する */
+export const DEFAULT_TICKET_SEARCH_LIMIT = 20
+export const MAX_TICKET_SEARCH_LIMIT = 50
+
 /** 検索条件。`scTicketSearch`(schema-ticket.ts) の出力型と構造的に一致させる */
 export type TicketSearchParams = {
   keyword: string
