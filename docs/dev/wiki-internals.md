@@ -133,7 +133,8 @@ MCP のツールは [mcp-tools.md](mcp-tools.md) を参照。
   - 2文字以下の語と `___` のような記号だけの語はトライグラムが作れず索引が効かないので、他の語で絞った行へのフィルタとして書く(すべての語が短いときだけ全件を走査する)
   - `%` `_` `\` は文字どおりに探す。ILIKE のパターンだけを `escapeLike`(`src/lib/like.ts`)に通し、タグ名の照合と抜粋の位置(`strpos`)には元の語を渡す。
     チケットとボードノートの検索も同じ関数を使う(Prisma の `contains` と、`mode: 'insensitive'` の `equals` はワイルドカードをエスケープしない)
-  - エディタは語の端の `_` を `\_` にして保存する(`__dirname` は `\_\_dirname`)ので、本文はその形でも探す(`markdownSpellings`)。全角の `％` `＿` `＼` は語の区切りにする
+  - 本文の検索と抜粋では、元の語に加えてエディタの保存形式も探す(`markdownSpellings`)。
+    前後の文字によって片側の `_` だけがエスケープされる場合(`__init__関数` は `\_\_init__関数`)と、ASCII 記号の直前の `\` が重なる場合(`foo\%bar` は `foo\\%bar`)も含む。全角の `％` `＿` `＼` は語の区切りにする
   - 並べて `LIMIT` を掛けてから、本文の一致位置の前後だけを `substr` で返す(本文の全文は転送しない)
   - 確かめ方: 開発 DB でダミーページを数万件入れ、`gin_clean_pending_list` で GIN の pending list を掃いて `ANALYZE` した後、`EXPLAIN ANALYZE` で `Bitmap Index Scan on wiki_page_*_trgm_idx` が出ることを見る。
     同じトランザクションで入れた行は pending list に残り、索引のコストが高く見積もられて seq scan が選ばれるので、掃かずに比べない
