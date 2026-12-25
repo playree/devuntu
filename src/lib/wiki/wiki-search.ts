@@ -4,7 +4,7 @@
  * - 語は `splitKeywords`(NFKC 正規化・最大5語)で分け、すべてを満たすページを返す(AND)
  * - 1語ごとに「タイトルか本文の部分一致(ILIKE)」または「タグ名の完全一致(大文字小文字を問わない)」で当てる
  * - タイトル・本文の部分一致は pg_trgm の GIN 索引(wiki_page_title_trgm_idx / wiki_page_content_trgm_idx)で引く。
- *   トライグラムは文字と数字の3文字単位なので、それより短い語や記号だけの語では索引が効かず全件を走査する
+ *   トライグラムは3文字単位で、記号は区切りとして扱われるので、2文字以下の語と記号だけの語では索引が効かず全件を走査する
  * - 並び順は「すべての語がタイトルに含まれるもの」→ 更新日時の新しい順
  */
 
@@ -12,7 +12,7 @@ import { Prisma } from '@/generated/prisma/client'
 import type { TagColor, WikiSpaceType } from '@/generated/prisma/enums'
 import type { Actor } from '../board/board-access'
 import { dedupeTagNames } from '../board/tag-rule'
-import { escapeLike } from '../like'
+import { escapeLike, markdownSpellings } from '../like'
 import { prisma } from '../prisma'
 import { splitKeywords } from '../ticket/ticket-search'
 import { getAccessibleWikiSpaceIds } from './wiki-access'
@@ -39,28 +39,35 @@ const tagNameMatch = (word: string) => Prisma.sql`
 
 const containsPattern = (word: string) => `%${escapeLike(word)}%`
 
-/** トライグラムの長さ。文字と数字がこれだけ続かない語では GIN 索引が効かない */
+/** 本文が語を含む条件。`column` は本文の列 */
+const contentMatch = (column: Prisma.Sql, word: string) =>
+  Prisma.join(
+    markdownSpellings(word).map((spelling) => Prisma.sql`${column} ILIKE ${containsPattern(spelling)}`),
+    ' OR ',
+  )
+
+/** トライグラムの長さ。これより短い語では GIN 索引が効かない */
 const TRIGRAM_LENGTH = 3
 
-/** pg_trgm は記号を区切りとして扱うので、`a_b` や `___` からは行を絞れるだけのトライグラムを作れない */
-const hasTrigram = (word: string) => word.split(/[^\p{L}\p{N}]+/u).some((run) => [...run].length >= TRIGRAM_LENGTH)
+/** pg_trgm は記号を区切りとして扱うので、`___` のような記号だけの語からはトライグラムを作れない */
+const hasTrigram = (word: string) => [...word].length >= TRIGRAM_LENGTH && /[\p{L}\p{N}]/u.test(word)
 
 /**
  * 語ごとの条件。
- * - 文字と数字が3文字以上続く: タグとの OR を EXISTS で書くと、title / content の GIN 索引を使った BitmapOr が選ばれなくなるので、
+ * - 3文字以上(記号だけの語を除く): タグとの OR を EXISTS で書くと、title / content の GIN 索引を使った BitmapOr が選ばれなくなるので、
  *   ページ ID の UNION に分けて IN で受ける
- * - それより短い: 索引が効かず、単独で引くと全件を走査するので、他の語で絞った行への絞り込みとして書く
+ * - 2文字以下と記号だけの語: 索引が効かず、単独で引くと全件を走査するので、他の語で絞った行への絞り込みとして書く
  *   (すべての語が短いときだけ全件の走査になる)
  */
 export const wordCondition = (word: string) => {
   const pattern = containsPattern(word)
   if (hasTrigram(word)) {
     return Prisma.sql`p."id" IN (
-  SELECT "id" FROM "wiki_page" WHERE "title" ILIKE ${pattern} OR "content" ILIKE ${pattern}
+  SELECT "id" FROM "wiki_page" WHERE "title" ILIKE ${pattern} OR ${contentMatch(Prisma.sql`"content"`, word)}
   UNION ${tagNameMatch(word)}
 )`
   }
-  return Prisma.sql`(p."title" ILIKE ${pattern} OR p."content" ILIKE ${pattern} OR p."id" IN (${tagNameMatch(word)}))`
+  return Prisma.sql`(p."title" ILIKE ${pattern} OR ${contentMatch(Prisma.sql`p."content"`, word)} OR p."id" IN (${tagNameMatch(word)}))`
 }
 
 /** 本文で最初に語が現れる位置(1 始まり)。どの語も無ければ 0 */
@@ -68,7 +75,9 @@ const firstHitPosition = (words: readonly string[]) =>
   words.length === 0
     ? Prisma.sql`0`
     : Prisma.sql`COALESCE(LEAST(${Prisma.join(
-        words.map((word) => Prisma.sql`NULLIF(strpos(lower(p."content"), lower(${word})), 0)`),
+        words
+          .flatMap(markdownSpellings)
+          .map((word) => Prisma.sql`NULLIF(strpos(lower(p."content"), lower(${word})), 0)`),
       )}), 0)`
 
 /**

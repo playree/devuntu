@@ -74,9 +74,16 @@ describe('buildWikiSearchSql', () => {
     expect(values.filter((value) => value === '50%')).toHaveLength(2)
   })
 
-  it('文字と数字が3文字以上続かない語は、記号を含めて3文字以上でも索引で引かない', () => {
-    const text = textOf(buildWikiSearchSql(query({ words: ['___', 'a_b', 'a_bcd'] })))
-    expect(text.match(/SELECT "id" FROM "wiki_page" WHERE/g)).toHaveLength(1)
+  it('記号だけの語は、3文字以上でも索引で引かない(CI/CD のように文字を含む語は引く)', () => {
+    const text = textOf(buildWikiSearchSql(query({ words: ['___', 'CI/CD', 'a_b'] })))
+    expect(text.match(/SELECT "id" FROM "wiki_page" WHERE/g)).toHaveLength(2)
+  })
+
+  it('本文は、エディタが \\_ で保存した形でも探し、抜粋の位置にも使う', () => {
+    const sql = buildWikiSearchSql(query({ words: ['__dirname'] }))
+    expect(textOf(sql)).toMatch(/WHERE "title" ILIKE \$\d+ OR "content" ILIKE \$\d+ OR "content" ILIKE \$\d+ UNION/)
+    expect(sql.values).toContain('%\\\\\\_\\\\\\_dirname%')
+    expect(sql.values).toContain('\\_\\_dirname')
   })
 
   it('日本語も文字数で判定し、3文字以上の語は索引で引く', () => {

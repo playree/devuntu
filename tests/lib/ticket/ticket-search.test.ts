@@ -32,6 +32,10 @@ describe('splitKeywords: キーワードの分解', () => {
     expect(splitKeywords('fo%o b_ar\\baz _')).toEqual(['fo%o', 'b_ar\\baz', '_'])
   })
 
+  it('全角の記号は区切りにする(半角に直して残すと、全角で書かれた本文に当たらない)', () => {
+    expect(splitKeywords('達成率％ a＿b c＼d')).toEqual(['達成率', 'a', 'b', 'c', 'd'])
+  })
+
   it('_ の多い名前も1語として数える', () => {
     expect(splitKeywords('a_b_c_d_e_f_g x')).toEqual(['a_b_c_d_e_f_g', 'x'])
   })
@@ -114,7 +118,7 @@ describe('buildTicketWhere: 検索条件から Prisma where を組む', () => {
         { title: { contains: 'foo', mode: 'insensitive' } },
         { content: { contains: 'foo', mode: 'insensitive' } },
         { tags: { some: { tag: { name: { equals: 'foo', mode: 'insensitive' } } } } },
-        { comments: { some: { content: { contains: 'foo', mode: 'insensitive' } } } },
+        { comments: { some: { OR: [{ content: { contains: 'foo', mode: 'insensitive' } }] } } },
       ],
     })
   })
@@ -128,7 +132,22 @@ describe('buildTicketWhere: 検索条件から Prisma where を組む', () => {
         { title: { contains: escaped, mode: 'insensitive' } },
         { content: { contains: escaped, mode: 'insensitive' } },
         { tags: { some: { tag: { name: { equals: escaped, mode: 'insensitive' } } } } },
-        { comments: { some: { content: { contains: escaped, mode: 'insensitive' } } } },
+        { comments: { some: { OR: [{ content: { contains: escaped, mode: 'insensitive' } }] } } },
+      ],
+    })
+  })
+
+  it('本文とコメントは、エディタが \\_ で保存した形でも探す(タイトルとタグ名は元の語だけ)', () => {
+    const res = buildTicketWhere({ ...emptyParams, keyword: '__dirname' }, ctx)
+    const raw = { contains: '\\_\\_dirname', mode: 'insensitive' }
+    const saved = { contains: '\\\\\\_\\\\\\_dirname', mode: 'insensitive' }
+    expect((res.AND as { OR?: unknown[] }[])[1]).toEqual({
+      OR: [
+        { title: raw },
+        { content: raw },
+        { content: saved },
+        { tags: { some: { tag: { name: { equals: '\\_\\_dirname', mode: 'insensitive' } } } } },
+        { comments: { some: { OR: [{ content: raw }, { content: saved }] } } },
       ],
     })
   })
