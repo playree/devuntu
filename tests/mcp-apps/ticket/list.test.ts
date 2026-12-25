@@ -48,8 +48,18 @@ describe('ボード名', () => {
   })
 
   it('プライベートボードは、内部の値ではなく画面の言語の名前にする', () => {
-    expect(boardLabel(PRIVATE_BOARD_NAME, (key) => textOf('ja', key))).toBe('プライベート')
-    expect(boardLabel(PRIVATE_BOARD_NAME, (key) => textOf('en', key))).toBe('Private')
-    expect(boardLabel('開発', (key) => textOf('ja', key))).toBe('開発')
+    const board = { boardName: 'Private', boardKind: 'private' }
+    expect(boardLabel(board, (key) => textOf('ja', key))).toBe('プライベート')
+    expect(boardLabel(board, (key) => textOf('en', key))).toBe('Private')
+  })
+
+  it('種別の無い古い結果でも、名前が内部の値なら画面の言語の名前にする', () => {
+    expect(boardLabel({ boardName: PRIVATE_BOARD_NAME }, (key) => textOf('ja', key))).toBe('プライベート')
+    expect(boardLabel({ boardName: PRIVATE_BOARD_NAME }, (key) => textOf('en', key))).toBe('Private')
+  })
+
+  it('チームボードは、Private という名前でもそのまま出す', () => {
+    expect(boardLabel({ boardName: '開発' }, (key) => textOf('ja', key))).toBe('開発')
+    expect(boardLabel({ boardName: 'Private' }, (key) => textOf('ja', key))).toBe('Private')
   })
 })

@@ -7,6 +7,7 @@
 /**
  * プライベートボードの Board.name に入れる固定値。
  * 表示は kind==='private' のときロケール(`private`)へ差し替えるため、この値は画面に出ない。
+ * MCP の結果でも `mcpBoardName` で置き換える。
  */
 export const PRIVATE_BOARD_NAME = '__private__'
 

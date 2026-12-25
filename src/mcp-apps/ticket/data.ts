@@ -42,6 +42,8 @@ export type TicketComment = {
 export type Ticket = {
   displayId: string
   boardName?: string
+  /** プライベートボードのときだけ項目がある */
+  boardKind?: string
   title?: string
   content?: string | null
   status?: string
@@ -71,8 +73,11 @@ export type Ticket = {
 
 export const isTicket = (json: unknown): json is Ticket => typeof (json as Ticket | null)?.displayId === 'string'
 
-export const boardLabel = (boardName: string | undefined, text: (key: TextKey) => string): string | undefined =>
-  boardName === PRIVATE_BOARD_NAME ? text('private') : boardName
+/** `boardKind` が入る前の結果では、プライベートボードの名前が内部の値のまま残っている */
+export const boardLabel = (
+  { boardName, boardKind }: Pick<Ticket, 'boardName' | 'boardKind'>,
+  text: (key: TextKey) => string,
+): string | undefined => (boardKind === 'private' || boardName === PRIVATE_BOARD_NAME ? text('private') : boardName)
 
 /** 検索の件数が上限に達したか。`limit` は `search_tickets` の引数 */
 export const isLimitReached = (tickets: Ticket[], limit: unknown): boolean =>

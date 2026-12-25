@@ -102,7 +102,7 @@ const field = (label: string, ...value: (Node | string | undefined)[]) =>
   el('span', { class: 'field' }, el('span', { class: 'muted' }, `${label}: `), ...value)
 
 export const createCard = (ticket: Ticket, context: ViewContext): HTMLElement => {
-  const { displayId, boardName, title, content, status, priority, dueDate, completedAt, tags, assigneeName } = ticket
+  const { displayId, title, content, status, priority, dueDate, completedAt, tags, assigneeName } = ticket
   const { updatedAt, acceptanceCriteria, parent, children, childProgress, related, links, comments } = ticket
   const { text, timeZone, origin } = context
   const keyOf = (name: string) => `${displayId}/${name}`
@@ -179,7 +179,7 @@ export const createCard = (ticket: Ticket, context: ViewContext): HTMLElement =>
     el(
       'section',
       {},
-      el('div', { class: 'muted' }, [displayId, boardLabel(boardName, text)].filter(Boolean).join(' · ')),
+      el('div', { class: 'muted' }, [displayId, boardLabel(ticket, text)].filter(Boolean).join(' · ')),
       title !== undefined && el('h1', { class: 'title', title }, title),
       el(
         'div',

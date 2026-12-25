@@ -13,7 +13,8 @@ export const createList = (tickets: Ticket[], context: ViewContext): HTMLElement
   }
   const isBoardShown = hasMultipleBoards(tickets)
 
-  const row = ({ displayId, title, boardName, status, priority, assigneeName, commentCount, updatedAt }: Ticket) => {
+  const row = (ticket: Ticket) => {
+    const { displayId, title, status, priority, assigneeName, commentCount, updatedAt } = ticket
     const label = [displayId, title].filter(Boolean).join(' ')
     return el(
       'li',
@@ -28,7 +29,7 @@ export const createList = (tickets: Ticket[], context: ViewContext): HTMLElement
         commentCount !== undefined &&
           el('span', { role: 'img', 'aria-label': `${text('comment')} ${commentCount}` }, `💬 ${commentCount}`),
         updatedAt !== undefined && el('span', { class: 'muted' }, formatDateTime(updatedAt, timeZone)),
-        isBoardShown && el('span', { class: 'muted' }, boardLabel(boardName, text)),
+        isBoardShown && el('span', { class: 'muted' }, boardLabel(ticket, text)),
       ),
     )
   }

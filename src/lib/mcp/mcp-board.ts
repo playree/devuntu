@@ -23,6 +23,7 @@ import { prisma } from '@/lib/prisma'
 import { BOARD_KEY_PATTERN } from '@/lib/ticket/ticket-id'
 import { listTicketTemplates } from '@/lib/ticket/ticket-template'
 import { findBoardWikiSpaceIndex } from '@/lib/wiki/wiki-space'
+import { mcpBoardName } from './mcp-board-name'
 
 /**
  * ボードID でもボードキー(例: ABC)でも受け取れるようにする。`resolveTicketId` と同じ役割。
@@ -54,7 +55,7 @@ export const listBoardsForMcp = async (auth: ResourceAuth, opts?: { includeArchi
   return boards.map((board) => ({
     id: board.id,
     key: board.key,
-    name: board.name,
+    name: mcpBoardName(board),
     description: board.description,
     kind: board.kind,
     archived: board.archived,
@@ -107,7 +108,7 @@ export const getBoardForMcp = async (auth: ResourceAuth, boardIdOrKey: string) =
   return {
     id,
     key: board.key,
-    name: board.name,
+    name: mcpBoardName({ name: board.name, kind: access.kind }),
     description: board.description ?? '',
     /** ボードの AI 向けコンテキスト。未設定なら項目ごと載せない */
     ...(board.aiContext ? { boardContext: board.aiContext } : {}),
