@@ -1,7 +1,7 @@
 /** `get_ticket` と `search_tickets` の結果のうち画面が使う項目(DOM に依存しない) */
 
 import type { GitProvider, TicketLinkKind } from '@/generated/prisma/enums'
-import { parseTicketDisplayId, PRIVATE_BOARD_NAME } from '@/lib/ticket/ticket-id'
+import { isReservedBoardKey, parseTicketDisplayId, PRIVATE_BOARD_NAME } from '@/lib/ticket/ticket-id'
 import { DEFAULT_TICKET_SEARCH_LIMIT } from '@/lib/ticket/ticket-search'
 import type { TextKey } from '../common/text'
 
@@ -73,11 +73,17 @@ export type Ticket = {
 
 export const isTicket = (json: unknown): json is Ticket => typeof (json as Ticket | null)?.displayId === 'string'
 
-/** `boardKind` が入る前の結果では、プライベートボードの名前が内部の値のまま残っている */
+/** 旧形式の内部名はチームボードにも設定できるため、予約キーと合わせて判定する */
 export const boardLabel = (
-  { boardName, boardKind }: Pick<Ticket, 'boardName' | 'boardKind'>,
+  { displayId, boardName, boardKind }: Pick<Ticket, 'displayId' | 'boardName' | 'boardKind'>,
   text: (key: TextKey) => string,
-): string | undefined => (boardKind === 'private' || boardName === PRIVATE_BOARD_NAME ? text('private') : boardName)
+): string | undefined => {
+  const legacyPrivate =
+    boardKind === undefined &&
+    boardName === PRIVATE_BOARD_NAME &&
+    isReservedBoardKey(parseTicketDisplayId(displayId)?.key ?? '')
+  return boardKind === 'private' || legacyPrivate ? text('private') : boardName
+}
 
 /** 検索の件数が上限に達したか。`limit` は `search_tickets` の引数 */
 export const isLimitReached = (tickets: Ticket[], limit: unknown): boolean =>
