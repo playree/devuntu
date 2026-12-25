@@ -10,6 +10,7 @@ import { assertTicketAccess, type TicketAccess } from '@/lib/board/board-access'
 import { getTicketForMcp } from '@/lib/mcp/mcp-ticket'
 import { isChannelNotifyEnabled } from '@/lib/notify/notify-board-setting'
 import { prisma } from '@/lib/prisma'
+import { PRIVATE_BOARD_NAME } from '@/lib/ticket/ticket-id'
 import { evaluateTicketAccess } from '@/lib/ticket/ticket-permission'
 import { findBoardWikiSpaceIndex } from '@/lib/wiki/wiki-space'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -63,7 +64,7 @@ const MERGE_ON = [{ provider: 'github', completeOnMerge: true, mergeCriteriaChec
 
 const ticketRow = (aiContext: string | null, gitSettings: unknown[] = []) => ({
   number: 1,
-  board: { name: 'ボード', key: 'ABC', aiContext, gitSettings },
+  board: { name: 'ボード', kind: 'team', key: 'ABC', aiContext, gitSettings },
   title: 'チケット',
   content: null,
   status: 'doing',
@@ -82,6 +83,28 @@ const ticketRow = (aiContext: string | null, gitSettings: unknown[] = []) => ({
 beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(assertTicketAccess).mockResolvedValue(access())
+})
+
+describe('getTicketForMcp のボード名', () => {
+  it('チームボードは設定した名前のまま返し、種別は添えない', async () => {
+    vi.mocked(prisma.ticket.findUnique).mockResolvedValue(ticketRow(null) as never)
+
+    const ticket = await getTicketForMcp(auth, TICKET_ID)
+    expect(ticket).toMatchObject({ boardName: 'ボード', boardKey: 'ABC' })
+    expect(ticket).not.toHaveProperty('boardKind')
+  })
+
+  it('プライベートボードは内部の値を Private に置き換え、種別を添える', async () => {
+    const row = ticketRow(null)
+    vi.mocked(prisma.ticket.findUnique).mockResolvedValue({
+      ...row,
+      board: { ...row.board, name: PRIVATE_BOARD_NAME, kind: 'private', key: 'PRV1' },
+    } as never)
+
+    const ticket = await getTicketForMcp(auth, TICKET_ID)
+    expect(ticket).toMatchObject({ boardName: 'Private', boardKind: 'private' })
+    expect(JSON.stringify(ticket)).not.toContain(PRIVATE_BOARD_NAME)
+  })
 })
 
 describe('getTicketForMcp の canDelete', () => {

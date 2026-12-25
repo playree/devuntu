@@ -202,7 +202,9 @@ SDK は v2 系(`@modelcontextprotocol/server`)。1 つのエンドポイント(`
 - **文言**: Devuntu の画面と同じものを指す文言は、キーも文言もロケールファイルに揃える。ずれると `tests/mcp-apps/ticket/card.test.ts` が失敗する
 - **開閉の状態**: 描き直すたびに要素を作り直すので、開いた所はチケットごとにメモリに持ち、再読み込みやテーマの変更の後も開いたままにする。
   本文やコメントの折りたたまれた部分にあるリンクなどにフォーカスが移ったときも、その部分を開く。
-- **一覧のボード名**: 同名のボードもあるため、`displayId` から取り出したボードキーが複数あるときにボード名を出す。
+- **ボード名**: プライベートボード(`boardKind` が `private`)は、結果の `Private` ではなく画面の言語の名前で出す。
+  `boardKind` がない旧形式の結果では、名前が `__private__` で、かつ `displayId` のボードキーが予約接頭辞 `PRV` で始まる場合だけ置き換える。
+  一覧では、同名のボードもあるため、`displayId` から取り出したボードキーが複数あるときにボード名を出す。
 - **一覧の件数**: `search_tickets` の結果には続きの有無が入らないので、件数が引数の `limit`(省略時は `DEFAULT_TICKET_SEARCH_LIMIT`)に達していたら「さらにある可能性」を出す。
   既定の件数は、サーバーと同じ定数(`src/lib/ticket/ticket-search.ts`)を読む
 
@@ -515,6 +517,9 @@ Announce: if the result is worth telling all board members (e.g. a release), pro
 
 - 各ツールの `inputSchema` は `z.strictObject` で登録し、定義に無い引数はエラーにする(JSON Schema に `additionalProperties: false` が出る)。
   生の shape を渡すと SDK が strip の `z.object` に包み、`content` のつもりの `description` などが黙って捨てられて空のチケットができるため
+- プライベートボードの名前は DB 上は内部の固定値なので、結果に載せるときは `mcpBoardName`(`src/lib/mcp/mcp-board-name.ts`)で `Private` に置き換える。
+  結果のほかの文言と同じく英語に固定し、利用者の言語設定には合わせない。`get_ticket` / `search_tickets` には、
+  同名のチームボードと見分けられるよう、プライベートボードのときだけ `boardKind: 'private'` も載せる
 - `ticketId` は**表示ID(例: ABC-42)でもチケットIDでも**受け取れる(`resolveTicketId`)。
   `commentId` は UUIDv7 のみ。`assigneeId` は UUIDv7 か `me`(自分)
 - `boardId` は**ボードID でもボードキー(例: ABC)でも**受け取れる(`resolveBoardId`)。
