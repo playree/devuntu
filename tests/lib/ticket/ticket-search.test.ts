@@ -28,14 +28,12 @@ describe('splitKeywords: キーワードの分解', () => {
     expect(splitKeywords('foo bar')).toEqual(['foo', 'bar'])
   })
 
-  it('LIKE のワイルドカード(% _ \\)を除去する', () => {
-    expect(splitKeywords('fo%o b_ar\\baz'), 'ワイルドカードは区切りとして扱われる').toEqual([
-      'fo',
-      'o',
-      'b',
-      'ar',
-      'baz',
-    ])
+  it('記号(% _ \\)を区切りにせず、語に残す', () => {
+    expect(splitKeywords('fo%o b_ar\\baz _')).toEqual(['fo%o', 'b_ar\\baz', '_'])
+  })
+
+  it('_ の多い名前も1語として数える', () => {
+    expect(splitKeywords('a_b_c_d_e_f_g x')).toEqual(['a_b_c_d_e_f_g', 'x'])
   })
 
   it('連続空白・前後の空白を無視する', () => {
@@ -121,6 +119,24 @@ describe('buildTicketWhere: 検索条件から Prisma where を組む', () => {
     })
   })
 
+  it('LIKE のワイルドカードは、完全一致のタグ名も含めてエスケープする(insensitive の equals も ILIKE になる)', () => {
+    const res = buildTicketWhere({ ...emptyParams, keyword: 'get_ticket' }, ctx)
+    const escaped = 'get\\_ticket'
+    expect(res.AND, '1 語のまま条件にする').toHaveLength(2)
+    expect((res.AND as { OR?: unknown[] }[])[1]).toEqual({
+      OR: [
+        { title: { contains: escaped, mode: 'insensitive' } },
+        { content: { contains: escaped, mode: 'insensitive' } },
+        { tags: { some: { tag: { name: { equals: escaped, mode: 'insensitive' } } } } },
+        { comments: { some: { content: { contains: escaped, mode: 'insensitive' } } } },
+      ],
+    })
+  })
+
+  it('記号だけのキーワードでも絞り込む', () => {
+    expect(buildTicketWhere({ ...emptyParams, keyword: '_' }, ctx).AND).toHaveLength(2)
+  })
+
   it('表示IDを貼るとキー + 番号の完全一致が OR の先頭に足される', () => {
     const res = buildTicketWhere({ ...emptyParams, keyword: 'DEV-12' }, ctx)
     const or = (res.AND as { OR: unknown[] }[])[1].OR
@@ -198,6 +214,12 @@ describe('ticketIdOrTitleWhere: 表示ID / 番号 / 件名の条件', () => {
       OR: [{ number: 7 }, { title: { contains: '#7', mode: 'insensitive' } }],
     })
     expect(JSON.stringify(ticketIdOrTitleWhere('foo'))).not.toMatch(/content|comments/)
+  })
+})
+
+describe('ticketIdOrTitleWhere: 記号を含む語', () => {
+  it('件名の部分一致ではワイルドカードをエスケープする', () => {
+    expect(ticketIdOrTitleWhere('100%')).toEqual({ OR: [{ title: { contains: '100\\%', mode: 'insensitive' } }] })
   })
 })
 

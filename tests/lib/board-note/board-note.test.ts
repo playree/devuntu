@@ -9,6 +9,7 @@ import {
   createBoardNote,
   deleteBoardNote,
   findBoardNoteIndex,
+  listBoardNotes,
   restoreBoardNoteRevision,
   updateBoardNote,
 } from '@/lib/board-note/board-note'
@@ -418,5 +419,20 @@ describe('findBoardNoteIndex', () => {
     vi.mocked(prisma.boardNote.count).mockResolvedValue(MCP_MEMORY_INDEX_LIMIT + 7)
 
     expect(await findBoardNoteIndex(BOARD_ID)).toMatchObject({ boardMemoryOmitted: 7 })
+  })
+})
+
+describe('listBoardNotes', () => {
+  it('キーワードは語ごとに AND で、LIKE のワイルドカードをエスケープして部分一致で探す', async () => {
+    vi.mocked(prisma.boardNote.findMany).mockResolvedValue([])
+    await listBoardNotes(actor, BOARD_ID, { keyword: 'get_ticket 100%' })
+
+    const includes = (contains: string) => ({
+      OR: ['name', 'description', 'content'].map((field) => ({ [field]: { contains, mode: 'insensitive' } })),
+    })
+    expect(vi.mocked(prisma.boardNote.findMany).mock.calls[0][0]?.where).toEqual({
+      boardId: BOARD_ID,
+      AND: [includes('get\\_ticket'), includes('100\\%')],
+    })
   })
 })

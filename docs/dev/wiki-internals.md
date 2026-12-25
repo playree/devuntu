@@ -129,8 +129,10 @@ MCP のツールは [mcp-tools.md](mcp-tools.md) を参照。
 ## 検索
 
 - 検索(`src/lib/wiki/wiki-search.ts`)は `$queryRaw` で組む
-  - 語ごとに、3文字以上なら「title / content の ILIKE(`gin_trgm_ops` の GIN 索引で BitmapOr)とタグ名の完全一致の UNION」に `IN` で当てる。タグとの OR を EXISTS で書くと索引が使われなくなるため
-  - 2文字以下の語はトライグラムが作れず索引が効かないので、他の語で絞った行へのフィルタとして書く(すべての語が短いときだけ全件を走査する)
+  - 語ごとに、文字と数字が3文字以上続くなら「title / content の ILIKE(`gin_trgm_ops` の GIN 索引で BitmapOr)とタグ名の完全一致の UNION」に `IN` で当てる。タグとの OR を EXISTS で書くと索引が使われなくなるため
+  - それより短い語と、`___` や `a_b` のように記号で切れる語は、行を絞れるだけのトライグラムが作れず索引が効かないので、他の語で絞った行へのフィルタとして書く(すべての語が短いときだけ全件を走査する)
+  - `%` `_` `\` は文字どおりに探す。ILIKE のパターンだけを `escapeLike`(`src/lib/like.ts`)に通し、タグ名の照合と抜粋の位置(`strpos`)には元の語を渡す。
+    チケットとボードノートの検索も同じ関数を使う(Prisma の `contains` と、`mode: 'insensitive'` の `equals` はワイルドカードをエスケープしない)
   - 並べて `LIMIT` を掛けてから、本文の一致位置の前後だけを `substr` で返す(本文の全文は転送しない)
   - 確かめ方: 開発 DB でダミーページを数万件入れ、`gin_clean_pending_list` で GIN の pending list を掃いて `ANALYZE` した後、`EXPLAIN ANALYZE` で `Bitmap Index Scan on wiki_page_*_trgm_idx` が出ることを見る。
     同じトランザクションで入れた行は pending list に残り、索引のコストが高く見積もられて seq scan が選ばれるので、掃かずに比べない

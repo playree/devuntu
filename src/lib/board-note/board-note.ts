@@ -13,6 +13,7 @@ import { assertBoardAccess, type Actor } from '../board/board-access'
 import { lockBoardRow } from '../board/row-lock'
 import { envu } from '../env-util'
 import { ClientError, errInvalidOperation, errValidation } from '../error'
+import { escapeLike } from '../like'
 import { logger } from '../logger'
 import { isUniqueViolation, prisma, type Db } from '../prisma'
 import { splitKeywords } from '../ticket/ticket-search'
@@ -358,7 +359,7 @@ const boardNoteWhere = (boardId: string, { kind, keyword }: BoardNoteQuery) => (
   ...(kind ? { kind } : {}),
   AND: splitKeywords(keyword ?? '').map((word) => ({
     OR: (['name', 'description', 'content'] as const).map((field) => ({
-      [field]: { contains: word, mode: 'insensitive' as const },
+      [field]: { contains: escapeLike(word), mode: 'insensitive' as const },
     })),
   })),
 })

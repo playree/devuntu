@@ -4,7 +4,7 @@
  * - 語は `splitKeywords`(NFKC 正規化・最大5語)で分け、すべてを満たすページを返す(AND)
  * - 1語ごとに「タイトルか本文の部分一致(ILIKE)」または「タグ名の完全一致(大文字小文字を問わない)」で当てる
  * - タイトル・本文の部分一致は pg_trgm の GIN 索引(wiki_page_title_trgm_idx / wiki_page_content_trgm_idx)で引く。
- *   トライグラムは3文字単位なので、2文字以下の語では索引が効かず全件を走査する
+ *   トライグラムは文字と数字の3文字単位なので、それより短い語や記号だけの語では索引が効かず全件を走査する
  * - 並び順は「すべての語がタイトルに含まれるもの」→ 更新日時の新しい順
  */
 
@@ -12,6 +12,7 @@ import { Prisma } from '@/generated/prisma/client'
 import type { TagColor, WikiSpaceType } from '@/generated/prisma/enums'
 import type { Actor } from '../board/board-access'
 import { dedupeTagNames } from '../board/tag-rule'
+import { escapeLike } from '../like'
 import { prisma } from '../prisma'
 import { splitKeywords } from '../ticket/ticket-search'
 import { getAccessibleWikiSpaceIds } from './wiki-access'
@@ -36,19 +37,24 @@ const tagNameMatch = (word: string) => Prisma.sql`
   SELECT pt."pageId" FROM "wiki_page_tag" pt JOIN "wiki_tag" t ON t."id" = pt."tagId"
   WHERE lower(t."name") = lower(${word})`
 
-/** トライグラムの長さ。これより短い語では GIN 索引が効かない */
+const containsPattern = (word: string) => `%${escapeLike(word)}%`
+
+/** トライグラムの長さ。文字と数字がこれだけ続かない語では GIN 索引が効かない */
 const TRIGRAM_LENGTH = 3
+
+/** pg_trgm は記号を区切りとして扱うので、`a_b` や `___` からは行を絞れるだけのトライグラムを作れない */
+const hasTrigram = (word: string) => word.split(/[^\p{L}\p{N}]+/u).some((run) => [...run].length >= TRIGRAM_LENGTH)
 
 /**
  * 語ごとの条件。
- * - 3文字以上: タグとの OR を EXISTS で書くと、title / content の GIN 索引を使った BitmapOr が選ばれなくなるので、
+ * - 文字と数字が3文字以上続く: タグとの OR を EXISTS で書くと、title / content の GIN 索引を使った BitmapOr が選ばれなくなるので、
  *   ページ ID の UNION に分けて IN で受ける
- * - 2文字以下: 索引が効かず、単独で引くと全件を走査するので、他の語で絞った行への絞り込みとして書く
+ * - それより短い: 索引が効かず、単独で引くと全件を走査するので、他の語で絞った行への絞り込みとして書く
  *   (すべての語が短いときだけ全件の走査になる)
  */
 export const wordCondition = (word: string) => {
-  const pattern = `%${word}%`
-  if ([...word].length >= TRIGRAM_LENGTH) {
+  const pattern = containsPattern(word)
+  if (hasTrigram(word)) {
     return Prisma.sql`p."id" IN (
   SELECT "id" FROM "wiki_page" WHERE "title" ILIKE ${pattern} OR "content" ILIKE ${pattern}
   UNION ${tagNameMatch(word)}
@@ -87,7 +93,7 @@ export const buildWikiSearchSql = ({ words, tagNames, spaceIds, limit }: WikiSea
   const titleMatch =
     words.length > 0
       ? Prisma.join(
-          words.map((word) => Prisma.sql`p."title" ILIKE ${`%${word}%`}`),
+          words.map((word) => Prisma.sql`p."title" ILIKE ${containsPattern(word)}`),
           ' AND ',
         )
       : Prisma.sql`FALSE`

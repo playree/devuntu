@@ -5,6 +5,7 @@
 import type { TicketPriority, TicketStatus } from '@/generated/prisma/enums'
 import type { TicketOrderByWithRelationInput, TicketWhereInput } from '@/generated/prisma/models'
 import { dedupeTagNames } from '../board/tag-rule'
+import { escapeLike } from '../like'
 import { parseTicketDisplayId, parseTicketNumber } from './ticket-id'
 import type { TicketRelationFilter } from './ticket-relation-rule'
 
@@ -52,12 +53,11 @@ const MAX_KEYWORDS = 5
 
 /**
  * キーワードを AND 結合する語に分解する。
- * Prisma の `contains` は LIKE のワイルドカードをエスケープしないため `%` `_` `\` を除去する。
+ * `%` `_` `\` も語に残るので、LIKE / ILIKE になる条件には `escapeLike` を通して渡す。
  */
 export const splitKeywords = (raw: string, max: number = MAX_KEYWORDS): string[] =>
   raw
     .normalize('NFKC')
-    .replace(/[%_\\]/g, ' ')
     .split(/\s+/)
     .filter((word) => word.length > 0)
     .slice(0, max)
@@ -85,12 +85,15 @@ const ticketIdConditions = (word: string): TicketWhereInput[] => {
   ]
 }
 
+/** 語を文字どおりに含む(大文字小文字を問わない) */
+const containsWord = (word: string) => ({ contains: escapeLike(word), mode: 'insensitive' as const })
+
 /**
  * 1語ぶんの表示ID / 番号 / 件名の OR 条件。関係の相手の候補のように、本文やコメントまで広げると
  * 候補がぶれる場面で使う
  */
 export const ticketIdOrTitleWhere = (word: string): TicketWhereInput => ({
-  OR: [...ticketIdConditions(word), { title: { contains: word, mode: 'insensitive' as const } }],
+  OR: [...ticketIdConditions(word), { title: containsWord(word) }],
 })
 
 /** チケットの候補(関係の相手・関係するチケットの絞り込み)として返す件数 */
@@ -112,10 +115,11 @@ export const ticketCandidateWhere = (keyword: string): TicketWhereInput[] => {
 const keywordOr = (word: string): TicketWhereInput => ({
   OR: [
     ...ticketIdConditions(word),
-    { title: { contains: word, mode: 'insensitive' as const } },
-    { content: { contains: word, mode: 'insensitive' as const } },
-    { tags: { some: { tag: { name: { equals: word, mode: 'insensitive' as const } } } } },
-    { comments: { some: { content: { contains: word, mode: 'insensitive' as const } } } },
+    { title: containsWord(word) },
+    { content: containsWord(word) },
+    // mode: 'insensitive' の equals も ILIKE になる
+    { tags: { some: { tag: { name: { equals: escapeLike(word), mode: 'insensitive' as const } } } } },
+    { comments: { some: { content: containsWord(word) } } },
   ],
 })
 
