@@ -63,6 +63,29 @@ describe('buildWikiSearchSql', () => {
     )
   })
 
+  it('部分一致のパターンだけワイルドカードをエスケープし、抜粋の位置とタグ名には元の語を渡す', () => {
+    const { values } = buildWikiSearchSql(query({ words: ['get_page', '50%'] }))
+
+    // 語ごとに、タイトル・本文・並び順のタイトル一致の3か所
+    expect(values.filter((value) => value === '%get\\_page%')).toHaveLength(3)
+    expect(values.filter((value) => value === '%50\\%%')).toHaveLength(3)
+    // 語ごとに、タグ名と strpos の2か所
+    expect(values.filter((value) => value === 'get_page')).toHaveLength(2)
+    expect(values.filter((value) => value === '50%')).toHaveLength(2)
+  })
+
+  it('記号だけの語は、3文字以上でも索引で引かない(CI/CD のように文字を含む語は引く)', () => {
+    const text = textOf(buildWikiSearchSql(query({ words: ['___', 'CI/CD', 'a_b'] })))
+    expect(text.match(/SELECT "id" FROM "wiki_page" WHERE/g)).toHaveLength(2)
+  })
+
+  it('本文は、エディタが \\_ で保存した形でも探し、抜粋の位置にも使う', () => {
+    const sql = buildWikiSearchSql(query({ words: ['__dirname'] }))
+    expect(textOf(sql)).toMatch(/WHERE "title" ILIKE \$\d+ OR "content" ILIKE \$\d+ OR "content" ILIKE \$\d+ UNION/)
+    expect(sql.values).toContain('%\\\\\\_\\\\\\_dirname%')
+    expect(sql.values).toContain('\\_\\_dirname')
+  })
+
   it('日本語も文字数で判定し、3文字以上の語は索引で引く', () => {
     const text = textOf(buildWikiSearchSql(query({ words: ['クラスタ', '構成'] })))
     expect(text.match(/SELECT "id" FROM "wiki_page" WHERE/g)).toHaveLength(1)
