@@ -8,6 +8,7 @@ import { createViewer, type Viewer } from 'markdown-design-doc-viewer-embed'
 import 'markdown-design-doc-viewer-embed/viewer.css'
 import { el } from '../common/dom'
 import type { ImageTemplate } from '../common/image'
+import { keepReadingPosition } from '../common/scroll-anchor'
 import { toHttpUrl, urlOfCall } from '../common/url'
 import type { ViewContext } from '../common/view'
 import { placeholderOf, placeholderSrcOf, wikiLinkOf, type WikiPage } from './data'
@@ -154,7 +155,10 @@ const optionsOf = ({ page, context }: Current) => ({
 const create = (lang: ViewContext['lang']) => {
   const box = el('div', { class: 'document' })
   // テーマが変わったときなど、ビューアが自分で描き直すこともあり、終わりを知らせないので、要素の変化で足す
-  const observer = new MutationObserver(() => complete(box))
+  const observer = new MutationObserver(() => {
+    complete(box)
+    rememberPosition?.()
+  })
   observer.observe(box, { childList: true, subtree: true })
   const viewer = createViewer(box, {
     ...optionsOf(current),
@@ -174,8 +178,19 @@ const create = (lang: ViewContext['lang']) => {
       scrollTop = scroller.scrollTop
     }
   })
+  // ビューアが幅に合わせて図の並びを変えた後に位置を戻すので、ビューアより後に見張り始める
+  const rememberPosition = scroller ? keepReadingPosition(scroller) : undefined
+  // 全画面で本文に残す高さ(`style.css`)を、短い本文では中身までにする
+  const contentObserver = new ResizeObserver(([{ borderBoxSize }]) =>
+    document.documentElement.style.setProperty('--content-height', `${Math.ceil(borderBoxSize[0].blockSize)}px`),
+  )
+  const content = box.querySelector('.seqnotes-viewer-root')
+  if (content) {
+    contentObserver.observe(content)
+  }
   const destroy = () => {
     observer.disconnect()
+    contentObserver.disconnect()
     viewer.destroy()
   }
   return { box, viewer, lang, destroy }

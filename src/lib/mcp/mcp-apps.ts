@@ -9,6 +9,7 @@
 
 import { envu } from '@/lib/env-util'
 import { logger } from '@/lib/logger'
+import { DISPLAY_MODES } from '@/mcp-apps/common/display-mode'
 import { EXTENSION_ID, RESOURCE_MIME_TYPE } from '@modelcontextprotocol/ext-apps/server'
 import {
   ResourceNotFoundError,
@@ -135,7 +136,7 @@ export const registerMcpAppResources = (server: McpServer, apps: McpApps): void 
             mimeType: RESOURCE_MIME_TYPE,
             text: apps[app].html,
             // csp を付けないのは、外部と通信しない既定(最も厳しい設定)のまま動かすため
-            _meta: { ui: { prefersBorder: true } },
+            _meta: { ui: { prefersBorder: true, availableDisplayModes: [...DISPLAY_MODES] } },
           },
         ],
       }

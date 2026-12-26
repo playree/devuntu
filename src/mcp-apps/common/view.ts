@@ -8,9 +8,11 @@ import {
   applyHostStyleVariables,
   type McpUiHostContext,
 } from '@modelcontextprotocol/ext-apps'
+import { createModeRequests, DISPLAY_MODES, nextDisplayMode } from './display-mode'
 import { button, el } from './dom'
 import { createImage, type ImageTemplate } from './image'
 import { createImageStore, imageTargetOf, type ImageTarget } from './image-store'
+import { keepReadingPosition } from './scroll-anchor'
 import { createSession, type Failure, type ToolCall, type ViewState } from './session'
 import './style.css'
 import { langOf, textOf, type Lang, type TextKey } from './text'
@@ -18,6 +20,8 @@ import { errorTextOf, imageDataUrl } from './tool-result'
 import { toHttpUrl, urlOfCall } from './url'
 
 const INITIALIZE_TIMEOUT_MS = 10_000
+/** 全画面との切り替えで、ホストが大きさを決め終えるまでの時間。VS Code は途中で一度小さくする(実測で約 0.3 秒) */
+const SWITCHING_MS = 1000
 
 /** ホストに名乗る版。Devuntu の version にすると、画面が同じでもリリースのたびに HTML の版が変わるので固定にする */
 const APP_INFO = { name: 'devuntu', version: '1.0.0' }
@@ -61,8 +65,12 @@ export type ViewDefinition<T> = {
 export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>): Promise<void> => {
   const root = document.getElementById('app') as HTMLElement
   const origin = document.documentElement.dataset.origin as string
-  const app = new App(APP_INFO, {}, { autoResize: true })
+  // 能力での宣言は非推奨だが、UI リソースの宣言(`mcp-apps.ts`)を読まないホストもありうるので両方で伝える
+  const app = new App(APP_INFO, { availableDisplayModes: [...DISPLAY_MODES] }, { autoResize: true })
   let hostContext: McpUiHostContext = {}
+  let switchingTimer: ReturnType<typeof setTimeout> | undefined
+
+  const currentLang = () => langOf(hostContext.locale ?? navigator.language)
 
   const canCallTool = () => Boolean(app.getHostCapabilities()?.serverTools)
 
@@ -90,7 +98,7 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
   const targetOf = ({ body }: ViewState<T>) => (body.kind === 'ready' ? imageTargetOf(body.data) : '')
 
   const contextOf = (state: ViewState<T>): ViewContext => {
-    const lang = langOf(hostContext.locale ?? navigator.language)
+    const lang = currentLang()
     const text = (key: TextKey) => textOf(lang, key)
 
     const openLink = app.getHostCapabilities()?.openLinks
@@ -189,6 +197,34 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
     }
   }
 
+  /**
+   * 全画面との切り替え。ホストの閉じるボタンで戻ることもあるので、表示は頼んだことではなくホストの答えで決める。
+   * 断られたときは、今の大きさのまま使えるので何も知らせない
+   */
+  const modeRequests = createModeRequests(
+    (mode) => app.requestDisplayMode({ mode }),
+    (displayMode) => applyContext({ displayMode }),
+  )
+  const modeButton = button({ class: 'action' }, () => {
+    const mode = nextDisplayMode(hostContext)
+    if (mode) {
+      void modeRequests.send(mode)
+    }
+  })
+
+  const updateModeButton = () => {
+    const mode = nextDisplayMode(hostContext)
+    modeButton.hidden = !mode
+    const label = textOf(currentLang(), mode === 'inline' ? 'exit_fullscreen' : 'fullscreen')
+    modeButton.ariaLabel = label
+    modeButton.replaceChildren(
+      el('span', { class: 'glyph' }, mode === 'inline' ? '⤡' : '⤢'),
+      el('span', { class: 'wide' }, label),
+    )
+  }
+
+  const rememberPosition = keepReadingPosition(root, () => root.querySelector('header')?.offsetHeight ?? 0)
+
   /** 前に描いたもの */
   let drawn = ''
   let wasReady = false
@@ -226,6 +262,7 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
     if (reload) {
       reload.disabled = busy
     }
+    updateModeButton()
     root.setAttribute('aria-busy', String(busy || body.kind === 'loading'))
     const header = el(
       'header',
@@ -234,6 +271,7 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
       el('strong', {}, view.title(data, context)),
       el('span', { class: 'space' }),
       reload,
+      modeButton,
       url && context.urlLink(url, text('open'), 'action'),
     )
     root.replaceChildren(
@@ -272,6 +310,7 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
         header.scrollIntoView({ block: 'nearest' })
       }
     }
+    rememberPosition()
     drawn = target
     wasReady = body.kind === 'ready'
     shownNotice = notice
@@ -289,10 +328,26 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
     if (context.styles?.css?.fonts) {
       applyHostFonts(context.styles.css.fonts)
     }
-    const size = hostContext.containerDimensions
+    const isFullscreen = hostContext.displayMode === 'fullscreen'
+    const { dataset } = document.documentElement
+    const displayMode = hostContext.displayMode ?? 'inline'
+    if (dataset.displayMode && dataset.displayMode !== displayMode) {
+      dataset.switching = ''
+      clearTimeout(switchingTimer)
+      switchingTimer = setTimeout(() => delete dataset.switching, SWITCHING_MS)
+    }
+    dataset.displayMode = displayMode
+    // インラインでも値を渡すホスト(Claude)があるが、そこではホストの枠の中に収まっている
+    const insets = isFullscreen ? hostContext.safeAreaInsets : undefined
+    document.body.style.padding = insets
+      ? [insets.top, insets.right, insets.bottom, insets.left].map((inset) => `${inset}px`).join(' ')
+      : ''
+    // 全画面では画面の高さいっぱいに広げる(`style.css`)。切り替えたときに大きさを送り直さないホストでは、インラインの上限が残っている
+    const size = isFullscreen ? undefined : hostContext.containerDimensions
     const maxHeight = size && ('height' in size ? size.height : size.maxHeight)
     root.style.maxHeight = maxHeight ? `${maxHeight}px` : ''
     root.style.setProperty('--view-max-height', maxHeight ? `${maxHeight}px` : null)
+    updateModeButton()
   }
 
   app.addEventListener('toolinput', (input) => session.receiveInput(input.arguments ?? {}))
@@ -300,8 +355,12 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
   app.addEventListener('toolcancelled', () => session.receiveCancel())
   app.addEventListener('hostcontextchanged', (context) => {
     const { locale, timeZone, theme } = hostContext
+    if (context.displayMode !== undefined) {
+      modeRequests.invalidate()
+    }
     applyContext(context)
-    // 大きさだけの変化で描き直すと、画面の高さの通知とホストの応答が繰り返されうる
+    // 大きさだけの変化で描き直すと、画面の高さの通知とホストの応答が繰り返されうる。
+    // 表示モードの変化は `applyContext` が反映する。要素を作り直さないので、開閉やフォーカスも変わらない
     if (hostContext.locale !== locale || hostContext.timeZone !== timeZone || hostContext.theme !== theme) {
       draw(session.state)
     }
