@@ -23,7 +23,7 @@
 
 .document > .seqnotes-embedded > .seqnotes-viewer-scroller {
   height: auto;
-  max-height: max(160px, min(600px, var(--view-max-height, 600px) - 48px));
+  max-height: max(160px, min(600px, var(--view-max-height, 600px + 48px) - 48px));
   padding: 0;
 }
 
