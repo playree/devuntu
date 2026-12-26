@@ -27,6 +27,42 @@
   padding: 0;
 }
 
+/*
+ * 全画面では、タイトルと子ページを除いた残りの高さを本文に使う。子ページが多くても本文は半分の高さまでしか縮めず、
+ * あふれた分は画面の全体のスクロールで見せる
+ */
+:root[data-display-mode='fullscreen']
+  :is(#app, main, article, section:has(> .document), .document, .seqnotes-viewer.seqnotes-embedded) {
+  display: flex;
+  flex-direction: column;
+}
+
+:root[data-display-mode='fullscreen']
+  :is(main, article, .document, .seqnotes-viewer.seqnotes-embedded, .seqnotes-viewer-scroller) {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+:root[data-display-mode='fullscreen'] #app > header,
+:root[data-display-mode='fullscreen'] article > section {
+  flex: none;
+}
+
+:root[data-display-mode='fullscreen'] article > section:has(> .document) {
+  flex: 0 1 auto;
+  /* 上の余白(12px)と区切り線の分も含める */
+  min-height: min(50dvh, var(--content-height, 0px) + 13px);
+}
+
+:root[data-display-mode='fullscreen'] .document > .seqnotes-embedded > .seqnotes-viewer-scroller {
+  max-height: none;
+}
+
+/* 本文の高さを測るときに、見出しなどの余白が外へはみ出さないようにする */
+:root[data-display-mode='fullscreen'] .seqnotes-viewer-root {
+  display: flow-root;
+}
+
 /* 読む前の枠まで狭めると、中の文字が読めない */
 .document span.image.loaded {
   max-width: min(100%, var(--image-width, 100%));

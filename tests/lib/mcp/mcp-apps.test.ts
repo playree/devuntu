@@ -147,7 +147,12 @@ describe('UI リソース', () => {
     const client = await connect()
     for (const uri of [apps[view].uri, `ui://devuntu/${view}/000000000000.html`]) {
       expect((await client.readResource({ uri })).contents).toEqual([
-        { uri, mimeType: MIME, text: apps[view].html, _meta: { ui: { prefersBorder: true } } },
+        {
+          uri,
+          mimeType: MIME,
+          text: apps[view].html,
+          _meta: { ui: { prefersBorder: true, availableDisplayModes: ['inline', 'fullscreen'] } },
+        },
       ])
     }
   })

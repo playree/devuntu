@@ -31,6 +31,18 @@ body {
   overflow-y: auto;
 }
 
+/* 全画面では iframe の高さいっぱいに広げ、中でスクロールする。余白(`safeAreaInsets`)は body に付ける */
+:root[data-display-mode='fullscreen'] body {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
+:root[data-display-mode='fullscreen'] #app {
+  flex: 1;
+  min-height: 0;
+}
+
 #app > header {
   position: sticky;
   top: 0;
@@ -216,7 +228,8 @@ span.image img {
   max-width: 100%;
 }
 
-@media (max-width: 400px) {
+/* 「元の大きさに戻す」を出しても帯が 1 行に収まる幅 */
+@media (max-width: 480px) {
   .wide {
     display: none;
   }
