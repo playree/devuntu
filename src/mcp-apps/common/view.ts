@@ -20,6 +20,8 @@ import { errorTextOf, imageDataUrl } from './tool-result'
 import { toHttpUrl, urlOfCall } from './url'
 
 const INITIALIZE_TIMEOUT_MS = 10_000
+/** 全画面との切り替えで、ホストが大きさを決め終えるまでの時間。VS Code は途中で一度小さくする(実測で約 0.3 秒) */
+const SWITCHING_MS = 1000
 
 /** ホストに名乗る版。Devuntu の version にすると、画面が同じでもリリースのたびに HTML の版が変わるので固定にする */
 const APP_INFO = { name: 'devuntu', version: '1.0.0' }
@@ -66,6 +68,7 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
   // 能力での宣言は非推奨だが、UI リソースの宣言(`mcp-apps.ts`)を読まないホストもありうるので両方で伝える
   const app = new App(APP_INFO, { availableDisplayModes: [...DISPLAY_MODES] }, { autoResize: true })
   let hostContext: McpUiHostContext = {}
+  let switchingTimer: ReturnType<typeof setTimeout> | undefined
 
   const currentLang = () => langOf(hostContext.locale ?? navigator.language)
 
@@ -325,7 +328,14 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
       applyHostFonts(context.styles.css.fonts)
     }
     const isFullscreen = hostContext.displayMode === 'fullscreen'
-    document.documentElement.dataset.displayMode = hostContext.displayMode ?? 'inline'
+    const { dataset } = document.documentElement
+    const displayMode = hostContext.displayMode ?? 'inline'
+    if (dataset.displayMode && dataset.displayMode !== displayMode) {
+      dataset.switching = ''
+      clearTimeout(switchingTimer)
+      switchingTimer = setTimeout(() => delete dataset.switching, SWITCHING_MS)
+    }
+    dataset.displayMode = displayMode
     // インラインでも値を渡すホスト(Claude)があるが、そこではホストの枠の中に収まっている
     const insets = isFullscreen ? hostContext.safeAreaInsets : undefined
     document.body.style.padding = insets
