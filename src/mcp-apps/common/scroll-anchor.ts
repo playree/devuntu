@@ -1,5 +1,5 @@
 /**
- * 幅が変わっても、読んでいる所を保つ。
+ * 幅や高さが変わっても、読んでいる所を保つ。
  *
  * 全画面との切り替えでは折り返しや図の並びが変わり、同じスクロール量では別の所が見えるので、先頭に見えている要素を基準に戻す
  */
@@ -47,13 +47,35 @@ export const keepReadingPosition = (scroller: Element, headerHeight = () => 0): 
 
   const lineOf = () => scroller.getBoundingClientRect().top + headerHeight()
 
+  /** 覚えた所を先頭に戻すスクロール量。要素が作り直されていれば undefined */
+  const targetOf = () => {
+    if (!anchor?.element.isConnected) {
+      return undefined
+    }
+    const element = outOfSticky(anchor.element, scroller)
+    const { top, height } = element.getBoundingClientRect()
+    const inside = element === anchor.element ? height * anchor.ratio - anchor.offset : 0
+    return scroller.scrollTop + top + inside - lineOf()
+  }
+
+  /** 覚えた所まで届かず、スクロールの上限で止まっているか。利用者が上へ動かせば上限から離れるので、見分けられる */
+  const isClamped = () => {
+    const max = scroller.scrollHeight - scroller.clientHeight
+    // 上限は整数に丸めた値なので、1px までの差は同じとみなす
+    if (scroller.scrollTop < max - 1) {
+      return false
+    }
+    const target = targetOf()
+    return target !== undefined && (max <= 0 || target > max + 1)
+  }
+
   const remember = () => {
     // 幅が変わって本文が短くなると、位置を戻す前にブラウザがスクロール量を詰めることがある。そこを読んでいた所にしない
     if (scroller.clientWidth !== width) {
       return
     }
-    // 全体が収まったときの scrollTop = 0 はブラウザによる補正。元の要素が残っていれば戻り先を保つ
-    if (scroller.scrollHeight <= scroller.clientHeight && anchor?.element.isConnected) {
+    // 高さが増えて上限まで詰められた位置は、読んでいた所ではない。元の大きさに戻すときのために、戻り先を保つ
+    if (isClamped()) {
       return
     }
     const line = lineOf()
@@ -77,11 +99,9 @@ export const keepReadingPosition = (scroller: Element, headerHeight = () => 0): 
     }
     width = clientWidth
     height = clientHeight
-    if (scroller.scrollHeight > clientHeight && anchor?.element.isConnected) {
-      const element = outOfSticky(anchor.element, scroller)
-      const { top, height } = element.getBoundingClientRect()
-      const inside = element === anchor.element ? height * anchor.ratio - anchor.offset : 0
-      scroller.scrollTop += top + inside - lineOf()
+    const target = targetOf()
+    if (target !== undefined) {
+      scroller.scrollTop = target
     }
   }).observe(scroller)
 
