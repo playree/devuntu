@@ -31,6 +31,26 @@ body {
   overflow-y: auto;
 }
 
+/* 全画面では iframe の高さいっぱいに広げ、中でスクロールする。余白(`safeAreaInsets`)は body に付ける */
+:root[data-display-mode='fullscreen'] body {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
+:root[data-display-mode='fullscreen'] #app {
+  flex: 1;
+  min-height: 0;
+}
+
+/*
+ * 切り替えの途中でスクロールバーが出入りすると、ブラウザが一瞬の幅に合わせて位置を動かし、読んでいた所からずれる。
+ * 位置は `scroll-anchor.ts` が戻すので、その間だけブラウザの補正を止める(ふだんは画像の読み込みによるずれを防ぐので残す)
+ */
+:root[data-switching] * {
+  overflow-anchor: none;
+}
+
 #app > header {
   position: sticky;
   top: 0;
@@ -216,7 +236,8 @@ span.image img {
   max-width: 100%;
 }
 
-@media (max-width: 400px) {
+/* 「元の大きさに戻す」を出しても帯が 1 行に収まる幅 */
+@media (max-width: 480px) {
   .wide {
     display: none;
   }
