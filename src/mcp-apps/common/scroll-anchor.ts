@@ -43,12 +43,17 @@ const outOfSticky = (element: Element, scroller: Element): Element => {
 export const keepReadingPosition = (scroller: Element, headerHeight = () => 0): (() => void) => {
   let anchor: { element: Element; offset: number; ratio: number } | undefined
   let width = scroller.clientWidth
+  let height = scroller.clientHeight
 
   const lineOf = () => scroller.getBoundingClientRect().top + headerHeight()
 
   const remember = () => {
     // 幅が変わって本文が短くなると、位置を戻す前にブラウザがスクロール量を詰めることがある。そこを読んでいた所にしない
     if (scroller.clientWidth !== width) {
+      return
+    }
+    // 全体が収まったときの scrollTop = 0 はブラウザによる補正。元の要素が残っていれば戻り先を保つ
+    if (scroller.scrollHeight <= scroller.clientHeight && anchor?.element.isConnected) {
       return
     }
     const line = lineOf()
@@ -65,13 +70,14 @@ export const keepReadingPosition = (scroller: Element, headerHeight = () => 0): 
 
   scroller.addEventListener('scroll', remember, { passive: true })
   new ResizeObserver(() => {
-    const { clientWidth } = scroller
+    const { clientWidth, clientHeight } = scroller
     // 外されている間は 0 になる
-    if (!clientWidth || clientWidth === width) {
+    if (!clientWidth || !clientHeight || (clientWidth === width && clientHeight === height)) {
       return
     }
     width = clientWidth
-    if (anchor?.element.isConnected) {
+    height = clientHeight
+    if (scroller.scrollHeight > clientHeight && anchor?.element.isConnected) {
       const element = outOfSticky(anchor.element, scroller)
       const { top, height } = element.getBoundingClientRect()
       const inside = element === anchor.element ? height * anchor.ratio - anchor.offset : 0

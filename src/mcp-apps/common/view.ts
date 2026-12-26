@@ -8,7 +8,7 @@ import {
   applyHostStyleVariables,
   type McpUiHostContext,
 } from '@modelcontextprotocol/ext-apps'
-import { DISPLAY_MODES, nextDisplayMode } from './display-mode'
+import { createModeRequests, DISPLAY_MODES, nextDisplayMode } from './display-mode'
 import { button, el } from './dom'
 import { createImage, type ImageTemplate } from './image'
 import { createImageStore, imageTargetOf, type ImageTarget } from './image-store'
@@ -201,13 +201,14 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
    * 全画面との切り替え。ホストの閉じるボタンで戻ることもあるので、表示は頼んだことではなくホストの答えで決める。
    * 断られたときは、今の大きさのまま使えるので何も知らせない
    */
+  const modeRequests = createModeRequests(
+    (mode) => app.requestDisplayMode({ mode }),
+    (displayMode) => applyContext({ displayMode }),
+  )
   const modeButton = button({ class: 'action' }, () => {
     const mode = nextDisplayMode(hostContext)
     if (mode) {
-      app.requestDisplayMode({ mode }).then(
-        (result) => applyContext({ displayMode: result.mode }),
-        () => {},
-      )
+      void modeRequests.send(mode)
     }
   })
 
@@ -354,6 +355,9 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
   app.addEventListener('toolcancelled', () => session.receiveCancel())
   app.addEventListener('hostcontextchanged', (context) => {
     const { locale, timeZone, theme } = hostContext
+    if (context.displayMode !== undefined) {
+      modeRequests.invalidate()
+    }
     applyContext(context)
     // 大きさだけの変化で描き直すと、画面の高さの通知とホストの応答が繰り返されうる。
     // 表示モードの変化は `applyContext` が反映する。要素を作り直さないので、開閉やフォーカスも変わらない

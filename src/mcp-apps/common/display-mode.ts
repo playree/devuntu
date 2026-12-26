@@ -16,3 +16,27 @@ export const nextDisplayMode = ({
   const next = displayMode === 'fullscreen' ? 'inline' : 'fullscreen'
   return availableDisplayModes?.includes(next) ? next : undefined
 }
+
+/** 新しい要求やホスト側のモード変更があれば、先に送った要求の応答は使わない */
+export const createModeRequests = (
+  request: (mode: DisplayMode) => Promise<{ mode: DisplayMode }>,
+  apply: (mode: DisplayMode) => void,
+) => {
+  let generation = 0
+  return {
+    invalidate() {
+      generation++
+    },
+    send(mode: DisplayMode) {
+      const id = ++generation
+      return request(mode).then(
+        (result) => {
+          if (id === generation) {
+            apply(result.mode)
+          }
+        },
+        () => {},
+      )
+    },
+  }
+}
