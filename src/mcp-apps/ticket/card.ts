@@ -5,6 +5,7 @@ import { button, el } from '../common/dom'
 import { formatDate, formatDateTime, isOverdue } from '../common/format'
 import { urlOfCall } from '../common/url'
 import type { ViewContext } from '../common/view'
+import { createAsk } from './ask-view'
 import { chip } from './chip'
 import {
   agentStateOf,
@@ -201,6 +202,7 @@ export const createCard = (ticket: Ticket, context: ViewContext): HTMLElement =>
         updatedAt !== undefined && field(text('updated_at'), formatDateTime(updatedAt, timeZone)),
       ),
       tags?.length ? el('div', { class: 'row muted' }, ...tags.map((tag) => el('span', {}, `#${tag}`))) : undefined,
+      createAsk(ticket, context),
     ),
     content !== undefined &&
       el('section', {}, content ? foldable(keyOf('content'), createMarkdown(content, context), context) : '-'),

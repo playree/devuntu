@@ -43,6 +43,8 @@ export type SessionOptions<T> = {
   /** `callTool` の例外を、画面に出す内容にする */
   toFailure: (error: unknown) => Failure
   onChange: (state: ViewState<T>) => void
+  /** 利用者の操作で別のものに移り、表示できた。最初の表示と再読み込みでは呼ばない */
+  onNavigate: (data: T) => void
 }
 
 export const createSession = <T>({
@@ -53,6 +55,7 @@ export const createSession = <T>({
   callTool,
   toFailure,
   onChange,
+  onNavigate,
 }: SessionOptions<T>) => {
   let state: ViewState<T> = { body: { kind: 'loading' }, busy: false }
   /** 最後に頼んだものだけを描くための番号。待っている間に別のことが起きたら、届いた結果を捨てる */
@@ -76,6 +79,8 @@ export const createSession = <T>({
       return
     }
     const id = ++latest
+    // 再読み込みと、そのやり直しは `state.call` をそのまま渡す
+    const isNavigation = call !== state.call
     set({ ...state, busy: true, notice: undefined })
     try {
       const body = bodyOf(await callTool(call))
@@ -94,6 +99,9 @@ export const createSession = <T>({
           ? { data: state.body.data, call: state.call }
           : state.back
       set({ body, call, busy: false, back: body.kind === 'ready' && isList(body.data) ? undefined : back })
+      if (isNavigation && body.kind === 'ready') {
+        onNavigate(body.data)
+      }
     } catch (error) {
       if (id === latest) {
         set({ ...state, busy: false, notice: { ...toFailure(error), call } })
@@ -149,6 +157,7 @@ export const createSession = <T>({
         latest++
         const { data, call } = state.back
         set({ body: { kind: 'ready', data }, call, busy: false })
+        onNavigate(data)
       }
     },
 

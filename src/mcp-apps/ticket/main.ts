@@ -21,5 +21,6 @@ void startView<Ticket | Ticket[]>({
   toolOf: (args) => ('ticketId' in args ? 'get_ticket' : 'search_tickets'),
   // 一覧は 1 つの URL に対応しない
   urlOf: (data) => (Array.isArray(data) ? null : data.shortUrl),
+  viewing: (data) => (Array.isArray(data) ? { kind: 'ticket_list' } : { kind: 'ticket', displayId: data.displayId }),
   render: (data, context) => (Array.isArray(data) ? createList(data, context) : createCard(data, context)),
 })

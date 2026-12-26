@@ -60,6 +60,7 @@ export type Ticket = {
   waitingForSiblings?: boolean
   updatedAt?: string
   shortUrl?: string
+  canEdit?: boolean
   acceptanceCriteria?: Criterion[]
   parent?: RelatedTicket | null
   children?: RelatedTicket[]
