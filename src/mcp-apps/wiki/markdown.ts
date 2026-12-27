@@ -33,14 +33,23 @@ const escapeTags = (html: string) => {
   )
 }
 
+/** 使えないタグで始まるときだけ、先頭の `<` を文字にする */
+const escapeFirstTag = (html: string) =>
+  html.replace(/^(\s*)<(?=\/?([a-z][^\s/>]{0,20}))/i, (matched, space: string, name: string) =>
+    HTML_TAGS.has(name.toLowerCase()) ? matched : `${space}&lt;`,
+  )
+
 /** 行末の空白 2 つで、改行として描かせる。空白の並びの途中からは探さない(長い並びで、時間が長さの 2 乗で伸びる) */
 const breakLines = (text: string) => text.replace(/(?<![ \t])[ \t]*(\r?\n)/g, '  $1')
 
-const rewrite = (root: Mdast, source: string): string => {
+type Edits = Partial<Record<string, (text: string) => string>>
+
+/** 種類ごとに、書かれた文字を書き換える */
+const rewrite = (root: Mdast, source: string, edits: Edits): string => {
   let result = ''
   let end = 0
   const visit = (node: Mdast) => {
-    const edit = node.type === 'html' ? escapeTags : node.type === 'text' ? breakLines : undefined
+    const edit = edits[node.type]
     const from = node.position?.start.offset
     const to = node.position?.end.offset
     if (edit && from !== undefined && to !== undefined) {
@@ -53,6 +62,19 @@ const rewrite = (root: Mdast, source: string): string => {
   return result + source.slice(end)
 }
 
-/** 解析できない本文は直さない */
+const toReadable = (root: Mdast, source: string) => rewrite(root, source, { html: escapeTags, text: breakLines })
+
+/**
+ * 解析できない本文は直さない。
+ *
+ * 行がタグ風の文字で始まると、続く行もまとめて HTML のブロックになり、文字にした後は改行のつながる段落になる。
+ * 先頭だけを文字にして解析し直すと、続く行も段落として扱える
+ */
 export const toViewerMarkdown = (source: string): string =>
-  convertMarkdown(source, (root) => rewrite(root, source)) ?? source
+  convertMarkdown(source, (root) => {
+    const opened = rewrite(root, source, { html: escapeFirstTag })
+    return (
+      (opened === source ? undefined : convertMarkdown(opened, (next) => toReadable(next, opened))) ??
+      toReadable(root, source)
+    )
+  }) ?? source
