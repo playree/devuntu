@@ -28,6 +28,7 @@ export type ViewState<T> = {
   /** 画面からの呼び出しの結果を待っている */
   busy: boolean
   notice?: Notice
+  contextFailed?: boolean
   /** 今出しているものを開く前の一覧。呼び直さずに戻るために持っておく */
   back?: { data: T; call?: ToolCall }
 }
@@ -43,6 +44,10 @@ export type SessionOptions<T> = {
   /** `callTool` の例外を、画面に出す内容にする */
   toFailure: (error: unknown) => Failure
   onChange: (state: ViewState<T>) => void
+  /** 表示対象の ID。一覧では空文字 */
+  targetOf: (data: T) => string
+  /** 利用者の操作で別のものに移り、表示できた。最初の表示と再読み込みでは呼ばない */
+  onNavigate: (data: T) => Promise<void>
 }
 
 export const createSession = <T>({
@@ -53,6 +58,8 @@ export const createSession = <T>({
   callTool,
   toFailure,
   onChange,
+  onNavigate,
+  targetOf,
 }: SessionOptions<T>) => {
   let state: ViewState<T> = { body: { kind: 'loading' }, busy: false }
   /** 最後に頼んだものだけを描くための番号。待っている間に別のことが起きたら、届いた結果を捨てる */
@@ -63,6 +70,17 @@ export const createSession = <T>({
     onChange(state)
   }
 
+  // 再読み込みや移動の失敗では表示対象が変わらないので、取得の番号とは別に管理する
+  let navigation = 0
+  const notify = (data: T) => {
+    const id = ++navigation
+    onNavigate(data).catch(() => {
+      if (id === navigation) {
+        set({ ...state, contextFailed: true })
+      }
+    })
+  }
+
   const bodyOf = (result: ToolResult): ViewBody<T> => {
     if (result.isError) {
       return { kind: 'error', message: errorTextOf(result) }
@@ -71,11 +89,14 @@ export const createSession = <T>({
     return data === undefined ? { kind: 'unreadable' } : { kind: 'ready', data }
   }
 
-  const open = async (call: ToolCall): Promise<void> => {
+  let retryReload = false
+  const open = async (call: ToolCall, reload = false): Promise<void> => {
     if (!canCallTool()) {
       return
     }
     const id = ++latest
+    retryReload = reload
+    const previous = state.body
     set({ ...state, busy: true, notice: undefined })
     try {
       const body = bodyOf(await callTool(call))
@@ -93,7 +114,18 @@ export const createSession = <T>({
         state.body.kind === 'ready' && isList(state.body.data)
           ? { data: state.body.data, call: state.call }
           : state.back
-      set({ body, call, busy: false, back: body.kind === 'ready' && isList(body.data) ? undefined : back })
+      const moved =
+        !reload && previous.kind === 'ready' && body.kind === 'ready' && targetOf(previous.data) !== targetOf(body.data)
+      set({
+        body,
+        call,
+        busy: false,
+        back: body.kind === 'ready' && isList(body.data) ? undefined : back,
+        ...(!moved && state.contextFailed && { contextFailed: true }),
+      })
+      if (moved) {
+        notify(body.data)
+      }
     } catch (error) {
       if (id === latest) {
         set({ ...state, busy: false, notice: { ...toFailure(error), call } })
@@ -114,6 +146,7 @@ export const createSession = <T>({
     /** ホストから届いた、AI が呼んだツールの結果。読めなければ、同じ引数で 1 回だけ呼び直す */
     async receiveResult(result: ToolResult): Promise<void> {
       const id = ++latest
+      navigation++
       let body = bodyOf(result)
       if (body.kind === 'unreadable' && state.call && canCallTool()) {
         set({ ...state, body: { kind: 'loading' }, busy: false, notice: undefined, back: undefined })
@@ -126,7 +159,7 @@ export const createSession = <T>({
           return
         }
       }
-      set({ ...state, body, busy: false, notice: undefined, back: undefined })
+      set({ ...state, body, busy: false, notice: undefined, back: undefined, contextFailed: undefined })
     },
 
     receiveCancel() {
@@ -149,19 +182,20 @@ export const createSession = <T>({
         latest++
         const { data, call } = state.back
         set({ body: { kind: 'ready', data }, call, busy: false })
+        notify(data)
       }
     },
 
     async reload(): Promise<void> {
       if (state.call) {
-        await open(state.call)
+        await open(state.call, true)
       }
     },
 
     /** 失敗した呼び出しをやり直す */
     async retry(): Promise<void> {
       if (state.notice) {
-        await open(state.notice.call)
+        await open(state.notice.call, retryReload)
       }
     },
   }

@@ -8,6 +8,7 @@ import {
   applyHostStyleVariables,
   type McpUiHostContext,
 } from '@modelcontextprotocol/ext-apps'
+import { contextUpdateOf, sendResultOf, type SendResult, type Viewing } from './ai-message'
 import { createModeRequests, DISPLAY_MODES, nextDisplayMode } from './display-mode'
 import { button, el } from './dom'
 import { createImage, type ImageTemplate } from './image'
@@ -40,6 +41,8 @@ export type ViewContext = {
   open: (call: ToolCall) => void
   /** ホストに頼んでリンクを開き、開けたかを返す。頼めないホストでは undefined */
   openLink?: (url: string) => Promise<boolean>
+  /** 利用者の発言としてチャットに渡す。渡せないホストでは undefined */
+  sendMessage?: (message: string) => Promise<SendResult>
   /** ホストに頼んで開くリンク。頼めないホストや、開けなかったときは、文字の後に選んでコピーできる URL を出す */
   link: (href: string, label: string, className?: string) => HTMLElement
   /** `link` と同じだが、頼めないときは URL だけを出す(文字がリンク先を表さない「開く」など) */
@@ -59,6 +62,8 @@ export type ViewDefinition<T> = {
   toolOf: (args: Record<string, unknown>) => string
   /** Devuntu で開く URL。undefined なら引数から作り、null なら開くボタンを出さない */
   urlOf: (data: T, origin: string) => string | null | undefined
+  /** 画面の中で移ったときに、AI に伝えるもの */
+  viewing: (data: T) => Viewing
   render: (data: T, context: ViewContext) => Node
 }
 
@@ -84,6 +89,13 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
     // 違って見分けられないので、文言でどちらの可能性も示す
     toFailure: (error) => (error instanceof ProtocolError ? { kind: 'rejected' } : { kind: 'failed', message: '' }),
     onChange: (state) => draw(state),
+    targetOf: imageTargetOf,
+    onNavigate: async (data) => {
+      const update = contextUpdateOf(view.viewing(data), app.getHostCapabilities()?.updateModelContext)
+      if (update) {
+        await app.updateModelContext(update)
+      }
+    },
   })
 
   const images = createImageStore(async (key) => {
@@ -107,6 +119,14 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
           app.openLink({ url }).then(
             ({ isError }) => !isError,
             () => false,
+          )
+      : undefined
+
+    const sendMessage = app.getHostCapabilities()?.message?.text
+      ? (message: string) =>
+          sendResultOf(
+            app.sendMessage({ role: 'user', content: [{ type: 'text', text: message }] }),
+            (error) => error instanceof ProtocolError,
           )
       : undefined
 
@@ -142,6 +162,7 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
       canCallTool: canCallTool(),
       open,
       openLink,
+      sendMessage,
       link,
       urlLink: linkOr(plainUrl),
       callLink: (call, label, title) =>
@@ -276,6 +297,7 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
     )
     root.replaceChildren(
       header,
+      ...(state.contextFailed ? [el('div', { class: 'notice', role: 'alert' }, text('context_failed'))] : []),
       ...(notice
         ? [
             el(

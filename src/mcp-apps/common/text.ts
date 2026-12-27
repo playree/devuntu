@@ -24,8 +24,21 @@ const ja = {
   rejected: '取得できませんでした。このクライアントでは使えない操作か、一時的な障害の可能性があります',
   failed: '取得できませんでした',
   retry: 'もう一度試す',
+  context_failed:
+    '表示中の内容が AI に伝わっていない可能性があります。チャットで依頼するときは対象の ID を書いてください。',
   load_image: '画像を読み込む',
   image: '画像',
+  ask_work: '対応を頼む',
+  ask_status: 'ステータスの変更を頼む',
+  ask_status_to: '変更後のステータス',
+  ask_work_message: '{id} に対応してください',
+  ask_status_message: '{id} のステータスを「{status}」に変更してください',
+  ask_sending: 'チャットに渡しています…',
+  ask_sent: 'チャットに渡しました。チャットで確認してください。',
+  ask_sent_reload: '変更された後は、再読み込みで最新になります。',
+  ask_refused:
+    'チャットに渡せませんでした。入力欄に書きかけの文があると、渡せないことがあります。次の文を貼り付けて頼むこともできます。',
+  ask_unknown: '応答がありません。チャットに渡っている可能性もあります。渡っていなければ、次の文を貼り付けて頼めます。',
 
   // ここから下のうち、Devuntu の画面と同じものを指す文言は、ロケールファイルとキーも文言も揃える
   status_backlog: 'バックログ',
@@ -102,8 +115,21 @@ const en: Record<keyof typeof ja, string> = {
   rejected: 'Could not load. This client may not support this action, or there may be a temporary problem',
   failed: 'Could not load',
   retry: 'Try again',
+  context_failed: 'The AI may still be referring to a previous item. Include the target ID in your chat request.',
   load_image: 'Load image',
   image: 'Image',
+  ask_work: 'Ask to work on this',
+  ask_status: 'Ask to change status',
+  ask_status_to: 'New status',
+  ask_work_message: 'Please work on {id}',
+  ask_status_message: 'Please change the status of {id} to "{status}"',
+  ask_sending: 'Passing to the chat…',
+  ask_sent: 'Passed to the chat. Check the chat to continue.',
+  ask_sent_reload: 'Once the ticket has changed, reload to see the latest.',
+  ask_refused:
+    'Could not pass this to the chat. This can happen when the chat input already has text. You can also paste the following text.',
+  ask_unknown:
+    'No response. The request may still have reached the chat. If it has not, you can paste the following text.',
 
   status_backlog: 'Backlog',
   status_todo: 'To Do',

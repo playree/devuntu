@@ -11,17 +11,20 @@ const failed: ToolResult = { isError: true, content: [{ type: 'text', text: 'Not
 
 const setup = (options: Partial<SessionOptions<View>> = {}) => {
   const callTool = vi.fn<(call: ToolCall) => Promise<ToolResult>>()
+  const onNavigate = vi.fn<(data: View) => Promise<void>>().mockResolvedValue(undefined)
   const session = createSession<View>({
     accepts: (json): json is View => Array.isArray(json) || typeof (json as Item | null)?.id === 'string',
     isList: Array.isArray,
+    targetOf: (data) => (Array.isArray(data) ? '' : data.id),
     toolOf: () => 'get_item',
     canCallTool: () => true,
     callTool,
     toFailure: () => ({ kind: 'rejected' }),
     onChange: () => {},
+    onNavigate,
     ...options,
   })
-  return { session, callTool }
+  return { session, callTool, onNavigate }
 }
 
 const callOf = (id: string): ToolCall => ({ name: 'get_item', arguments: { id } })
@@ -258,5 +261,103 @@ describe('一覧へ戻る', () => {
     expect(session.state.back).toBeUndefined()
     session.back()
     expect(session.state.body).toEqual({ kind: 'ready', data: { id: 'z' } })
+  })
+})
+
+describe('移動の通知', () => {
+  const list = [{ id: 'a' }, { id: 'b' }]
+  const listed = async () => {
+    const context = setup()
+    context.callTool.mockImplementation(({ arguments: args }) => Promise.resolve(ok(args.id as string)))
+    context.session.receiveInput({ keyword: 'x' })
+    await context.session.receiveResult({ content: [{ type: 'text', text: JSON.stringify(list) }] })
+    return context
+  }
+
+  it('最初の結果では、呼び直した場合や、キャンセルの後に再読み込みした場合も知らせない', async () => {
+    const { session, callTool, onNavigate } = setup()
+    callTool.mockResolvedValue(ok('a'))
+    session.receiveInput({ id: 'a' })
+    await session.receiveResult(unreadable)
+    expect(session.state.body.kind).toBe('ready')
+
+    const cancelled = setup({ onNavigate })
+    cancelled.callTool.mockResolvedValue(ok('a'))
+    cancelled.session.receiveInput({ id: 'a' })
+    cancelled.session.receiveCancel()
+    await cancelled.session.reload()
+    expect(cancelled.session.state.body.kind).toBe('ready')
+    expect(onNavigate).not.toHaveBeenCalled()
+  })
+
+  it('別のものを開いたときと、一覧に戻ったときに知らせる', async () => {
+    const { session, onNavigate } = await listed()
+    await session.open(callOf('a'))
+    await session.open(callOf('c'))
+    session.back()
+    expect(onNavigate.mock.calls).toEqual([[{ id: 'a' }], [{ id: 'c' }], [list]])
+  })
+
+  it('再読み込みでは、移った後でも、失敗してやり直しても知らせない', async () => {
+    const { session, callTool, onNavigate } = await listed()
+    await session.reload()
+    await session.open(callOf('a'))
+    onNavigate.mockClear()
+    await session.reload()
+    callTool.mockResolvedValueOnce(failed)
+    await session.reload()
+    expect(session.state.notice).toBeDefined()
+    await session.retry()
+    expect(session.state.notice).toBeUndefined()
+    expect(onNavigate).not.toHaveBeenCalled()
+  })
+
+  it('開けなかったときは知らせず、やり直して開けたら知らせる', async () => {
+    const { session, callTool, onNavigate } = await listed()
+    callTool.mockResolvedValueOnce(failed)
+    await session.open(callOf('a'))
+    callTool.mockResolvedValueOnce(unreadable)
+    await session.retry()
+    callTool.mockRejectedValueOnce(new Error('timeout'))
+    await session.retry()
+    expect(onNavigate).not.toHaveBeenCalled()
+    await session.retry()
+    expect(onNavigate.mock.calls).toEqual([[{ id: 'a' }]])
+  })
+
+  it('別の引数でも表示結果の ID が同じなら通知しない', async () => {
+    const { session, callTool, onNavigate } = await listed()
+    await session.open(callOf('a'))
+    callTool.mockResolvedValueOnce(ok('a'))
+    await session.open(callOf('alias'))
+    expect(onNavigate).toHaveBeenCalledTimes(1)
+  })
+
+  it('通知失敗の案内は再読み込みで残し、次の移動で消す', async () => {
+    const { session, onNavigate } = await listed()
+    onNavigate.mockRejectedValueOnce(new Error('timeout'))
+    await session.open(callOf('a'))
+    expect(session.state.contextFailed).toBe(true)
+    await session.reload()
+    expect(session.state.contextFailed).toBe(true)
+    session.back()
+    expect(session.state.contextFailed).toBeFalsy()
+  })
+
+  it('前の対象の通知が遅れて失敗しても案内を出さない', async () => {
+    const { session, onNavigate } = await listed()
+    const pending = Promise.withResolvers<void>()
+    onNavigate.mockReturnValueOnce(pending.promise)
+    await session.open(callOf('a'))
+    await session.open(callOf('b'))
+    pending.reject(new Error('timeout'))
+    await Promise.resolve()
+    expect(session.state.contextFailed).toBeFalsy()
+  })
+
+  it('続けて開いたら、最後に頼んだものだけを知らせる', async () => {
+    const { session, onNavigate } = await listed()
+    await Promise.all([session.open(callOf('a')), session.open(callOf('b'))])
+    expect(onNavigate.mock.calls).toEqual([[{ id: 'b' }]])
   })
 })

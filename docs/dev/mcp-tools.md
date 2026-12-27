@@ -450,7 +450,8 @@ MCP Apps 拡張(`io.modelcontextprotocol/ui`)に対応したクライアント�
 
 - プロトコル 2026-07-28 の人間の経路(OAuth / ユーザーの MCP トークン)でだけ出す。2025 系とエージェントの接続ではツールの定義も変わらず、`get_view_image` も出さない
 - capability は `extensions["io.modelcontextprotocol/ui"]: {}`。画面からの呼び出しの可否は、各ツールの `_meta.ui.visibility` で伝える
-- 画面は参照だけで、書き込みのツールは呼べない。権限の判定は AI からの呼び出しと同じ
+- 画面は参照だけで、書き込みのツールは呼べない。権限の判定は AI からの呼び出しと同じ。
+  チケットの変更は、カードのボタンから依頼の文をチャットに渡し、AI に `update_ticket` などで行ってもらう
 - `get_view_image` の中身と権限の判定は `get_image` と同じで、[回数の枠](#制限)だけが違う(入力は `image` だけ)。
   MCP Apps に対応していないクライアントでは AI の一覧にも出うるので、説明で `get_image` を使うよう案内する
 - 仕組みは [mcp-server-internals.md](mcp-server-internals.md#画面の配信mcp-apps) を参照

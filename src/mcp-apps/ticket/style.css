@@ -39,6 +39,28 @@ div.row.related {
   border-top: 1px solid var(--border);
 }
 
+.ask {
+  margin-top: 8px;
+}
+
+.ask > div.row {
+  gap: 4px 8px;
+}
+
+/* `div.row` の display が `hidden` に勝つため */
+.ask > [hidden] {
+  display: none;
+}
+
+.ask > * + div.row,
+.ask-note:not(:empty) {
+  margin-top: 8px;
+}
+
+.ask-note > span.url {
+  display: block;
+}
+
 .comments > li + li {
   margin-top: 8px;
 }

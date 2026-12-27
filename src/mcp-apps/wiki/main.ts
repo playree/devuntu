@@ -10,5 +10,6 @@ void startView<WikiPage>({
   accepts: isWikiPage,
   toolOf: () => 'get_wiki_page',
   urlOf: (data) => data.url,
+  viewing: ({ ref }) => ({ kind: 'wiki_page', ref }),
   render: createPage,
 })
