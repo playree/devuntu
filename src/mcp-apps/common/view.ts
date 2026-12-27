@@ -59,6 +59,8 @@ export type ViewDefinition<T> = {
   accepts: (json: unknown) => json is T
   /** 一覧か。一覧から開いたものには、戻るボタンを出す */
   isList?: (data: T) => boolean
+  /** 戻るボタンの文言。既定は「一覧に戻る」 */
+  backLabel?: TextKey
   toolOf: (args: Record<string, unknown>) => string
   /** Devuntu で開く URL。undefined なら引数から作り、null なら開くボタンを出さない */
   urlOf: (data: T, origin: string) => string | null | undefined
@@ -194,8 +196,12 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
         { class: 'message', role: 'status' },
         ...lines.filter((line) => line !== undefined).map((line) => el('p', {}, line)),
       )
-    /** 読めなかった対象。一覧には対象が無い */
-    const target = [call?.arguments.ticketId, call?.arguments.ref].find((value) => typeof value === 'string')
+    /** 読めなかった対象。一覧には対象が無い(`boardId` は一覧の絞り込みにもあるので、かんばんのときだけ見る) */
+    const target = [
+      call?.arguments.ticketId,
+      call?.arguments.ref,
+      call?.name === 'show_board' ? call.arguments.boardId : undefined,
+    ].find((value) => typeof value === 'string')
 
     switch (body.kind) {
       case 'loading':
@@ -315,7 +321,7 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
           el(
             'div',
             { class: 'back' },
-            button({ class: 'link' }, () => session.back(), text('back_to_list')),
+            button({ class: 'link' }, () => session.back(), text(view.backLabel ?? 'back_to_list')),
           ),
         bodyOf(state, context),
       ),

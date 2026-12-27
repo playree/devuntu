@@ -46,6 +46,7 @@ vi.mock('@/lib/mcp/mcp-apps', async (importOriginal) => ({
   loadMcpApps: vi.fn(async () => ({
     ticket: { html: '<html>ticket</html>', uri: 'ui://devuntu/ticket/1.html' },
     wiki: { html: '<html>wiki</html>', uri: 'ui://devuntu/wiki/1.html' },
+    board: { html: '<html>board</html>', uri: 'ui://devuntu/board/1.html' },
   })),
 }))
 
@@ -148,6 +149,7 @@ describe('/api/mcp', () => {
     expect(client.getServerCapabilities()?.extensions?.[UI_EXTENSION]).toEqual(expected ? {} : undefined)
     const { tools } = await client.listTools()
     expect(tools.every(({ _meta }) => (_meta?.ui !== undefined) === expected)).toBe(true)
+    expect(tools.some(({ name }) => name === 'show_board')).toBe(expected)
 
     const read = client.readResource({ uri: 'ui://devuntu/ticket/old.html' })
     if (expected) {

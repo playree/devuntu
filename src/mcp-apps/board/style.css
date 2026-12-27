@@ -1,0 +1,112 @@
+/* Devuntu のかんばんと同じく、3 列の下にバックログを置く */
+.lanes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.lane {
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-sub);
+}
+
+.lane-backlog {
+  grid-column: 1 / -1;
+}
+
+.lane h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.lane-label,
+.lane-toggle {
+  align-items: center;
+  gap: 8px;
+}
+
+.lane-label {
+  display: flex;
+}
+
+.lane-toggle {
+  display: none;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg);
+}
+
+.lane-body {
+  margin-top: 8px;
+}
+
+.cards > li {
+  position: relative;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  font-size: 13px;
+}
+
+.cards > li:has(> button):hover {
+  border-color: var(--accent);
+}
+
+/* 2 行で切る。頼めないホストで出す URL は、切れるとコピーできないので対象にしない */
+.cards > li > button {
+  display: -webkit-box;
+  overflow: hidden;
+  width: 100%;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* カードのどこを押しても開けるようにする */
+.cards > li > button::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.lane .more {
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+}
+
+@media (width < 600px) {
+  .lanes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lane-label {
+    display: none;
+  }
+
+  .lane-toggle {
+    display: flex;
+  }
+
+  .lane-toggle::after {
+    margin-left: auto;
+    color: var(--muted);
+    content: '▸';
+  }
+
+  .lane.open .lane-toggle::after {
+    content: '▾';
+  }
+
+  .lane:not(.open) > .lane-body {
+    display: none;
+  }
+}

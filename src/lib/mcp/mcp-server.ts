@@ -4,6 +4,7 @@ import { registerAgentSetupTool, registerAgentTools } from '@/lib/mcp/mcp-agent'
 import { applyMcpAppToolMeta, mcpAppsExtension, registerMcpAppResources, type McpApps } from '@/lib/mcp/mcp-apps'
 import { registerCreateBoardTool, registerUpdateBoardTool } from '@/lib/mcp/mcp-board-manage'
 import { registerBoardNoteTools } from '@/lib/mcp/mcp-board-note'
+import { registerShowBoardTool } from '@/lib/mcp/mcp-board-view'
 import { registerCommonTools } from '@/lib/mcp/mcp-common-tools'
 import { ticketEventsExtension, type McpEventsOptions } from '@/lib/mcp/mcp-events'
 import { registerFileTools } from '@/lib/mcp/mcp-file'
@@ -99,6 +100,10 @@ export const createDevuntuMcpServer = (
   }
 
   registerCommonTools(server, auth)
+  if (apps) {
+    // かんばんを見せるためだけのツールなので、画面を出せない接続には要らない
+    registerShowBoardTool(server, auth)
+  }
   registerTicketTools(server, auth)
 
   // 画像・ファイルの添付・取得は人間の利用者もエージェントも使う
