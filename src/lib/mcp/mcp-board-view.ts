@@ -2,7 +2,7 @@
  * MCP Apps の画面でかんばんを見せるツール(サーバー専用)
  *
  * `get_board` に画面を付けないのは、AI がチケットを作る前の下調べで呼ぶため。頼んでいないときもかんばんが出てしまう。
- * 結果は AI も読むので、レーンごとに先頭だけを返して短く保つ。
+ * 結果は AI も読むので、レーンごとに一部だけを返して短く保つ。
  */
 
 import type { TicketStatus } from '@/generated/prisma/enums'
@@ -46,7 +46,8 @@ const findLaneTickets = (boardId: string, status: TicketStatus, since: Date) =>
       agentState: true,
     },
     orderBy: KANBAN_LANE_ORDER_BY,
-    take: MAX_BOARD_VIEW_CARDS,
+    // ステータスを変えたチケットはレーンの末尾に入る。完了は、最近のものが見えるよう末尾の側を返す(負の take でも並びは変わらない)
+    take: status === 'done' ? -MAX_BOARD_VIEW_CARDS : MAX_BOARD_VIEW_CARDS,
   })
 
 export const showBoardForMcp = async (auth: ResourceAuth, boardIdOrKey: string) => {
@@ -107,7 +108,8 @@ export const registerShowBoardTool = (server: McpServer, auth: ResourceAuth) => 
       description:
         'Shows the kanban board to the user as a view in the chat. Use it only when the user asks to see the board. ' +
         'To find tickets use search_tickets, and to prepare for creating or updating tickets use get_board. ' +
-        `Returns up to ${MAX_BOARD_VIEW_CARDS} tickets per lane in board order; total is the number of tickets in the lane. ` +
+        `Returns up to ${MAX_BOARD_VIEW_CARDS} tickets per lane in board order (the last ones for done, the first ones for the other lanes); ` +
+        'total is the number of tickets in the lane. ' +
         'Tickets completed long ago are left out, as on the Devuntu board',
       inputSchema: z.strictObject({ boardId: zMcpBoardRef.describe('Board ID or board key (e.g. ABC)') }),
     },

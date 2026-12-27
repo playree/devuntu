@@ -68,7 +68,7 @@ afterEach(() => {
 })
 
 describe('showBoardForMcp', () => {
-  it('Devuntu のかんばんと同じ列の順・条件・並びで、列ごとに上限まで引く', async () => {
+  it('Devuntu のかんばんと同じ列の順・条件・並びで、列ごとに上限まで引く(完了は新しく入る末尾の側)', async () => {
     const { lanes } = await showBoardForMcp(auth, BOARD_ID)
 
     expect(assertBoardAccess).toHaveBeenCalledWith(auth.user, BOARD_ID, 'view')
@@ -79,7 +79,7 @@ describe('showBoardForMcp', () => {
         expect.objectContaining({
           where: kanbanLaneWhere(BOARD_ID, status, SINCE),
           orderBy: KANBAN_LANE_ORDER_BY,
-          take: MAX_BOARD_VIEW_CARDS,
+          take: status === 'done' ? -MAX_BOARD_VIEW_CARDS : MAX_BOARD_VIEW_CARDS,
         }),
       ),
     )

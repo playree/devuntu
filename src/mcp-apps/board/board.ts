@@ -38,6 +38,11 @@ export const createBoard = ({ board, lanes }: Board, context: ViewContext): HTML
     const { status } = lane
     const tickets = laneTickets(lane)
     const hidden = hiddenCount(lane)
+    const more =
+      hidden > 0 &&
+      el('div', { class: 'more' }, context.link(boardUrl, text('more_cards').replace('{n}', String(hidden))))
+    // 完了は末尾の側が入っているので、残りがあるのは前
+    const isMoreFirst = status === 'done'
     const head = () => [chip('status', status, text), el('span', { class: 'muted' }, String(laneTotal(lane)))]
 
     // 開閉できるのは狭い幅だけ。幅は後から変わるので両方を作り、どちらを出すかは CSS で決める
@@ -58,9 +63,9 @@ export const createBoard = ({ board, lanes }: Board, context: ViewContext): HTML
       el(
         'div',
         { class: 'lane-body' },
+        isMoreFirst && more,
         tickets.length ? el('ul', { class: 'rows cards' }, ...tickets.map(card)) : '-',
-        hidden > 0 &&
-          el('div', { class: 'more' }, context.link(boardUrl, text('more_cards').replace('{n}', String(hidden)))),
+        !isMoreFirst && more,
       ),
     )
     const update = () => {

@@ -165,6 +165,7 @@ SDK は v2 系(`@modelcontextprotocol/server`)。1 つのエンドポイント(`
 
 - 列の順・表示対象・並びは `src/lib/board/kanban.ts` の `KANBAN_LANES` / `kanbanLaneWhere` / `KANBAN_LANE_ORDER_BY` を Devuntu のかんばんと共用する
 - 結果は AI も読むので、列ごとに 20 件(`MAX_BOARD_VIEW_CARDS`)までにして、件数(`total`)は別に数える。
+  ステータスを変えたチケットは列の末尾に入るので、完了だけは末尾の側の 20 件を返す(先頭の側だと、最近完了したものが見えない)。画面の「ほか n 件」も完了では上に出す。
   Devuntu のかんばんはボード全体で 500 件までしか取らないので、それを超えるボードでは `total` のほうが多くなる
 
 ### 画面の共通部品

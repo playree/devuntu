@@ -454,7 +454,7 @@ MCP Apps 拡張(`io.modelcontextprotocol/ui`)に対応したクライアント�
 - capability は `extensions["io.modelcontextprotocol/ui"]: {}`。画面からの呼び出しの可否は、各ツールの `_meta.ui.visibility` で伝える
 - 画面は参照だけで、書き込みのツールは呼べない。権限の判定は AI からの呼び出しと同じ。
   チケットの変更は、カードのボタンから依頼の文をチャットに渡し、AI に `update_ticket` などで行ってもらう
-- `show_board` はボードを閲覧できれば使え、入力は `boardId`(ID かキー)だけ。列ごとに 20 件までのチケットと全体の件数(`total`)を返す。
+- `show_board` はボードを閲覧できれば使え、入力は `boardId`(ID かキー)だけ。列ごとに 20 件まで(完了は末尾の側、ほかは先頭の側)のチケットと全体の件数(`total`)を返す。
   列の順・並び・完了の表示期間(30 日)は Devuntu のかんばんと同じ。`get_board` に画面を付けないのは、AI がチケットを作る前の下調べで呼ぶため
 - `get_view_image` の中身と権限の判定は `get_image` と同じで、[回数の枠](#制限)だけが違う(入力は `image` だけ)。
   MCP Apps に対応していないクライアントでは AI の一覧にも出うるので、説明で `get_image` を使うよう案内する
