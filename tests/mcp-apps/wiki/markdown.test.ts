@@ -60,7 +60,12 @@ describe('段落の中の改行', () => {
 
 it('解析で固まるほど記号の多い本文や、入れ子の深い本文は、直さずに返す', () => {
   const start = performance.now()
-  for (const source of ['*a_ '.repeat(20_000), '>'.repeat(20_000), '[a]('.repeat(20_000)]) {
+  for (const source of [
+    '*a_ '.repeat(20_000),
+    '<host>\n' + '*a_ '.repeat(20_000),
+    '>'.repeat(20_000),
+    '[a]('.repeat(20_000),
+  ]) {
     expect(toViewerMarkdown(source)).toBe(source)
   }
   expect(performance.now() - start).toBeLessThan(1000)

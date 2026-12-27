@@ -73,8 +73,7 @@ const toReadable = (root: Mdast, source: string) => rewrite(root, source, { html
 export const toViewerMarkdown = (source: string): string =>
   convertMarkdown(source, (root) => {
     const opened = rewrite(root, source, { html: escapeFirstTag })
-    return (
-      (opened === source ? undefined : convertMarkdown(opened, (next) => toReadable(next, opened))) ??
-      toReadable(root, source)
-    )
+    return opened === source
+      ? toReadable(root, source)
+      : convertMarkdown(opened, (openedRoot) => toReadable(openedRoot, opened))
   }) ?? source
