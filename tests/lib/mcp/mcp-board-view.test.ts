@@ -114,6 +114,13 @@ describe('showBoardForMcp', () => {
     expect(lanes[1]).toEqual({ status: 'doing', total: 0, tickets: [] })
   })
 
+  it('完了の列も、引いた順のまま返す', async () => {
+    mockTickets({ done: [5, 2, 9].map((number) => row(number, { status: 'done' })) })
+    const { lanes } = await showBoardForMcp(auth, BOARD_ID)
+
+    expect(lanes[2].tickets.map(({ displayId }) => displayId)).toEqual(['ABC-5', 'ABC-2', 'ABC-9'])
+  })
+
   it('処理状態は担当がエージェントのときだけ載せ、順番待ちは任せた未完了のものだけを調べる', async () => {
     const agent = { name: 'agent', isAgent: true }
     mockTickets({
