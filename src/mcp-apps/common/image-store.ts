@@ -1,6 +1,6 @@
 /** 画像の取得の順番と回数の管理(DOM と SDK に依存しない) */
 
-export type ImageTarget = { displayId: string } | { ref: string } | readonly unknown[]
+export type ImageTarget = { displayId: string } | { ref: string } | { lanes: readonly unknown[] } | readonly unknown[]
 
 /** 同じページの別の節や、別の引数で開いた同じチケットでも自動取得の上限を共有する */
 export const imageTargetOf = (data: ImageTarget): string => {

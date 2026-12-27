@@ -64,6 +64,11 @@ describe('createImageStore', () => {
     expect(imageTargetOf({ displayId: 'ABC-1' })).toBe('ABC-1')
   })
 
+  it('一覧とかんばんには、対象の ID が無い', () => {
+    expect(imageTargetOf([])).toBe('')
+    expect(imageTargetOf({ lanes: [] })).toBe('')
+  })
+
   it('同じ画像は、読んでいる途中でも読み終えた後でも取り直さず、枚数にも数えない', async () => {
     const { store, fetchImage, finish } = setup()
     const first = store.autoLoad('a', 't')

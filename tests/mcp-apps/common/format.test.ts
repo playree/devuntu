@@ -66,6 +66,14 @@ describe('urlOfCall', () => {
     expect(urlOfCall(ORIGIN, { name: 'x', arguments: args })).toBe(`${ORIGIN}${path}`)
   })
 
+  it.each([
+    ['ID', '019fe3f5-35a7-72eb-a44e-3afc1c714cd9', '/boards/019fe3f5-35a7-72eb-a44e-3afc1c714cd9'],
+    ['かんばんの URL を作れないキー', 'DEVUNTU', '/boards'],
+    ['パスを変えようとする値', '../admin', '/boards'],
+  ])('かんばん: %s', (_, boardId, path) => {
+    expect(urlOfCall(ORIGIN, { name: 'show_board', arguments: { boardId } })).toBe(`${ORIGIN}${path}`)
+  })
+
   it('引数が届いていなければトップ', () => {
     expect(urlOfCall(ORIGIN, undefined)).toBe(`${ORIGIN}/`)
   })

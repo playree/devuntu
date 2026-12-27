@@ -25,15 +25,12 @@ import { prisma } from '../prisma'
 import { zName } from '../schema/schema'
 import { boardKeySchema, zBoardAiContext, zBoardDescription } from '../schema/schema-board'
 import { zTagColor, zTagName } from '../schema/schema-ticket'
-import { makeUrl } from '../server-utils'
 import { MAX_BOARD_KEY, PRIVATE_BOARD_KEY_PREFIX } from '../ticket/ticket-id'
 import { boardVisibleWhere } from '../ticket/ticket-permission'
 import { jsonResult, TOOL_ANNOTATIONS } from './mcp'
-import { resolveBoardId } from './mcp-board'
+import { boardUrl, resolveBoardId } from './mcp-board'
 import { mcpBoardName } from './mcp-board-name'
 import { zMcpBoardRef } from './mcp-schema'
-
-const boardUrl = (id: string) => makeUrl(`/boards/${id}`).toString()
 
 // 文言は MCP の AI が読むので英語にしている
 const zMcpBoardKey = boardKeySchema(

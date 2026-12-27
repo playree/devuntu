@@ -20,6 +20,7 @@ import { MERGE_COMPLETION_SELECT, mergeCompletionOf } from '@/lib/git/git'
 import { isChannelNotifyEnabled } from '@/lib/notify/notify-board-setting'
 import type { ResourceAuth } from '@/lib/oauth/oauth-resource'
 import { prisma } from '@/lib/prisma'
+import { makeUrl } from '@/lib/server-utils'
 import { BOARD_KEY_PATTERN } from '@/lib/ticket/ticket-id'
 import { listTicketTemplates } from '@/lib/ticket/ticket-template'
 import { findBoardWikiSpaceIndex } from '@/lib/wiki/wiki-space'
@@ -49,6 +50,8 @@ export const resolveBoardId = async (boardIdOrKey: string, opts?: { allowUnknown
   }
   return board.id
 }
+
+export const boardUrl = (id: string) => makeUrl(`/boards/${id}`).toString()
 
 export const listBoardsForMcp = async (auth: ResourceAuth, opts?: { includeArchived?: boolean }) => {
   const boards = await listAccessibleBoards(auth.user.id, { includeArchived: opts?.includeArchived })

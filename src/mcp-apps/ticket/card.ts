@@ -2,7 +2,7 @@
 
 import { ticketLinkLabel } from '@/lib/git/git'
 import { button, el } from '../common/dom'
-import { formatDate, formatDateTime, isOverdue } from '../common/format'
+import { formatDateTime } from '../common/format'
 import { urlOfCall } from '../common/url'
 import type { ViewContext } from '../common/view'
 import { createAsk } from './ask-view'
@@ -18,6 +18,7 @@ import {
   type Ticket,
   type TicketComment,
 } from './data'
+import { dateField, field } from './fields'
 import { createMarkdown } from './markdown-view'
 
 /** 畳んだ本文の高さ(文字の大きさに対する倍率)。行の高さ 1.5 で 12 行分。`style.css` の `.fold` と揃える */
@@ -99,11 +100,8 @@ const listSection = <T>(heading: string, items: T[] | undefined, render: (item: 
     ? section(heading, el('ul', { class: 'rows' }, ...items.map((item) => el('li', {}, render(item)))))
     : undefined
 
-const field = (label: string, ...value: (Node | string | undefined)[]) =>
-  el('span', { class: 'field' }, el('span', { class: 'muted' }, `${label}: `), ...value)
-
 export const createCard = (ticket: Ticket, context: ViewContext): HTMLElement => {
-  const { displayId, title, content, status, priority, dueDate, completedAt, tags, assigneeName } = ticket
+  const { displayId, title, content, status, priority, tags, assigneeName } = ticket
   const { updatedAt, acceptanceCriteria, parent, children, childProgress, related, links, comments } = ticket
   const { text, timeZone, origin } = context
   const keyOf = (name: string) => `${displayId}/${name}`
@@ -189,16 +187,7 @@ export const createCard = (ticket: Ticket, context: ViewContext): HTMLElement =>
         chip('priority', priority, text),
         assigneeName !== undefined &&
           field(text('assignee'), assigneeName || '-', agentState && ' ', chip('agentState', agentState, text)),
-        // 完了したチケットで見たいのは期日ではなく完了日時なので、かんばんと同じく置き換える
-        completedAt
-          ? field(text('completed_at'), formatDateTime(completedAt, timeZone))
-          : dueDate !== undefined &&
-              field(
-                text('due_date'),
-                isOverdue(dueDate, timeZone)
-                  ? el('strong', { class: 'overdue' }, `${formatDate(dueDate)} (${text('overdue')})`)
-                  : formatDate(dueDate),
-              ),
+        dateField(ticket, context),
         updatedAt !== undefined && field(text('updated_at'), formatDateTime(updatedAt, timeZone)),
       ),
       tags?.length ? el('div', { class: 'row muted' }, ...tags.map((tag) => el('span', {}, `#${tag}`))) : undefined,

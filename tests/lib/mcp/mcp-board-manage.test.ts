@@ -24,7 +24,10 @@ import { agentAuth, oauthAuth } from '../../helpers/resource-auth'
 vi.mock('@/lib/prisma', async () => (await import('../../helpers/prisma')).mockPrisma({ board: ['findUnique'] }))
 vi.mock('@/lib/board/board', () => ({ createTeamBoard: vi.fn() }))
 vi.mock('@/lib/board/board-setting', () => ({ patchBoardSettings: vi.fn() }))
-vi.mock('@/lib/mcp/mcp-board', () => ({ resolveBoardId: vi.fn() }))
+vi.mock('@/lib/mcp/mcp-board', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/mcp/mcp-board')>()),
+  resolveBoardId: vi.fn(),
+}))
 vi.mock('@/lib/agent/agent-proxy', () => ({ requireDelegate: vi.fn() }))
 vi.mock('@/lib/board/board-access', () => ({ assertBoardAccess: vi.fn() }))
 

@@ -8,7 +8,7 @@
 import { Prisma } from '@/generated/prisma/client'
 import type { TicketStatus } from '@/generated/prisma/enums'
 import type { Actor, TicketAccess } from '../board/board-access'
-import { insertAt, kanbanDoneSince, kanbanLaneWhere, reindexLane } from '../board/kanban'
+import { insertAt, KANBAN_LANE_ORDER_BY, kanbanDoneSince, kanbanLaneWhere, reindexLane } from '../board/kanban'
 import { nowDate } from '../day'
 import { errInvalidOperation } from '../error'
 import { type Db } from '../prisma'
@@ -204,7 +204,7 @@ export const moveTicketToLane = async (
   const lane = await tx.ticket.findMany({
     where: kanbanLaneWhere(access.boardId, status, kanbanDoneSince(nowDate())),
     select: { id: true, order: true },
-    orderBy: [{ order: 'asc' }, { createdAt: 'asc' }],
+    orderBy: KANBAN_LANE_ORDER_BY,
   })
 
   const currentOrder = new Map(lane.map(({ id, order }) => [id, order]))

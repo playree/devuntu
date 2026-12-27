@@ -6,13 +6,16 @@
  */
 
 import type { TicketStatus } from '@/generated/prisma/enums'
-import { parseTicketDisplayId, ticketDisplayId } from '@/lib/ticket/ticket-id'
+import { BOARD_KEY_PATTERN, parseTicketDisplayId, ticketDisplayId } from '@/lib/ticket/ticket-id'
 import { parseWikiPageRef, wikiPageRef } from '@/lib/wiki/wiki-rule'
 import type { TextKey } from './text'
 
 /** 利用者が画面の中で見ているもの */
 export type Viewing =
-  { kind: 'ticket'; displayId: string } | { kind: 'ticket_list' } | { kind: 'wiki_page'; ref: string }
+  | { kind: 'ticket'; displayId: string }
+  | { kind: 'ticket_list' }
+  | { kind: 'wiki_page'; ref: string }
+  | { kind: 'board'; key: string }
 
 /** ホストが文脈の更新で受け取れると申告した形 */
 export type ContextModalities = { text?: object; structuredContent?: object }
@@ -34,6 +37,10 @@ const viewingOf = (viewing: Viewing): { target: string; args: Record<string, str
     }
     case 'ticket_list':
       return { target: 'the list of ticket search results', args: {} }
+    case 'board': {
+      const { key } = viewing
+      return BOARD_KEY_PATTERN.test(key) ? { target: `the kanban board ${key}`, args: { boardId: key } } : undefined
+    }
     case 'wiki_page': {
       const page = parseWikiPageRef(viewing.ref)
       const ref = page && wikiPageRef(page)

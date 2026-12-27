@@ -22,7 +22,7 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 
 /** 画面の名前。`src/mcp-apps/` のフォルダ名と揃える */
-export const MCP_APP_VIEWS = ['ticket', 'wiki'] as const
+export const MCP_APP_VIEWS = ['ticket', 'wiki', 'board'] as const
 export type McpAppView = (typeof MCP_APP_VIEWS)[number]
 
 export type McpApp = { html: string; uri: string }
@@ -36,6 +36,7 @@ export const MCP_APP_CALLABLE_TOOLS: readonly string[] = [
   'get_ticket',
   'search_tickets',
   'get_wiki_page',
+  'show_board',
   'get_view_image',
 ]
 
@@ -47,6 +48,7 @@ export const MCP_APP_TOOL_VIEWS: Readonly<Record<string, McpAppView | undefined>
   get_ticket: 'ticket',
   search_tickets: 'ticket',
   get_wiki_page: 'wiki',
+  show_board: 'board',
 }
 
 /** HTML の中の、Devuntu のオリジンに置き換える文字。イメージのビルド時の `BETTER_AUTH_URL` はダミーなので実行時に埋める */
