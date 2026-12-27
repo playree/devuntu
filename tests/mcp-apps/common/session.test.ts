@@ -11,10 +11,11 @@ const failed: ToolResult = { isError: true, content: [{ type: 'text', text: 'Not
 
 const setup = (options: Partial<SessionOptions<View>> = {}) => {
   const callTool = vi.fn<(call: ToolCall) => Promise<ToolResult>>()
-  const onNavigate = vi.fn<(data: View) => void>()
+  const onNavigate = vi.fn<(data: View) => Promise<void>>().mockResolvedValue(undefined)
   const session = createSession<View>({
     accepts: (json): json is View => Array.isArray(json) || typeof (json as Item | null)?.id === 'string',
     isList: Array.isArray,
+    targetOf: (data) => (Array.isArray(data) ? '' : data.id),
     toolOf: () => 'get_item',
     canCallTool: () => true,
     callTool,
@@ -322,6 +323,36 @@ describe('移動の通知', () => {
     expect(onNavigate).not.toHaveBeenCalled()
     await session.retry()
     expect(onNavigate.mock.calls).toEqual([[{ id: 'a' }]])
+  })
+
+  it('別の引数でも表示結果の ID が同じなら通知しない', async () => {
+    const { session, callTool, onNavigate } = await listed()
+    await session.open(callOf('a'))
+    callTool.mockResolvedValueOnce(ok('a'))
+    await session.open(callOf('alias'))
+    expect(onNavigate).toHaveBeenCalledTimes(1)
+  })
+
+  it('通知失敗の案内は再読み込みで残し、次の移動で消す', async () => {
+    const { session, onNavigate } = await listed()
+    onNavigate.mockRejectedValueOnce(new Error('timeout'))
+    await session.open(callOf('a'))
+    expect(session.state.contextFailed).toBe(true)
+    await session.reload()
+    expect(session.state.contextFailed).toBe(true)
+    session.back()
+    expect(session.state.contextFailed).toBeFalsy()
+  })
+
+  it('前の対象の通知が遅れて失敗しても案内を出さない', async () => {
+    const { session, onNavigate } = await listed()
+    const pending = Promise.withResolvers<void>()
+    onNavigate.mockReturnValueOnce(pending.promise)
+    await session.open(callOf('a'))
+    await session.open(callOf('b'))
+    pending.reject(new Error('timeout'))
+    await Promise.resolve()
+    expect(session.state.contextFailed).toBeFalsy()
   })
 
   it('続けて開いたら、最後に頼んだものだけを知らせる', async () => {

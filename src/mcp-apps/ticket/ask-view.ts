@@ -8,8 +8,8 @@ import { chipOf } from './chip'
 import type { Ticket } from './data'
 
 /** 今のカードの表示を、送信の状態に合わせる。状態を利用者に見せられたかを返す */
-let update = () => false
-const asks = createAsks(() => update())
+let update: (target?: Ticket) => boolean = () => false
+const asks = createAsks((ticket) => update(ticket))
 /** ステータスの選択肢を開いているチケット */
 let picking: Ticket | undefined
 
@@ -76,7 +76,7 @@ export const createAsk = (ticket: Ticket, context: ViewContext): HTMLElement | u
   }
 
   asks.show(ticket)
-  update = () => {
+  update = (target) => {
     // `disabled` にするとフォーカスが失われる。押しても `asks` が送らない
     for (const element of [work, ...choices]) {
       element?.setAttribute('aria-disabled', String(asks.isSending()))
@@ -84,7 +84,7 @@ export const createAsk = (ticket: Ticket, context: ViewContext): HTMLElement | u
     toggle.ariaExpanded = String(picking === ticket)
     picker.hidden = picking !== ticket
     note.replaceChildren(...noteOf())
-    return note.isConnected && asks.stateOf(ticket) !== undefined
+    return note.isConnected && ticket === target
   }
   update()
 

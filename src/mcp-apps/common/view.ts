@@ -89,11 +89,11 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
     // 違って見分けられないので、文言でどちらの可能性も示す
     toFailure: (error) => (error instanceof ProtocolError ? { kind: 'rejected' } : { kind: 'failed', message: '' }),
     onChange: (state) => draw(state),
-    onNavigate: (data) => {
+    targetOf: imageTargetOf,
+    onNavigate: async (data) => {
       const update = contextUpdateOf(view.viewing(data), app.getHostCapabilities()?.updateModelContext)
       if (update) {
-        // 伝わらなくても画面はそのまま使えるので、何も知らせない
-        app.updateModelContext(update).catch(() => {})
+        await app.updateModelContext(update)
       }
     },
   })
@@ -297,6 +297,7 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
     )
     root.replaceChildren(
       header,
+      ...(state.contextFailed ? [el('div', { class: 'notice', role: 'alert' }, text('context_failed'))] : []),
       ...(notice
         ? [
             el(

@@ -24,6 +24,8 @@ const ja = {
   rejected: '取得できませんでした。このクライアントでは使えない操作か、一時的な障害の可能性があります',
   failed: '取得できませんでした',
   retry: 'もう一度試す',
+  context_failed:
+    '表示中の内容が AI に伝わっていない可能性があります。チャットで依頼するときは対象の ID を書いてください。',
   load_image: '画像を読み込む',
   image: '画像',
   ask_work: '対応を頼む',
@@ -113,6 +115,7 @@ const en: Record<keyof typeof ja, string> = {
   rejected: 'Could not load. This client may not support this action, or there may be a temporary problem',
   failed: 'Could not load',
   retry: 'Try again',
+  context_failed: 'The AI may still be referring to a previous item. Include the target ID in your chat request.',
   load_image: 'Load image',
   image: 'Image',
   ask_work: 'Ask to work on this',

@@ -102,6 +102,20 @@ describe('送信の状態', () => {
     },
   )
 
+  it.each<SendResult>(['refused', 'unknown'])('別の依頼を送っても未表示の結果(%s)は残る', async (result) => {
+    const { asks, send, finish, onChange } = setup(false)
+    const other = ticketOf('ABC-2')
+    const first = asks.send(ticketOf('ABC-1'), 'first', send)
+    asks.show(other)
+    finish(result)
+    await first
+    onChange.mockReturnValue(true)
+    await asks.send(other, 'second', async () => 'sent')
+    const returned = ticketOf('ABC-1')
+    asks.show(returned)
+    expect(asks.stateOf(returned)).toEqual({ kind: result, message: 'first' })
+  })
+
   it('すぐ送り終わっても、同じ依頼を続けて押した分は送らず、間を空けるか別の依頼なら送る', async () => {
     const { asks } = setup()
     const send = vi.fn((): Promise<SendResult> => Promise.resolve('sent'))

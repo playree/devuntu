@@ -24,24 +24,30 @@ const REPEAT_MS = 1000
  *
  * @param onChange 表示を合わせ、今の状態を利用者に見せられたかを返す
  */
-export const createAsks = (onChange: () => boolean) => {
-  let current: { ticket: Ticket; state: AskState; isSeen: boolean } | undefined
+export const createAsks = (onChange: (ticket: Ticket) => boolean) => {
+  const unseen = new Map<string, AskState>()
+  const shown = new WeakMap<Ticket, AskState>()
+  let sending: { ticket: Ticket; state: AskState } | undefined
   let pressed: { message: string; at: number } | undefined
 
-  const isSending = () => current?.state.kind === 'sending'
+  const isSending = () => sending !== undefined
 
   return {
     isSending,
 
     /** カードを描くときに呼ぶ */
     show(ticket: Ticket): void {
-      if (current && !current.isSeen && current.ticket.displayId === ticket.displayId) {
-        current.ticket = ticket
-        current.isSeen = !isSending()
+      if (sending?.ticket.displayId === ticket.displayId) {
+        sending.ticket = ticket
+      }
+      const result = unseen.get(ticket.displayId)
+      if (result) {
+        shown.set(ticket, result)
+        unseen.delete(ticket.displayId)
       }
     },
 
-    stateOf: (ticket: Ticket): AskState | undefined => (current?.ticket === ticket ? current.state : undefined),
+    stateOf: (ticket: Ticket): AskState | undefined => (sending?.ticket === ticket ? sending.state : shown.get(ticket)),
 
     /** 送信中は、別のチケットからの依頼も含めて送らない */
     async send(ticket: Ticket, message: string, send: (message: string) => Promise<SendResult>): Promise<void> {
@@ -52,11 +58,15 @@ export const createAsks = (onChange: () => boolean) => {
       if (isSending() || isRepeated) {
         return
       }
-      const sending = { ticket, state: { kind: 'sending', message } as AskState, isSeen: false }
-      current = sending
-      onChange()
-      sending.state = { kind: await send(message), message }
-      sending.isSeen = onChange()
+      sending = { ticket, state: { kind: 'sending', message } }
+      onChange(ticket)
+      const result = { kind: await send(message), message }
+      const card = sending.ticket
+      sending = undefined
+      shown.set(card, result)
+      if (!onChange(card)) {
+        unseen.set(ticket.displayId, result)
+      }
     },
   }
 }
