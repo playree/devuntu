@@ -17,7 +17,7 @@ import {
 import { nowDate } from '@/lib/day'
 import { errInvalidOperation } from '@/lib/error'
 import type { ResourceAuth } from '@/lib/oauth/oauth-resource'
-import { prisma } from '@/lib/prisma'
+import { type Db, prisma } from '@/lib/prisma'
 import { ticketDisplayId } from '@/lib/ticket/ticket-id'
 import { findWaitingTicketIds } from '@/lib/ticket/ticket-sequence'
 import type { McpServer } from '@modelcontextprotocol/server'
@@ -30,8 +30,8 @@ import { zMcpBoardRef } from './mcp-schema'
 /** 1 レーンに返すチケットの上限。残りは件数(`total`)だけを伝える */
 export const MAX_BOARD_VIEW_CARDS = 20
 
-const findLaneTickets = (boardId: string, status: TicketStatus, since: Date) =>
-  prisma.ticket.findMany({
+const findLaneTickets = (tx: Db, boardId: string, status: TicketStatus, since: Date) =>
+  tx.ticket.findMany({
     where: kanbanLaneWhere(boardId, status, since),
     select: {
       id: true,
@@ -50,20 +50,24 @@ const findLaneTickets = (boardId: string, status: TicketStatus, since: Date) =>
     take: status === 'done' ? -MAX_BOARD_VIEW_CARDS : MAX_BOARD_VIEW_CARDS,
   })
 
-export const showBoardForMcp = async (auth: ResourceAuth, boardIdOrKey: string) => {
-  const id = await resolveBoardId(boardIdOrKey)
-  await assertBoardAccess(auth.user, id, 'view')
+const readBoard = async (tx: Db, auth: ResourceAuth, id: string) => {
+  await assertBoardAccess(auth.user, id, 'view', tx)
 
-  const board = await prisma.board.findUnique({ where: { id }, select: { key: true, name: true, kind: true } })
+  const board = await tx.board.findUnique({ where: { id }, select: { key: true, name: true, kind: true } })
   if (!board) {
     throw errInvalidOperation()
   }
 
   const since = kanbanDoneSince(nowDate())
-  const [counts, ...lanes] = await Promise.all([
-    prisma.ticket.groupBy({ by: ['status'], where: kanbanTicketWhere(id, since), _count: { _all: true } }),
-    ...KANBAN_LANES.map((status) => findLaneTickets(id, status, since)),
-  ])
+  const counts = await tx.ticket.groupBy({
+    by: ['status'],
+    where: kanbanTicketWhere(id, since),
+    _count: { _all: true },
+  })
+  const lanes = []
+  for (const status of KANBAN_LANES) {
+    lanes.push(await findLaneTickets(tx, id, status, since))
+  }
 
   // 順番待ちを出すのは、エージェントに任せた未完了の子だけ(Devuntu のかんばんと同じ)
   const waiting = await findWaitingTicketIds(
@@ -71,7 +75,18 @@ export const showBoardForMcp = async (auth: ResourceAuth, boardIdOrKey: string) 
       .flat()
       .filter((ticket) => ticket.assignee?.isAgent && ticket.agentMode && ticket.status !== 'done')
       .map((ticket) => ticket.id),
+    tx,
   )
+
+  return { board, counts, lanes, waiting }
+}
+
+export const showBoardForMcp = async (auth: ResourceAuth, boardIdOrKey: string) => {
+  const id = await resolveBoardId(boardIdOrKey)
+  // 取得中にカードが移動しても、列をまたいだ重複・欠落や件数のずれが起きないようにする
+  const { board, counts, lanes, waiting } = await prisma.$transaction((tx) => readBoard(tx, auth, id), {
+    isolationLevel: 'RepeatableRead',
+  })
 
   return {
     board: { key: board.key, name: mcpBoardName(board), kind: board.kind, url: boardUrl(id) },

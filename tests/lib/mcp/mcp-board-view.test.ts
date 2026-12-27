@@ -12,9 +12,12 @@ import { findWaitingTicketIds } from '@/lib/ticket/ticket-sequence'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { oauthAuth } from '../../helpers/resource-auth'
 
-vi.mock('@/lib/prisma', async () =>
-  (await import('../../helpers/prisma')).mockPrisma({ board: ['findUnique'], ticket: ['findMany', 'groupBy'] }),
-)
+// 通常のクライアントと分け、トランザクションを通さない読み取りを検出する
+const tx = vi.hoisted(() => ({
+  board: { findUnique: vi.fn() },
+  ticket: { findMany: vi.fn(), groupBy: vi.fn() },
+}))
+vi.mock('@/lib/prisma', async () => (await import('../../helpers/prisma')).mockPrisma({}, { tx }))
 vi.mock('@/lib/board/board-access', () => ({ assertBoardAccess: vi.fn() }))
 vi.mock('@/lib/ticket/ticket-sequence', () => ({ findWaitingTicketIds: vi.fn() }))
 
@@ -41,18 +44,14 @@ const row = (number: number, override: object = {}) => ({
 
 /** レーンごとの行を返す */
 const mockTickets = (rows: Partial<Record<(typeof LANES)[number], object[]>>) =>
-  vi
-    .mocked(prisma.ticket.findMany)
-    .mockImplementation(
-      (async ({ where }: { where: { status: (typeof LANES)[number] } }) => rows[where.status] ?? []) as never,
-    )
+  tx.ticket.findMany.mockImplementation(
+    async ({ where }: { where: { status: (typeof LANES)[number] } }) => rows[where.status] ?? [],
+  )
 
 const mockCounts = (counts: Record<string, number>) =>
-  vi
-    .mocked(prisma.ticket.groupBy)
-    .mockResolvedValue(Object.entries(counts).map(([status, _all]) => ({ status, _count: { _all } })) as never)
+  tx.ticket.groupBy.mockResolvedValue(Object.entries(counts).map(([status, _all]) => ({ status, _count: { _all } })))
 
-const mockBoard = (board: object) => vi.mocked(prisma.board.findUnique).mockResolvedValue(board as never)
+const mockBoard = (board: object) => tx.board.findUnique.mockResolvedValue(board)
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -71,9 +70,12 @@ describe('showBoardForMcp', () => {
   it('Devuntu のかんばんと同じ列の順・条件・並びで、列ごとに上限まで引く(完了は新しく入る末尾の側)', async () => {
     const { lanes } = await showBoardForMcp(auth, BOARD_ID)
 
-    expect(assertBoardAccess).toHaveBeenCalledWith(auth.user, BOARD_ID, 'view')
+    expect(prisma.$transaction).toHaveBeenCalledExactlyOnceWith(expect.any(Function), {
+      isolationLevel: 'RepeatableRead',
+    })
+    expect(assertBoardAccess).toHaveBeenCalledWith(auth.user, BOARD_ID, 'view', tx)
     expect(lanes.map(({ status }) => status)).toEqual(LANES)
-    const queries = vi.mocked(prisma.ticket.findMany).mock.calls.map(([args]) => args)
+    const queries = tx.ticket.findMany.mock.calls.map(([args]) => args)
     expect(queries).toEqual(
       LANES.map((status) =>
         expect.objectContaining({
@@ -83,7 +85,7 @@ describe('showBoardForMcp', () => {
         }),
       ),
     )
-    expect(prisma.ticket.groupBy).toHaveBeenCalledWith(
+    expect(tx.ticket.groupBy).toHaveBeenCalledWith(
       expect.objectContaining({ where: kanbanTicketWhere(BOARD_ID, SINCE) }),
     )
   })
@@ -125,7 +127,7 @@ describe('showBoardForMcp', () => {
     vi.mocked(findWaitingTicketIds).mockResolvedValue(new Set(['t1']))
     const { lanes } = await showBoardForMcp(auth, BOARD_ID)
 
-    expect(findWaitingTicketIds).toHaveBeenCalledWith(['t1'])
+    expect(findWaitingTicketIds).toHaveBeenCalledWith(['t1'], tx)
     expect(lanes[0].tickets[0]).toMatchObject({ agentMode: 'auto', agentState: null, waitingForSiblings: true })
     expect(lanes[0].tickets[1]).toMatchObject({ agentMode: null, waitingForSiblings: false })
     expect(lanes[0].tickets[2]).not.toHaveProperty('agentMode')
@@ -140,7 +142,7 @@ describe('showBoardForMcp', () => {
   it('閲覧できないボードはエラーにし、チケットを引かない', async () => {
     vi.mocked(assertBoardAccess).mockRejectedValueOnce(errInvalidOperation())
     await expect(showBoardForMcp(auth, BOARD_ID)).rejects.toThrow()
-    expect(prisma.ticket.findMany).not.toHaveBeenCalled()
-    expect(prisma.ticket.groupBy).not.toHaveBeenCalled()
+    expect(tx.ticket.findMany).not.toHaveBeenCalled()
+    expect(tx.ticket.groupBy).not.toHaveBeenCalled()
   })
 })
