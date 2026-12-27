@@ -34,7 +34,8 @@ const ja = {
   ask_sending: 'チャットに渡しています…',
   ask_sent: 'チャットに渡しました。チャットで確認してください。',
   ask_sent_reload: '変更された後は、再読み込みで最新になります。',
-  ask_refused: 'チャットに渡せませんでした。次の文をチャットに貼り付けて頼めます。',
+  ask_refused:
+    'チャットに渡せませんでした。入力欄に書きかけの文があると、渡せないことがあります。次の文を貼り付けて頼むこともできます。',
   ask_unknown: '応答がありません。チャットに渡っている可能性もあります。渡っていなければ、次の文を貼り付けて頼めます。',
 
   // ここから下のうち、Devuntu の画面と同じものを指す文言は、ロケールファイルとキーも文言も揃える
@@ -122,7 +123,8 @@ const en: Record<keyof typeof ja, string> = {
   ask_sending: 'Passing to the chat…',
   ask_sent: 'Passed to the chat. Check the chat to continue.',
   ask_sent_reload: 'Once the ticket has changed, reload to see the latest.',
-  ask_refused: 'Could not pass this to the chat. You can paste the following text into the chat instead.',
+  ask_refused:
+    'Could not pass this to the chat. This can happen when the chat input already has text. You can also paste the following text.',
   ask_unknown:
     'No response. The request may still have reached the chat. If it has not, you can paste the following text.',
 
