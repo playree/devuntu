@@ -163,6 +163,7 @@ SDK は v2 系(`@modelcontextprotocol/server`)。1 つのエンドポイント(`
 `show_board`(`src/lib/mcp/mcp-board-view.ts`)は、かんばんを見せるためだけのツールで、画面を載せる接続にだけ登録する。
 `get_board` に画面を付けないのは、AI がチケットを作る前の下調べで呼ぶため。頼んでいないときもかんばんが出て、AI が読む結果も長くなる。
 
+- 「かんばんを見せて」のようにボードの名前が無い頼み方もあるので、`list_boards` で探し、複数あれば利用者に選んでもらうことをツールの説明に書く
 - 列の順・表示対象・並びは `src/lib/board/kanban.ts` の `KANBAN_LANES` / `kanbanLaneWhere` / `KANBAN_LANE_ORDER_BY` を Devuntu のかんばんと共用する
 - 結果は AI も読むので、列ごとに 20 件(`MAX_BOARD_VIEW_CARDS`)までにして、件数(`total`)は別に数える。
   ステータスを変えたチケットは列の末尾に入るので、完了だけは末尾の側の 20 件を返す(先頭の側だと、最近完了したものが見えない)。画面の「ほか n 件」も完了では上に出す。

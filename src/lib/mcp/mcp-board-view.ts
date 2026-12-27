@@ -106,12 +106,17 @@ export const registerShowBoardTool = (server: McpServer, auth: ResourceAuth) => 
       title: 'Show board',
       annotations: TOOL_ANNOTATIONS.readOnly,
       description:
-        'Shows the kanban board to the user as a view in the chat. Use it only when the user asks to see the board. ' +
+        'Shows a Devuntu kanban board to the user as a view in the chat. ' +
+        'Use it only when the user asks to see the board or kanban, even if they do not say which one. ' +
+        'In that case use the board you are already working on in the conversation; otherwise call list_boards, ' +
+        'then show the board if there is only one, or ask the user to choose by name. ' +
         'To find tickets use search_tickets, and to prepare for creating or updating tickets use get_board. ' +
         `Returns up to ${MAX_BOARD_VIEW_CARDS} tickets per lane in board order (the last ones for done, the first ones for the other lanes); ` +
         'total is the number of tickets in the lane. ' +
         'Tickets completed long ago are left out, as on the Devuntu board',
-      inputSchema: z.strictObject({ boardId: zMcpBoardRef.describe('Board ID or board key (e.g. ABC)') }),
+      inputSchema: z.strictObject({
+        boardId: zMcpBoardRef.describe('Board ID or board key (e.g. ABC). Find it with list_boards'),
+      }),
     },
     async ({ boardId }) => jsonResult(await showBoardForMcp(auth, boardId)),
   )
