@@ -6,6 +6,7 @@
 
 import { searchTicketsForMcp } from '@/lib/mcp/mcp-ticket'
 import { prisma } from '@/lib/prisma'
+import { PRIVATE_BOARD_NAME } from '@/lib/ticket/ticket-id'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { oauthAuth } from '../../helpers/resource-auth'
 
@@ -63,5 +64,27 @@ describe('searchTicketsForMcp', () => {
     await searchTicketsForMcp(auth, { boardId: 'ABC' })
 
     expect(scopeOfLastSearch()).toEqual({ boardId: { in: [accessibleBoardId] } })
+  })
+
+  it('ボード名は、プライベートボードだけ Private に置き換えて種別を添える', async () => {
+    const row = (board: { name: string; kind: string; key: string }) => ({
+      number: 1,
+      title: 'チケット',
+      status: 'todo',
+      priority: 'medium',
+      board,
+      assignee: null,
+      _count: { comments: 0 },
+      updatedAt: new Date(),
+    })
+    vi.mocked(prisma.ticket.findMany).mockResolvedValueOnce([
+      row({ name: PRIVATE_BOARD_NAME, kind: 'private', key: 'PRV1' }),
+      row({ name: 'Private', kind: 'team', key: 'ABC' }),
+    ] as never)
+
+    const [inPrivate, inTeam] = await searchTicketsForMcp(auth, {})
+    expect(inPrivate).toMatchObject({ displayId: 'PRV1-1', boardName: 'Private', boardKind: 'private' })
+    expect(inTeam).toMatchObject({ displayId: 'ABC-1', boardName: 'Private' })
+    expect(inTeam).not.toHaveProperty('boardKind')
   })
 })

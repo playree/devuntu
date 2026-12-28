@@ -55,6 +55,8 @@ const READ_FALLBACK_SIZE = 512
 const UPLOAD_TOKEN_RATE_LIMIT = { limit: 20, windowMs: 10 * 60 * 1000 }
 /** sharp の変換で CPU を使うため、読み取りは書き込みより短い窓で絞る */
 const READ_RATE_LIMIT = { limit: 30, windowMs: 60 * 1000 }
+/** 画面(MCP Apps)は見えた画像を自動で読む。AI の `get_image` を断らせないよう、枠を分ける */
+const VIEW_READ_RATE_LIMIT = { limit: 60, windowMs: 60 * 1000 }
 
 /** 添付先の指定。新規作成前は ticketId が無いので boardId も受ける。Wiki ページは ref で受ける */
 export const targetSchema = {
@@ -167,8 +169,8 @@ const createImageUploadTokenForMcp = async (auth: ResourceAuth, input: UploadTar
   }
 }
 
-const getImageForMcp = async (auth: ResourceAuth, input: { image: string; maxSize?: number }) => {
-  assertRateLimit(`get-image:${auth.user.id}`, READ_RATE_LIMIT)
+/** 回数の制限は呼び出し側で掛ける */
+const readImageResult = async (auth: ResourceAuth, input: { image: string; maxSize?: number }) => {
   const key = parseUploadKey(input.image)
 
   // アクセス不可は未存在と区別せず、キーの当たり判定を返さない(配信APIと同じ扱い)
@@ -193,11 +195,21 @@ const getImageForMcp = async (auth: ResourceAuth, input: { image: string; maxSiz
     webp = await resizeWebp(bytes, READ_FALLBACK_SIZE)
   }
 
+  const meta = {
+    key,
+    originalName: attachment.originalName,
+    storedSize: attachment.size,
+    returnedSize: webp.byteLength,
+  }
   return {
-    image: { data: webp.toString('base64'), mimeType: WEBP_MIME },
-    meta: { key, originalName: attachment.originalName, storedSize: attachment.size, returnedSize: webp.byteLength },
+    content: [
+      { type: 'image' as const, data: webp.toString('base64'), mimeType: WEBP_MIME },
+      { type: 'text' as const, text: JSON.stringify(meta, null, 2) },
+    ],
   }
 }
+
+const imageInput = z.string().min(1).describe(`A \`${UPLOAD_URL_PREFIX}/<key>.webp\` URL, or the key itself`)
 
 /**
  * 画像ツールを登録する。接続の種類(人間 / AIエージェント)は問わない。
@@ -252,7 +264,7 @@ export const registerImageTools = (server: McpServer, auth: ResourceAuth) => {
         `Fetches an image embedded in ticket content, a comment or a Wiki page (a \`${UPLOAD_URL_PREFIX}/<key>\` URL, or the key) and returns it as an image. ` +
         'Use it when you need to actually see a screenshot or diagram in the content',
       inputSchema: z.strictObject({
-        image: z.string().min(1).describe(`A \`${UPLOAD_URL_PREFIX}/<key>.webp\` URL, or the key itself`),
+        image: imageInput,
         maxSize: z
           .number()
           .int()
@@ -263,13 +275,31 @@ export const registerImageTools = (server: McpServer, auth: ResourceAuth) => {
       }),
     },
     async (input) => {
-      const { image, meta } = await getImageForMcp(auth, input)
-      return {
-        content: [
-          { type: 'image' as const, data: image.data, mimeType: image.mimeType },
-          { type: 'text' as const, text: JSON.stringify(meta, null, 2) },
-        ],
-      }
+      assertRateLimit(`get-image:${auth.user.id}`, READ_RATE_LIMIT)
+      return readImageResult(auth, input)
+    },
+  )
+}
+
+/**
+ * 画面(MCP Apps)が本文の画像を読むツールを登録する。画面を載せる接続でだけ呼ぶ。
+ *
+ * サーバーは呼び出し元が画面か AI かを見分けられないので、回数の枠を分けるためにツールを分けている。
+ * 画面に対応しないクライアントでは AI の一覧にも出うるため、説明で `get_image` へ誘導する
+ */
+export const registerViewImageTool = (server: McpServer, auth: ResourceAuth) => {
+  server.registerTool(
+    'get_view_image',
+    {
+      title: 'Get image for Devuntu views',
+      annotations: TOOL_ANNOTATIONS.readOnly,
+      description:
+        'Used only by the embedded Devuntu views (MCP Apps) to load images. To look at an image, use get_image',
+      inputSchema: z.strictObject({ image: imageInput }),
+    },
+    async (input) => {
+      assertRateLimit(`get-view-image:${auth.user.id}`, VIEW_READ_RATE_LIMIT)
+      return readImageResult(auth, input)
     },
   )
 }

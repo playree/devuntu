@@ -2,7 +2,13 @@
 
 import { safeAuthAction } from '@/lib/action/action-server'
 import { assertBoardAccess, isAdminActor } from '@/lib/board/board-access'
-import { groupByLane, kanbanDoneSince, kanbanTicketWhere, MAX_KANBAN_CARDS } from '@/lib/board/kanban'
+import {
+  groupByLane,
+  KANBAN_LANE_ORDER_BY,
+  kanbanDoneSince,
+  kanbanTicketWhere,
+  MAX_KANBAN_CARDS,
+} from '@/lib/board/kanban'
 import { nowDate } from '@/lib/day'
 import { errInvalidOperation } from '@/lib/error'
 import { logger } from '@/lib/logger'
@@ -17,7 +23,7 @@ import { findWaitingTicketIds } from '@/lib/ticket/ticket-sequence'
 /**
  * かんばん表示用のボード + レーン別カード
  *
- * カードの並びは `moveTicketToLane` がレーン内順序を読むときの orderBy と必ず一致させること。
+ * カードの並びは `moveTicketToLane` がレーン内順序を読むときと同じ `KANBAN_LANE_ORDER_BY` にする。
  * ズレるとクライアントが渡す index とサーバーが認識するレーン内位置が食い違う。
  * 表示対象の条件(古い完了を落とす)も同様で、`moveTicketToLane` 側は同じ条件の
  * `kanbanLaneWhere`(レーン単位)で採番対象を絞っている。
@@ -67,7 +73,7 @@ export const getBoardKanban = safeAuthAction
         },
       },
       // status は enum の宣言順(backlog,todo,doing,done)。上限で切れるのが done の末尾になるようにする
-      orderBy: [{ status: 'asc' }, { order: 'asc' }, { createdAt: 'asc' }],
+      orderBy: [{ status: 'asc' }, ...KANBAN_LANE_ORDER_BY],
       take: MAX_KANBAN_CARDS,
     })
 

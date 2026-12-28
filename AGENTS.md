@@ -64,6 +64,7 @@ Branch, commit, PR, and coding rules are in [CONTRIBUTING.md](CONTRIBUTING.md). 
 # Checking screens
 
 - Follow the shared [screen-check skill](.claude/skills/screen-check/SKILL.md) with Playwright MCP. See [development setup](docs/dev/development.md#画面の動作確認) for client configuration.
+  - Edit the skill only in that file. `.agents/skills/screen-check` just points to it (a plain text file holding the path when Git has `core.symlinks=false`), so do not replace it with a copy
 - Keep screen checks to the minimum needed. Not required for minor fixes.
 - Run the browser headless (no DISPLAY)
 - The dev server must be `http://localhost:3000`. `BETTER_AUTH_URL` is fixed to localhost:3000, so on any other port auth POSTs fail the origin check with 403

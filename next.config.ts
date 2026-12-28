@@ -43,6 +43,8 @@ const allowedOrigins = process.env.DEV_ALLOWED_ORIGINS?.split(',')
 const nextConfig: NextConfig = {
   /* config options here */
   output: 'standalone',
+  // MCP Apps の画面の HTML は実行時にファイルとして読むので、追跡に任せず明示する
+  outputFileTracingIncludes: { '/api/mcp': ['./src/generated/mcp-apps/*.html'] },
   headers: async () => [
     { source: '/:path*', headers: securityHeaders },
     /**

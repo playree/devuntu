@@ -89,6 +89,15 @@ describe('isAllowedRegistration', () => {
     )
   })
 
+  it('VS Code の登録は、vscode.dev の戻り先を 2 つとも許可したときだけ受け入れる', () => {
+    const external = ['https://insiders.vscode.dev/redirect', 'https://vscode.dev/redirect']
+    const uris = [...external, 'http://127.0.0.1/', 'http://127.0.0.1:33418/']
+    expect(isAllowedRegistration(uris)).toBe(false)
+    expect(isAllowedRegistration(uris, external.slice(0, 1))).toBe(false)
+    expect(isAllowedRegistration(uris, external.slice(1))).toBe(false)
+    expect(isAllowedRegistration(uris, external)).toBe(true)
+  })
+
   it('許可リストが無ければ https を拒否する', () => {
     expect(isAllowedRegistration(['https://claude.ai/api/mcp/auth_callback'])).toBe(false)
   })

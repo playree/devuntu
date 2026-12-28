@@ -5,7 +5,7 @@
  */
 
 import type { TicketPriority, TicketStatus } from '@/generated/prisma/enums'
-import type { TicketWhereInput } from '@/generated/prisma/models'
+import type { TicketOrderByWithRelationInput, TicketWhereInput } from '@/generated/prisma/models'
 import { DAY_MS, msBefore, nowDate, utcToDateOnly } from '../day'
 import { isTicketStatus, TICKET_STATUSES } from '../ticket/ticket-enum'
 import type { TicketRelationFilter } from '../ticket/ticket-relation-rule'
@@ -53,6 +53,9 @@ export const kanbanLaneWhere = (boardId: string, status: TicketStatus, since: Da
   status,
   ...(status === 'done' ? doneVisibleWhere(since) : {}),
 })
+
+/** レーン内の並び順。`moveTicketToLane` の index は盤面の位置なので、盤面を出す側も必ずこれで並べる */
+export const KANBAN_LANE_ORDER_BY: TicketOrderByWithRelationInput[] = [{ order: 'asc' }, { createdAt: 'asc' }]
 
 /* -------------------------------------------------------------------------------------------------
  * かんばんの並び替え

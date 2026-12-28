@@ -5,6 +5,7 @@
 import type { TicketPriority, TicketStatus } from '@/generated/prisma/enums'
 import type { TicketOrderByWithRelationInput, TicketWhereInput } from '@/generated/prisma/models'
 import { dedupeTagNames } from '../board/tag-rule'
+import { containsWord, contentContainsWord, escapeLike, splitKeywords } from '../keyword'
 import { parseTicketDisplayId, parseTicketNumber } from './ticket-id'
 import type { TicketRelationFilter } from './ticket-relation-rule'
 
@@ -17,6 +18,10 @@ export type TicketSortColumn = (typeof TICKET_SORT_COLUMNS)[number]
 
 /** 未割り当てを表す assignee の値。チケット一覧・かんばんの絞り込みで共通に使う */
 export const ASSIGNEE_NONE = 'none'
+
+/** MCP の `search_tickets` の件数。結果に続きの有無は入らないので、画面(`src/mcp-apps/ticket`)もこの値で判断する */
+export const DEFAULT_TICKET_SEARCH_LIMIT = 20
+export const MAX_TICKET_SEARCH_LIMIT = 50
 
 /** 検索条件。`scTicketSearch`(schema-ticket.ts) の出力型と構造的に一致させる */
 export type TicketSearchParams = {
@@ -42,21 +47,6 @@ export type TicketSearchParams = {
 export const ticketScopeWhere = (accessibleBoardIds: string[]): TicketWhereInput => ({
   boardId: { in: accessibleBoardIds },
 })
-
-/** AND で結合するキーワードの上限 */
-const MAX_KEYWORDS = 5
-
-/**
- * キーワードを AND 結合する語に分解する。
- * Prisma の `contains` は LIKE のワイルドカードをエスケープしないため `%` `_` `\` を除去する。
- */
-export const splitKeywords = (raw: string, max: number = MAX_KEYWORDS): string[] =>
-  raw
-    .normalize('NFKC')
-    .replace(/[%_\\]/g, ' ')
-    .split(/\s+/)
-    .filter((word) => word.length > 0)
-    .slice(0, max)
 
 /**
  * タグ名の EXISTS 条件(いずれかのタグを持てばヒット = OR)。
@@ -86,7 +76,7 @@ const ticketIdConditions = (word: string): TicketWhereInput[] => {
  * 候補がぶれる場面で使う
  */
 export const ticketIdOrTitleWhere = (word: string): TicketWhereInput => ({
-  OR: [...ticketIdConditions(word), { title: { contains: word, mode: 'insensitive' as const } }],
+  OR: [...ticketIdConditions(word), { title: containsWord(word) }],
 })
 
 /** チケットの候補(関係の相手・関係するチケットの絞り込み)として返す件数 */
@@ -108,10 +98,11 @@ export const ticketCandidateWhere = (keyword: string): TicketWhereInput[] => {
 const keywordOr = (word: string): TicketWhereInput => ({
   OR: [
     ...ticketIdConditions(word),
-    { title: { contains: word, mode: 'insensitive' as const } },
-    { content: { contains: word, mode: 'insensitive' as const } },
-    { tags: { some: { tag: { name: { equals: word, mode: 'insensitive' as const } } } } },
-    { comments: { some: { content: { contains: word, mode: 'insensitive' as const } } } },
+    { title: containsWord(word) },
+    ...contentContainsWord(word),
+    // mode: 'insensitive' の equals も ILIKE になる
+    { tags: { some: { tag: { name: { equals: escapeLike(word), mode: 'insensitive' as const } } } } },
+    { comments: { some: { OR: contentContainsWord(word) } } },
   ],
 })
 

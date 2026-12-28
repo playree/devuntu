@@ -5,6 +5,7 @@
 
 import { getBoardForMcp, listBoardsForMcp, resolveBoardId } from '@/lib/mcp/mcp-board'
 import { prisma } from '@/lib/prisma'
+import { PRIVATE_BOARD_NAME } from '@/lib/ticket/ticket-id'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { oauthAuth } from '../../helpers/resource-auth'
 
@@ -125,6 +126,45 @@ describe('listBoardsForMcp', () => {
       },
     ])
     expect(listAccessibleBoards).toHaveBeenCalledWith('u1', { includeArchived: true })
+  })
+})
+
+describe('プライベートボードの名前', () => {
+  it('list_boards は内部の値を Private に置き換え、同名のチームボードはそのまま返す', async () => {
+    const board = { description: '', archived: false, role: 'owner', via: 'member' } as const
+    vi.mocked(listAccessibleBoards).mockResolvedValueOnce([
+      { ...board, id: 'b1', key: 'PRV1', kind: 'private', name: PRIVATE_BOARD_NAME },
+      { ...board, id: 'b2', key: 'ABC', kind: 'team', name: 'Private' },
+    ])
+
+    expect((await listBoardsForMcp(auth)).map(({ name, kind }) => ({ name, kind }))).toEqual([
+      { name: 'Private', kind: 'private' },
+      { name: 'Private', kind: 'team' },
+    ])
+  })
+
+  it('get_board は内部の値を Private に置き換える', async () => {
+    vi.mocked(prisma.board.findUnique).mockResolvedValueOnce({
+      key: 'PRV1',
+      name: PRIVATE_BOARD_NAME,
+      description: null,
+      aiContext: null,
+      gitSettings: [],
+    } as never)
+    vi.mocked(assertBoardAccess).mockResolvedValueOnce({
+      boardId,
+      kind: 'private',
+      role: 'owner',
+      via: 'member',
+      archived: false,
+    })
+    vi.mocked(getBoardMemberUsers).mockResolvedValueOnce([])
+    vi.mocked(listBoardTags).mockResolvedValueOnce([])
+    vi.mocked(countTicketsByBoard).mockResolvedValueOnce({})
+
+    const board = await getBoardForMcp(auth, boardId)
+    expect(board).toMatchObject({ name: 'Private', kind: 'private' })
+    expect(JSON.stringify(board)).not.toContain(PRIVATE_BOARD_NAME)
   })
 })
 
