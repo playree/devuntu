@@ -1,10 +1,12 @@
 /**
  * 通常ページの本文を、設計書ビューアで描いても Devuntu の画面と同じに読めるように直す(DOM に依存しない)
  *
- * 設計書ビューアは標準の Markdown として描くので、そのままでは `<host>` のようなタグ風の文字が消え、段落の中の改行もつながる
+ * 設計書ビューアは標準の Markdown として描くので、そのままでは `<host>` のようなタグ風の文字が消え、段落の中の改行もつながる。
+ * 先頭の区切り線から次の区切り線までは front matter として表にするので、その中の見出しやリンクも崩れる
  */
 
 import { ALLOWED_HTML_TAGS } from '@/lib/markdown-sanitize'
+import { startsWithFrontMatter } from '@/lib/wiki/wiki-front-matter'
 import { convertMarkdown, type Mdast } from '../common/markdown-ast'
 
 /** HTML のまま渡すタグ。ほかは、ビューアが黙って取り除いて欠けたことに気づけないので、文字にする */
@@ -78,11 +80,17 @@ const toReadable = (root: Mdast, source: string, masked: string) =>
       breakLines(text.replace(/</g, (matched, offset: number) => (masked[from + offset] === '＜' ? '&lt;' : matched))),
   })
 
-/** 解析できない本文は直さない */
-export const toViewerMarkdown = (source: string): string =>
-  convertMarkdown(source, (root) => {
-    const masked = rewrite(root, source, { html: maskTags })
-    return masked === source
-      ? toReadable(root, source, masked)
-      : convertMarkdown(masked, (maskedRoot) => toReadable(maskedRoot, source, masked))
-  }) ?? source
+/** 解析できない本文は、先頭の区切り線のほかは直さない */
+export const toViewerMarkdown = (content: string): string => {
+  // 解析は BOM を除いた位置を返すので、先に除いて揃える
+  const source = content.replace(/^\uFEFF/, '')
+  const markdown =
+    convertMarkdown(source, (root) => {
+      const masked = rewrite(root, source, { html: maskTags })
+      return masked === source
+        ? toReadable(root, source, masked)
+        : convertMarkdown(masked, (maskedRoot) => toReadable(maskedRoot, source, masked))
+    }) ?? source
+  // ビューアは 1 行目の区切り線だけを front matter の始まりとみなすので、空行を足して区切り線として描かせる
+  return startsWithFrontMatter(markdown) ? `\n${markdown}` : markdown
+}

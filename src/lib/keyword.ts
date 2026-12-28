@@ -23,23 +23,26 @@ export const splitKeywords = (raw: string, max: number = MAX_KEYWORDS): string[]
  */
 export const escapeLike = (text: string): string => text.replace(/[\\%_]/g, '\\$&')
 
-// エディタは ASCII 記号の直前のバックスラッシュを重ね、単語内以外の _ をエスケープする。
+/**
+ * エディタ(MDXEditor)が、段落の中の文字を保存するときのエスケープ。
+ * ASCII 記号の直前のバックスラッシュを重ね、単語内以外の `_` と、Markdown の記法になりうる記号をエスケープする。
+ * 行頭の `#` のように語の先頭にだけ付くものは、元の語のままで部分一致するので扱わない
+ */
 const editorSpelling = (text: string) =>
   text
     .replace(/\\(?=[!-/:-@[-`{-~])/g, '\\\\')
     .replace(/(?<![\p{L}\p{N}_])_+|(?<!_)_+(?![\p{L}\p{N}_])/gu, (run) => run.replaceAll('_', '\\_'))
+    .replace(/[*[`<~=]|&(?=[#a-z])|(?<=\])\(/gi, '\\$&')
 
 /**
- * 部分一致では検索語の外側に文字が続くか分からない。
- * 両端の _ について、空白に接する場合と文字に接する場合を独立に試す(最大4通り)。
+ * 本文を探すときの、語の書かれ方(元の語と、エディタで保存した形)。
+ * 部分一致では検索語の外側に文字が続くか分からないので、
+ * 両端の `_` と末尾の `&` は、空白に接する場合と文字に接する場合を独立に試す(最大4通り)
  */
 export const markdownSpellings = (word: string): string[] => {
   const spellings = [word]
-  if (!word.includes('_') && !word.includes('\\')) {
-    return spellings
-  }
   for (const before of word.startsWith('_') ? [' ', 'a'] : [' ']) {
-    for (const after of word.endsWith('_') ? [' ', 'a'] : [' ']) {
+    for (const after of /[_&]$/.test(word) ? [' ', 'a'] : [' ']) {
       const saved = editorSpelling(before + word + after).slice(1, -1)
       if (!spellings.some((spelling) => saved.includes(spelling))) {
         spellings.push(saved)

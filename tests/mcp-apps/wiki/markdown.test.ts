@@ -65,6 +65,24 @@ describe('段落の中の改行', () => {
   })
 })
 
+describe('先頭の区切り線', () => {
+  it.each([
+    ['front matter の形', '---\n日時: 12/24\n\n## 議題\n\n---\n本文', '\n---\n日時: 12/24\n\n## 議題\n\n---\n本文'],
+    ['BOM と CRLF', '\uFEFF---\r\na: b\r\n---\r\n', '\n---\r\na: b\r\n---\r\n'],
+  ])('ビューアに front matter と読ませない: %s', (_, source, expected) => {
+    expect(toViewerMarkdown(source)).toBe(expected)
+  })
+
+  it('解析できない本文でも同じ', () => {
+    const source = `---\na: b\n---\n${'>'.repeat(20_000)}`
+    expect(toViewerMarkdown(source)).toBe(`\n${source}`)
+  })
+
+  it('途中の区切り線は変えない', () => {
+    expect(toViewerMarkdown('a\n\n---\n\nb')).toBe('a\n\n---\n\nb')
+  })
+})
+
 it('解析で固まるほど記号の多い本文や、入れ子の深い本文は、直さずに返す', () => {
   const start = performance.now()
   for (const source of [

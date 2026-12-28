@@ -72,6 +72,53 @@ const htmlImagesOf = (html: string): { src: string; alt: string }[] => {
   return images.every((image): image is { src: string; alt: string } => image.src !== undefined) ? images : []
 }
 
+/** 文に直接書かれた URL。日本語の文が続いても URL に含めないよう、ASCII の文字だけにする。`,` などで並べた次の URL の手前で止める */
+const BARE_URL = /(?<![a-z0-9])https?:\/\/[a-z0-9[](?:(?![,;]https?:\/\/)[\w\-.~:/?#[\]@!$&'()*+,;=%])*/gi
+
+/** 文の区切りとして URL の直後に書かれた記号と、対になっていない閉じ括弧を除く */
+const trimUrl = (url: string): string => {
+  const countOf = (char: string) => url.split(char).length - 1
+  const surplus = new Map([
+    [')', countOf(')') - countOf('(')],
+    [']', countOf(']') - countOf('[')],
+  ])
+  let end = url.length
+  for (; end > 0; end--) {
+    const last = url[end - 1]
+    const rest = surplus.get(last) ?? 0
+    if (rest > 0) {
+      surplus.set(last, rest - 1)
+    } else if (!/[.,:;!?'*_~]/.test(last)) {
+      break
+    }
+  }
+  return url.slice(0, end)
+}
+
+/**
+ * 文の中の URL をリンクにする(Devuntu の画面と同じ)。リンクの文字の中では、リンクを組み立てる側が文字に戻す。
+ * 途中で切れたと分かる URL は、別のページを開かないよう文字のまま残す:
+ * - `/` か `=` の後に日本語などの文字が続くもの(`…/wiki/日本`)
+ * - 強調などとして読まれた記号が続くもの(`…/__init__.py`)。`isCut` は、`text` の直後に文の続きがあるか
+ */
+const linkUrls = (text: string, origin: string, isCut: boolean): MarkdownNode[] => {
+  const nodes: MarkdownNode[] = []
+  let end = 0
+  for (const { 0: matched, index } of text.matchAll(BARE_URL)) {
+    const next = index + matched.length
+    if (next === text.length ? isCut : /[/=]$/.test(matched) && /^[\p{L}\p{N}]/u.test(text.slice(next, next + 2))) {
+      continue
+    }
+    const label = trimUrl(matched)
+    const url = toHttpUrl(label, origin)
+    if (url) {
+      nodes.push(text.slice(end, index), { type: 'link', url, label })
+      end = index + label.length
+    }
+  }
+  return [...nodes, text.slice(end)].filter((node) => node !== '')
+}
+
 const toNodes = (root: Mdast, source: string, origin: string): MarkdownNode[] => {
   const references = resolveMarkdownReferences(root)
 
@@ -85,9 +132,11 @@ const toNodes = (root: Mdast, source: string, origin: string): MarkdownNode[] =>
   }
 
   const convertAll = (nodes: Mdast[] | undefined, depth: number, isBlock: boolean): MarkdownNode[] =>
-    (nodes ?? []).flatMap((node) => convert(node, depth + 1, isBlock))
+    (nodes ?? []).flatMap((node, index, { [index + 1]: next }) => convert(node, depth + 1, isBlock, next))
 
-  const convert = (node: Mdast, depth: number, isBlock: boolean): MarkdownNode[] => {
+  const isLineBreak = ({ type, value }: Mdast) => type === 'break' || (type === 'html' && /^<br\b/i.test(value ?? ''))
+
+  const convert = (node: Mdast, depth: number, isBlock: boolean, next?: Mdast): MarkdownNode[] => {
     /** ブロックの位置にある文字は段落にする */
     const plain = (text: string) => [isBlock ? element('p', [text]) : text]
     if (depth > MAX_DEPTH) {
@@ -98,7 +147,7 @@ const toNodes = (root: Mdast, source: string, origin: string): MarkdownNode[] =>
 
     switch (node.type) {
       case 'text':
-        return [node.value ?? '']
+        return linkUrls(node.value ?? '', origin, next !== undefined && !isLineBreak(next))
       case 'paragraph':
         return [element('p', inline())]
       case 'heading':
@@ -148,7 +197,9 @@ const toNodes = (root: Mdast, source: string, origin: string): MarkdownNode[] =>
         const images = collect(children, (child) =>
           typeof child === 'object' && child.type === 'image' ? [child] : [],
         )
-        const label = collect(children, (child) => (typeof child === 'string' ? [child] : [])).join('')
+        const label = collect(children, (child) =>
+          typeof child === 'string' ? [child] : child.type === 'link' ? [child.label] : [],
+        ).join('')
         const alt = images.map((image) => image.alt).join(' ')
         return [...images, { type: 'link', url, label: label.trim() || alt.trim() || url }]
       }
