@@ -1,16 +1,15 @@
 /** AI への依頼の、出すものと送信の状態の管理(DOM に依存しない) */
 
 import type { TicketStatus } from '@/generated/prisma/enums'
+import { TICKET_STATUSES } from '@/lib/ticket/ticket-enum'
 import type { SendResult } from '../common/ai-message'
 import type { Ticket } from './data'
-
-const STATUSES: readonly TicketStatus[] = ['backlog', 'todo', 'doing', 'done']
 
 /** 出す依頼。編集できないチケット(アーカイブ済みのボードなど)では、頼んでも必ず失敗するので出さない */
 export const askOptionsOf = ({ status, canEdit }: Ticket): { canAskWork: boolean; statuses: TicketStatus[] } =>
   canEdit === false
     ? { canAskWork: false, statuses: [] }
-    : { canAskWork: status !== 'done', statuses: STATUSES.filter((value) => value !== status) }
+    : { canAskWork: status !== 'done', statuses: TICKET_STATUSES.filter((value) => value !== status) }
 
 export type AskState = { kind: 'sending' | SendResult; message: string }
 

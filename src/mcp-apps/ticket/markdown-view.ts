@@ -1,5 +1,5 @@
 import { el } from '../common/dom'
-import type { ViewContext } from '../common/view'
+import type { ViewContext } from '../common/view-context'
 import { parseMarkdown, type MarkdownNode } from './markdown'
 
 /** 解析の結果。再読み込みなどで描き直すたびに、同じ本文を解析し直さない */

@@ -3,7 +3,7 @@
 import { wikiSpacePath } from '@/lib/wiki/wiki-rule'
 import { el } from '../common/dom'
 import { formatDateTime } from '../common/format'
-import type { ViewContext } from '../common/view'
+import type { ViewContext } from '../common/view-context'
 import type { WikiPage, WikiPageLink } from './data'
 import { createWikiDocument } from './document'
 

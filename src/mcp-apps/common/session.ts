@@ -18,8 +18,8 @@ export type ViewBody<T> =
 /** 画面からの呼び出しの失敗。今の表示を残したまま上部に出す */
 export type Failure = { kind: 'unreadable' } | { kind: 'rejected' } | { kind: 'failed'; message: string }
 
-/** `call` は失敗した呼び出し。今出しているものとは別のものを開こうとしていることがある */
-export type Notice = Failure & { call: ToolCall }
+/** `call` は失敗した呼び出し。今出しているものとは別のものを開こうとしていることがある。`reload` は再読み込みの失敗か */
+export type Notice = Failure & { call: ToolCall; reload: boolean }
 
 export type ViewState<T> = {
   body: ViewBody<T>
@@ -89,13 +89,11 @@ export const createSession = <T>({
     return data === undefined ? { kind: 'unreadable' } : { kind: 'ready', data }
   }
 
-  let retryReload = false
   const open = async (call: ToolCall, reload = false): Promise<void> => {
     if (!canCallTool()) {
       return
     }
     const id = ++latest
-    retryReload = reload
     const previous = state.body
     set({ ...state, busy: true, notice: undefined })
     try {
@@ -106,7 +104,9 @@ export const createSession = <T>({
       // 開いているものがあるときのエラーは、表示を残して知らせる
       if (state.body.kind === 'ready' && (body.kind === 'error' || body.kind === 'unreadable')) {
         const notice: Notice =
-          body.kind === 'error' ? { kind: 'failed', message: body.message, call } : { kind: 'unreadable', call }
+          body.kind === 'error'
+            ? { kind: 'failed', message: body.message, call, reload }
+            : { kind: 'unreadable', call, reload }
         set({ ...state, busy: false, notice })
         return
       }
@@ -128,7 +128,7 @@ export const createSession = <T>({
       }
     } catch (error) {
       if (id === latest) {
-        set({ ...state, busy: false, notice: { ...toFailure(error), call } })
+        set({ ...state, busy: false, notice: { ...toFailure(error), call, reload } })
       }
     }
   }
@@ -195,7 +195,7 @@ export const createSession = <T>({
     /** 失敗した呼び出しをやり直す */
     async retry(): Promise<void> {
       if (state.notice) {
-        await open(state.notice.call, retryReload)
+        await open(state.notice.call, state.notice.reload)
       }
     },
   }

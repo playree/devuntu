@@ -2,7 +2,7 @@
 
 import { el } from '../common/dom'
 import { formatDate, formatDateTime, isOverdue } from '../common/format'
-import type { ViewContext } from '../common/view'
+import type { ViewContext } from '../common/view-context'
 import type { Ticket } from './data'
 
 export const field = (label: string, ...value: (Node | string | undefined)[]) =>

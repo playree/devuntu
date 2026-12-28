@@ -131,7 +131,7 @@ MCP のツールは [mcp-tools.md](mcp-tools.md) を参照。
 - 検索(`src/lib/wiki/wiki-search.ts`)は `$queryRaw` で組む
   - 語ごとに、3文字以上(記号だけの語を除く)なら「title / content の ILIKE(`gin_trgm_ops` の GIN 索引で BitmapOr)とタグ名の完全一致の UNION」に `IN` で当てる。タグとの OR を EXISTS で書くと索引が使われなくなるため
   - 2文字以下の語と `___` のような記号だけの語はトライグラムが作れず索引が効かないので、他の語で絞った行へのフィルタとして書く(すべての語が短いときだけ全件を走査する)
-  - `%` `_` `\` は文字どおりに探す。ILIKE のパターンだけを `escapeLike`(`src/lib/like.ts`)に通し、タグ名の照合と抜粋の位置(`strpos`)には元の語を渡す。
+  - `%` `_` `\` は文字どおりに探す。ILIKE のパターンだけを `escapeLike`(`src/lib/keyword.ts`)に通し、タグ名の照合と抜粋の位置(`strpos`)には元の語を渡す。
     チケットとボードノートの検索も同じ関数を使う(Prisma の `contains` と、`mode: 'insensitive'` の `equals` はワイルドカードをエスケープしない)
   - 本文の検索と抜粋では、元の語に加えてエディタの保存形式も探す(`markdownSpellings`)。
     前後の文字によって片側の `_` だけがエスケープされる場合(`__init__関数` は `\_\_init__関数`)と、ASCII 記号の直前の `\` が重なる場合(`foo\%bar` は `foo\\%bar`)も含む。全角の `％` `＿` `＼` は語の区切りにする

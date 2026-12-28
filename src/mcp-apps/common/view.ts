@@ -1,57 +1,23 @@
 /** 画面の組み立て。ホストとの接続・共通の帯・状態ごとの表示を受け持ち、中身は画面ごとの `render` に任せる */
 
 import { ProtocolError } from '@modelcontextprotocol/client'
-import {
-  App,
-  applyDocumentTheme,
-  applyHostFonts,
-  applyHostStyleVariables,
-  type McpUiHostContext,
-} from '@modelcontextprotocol/ext-apps'
-import { contextUpdateOf, sendResultOf, type SendResult, type Viewing } from './ai-message'
+import { App, type McpUiHostContext } from '@modelcontextprotocol/ext-apps'
+import { contextUpdateOf, type Viewing } from './ai-message'
 import { createModeRequests, DISPLAY_MODES, nextDisplayMode } from './display-mode'
 import { button, el } from './dom'
-import { createImage, type ImageTemplate } from './image'
+import { createHostContext } from './host-context'
 import { createImageStore, imageTargetOf, type ImageTarget } from './image-store'
 import { keepReadingPosition } from './scroll-anchor'
-import { createSession, type Failure, type ToolCall, type ViewState } from './session'
+import { createSession, type Failure, type ViewState } from './session'
 import './style.css'
-import { langOf, textOf, type Lang, type TextKey } from './text'
+import { langOf, textOf, type TextKey } from './text'
 import { errorTextOf, imageDataUrl } from './tool-result'
-import { toHttpUrl, urlOfCall } from './url'
+import { urlOfCall } from './url'
+import { createViewContext, type ViewContext } from './view-context'
 
 const INITIALIZE_TIMEOUT_MS = 10_000
-/** 全画面との切り替えで、ホストが大きさを決め終えるまでの時間。VS Code は途中で一度小さくする(実測で約 0.3 秒) */
-const SWITCHING_MS = 1000
-
 /** ホストに名乗る版。Devuntu の version にすると、画面が同じでもリリースのたびに HTML の版が変わるので固定にする */
 const APP_INFO = { name: 'devuntu', version: '1.0.0' }
-
-export type ViewContext = {
-  lang: Lang
-  timeZone?: string
-  theme?: 'light' | 'dark'
-  /** Devuntu のオリジン */
-  origin: string
-  text: (key: TextKey) => string
-  /** 今出しているものを取った呼び出し */
-  call?: ToolCall
-  /** 画面の中で別のチケット・ページを開けるか */
-  canCallTool: boolean
-  open: (call: ToolCall) => void
-  /** ホストに頼んでリンクを開き、開けたかを返す。頼めないホストでは undefined */
-  openLink?: (url: string) => Promise<boolean>
-  /** 利用者の発言としてチャットに渡す。渡せないホストでは undefined */
-  sendMessage?: (message: string) => Promise<SendResult>
-  /** ホストに頼んで開くリンク。頼めないホストや、開けなかったときは、文字の後に選んでコピーできる URL を出す */
-  link: (href: string, label: string, className?: string) => HTMLElement
-  /** `link` と同じだが、頼めないときは URL だけを出す(文字がリンク先を表さない「開く」など) */
-  urlLink: (href: string, label: string, className?: string) => HTMLElement
-  /** 別のチケット・ページを画面の中で開くボタン。ツールを呼べないホストでは、Devuntu を開く `link` にする */
-  callLink: (call: ToolCall, label: string, title?: string) => HTMLElement
-  /** 本文の画像。画面に入ったら `get_view_image` で読む */
-  image: (src: string, alt: string, template?: ImageTemplate) => HTMLElement
-}
 
 export type ViewDefinition<T> = {
   /** 帯に出す画面の種類。結果がまだ無いときは引数から決める */
@@ -74,10 +40,9 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
   const origin = document.documentElement.dataset.origin as string
   // 能力での宣言は非推奨だが、UI リソースの宣言(`mcp-apps.ts`)を読まないホストもありうるので両方で伝える
   const app = new App(APP_INFO, { availableDisplayModes: [...DISPLAY_MODES] }, { autoResize: true })
-  let hostContext: McpUiHostContext = {}
-  let switchingTimer: ReturnType<typeof setTimeout> | undefined
+  const host = createHostContext(root)
 
-  const currentLang = () => langOf(hostContext.locale ?? navigator.language)
+  const currentLang = () => langOf(host.current.locale ?? navigator.language)
 
   const canCallTool = () => Boolean(app.getHostCapabilities()?.serverTools)
 
@@ -111,79 +76,19 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
 
   const targetOf = ({ body }: ViewState<T>) => (body.kind === 'ready' ? imageTargetOf(body.data) : '')
 
-  const contextOf = (state: ViewState<T>): ViewContext => {
-    const lang = currentLang()
-    const text = (key: TextKey) => textOf(lang, key)
-
-    const openLink = app.getHostCapabilities()?.openLinks
-      ? // ホストは、開くのを断ったときも例外にせず isError で返すことがある
-        (url: string) =>
-          app.openLink({ url }).then(
-            ({ isError }) => !isError,
-            () => false,
-          )
-      : undefined
-
-    const sendMessage = app.getHostCapabilities()?.message?.text
-      ? (message: string) =>
-          sendResultOf(
-            app.sendMessage({ role: 'user', content: [{ type: 'text', text: message }] }),
-            (error) => error instanceof ProtocolError,
-          )
-      : undefined
-
-    const linkOr =
-      (plain: (url: string, label: string) => HTMLElement): ViewContext['link'] =>
-      (href, label, className) => {
-        const url = toHttpUrl(href, origin)
-        if (!url) {
-          return el('span', { class: className }, label)
-        }
-        if (!openLink) {
-          return plain(url, label)
-        }
-        const open = async () => {
-          if (!(await openLink(url))) {
-            element.replaceWith(plain(url, label))
-          }
-        }
-        const element = button({ class: className ?? 'link', title: url }, () => void open(), label)
-        return element
-      }
-    const plainUrl = (url: string) => el('span', { class: 'url' }, url)
-    const link = linkOr((url, label) => (label === url ? plainUrl(url) : el('span', {}, label, ' ', plainUrl(url))))
-    const open = (call: ToolCall) => void session.open(call)
-
-    return {
-      lang,
-      timeZone: hostContext.timeZone,
-      theme: hostContext.theme,
+  const contextOf = (state: ViewState<T>): ViewContext =>
+    createViewContext({
+      app,
+      lang: currentLang(),
+      timeZone: host.current.timeZone,
+      theme: host.current.theme,
       origin,
-      text,
       call: state.call,
       canCallTool: canCallTool(),
-      open,
-      openLink,
-      sendMessage,
-      link,
-      urlLink: linkOr(plainUrl),
-      callLink: (call, label, title) =>
-        canCallTool()
-          ? button({ class: 'link', title }, () => open(call), label)
-          : link(urlOfCall(origin, call), label),
-      image: (src, alt, template) =>
-        createImage({
-          src,
-          alt,
-          template,
-          origin,
-          target: targetOf(state),
-          store: canCallTool() ? images : undefined,
-          text,
-          link,
-        }),
-    }
-  }
+      open: (call) => void session.open(call),
+      images,
+      target: targetOf(state),
+    })
 
   const noticeText = (notice: Failure, { text }: ViewContext) =>
     notice.kind === 'failed' ? [text('failed'), notice.message].filter(Boolean).join('\n') : text(notice.kind)
@@ -233,14 +138,14 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
     (displayMode) => applyContext({ displayMode }),
   )
   const modeButton = button({ class: 'action' }, () => {
-    const mode = nextDisplayMode(hostContext)
+    const mode = nextDisplayMode(host.current)
     if (mode) {
       void modeRequests.send(mode)
     }
   })
 
   const updateModeButton = () => {
-    const mode = nextDisplayMode(hostContext)
+    const mode = nextDisplayMode(host.current)
     modeButton.hidden = !mode
     const label = textOf(currentLang(), mode === 'inline' ? 'exit_fullscreen' : 'fullscreen')
     modeButton.ariaLabel = label
@@ -346,35 +251,7 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
   }
 
   const applyContext = (context: McpUiHostContext) => {
-    hostContext = { ...hostContext, ...context }
-    if (context.theme) {
-      applyDocumentTheme(context.theme)
-    }
-    if (context.styles?.variables) {
-      applyHostStyleVariables(context.styles.variables)
-    }
-    if (context.styles?.css?.fonts) {
-      applyHostFonts(context.styles.css.fonts)
-    }
-    const isFullscreen = hostContext.displayMode === 'fullscreen'
-    const { dataset } = document.documentElement
-    const displayMode = hostContext.displayMode ?? 'inline'
-    if (dataset.displayMode && dataset.displayMode !== displayMode) {
-      dataset.switching = ''
-      clearTimeout(switchingTimer)
-      switchingTimer = setTimeout(() => delete dataset.switching, SWITCHING_MS)
-    }
-    dataset.displayMode = displayMode
-    // インラインでも値を渡すホスト(Claude)があるが、そこではホストの枠の中に収まっている
-    const insets = isFullscreen ? hostContext.safeAreaInsets : undefined
-    document.body.style.padding = insets
-      ? [insets.top, insets.right, insets.bottom, insets.left].map((inset) => `${inset}px`).join(' ')
-      : ''
-    // 全画面では画面の高さいっぱいに広げる(`style.css`)。切り替えたときに大きさを送り直さないホストでは、インラインの上限が残っている
-    const size = isFullscreen ? undefined : hostContext.containerDimensions
-    const maxHeight = size && ('height' in size ? size.height : size.maxHeight)
-    root.style.maxHeight = maxHeight ? `${maxHeight}px` : ''
-    root.style.setProperty('--view-max-height', maxHeight ? `${maxHeight}px` : null)
+    host.apply(context)
     updateModeButton()
   }
 
@@ -382,14 +259,14 @@ export const startView = async <T extends ImageTarget>(view: ViewDefinition<T>):
   app.addEventListener('toolresult', (result) => void session.receiveResult(result))
   app.addEventListener('toolcancelled', () => session.receiveCancel())
   app.addEventListener('hostcontextchanged', (context) => {
-    const { locale, timeZone, theme } = hostContext
+    const { locale, timeZone, theme } = host.current
     if (context.displayMode !== undefined) {
       modeRequests.invalidate()
     }
     applyContext(context)
     // 大きさだけの変化で描き直すと、画面の高さの通知とホストの応答が繰り返されうる。
     // 表示モードの変化は `applyContext` が反映する。要素を作り直さないので、開閉やフォーカスも変わらない
-    if (hostContext.locale !== locale || hostContext.timeZone !== timeZone || hostContext.theme !== theme) {
+    if (host.current.locale !== locale || host.current.timeZone !== timeZone || host.current.theme !== theme) {
       draw(session.state)
     }
   })

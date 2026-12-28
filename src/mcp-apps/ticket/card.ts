@@ -4,7 +4,7 @@ import { ticketLinkLabel } from '@/lib/git/git'
 import { button, el } from '../common/dom'
 import { formatDateTime } from '../common/format'
 import { urlOfCall } from '../common/url'
-import type { ViewContext } from '../common/view'
+import type { ViewContext } from '../common/view-context'
 import { createAsk } from './ask-view'
 import { chip } from './chip'
 import {
