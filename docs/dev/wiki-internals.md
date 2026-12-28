@@ -97,6 +97,13 @@ MCP のツールは [mcp-tools.md](mcp-tools.md) を参照。
   通常のページではチャンクも CSS も読み込まない。表示・印刷・HTML出力に `readFile` を明示して常に `undefined` を返し、ワイヤーフレームや出典台帳の別ファイルを取得させない。`baseUrl` も渡さない。
   mermaid の設定はグローバルなので、Devuntu の mermaid 表示(`mermaid-diagram.tsx`)と設計書のビューアは描画のたびに `initialize` し直している。
   ページを素早く行き来して両方の描画が重なると、どちらかの図に相手の設定(テーマ・フォント)が当たることがある
+- MCP の `get_wiki_page` / `save_wiki_page` は、embed の `checkDesignDoc`(`markdown-design-doc-viewer-embed/check`)で本文を検査し、画面と同じ警告を結果に含める(`src/lib/wiki/wiki-design-doc-check.ts`。返す形は [mcp-tools.md](mcp-tools.md#wiki))
+  - 画面と違い、ワイヤーフレームの部品・出典台帳の別ファイルに関する警告は出ない(ファイルを読まないため)。mermaid の構文エラーも検出しない
+  - 検査は同期の処理で、ふつうの本文なら上限の 10 万文字でも 0.2 秒ほどで終わるが、閉じないタグが大量に続くような特殊な本文では数秒かかる。
+    サーバー全体を止めないよう、検査のたびにワーカースレッドを起動し、2 秒とヒープ 256 MB で打ち切る。同時に動かすのは 4 つまでで、超えた分は空くのを 2 秒まで待つ。DB のロックを持ち続けないよう、トランザクションの外で行う
+  - ワーカーは `node_modules/markdown-design-doc-viewer-embed/check.js` を実行時に読む。standalone には `next.config.ts` の `outputFileTracingIncludes` で含め、無ければ `scripts/patch-standalone.mjs` がビルドを失敗させる
+  - 保存では、トランザクションの中で決まった本文と種類(`edits` の適用後の本文、自動で入れた front matter など)を `createWikiPage` / `saveWikiPage` が `saved` で返し、それを検査する。読み直すと、他の人の更新が混ざりうるため
+  - 検査できなかったとき(例外・時間切れ)は、ログに残して `warningsUnavailable: true` を返す。読み取りと保存は成功する
 - スペースの区分(`WikiSpaceType`)が `design_doc` のスペース(設計書スペース)には設計書だけを置く
   - 判定は `isWikiPageTypeAllowed`(`src/lib/wiki/wiki-rule.ts`)。ページの作成・種類の変更・版の復元で弾く(`WIKI_PAGE_TYPE_NOT_ALLOWED`)。種類を省いた作成は区分の既定(`defaultWikiPageType`)にする
   - スペースのトップの設計書一覧(`wiki/[key]/design-doc-index.tsx`)は、`getWikiDesignDocIndex`(`src/lib/wiki/wiki-design-doc-index.ts`)が返す設計書の front matter(本文は返さない。DB からも本文は先頭だけを読み、判定は `frontMatterBlock` で行う。先頭に収まらない長い front matter の行だけ本文全体を読み直す)を、embed の `DesignDocList`(`markdown-design-doc-viewer-embed/react`)に渡して描く。

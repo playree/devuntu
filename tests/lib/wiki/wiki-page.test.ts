@@ -140,7 +140,13 @@ beforeEach(() => {
 
 describe('createWikiPage', () => {
   it('番号を採番して末尾に作り、created の版を残す', async () => {
-    const result = await createWikiPage(actor, MCP, SPACE_ID, { title: ' 新規 ', parentId: 'a' }, { ticketId: 't1' })
+    const { written: result } = await createWikiPage(
+      actor,
+      MCP,
+      SPACE_ID,
+      { title: ' 新規 ', parentId: 'a' },
+      { ticketId: 't1' },
+    )
 
     expect(result).toMatchObject({ result: 'created', id: 'new', ref: 'DOCS/11', number: 11 })
     expect(assertWikiSpaceAccess).toHaveBeenCalledWith(actor, SPACE_ID, 'write', expect.anything())
@@ -186,7 +192,8 @@ describe('createWikiPage', () => {
 
   it('設計書スペースでは、種類を省略すると設計書で作り、本文が空なら最小の front matter を入れる(画面・MCP 共通)', async () => {
     vi.mocked(assertWikiSpaceAccess).mockResolvedValue({ spaceId: SPACE_ID, key: 'SPEC', type: 'design_doc' } as never)
-    await createWikiPage(actor, MCP, SPACE_ID, { title: '設計書' })
+    const { saved } = await createWikiPage(actor, MCP, SPACE_ID, { title: '設計書' })
+    expect(saved).toEqual({ type: 'design_doc', content: '---\ntype: design_doc\ntitle: "設計書"\n---\n\n' })
     expect(vi.mocked(prisma.wikiPage.create).mock.calls[0][0].data).toMatchObject({
       type: 'design_doc',
       content: '---\ntype: design_doc\ntitle: "設計書"\n---\n\n',
@@ -517,6 +524,25 @@ describe('updateWikiPage', () => {
 })
 
 describe('saveWikiPage', () => {
+  it('saved は実際に保存した種類と本文(関数で渡した本文・種類の変更で入れた front matter を含む)', async () => {
+    const edited = await saveWikiPage(actor, MCP, 'b', { patch: { content: (current) => `${current}\n追記` } })
+    expect(edited.saved).toEqual({ type: 'page', content: 'content-b\n追記' })
+
+    const converted = await saveWikiPage(actor, MCP, 'b', { patch: { type: 'design_doc' } })
+    expect(converted.saved).toEqual({
+      type: 'design_doc',
+      content: '---\ntype: design_doc\ntitle: "title-b"\n---\n\ncontent-b',
+    })
+  })
+
+  it('変わらなかった更新の saved は今の内容、移動だけなら無い', async () => {
+    const same = await saveWikiPage(actor, MCP, 'b', { patch: { content: 'content-b' } })
+    expect(same.written.result).toBe('unchanged')
+    expect(same.saved).toEqual({ type: 'page', content: 'content-b' })
+
+    expect((await saveWikiPage(actor, MCP, 'd', { move: { parentId: null } })).saved).toBeUndefined()
+  })
+
   it('内容の更新と移動を 1 つのトランザクションで行い、スペースは構造のロックで取る', async () => {
     const result = await saveWikiPage(
       actor,

@@ -12,15 +12,14 @@ const FRONT_MATTER_CLOSE = /^(?:---|\.\.\.)[ \t]*$/
  */
 const DESIGN_DOC_TYPE = /^(["']?)type\1[ \t]*:[ \t]+(["']?)design_doc\2[ \t]*(?:#.*)?$/
 
-/** 先頭の front matter(YAML)の行。閉じていなければ front matter とみなさず null。BOM と CRLF は無視する */
+/** 先頭の front matter(YAML)の行。閉じていなければ front matter とみなさず null。先頭の BOM は無視する */
 export const frontMatterLines = (content: string): string[] | null => {
-  const lines = content.replace(/^\uFEFF/, '').split('\n')
-  if (!FRONT_MATTER_OPEN.test(lines[0].replace(/\r$/, ''))) {
+  const lines = content.replace(/^\uFEFF/, '').split(/\r\n?|\n/)
+  if (!FRONT_MATTER_OPEN.test(lines[0])) {
     return null
   }
   const body: string[] = []
-  for (const raw of lines.slice(1)) {
-    const line = raw.replace(/\r$/, '')
+  for (const line of lines.slice(1)) {
     if (FRONT_MATTER_CLOSE.test(line)) {
       return body
     }
@@ -37,12 +36,7 @@ export const frontMatterBlock = (content: string): string | null => {
 
 /** 本文の1行目が front matter の開始の区切りか(閉じの区切りまでは見ない) */
 export const startsWithFrontMatter = (content: string): boolean =>
-  FRONT_MATTER_OPEN.test(
-    content
-      .replace(/^\uFEFF/, '')
-      .split('\n', 1)[0]
-      .replace(/\r$/, ''),
-  )
+  FRONT_MATTER_OPEN.test(content.replace(/^\uFEFF/, '').split(/\r\n?|\n/, 1)[0])
 
 /** 本文が front matter を持つか */
 export const hasFrontMatter = (content: string): boolean => frontMatterLines(content) !== null

@@ -19,6 +19,10 @@
  *
  * 画面の HTML(`src/generated/mcp-apps/`、next.config.ts の `outputFileTracingIncludes`)は実行時に読むので残す。
  * 無くてもサーバーは画面無しで動いてしまい漏れに気づけないため、揃っていなければビルドを失敗にする。
+ *
+ * ## 設計書を検査するコードが含まれているか確かめる
+ *
+ * `src/lib/wiki/wiki-design-doc-check.ts` のワーカーが実行時に読む。これも、無くても警告が返らないだけで漏れに気づけない。
  */
 import { cp, readdir, rm, stat } from 'node:fs/promises'
 import { createRequire } from 'node:module'
@@ -64,6 +68,15 @@ const files = await readdir(esmDest)
 console.log(
   `[patch-standalone] @swc/helpers/esm を ${files.length} ファイルコピーした: ${path.relative(projectRoot, esmDest)}`,
 )
+
+const checkFiles = ['check.js', 'package.json'].map((name) =>
+  path.join('node_modules', 'markdown-design-doc-viewer-embed', name),
+)
+for (const file of checkFiles) {
+  if (!(await exists(path.join(standaloneDir, file)))) {
+    throw new Error(`設計書を検査するコードが standalone に無い: ${file}`)
+  }
+}
 
 const appsPath = path.join('src', 'generated', 'mcp-apps')
 const appsDest = path.join(standaloneDir, appsPath)

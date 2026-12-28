@@ -70,10 +70,11 @@ export const createWikiPage = safeAuthAction
   .inputSchema(scCreateWikiPage)
   .action(async ({ ctx: { user }, parsedInput: { spaceId, parentId, title, type, templateId } }) => {
     const template = templateId ? await renderWikiTemplate(user, spaceId, { id: templateId }) : null
-    return await createWikiPageCore(user, WEB, spaceId, {
+    const { written } = await createWikiPageCore(user, WEB, spaceId, {
       ...applyWikiTemplateToPage(template ? { title } : { title, type }, template),
       parentId,
     })
+    return written
   })
 
 /** ページ作成で選べるテンプレート(本文なし)。editor 以上かつ未アーカイブ。`id` はスペース ID */

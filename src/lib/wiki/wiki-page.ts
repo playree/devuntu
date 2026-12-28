@@ -44,6 +44,7 @@ import {
   snapshotOf,
   type ExpectOpts,
   type MessageOpts,
+  type WikiPageBody,
   type WikiPageWriteResult,
   type WriteOpts,
 } from './wiki-page-write'
@@ -177,26 +178,32 @@ export const createWikiPageInTx = async (
   return { result: 'created', ...created, ref: wikiPageRef({ key: access.key, number }) }
 }
 
+export type WikiPageCreateResult = {
+  written: WikiPageWriteResult
+  /** 保存した種類と本文(省いた種類や空の設計書の front matter は、ロックを取った後に決まる) */
+  saved: WikiPageBody
+}
+
 export const createWikiPage = async (
   actor: Actor,
   writer: WikiWriter,
   spaceId: string,
   input: CreateWikiPageInput,
   opts: WriteOpts & MessageOpts = {},
-): Promise<WikiPageWriteResult> => {
+): Promise<WikiPageCreateResult> => {
   // ロックを取る前に弾けるものは先に弾く
   assertTitle(input.title.trim())
   const rawContent = input.content ?? ''
   assertContent(rawContent)
   const message = normalizeMessage(opts.message)
 
-  const page = await prisma.$transaction(async (tx) => {
+  const outcome = await prisma.$transaction(async (tx) => {
     await lockWikiSpace(tx, spaceId)
     const access = await assertWikiSpaceAccess(actor, spaceId, 'write', tx)
     const type = input.type ?? defaultWikiPageType(access.type)
     // 新規作成で本文が空の設計書にはビューア用の front matter を入れる
     const content = type === 'design_doc' && rawContent === '' ? designDocFrontMatter(input.title) : rawContent
-    return createWikiPageInTx(
+    const written = await createWikiPageInTx(
       tx,
       actor,
       writer,
@@ -204,10 +211,11 @@ export const createWikiPage = async (
       { ...input, type, content },
       { ticketId: opts.ticketId, message },
     )
+    return { written, saved: { type, content } }
   })
 
-  logger.info({ userId: actor.id, spaceId, id: page.id, via: writer.via }, 'wiki page created')
-  return page
+  logger.info({ userId: actor.id, spaceId, id: outcome.written.id, via: writer.via }, 'wiki page created')
+  return outcome
 }
 
 /** スペース内の番号でページを引く(削除済みは除く。権限は見ない。呼び出し側で assertWikiSpaceAccess を通すこと)。無ければ null */
@@ -239,7 +247,7 @@ const updateWikiPageInTx = async (
   pageId: string,
   patch: WikiPagePatch,
   opts: WriteOpts & { expected: number | null; message: string | null },
-): Promise<WikiPageWriteResult> => {
+): Promise<{ written: WikiPageWriteResult; saved: WikiPageBody }> => {
   const { spaceId } = access
   await lockWikiPages(tx, [pageId])
   const existing = await tx.wikiPage.findUnique({
@@ -273,10 +281,14 @@ const updateWikiPageInTx = async (
   if (next.type !== before.type) {
     assertPageTypeAllowed(access, next.type)
   }
+  const saved: WikiPageBody = { type: next.type, content: next.content }
   const ref = wikiPageRef({ key: access.key, number: existing.number })
   const nextTagIds = next.tags.map(({ id }) => id)
   if (!isWikiPageChanged({ ...before, tagIds: currentTagIds }, { ...next, tagIds: nextTagIds })) {
-    return { result: 'unchanged', id: pageId, ref, number: existing.number, updatedAt: existing.updatedAt }
+    return {
+      written: { result: 'unchanged', id: pageId, ref, number: existing.number, updatedAt: existing.updatedAt },
+      saved,
+    }
   }
 
   const ticketId = await resolveRevisionTicketId(tx, actor, opts.ticketId)
@@ -304,7 +316,10 @@ const updateWikiPageInTx = async (
     ticketId,
     message: opts.message,
   })
-  return { result: 'updated', id: pageId, ref, number: existing.number, updatedAt: updated.updatedAt }
+  return {
+    written: { result: 'updated', id: pageId, ref, number: existing.number, updatedAt: updated.updatedAt },
+    saved,
+  }
 }
 
 export type WikiPageSaveResult = {
@@ -312,6 +327,8 @@ export type WikiPageSaveResult = {
   written: WikiPageWriteResult
   /** 実際に変えたもの。空なら何も変わっていない */
   changes: ('updated' | 'moved')[]
+  /** 更新した後の種類と本文(変わらなかったときも今のもの)。移動だけなら無い */
+  saved?: WikiPageBody
 }
 
 /**
@@ -335,13 +352,14 @@ export const saveWikiPage = async (
       await shareLockWikiSpace(tx, spaceId)
     }
     const access = await assertWikiSpaceAccess(actor, spaceId, 'write', tx)
-    const updated =
+    const update =
       change.patch &&
       (await updateWikiPageInTx(tx, actor, writer, access, pageId, change.patch, {
         expected,
         ticketId: opts.ticketId,
         message,
       }))
+    const updated = update?.written
     const moved =
       change.move &&
       (await moveWikiPageInTx(tx, actor, writer, access, pageId, change.move, {
@@ -355,7 +373,7 @@ export const saveWikiPage = async (
       throw errInvalidOperation()
     }
     const changes = [updated?.result, moved?.result].filter((result) => result === 'updated' || result === 'moved')
-    return { written, changes }
+    return { written, changes, saved: update?.saved }
   })
 
   if (outcome.changes.includes('updated')) {
