@@ -76,6 +76,10 @@ const writeResult = (result: 'created' | 'updated' | 'moved' | 'unchanged', upda
   updatedAt,
 })
 
+/** 7 行目に枠図の罫線のずれがある設計書 */
+const BROKEN_DOC = '---\ntype: design_doc\n---\n## 図\n```\n┌────┐\n│ a   │\n└────┘\n```\n'
+const BOX_WARNING = expect.stringContaining('right border')
+
 const errorOf = async (promise: Promise<unknown>) => {
   try {
     await promise
@@ -103,10 +107,14 @@ beforeEach(() => {
   vi.mocked(resolveWikiTagIdsByName).mockResolvedValue(['tag-1'])
   vi.mocked(resolveTicketId).mockResolvedValue('ticket-1')
   vi.mocked(resolveDelegateForWrite).mockResolvedValue(null)
-  vi.mocked(createWikiPage).mockResolvedValue(writeResult('created'))
+  vi.mocked(createWikiPage).mockImplementation(async (_actor, _writer, _spaceId, { type, content }) => ({
+    written: writeResult('created'),
+    saved: { type: type ?? 'page', content: content ?? '' },
+  }))
   vi.mocked(saveWikiPage).mockImplementation(async (_actor, _writer, _pageId, change) => ({
     written: change.move ? writeResult('moved', MOVED_AT) : writeResult('updated'),
     changes: [...(change.patch ? ['updated' as const] : []), ...(change.move ? ['moved' as const] : [])],
+    saved: change.patch && { type: 'design_doc', content: BROKEN_DOC },
   }))
   vi.mocked(deleteWikiPage).mockImplementation(async (_actor, _writer, _pageId, opts) => {
     await opts?.resolveDelegate?.(prisma)
@@ -269,6 +277,14 @@ describe('saveWikiPageForMcp: 作成', () => {
     expect(vi.mocked(createWikiPage).mock.calls[0][3].type).toBeUndefined()
   })
 
+  it('設計書に警告があれば、行番号(1 始まり)と内容を結果に含める。通常のページには付けない', async () => {
+    const input = { space: 'DOCS', title: '設計書', content: BROKEN_DOC }
+    const result = await saveWikiPageForMcp(human, input)
+    expect(result).toMatchObject({ result: 'created', warnings: [{ line: 7, message: BOX_WARNING }] })
+
+    expect(await saveWikiPageForMcp(human, { ...input, type: 'page' })).not.toHaveProperty('warnings')
+  })
+
   it('space か title が無ければエラー', async () => {
     expect((await errorOf(saveWikiPageForMcp(human, { title: 't' }))).errorType).toBe(VALIDATION_ERROR)
     expect((await errorOf(saveWikiPageForMcp(human, { space: 'DOCS' }))).errorType).toBe(VALIDATION_ERROR)
@@ -410,6 +426,21 @@ describe('saveWikiPageForMcp: 更新', () => {
     const error = await errorOf(saveWikiPageForMcp(human, { ref: 'DOCS/12', title: '改名', parent: 'DOCS/3' }))
     expect(error.errorType).toBe(WIKI_PAGE_TOO_DEEP)
     expect(error.message).toBe('too deep')
+  })
+
+  it.each([
+    ['content', { content: BROKEN_DOC }],
+    ['edits', { edits: [{ oldText: 'a', newText: 'b' }] }],
+    ['type', { type: 'design_doc' as const }],
+  ])('%s を渡した更新では、保存した設計書の警告を返す', async (_, change) => {
+    const result = await saveWikiPageForMcp(human, { ref: 'DOCS/12', ...change })
+    expect(result).toMatchObject({ result: 'updated', warnings: [{ line: 7, message: BOX_WARNING }] })
+  })
+
+  it('タイトル・タグ・移動だけの保存では警告を返さない', async () => {
+    for (const change of [{ title: '改名' }, { tags: ['設計'] }, { position: 1 }]) {
+      expect(await saveWikiPageForMcp(human, { ref: 'DOCS/12', ...change })).not.toHaveProperty('warnings')
+    }
   })
 
   it('何も変わらなければ unchanged', async () => {
@@ -558,6 +589,25 @@ describe('getWikiPageForMcp', () => {
 
     expect(error.errorType).toBe(VALIDATION_ERROR)
     expect(error.message).toContain('# 概要 | ## 手順 | ## 運用')
+  })
+
+  it('設計書の警告を、返した content の行番号で返す。節を指定するとその節の分だけにする', async () => {
+    const content = `${BROKEN_DOC}\n## 運用\n運用の本文`
+    const detail = pageDetail() as unknown as { page: Record<string, unknown> }
+    vi.mocked(getWikiPage).mockResolvedValue({
+      ...detail,
+      page: { ...detail.page, type: 'design_doc', content },
+    } as never)
+
+    for (const [section, line] of [
+      [undefined, 7],
+      ['図', 4],
+    ] as const) {
+      const result = await getWikiPageForMcp(human, { ref: 'DOCS/12', section })
+      expect(result.warnings).toEqual([{ line, message: BOX_WARNING }])
+      expect(result.content.split('\n')[line - 1]).toBe('│ a   │')
+    }
+    expect(await getWikiPageForMcp(human, { ref: 'DOCS/12', section: '運用' })).not.toHaveProperty('warnings')
   })
 
   describe('先頭の front matter', () => {

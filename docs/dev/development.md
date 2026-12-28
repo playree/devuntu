@@ -299,6 +299,7 @@ pnpm build
 
 - `@swc/helpers`の`esm/`を補完する。Turbopack のファイルトレースが`cjs/`しか同梱しないのに対し、Node は`module-sync`条件で`esm/`を解決するため、補完しないと`node server.js`が`MODULE_NOT_FOUND`で起動しない
 - `.next/standalone/src`を、`src/generated/mcp-apps`だけ残して削除する。`src/lib/command/command-catalog.ts`の環境変数由来のパスを使う fs 呼び出しをトレースが解決できず、実行時に不要な`src/lib/command`の .ts を同梱してしまうため(instrumentation のトレースには`outputFileTracingExcludes`が効かない)
+- 設計書を検査するコード(`markdown-design-doc-viewer-embed`の`check.js`)が含まれているか確かめ、無ければビルドを失敗させる。ワーカーが実行時に読むので、`next.config.ts`の`outputFileTracingIncludes`で含めている([仕組み](wiki-internals.md#設計書))
 
 standalone ビルドでは `web-push` がサーバーチャンクへバンドルされ、`node_modules` に実体が残らない。そのため
 イメージ内では `require('web-push')` が `MODULE_NOT_FOUND` になり、`generateVAPIDKeys()` を使えない

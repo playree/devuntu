@@ -67,7 +67,7 @@ describe('listMarkdownHeadings', () => {
 
     it('section にも front matter の中の行は一致しない', () => {
       expect(extractMarkdownSection(DESIGN_DOC, '版管理メモ', skip)).toBeNull()
-      expect(extractMarkdownSection(DESIGN_DOC, '概要', skip)).toBe('## 概要\n本文')
+      expect(extractMarkdownSection(DESIGN_DOC, '概要', skip)?.content).toBe('## 概要\n本文')
     })
 
     it('BOM と CRLF の front matter も飛ばす', () => {
@@ -89,17 +89,23 @@ describe('listMarkdownHeadings', () => {
 
 describe('extractMarkdownSection', () => {
   it('見出しから、同じか浅い次の見出しの手前までを子見出しごと返す', () => {
-    expect(extractMarkdownSection(DOC, '設計')).toBe(
+    expect(extractMarkdownSection(DOC, '設計')?.content).toBe(
       ['## 設計', '設計の本文', '### API', 'API の本文', '```sh', '# コメントは見出しではない', '```'].join('\n'),
     )
   })
 
+  it('見出しの行の、本文全体での行番号(0 始まり)も返す', () => {
+    const line = extractMarkdownSection(DOC, '運用')?.line ?? -1
+    expect(DOC.split('\n')[line]).toBe('## 運用 ##')
+    expect(extractMarkdownSection('---\na: 1\n---\n## 概要', '概要', { skipFrontMatter: true })?.line).toBe(3)
+  })
+
   it('最後の節は末尾まで返し、末尾の空行は落とす', () => {
-    expect(extractMarkdownSection(DOC, '運用')).toBe('## 運用 ##\n運用の本文')
+    expect(extractMarkdownSection(DOC, '運用')?.content).toBe('## 運用 ##\n運用の本文')
   })
 
   it('先頭の # や前後の空白、大文字小文字の違いは無視して探す', () => {
-    expect(extractMarkdownSection('## Setup Guide\nbody', '  ## setup guide ')).toBe('## Setup Guide\nbody')
+    expect(extractMarkdownSection('## Setup Guide\nbody', '  ## setup guide ')?.content).toBe('## Setup Guide\nbody')
   })
 
   it('見つからなければ null', () => {
@@ -145,7 +151,7 @@ describe('applyTextEdits', () => {
 
 describe('境界のケース', () => {
   it('CRLF の本文でも見出しを拾う', () => {
-    expect(extractMarkdownSection('## Setup\r\nbody\r\n## Next\r\n', 'setup')).toBe('## Setup\r\nbody')
+    expect(extractMarkdownSection('## Setup\r\nbody\r\n## Next\r\n', 'setup')?.content).toBe('## Setup\r\nbody')
   })
 
   it('info string を持つ行はフェンスを閉じない', () => {

@@ -43,8 +43,13 @@ const allowedOrigins = process.env.DEV_ALLOWED_ORIGINS?.split(',')
 const nextConfig: NextConfig = {
   /* config options here */
   output: 'standalone',
-  // MCP Apps の画面の HTML は実行時にファイルとして読むので、追跡に任せず明示する
-  outputFileTracingIncludes: { '/api/mcp': ['./src/generated/mcp-apps/*.html'] },
+  // MCP Apps の画面の HTML と、設計書を検査するワーカーのコードは実行時にファイルとして読むので、追跡に任せず明示する
+  outputFileTracingIncludes: {
+    '/api/mcp': [
+      './src/generated/mcp-apps/*.html',
+      './node_modules/markdown-design-doc-viewer-embed/{check.js,package.json}',
+    ],
+  },
   headers: async () => [
     { source: '/:path*', headers: securityHeaders },
     /**

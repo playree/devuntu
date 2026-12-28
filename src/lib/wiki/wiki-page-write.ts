@@ -122,6 +122,9 @@ export type WikiPageWriteResult = {
   updatedAt: Date
 }
 
+/** 書き込んだ後のページの種類と本文 */
+export type WikiPageBody = { type: WikiPageType; content: string }
+
 export type WriteOpts = { ticketId?: string | null }
 /** 本文を書く操作(作成・更新)の版に付けるコミットメッセージ(任意) */
 export type MessageOpts = { message?: string | null }
