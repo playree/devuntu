@@ -57,6 +57,19 @@ describe('designDocWarnings', () => {
     expect(section?.content.split('\n')[3]).toBe(BROKEN_LINE)
   })
 
+  it.each([2, 4])('節の前に単独の CR が %i 個あっても警告の行がずれたり節から外れたりしない', async (count) => {
+    const page = doc(`前書き${'\r'.repeat(count)}本文\n## 図\n${box()}`)
+    const section = extractMarkdownSection(page.content, '図')
+    expect(await designDocWarnings(page, section)).toEqual({ warnings: [{ line: 4, message: expect.any(String) }] })
+  })
+
+  it('節の中の CRLF・CR・LF をそれぞれ1行と数える', async () => {
+    const page = doc(`## 図\r\n前書き\n${box().replaceAll('\n', '\r')}## 次\n${box()}`)
+    const section = extractMarkdownSection(page.content, '図')
+    expect(section).not.toBeNull()
+    expect(await designDocWarnings(page, section)).toEqual({ warnings: [{ line: 5, message: expect.any(String) }] })
+  })
+
   it('ワーカーを起動できなければ、ログに残して warningsUnavailable を返す', async () => {
     vi.mocked(Worker).mockImplementationOnce(function () {
       throw new Error('broken')

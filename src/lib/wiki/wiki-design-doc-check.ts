@@ -124,7 +124,7 @@ export const designDocWarnings = async (
     return {}
   }
   const start = section?.line ?? 0
-  const end = section ? start + section.content.split('\n').length : Infinity
+  const end = section ? start + section.content.split(/\r\n?|\n/).length : Infinity
   try {
     const warnings = (await checkInWorker(content))
       .filter(({ severity, line }) => severity === 'warning' && line >= start && line < end)

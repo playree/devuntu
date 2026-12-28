@@ -154,6 +154,12 @@ describe('境界のケース', () => {
     expect(extractMarkdownSection('## Setup\r\nbody\r\n## Next\r\n', 'setup')?.content).toBe('## Setup\r\nbody')
   })
 
+  it('単独の CR でも front matter 内の見出しを除外し、節の改行はそのまま返す', () => {
+    const body = '## 図\r前書き\r\n本文\n末尾'
+    const content = `---\rtype: design_doc\r## 図\r---\r${body}\r## 次`
+    expect(extractMarkdownSection(content, '図', { skipFrontMatter: true })).toEqual({ line: 4, content: body })
+  })
+
   it('info string を持つ行はフェンスを閉じない', () => {
     expect(listMarkdownHeadings('````\n```js\n# 中\n````\n# 外').map(({ text }) => text)).toEqual(['外'])
   })
