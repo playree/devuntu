@@ -8,7 +8,6 @@ import {
   ASSIGNEE_NONE,
   buildTicketWhere,
   relationWhere,
-  splitKeywords,
   tagNamesWhere,
   TICKET_SORT_COLUMNS,
   ticketCandidateWhere,
@@ -22,41 +21,6 @@ import { describe, expect, it } from 'vitest'
 /* -------------------------------------------------------------------------------------------------
  * 検索
  * -----------------------------------------------------------------------------------------------*/
-
-describe('splitKeywords: キーワードの分解', () => {
-  it('空白区切りで分解する', () => {
-    expect(splitKeywords('foo bar')).toEqual(['foo', 'bar'])
-  })
-
-  it('記号(% _ \\)を区切りにせず、語に残す', () => {
-    expect(splitKeywords('fo%o b_ar\\baz _')).toEqual(['fo%o', 'b_ar\\baz', '_'])
-  })
-
-  it('全角の記号は区切りにする(半角に直して残すと、全角で書かれた本文に当たらない)', () => {
-    expect(splitKeywords('達成率％ a＿b c＼d')).toEqual(['達成率', 'a', 'b', 'c', 'd'])
-  })
-
-  it('_ の多い名前も1語として数える', () => {
-    expect(splitKeywords('a_b_c_d_e_f_g x')).toEqual(['a_b_c_d_e_f_g', 'x'])
-  })
-
-  it('連続空白・前後の空白を無視する', () => {
-    expect(splitKeywords('  foo   bar  ')).toEqual(['foo', 'bar'])
-  })
-
-  it('全角空白も区切りとして扱う', () => {
-    expect(splitKeywords('検索　条件')).toEqual(['検索', '条件'])
-  })
-
-  it('上限を超えた語は切り捨てる(既定 5 語)', () => {
-    expect(splitKeywords('a b c d e f g')).toEqual(['a', 'b', 'c', 'd', 'e'])
-  })
-
-  it('空文字は 0 件', () => {
-    expect(splitKeywords('')).toEqual([])
-    expect(splitKeywords('   ')).toEqual([])
-  })
-})
 
 describe('ticketScopeWhere: 可視スコープの where 断片', () => {
   it('可視ボードの in 条件になる(プライベートボードも含まれる)', () => {

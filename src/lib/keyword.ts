@@ -1,3 +1,21 @@
+/** キーワード検索の語の分解と、語を含む条件(チケット・Wiki・ボードノートで共通) */
+
+/** AND で結合するキーワードの上限 */
+const MAX_KEYWORDS = 5
+
+/**
+ * キーワードを AND 結合する語に分解する。
+ * `%` `_` `\` も語に残るので、LIKE / ILIKE になる条件には `escapeLike` を通して渡す。
+ * 全角の記号は区切りにする。半角にして残すと、本文に全角で書かれたものに当たらなくなるため
+ */
+export const splitKeywords = (raw: string, max: number = MAX_KEYWORDS): string[] =>
+  raw
+    .replace(/[％＿＼]/g, ' ')
+    .normalize('NFKC')
+    .split(/\s+/)
+    .filter((word) => word.length > 0)
+    .slice(0, max)
+
 /**
  * LIKE / ILIKE のパターンに埋め込む語をエスケープし、`%` `_` `\` を文字どおりに一致させる。
  * Prisma の `contains` / `startsWith` / `endsWith` と、`mode: 'insensitive'` の `equals`(ILIKE になる)も
@@ -30,3 +48,10 @@ export const markdownSpellings = (word: string): string[] => {
   }
   return spellings
 }
+
+/** 語を文字どおりに含む(大文字小文字を問わない) */
+export const containsWord = (word: string) => ({ contains: escapeLike(word), mode: 'insensitive' as const })
+
+/** 本文(Markdown)が語を含む条件。いずれかを満たせばよい */
+export const contentContainsWord = (word: string) =>
+  markdownSpellings(word).map((spelling) => ({ content: containsWord(spelling) }))

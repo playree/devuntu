@@ -10,7 +10,7 @@ import { el } from '../common/dom'
 import type { ImageTemplate } from '../common/image'
 import { keepReadingPosition } from '../common/scroll-anchor'
 import { toHttpUrl, urlOfCall } from '../common/url'
-import type { ViewContext } from '../common/view'
+import type { ViewContext } from '../common/view-context'
 import { placeholderOf, placeholderSrcOf, wikiLinkOf, type WikiPage } from './data'
 import { toViewerMarkdown } from './markdown'
 

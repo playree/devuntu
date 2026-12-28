@@ -2,7 +2,7 @@
 
 import { el } from '../common/dom'
 import { formatDateTime } from '../common/format'
-import type { ViewContext } from '../common/view'
+import type { ViewContext } from '../common/view-context'
 import { chip } from './chip'
 import { boardLabel, hasMultipleBoards, isLimitReached, type Ticket } from './data'
 

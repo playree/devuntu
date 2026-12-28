@@ -2,7 +2,7 @@
 
 import { askTextOf, type Ask } from '../common/ai-message'
 import { button, el } from '../common/dom'
-import type { ViewContext } from '../common/view'
+import type { ViewContext } from '../common/view-context'
 import { askOptionsOf, createAsks } from './ask'
 import { chipOf } from './chip'
 import type { Ticket } from './data'

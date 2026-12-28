@@ -2,7 +2,7 @@
 
 import { button, el } from '../common/dom'
 import { urlOfCall } from '../common/url'
-import type { ViewContext } from '../common/view'
+import type { ViewContext } from '../common/view-context'
 import { chip } from '../ticket/chip'
 import { agentStateOf, type Ticket } from '../ticket/data'
 import { dateField } from '../ticket/fields'

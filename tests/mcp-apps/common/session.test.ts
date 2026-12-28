@@ -153,7 +153,7 @@ describe('画面からの呼び出し', () => {
       body: { kind: 'ready', data: { id: 'a' } },
       call: callOf('a'),
       busy: false,
-      notice: { kind: 'failed', message: 'Not found', call: callOf('b') },
+      notice: { kind: 'failed', message: 'Not found', call: callOf('b'), reload: false },
     })
 
     callTool.mockRejectedValueOnce(new Error('denied'))
@@ -169,7 +169,7 @@ describe('画面からの呼び出し', () => {
       body: { kind: 'ready', data: { id: 'a' } },
       call: callOf('a'),
       busy: false,
-      notice: { kind: 'unreadable', call: callOf(id) },
+      notice: { kind: 'unreadable', call: callOf(id), reload: id === 'a' },
     })
     callTool.mockResolvedValueOnce(ok(id))
     await session.retry()
@@ -250,7 +250,10 @@ describe('一覧へ戻る', () => {
     const { session, callTool } = await listed()
     callTool.mockResolvedValue(failed)
     await session.open(callOf('a'))
-    expect(session.state).toEqual({ ...listState, notice: { kind: 'failed', message: 'Not found', call: callOf('a') } })
+    expect(session.state).toEqual({
+      ...listState,
+      notice: { kind: 'failed', message: 'Not found', call: callOf('a'), reload: false },
+    })
   })
 
   it('AI の新しい結果が届いたら、前の一覧には戻れない', async () => {
