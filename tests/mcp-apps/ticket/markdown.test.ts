@@ -133,6 +133,37 @@ describe('極端な本文', () => {
     expect(textOf(parse(source))).toContain('a')
   })
 
+  it.each([
+    [
+      'ログのコードブロック',
+      '```\n' + '[2026-12-01 10:00:00] [info] user_id=1 job_name=x\n'.repeat(700) + '```',
+      'pre',
+    ],
+    [
+      'リストの中のコードブロック',
+      '- a\n\n  ```\n' + '  [2026-12-01 10:00:00] [info] user_id=1\n'.repeat(700) + '  ```',
+      'ul',
+    ],
+    ['リンクと強調の多い表', '| a | b |\n|---|---|\n' + '| [x](/x) | **b_c** |\n'.repeat(700), 'table'],
+  ])('記号が多くても、%s は書式を付けて出す', (_, source, tag) => {
+    const nodes = parse(`# 見出し\n\n${source}\n\n**a**`)
+    expect(nodes.map((node) => typeof node !== 'string' && node.type === 'element' && node.tag)).toEqual([
+      'h2',
+      tag,
+      'p',
+    ])
+  })
+
+  it('コードブロックに見えても文として解析される所の記号は、制限から外さない', () => {
+    for (const source of [
+      '- a\n  ```\n' + '*a '.repeat(3000),
+      '<div>\n```\n\n' + '*a '.repeat(3000),
+      '```a`\n' + '*a '.repeat(3000),
+    ]) {
+      expect(parse(source)).toEqual([{ type: 'element', tag: 'p', children: [source] }])
+    }
+  })
+
   it('深すぎるところは、書かれた文字のまま出す', () => {
     const nodes = parse('>'.repeat(100) + ' **a**')
     expect(flatten(nodes).filter((node) => typeof node !== 'string' && node.type === 'element')).toHaveLength(41)
@@ -156,6 +187,10 @@ describe('極端な本文', () => {
     ['続けて書いた強調の記号', '*'.repeat(19500) + 'a' + '*'.repeat(19500)],
     ['続けて書いた角括弧', '['.repeat(19500) + 'a' + ']'.repeat(19500)],
     ['下線形式の見出し', 'a\n=\n'.repeat(9700)],
+    ['閉じない処理命令', 'a ' + '<?'.repeat(19_900)],
+    ['閉じないコメント', 'a ' + '<!--'.repeat(9_900)],
+    ['閉じない宣言', 'a ' + '<!a'.repeat(13_000)],
+    ['上限に近い、閉じないコメント', 'a ' + '<!--'.repeat(95) + 'b'.repeat(39_000)],
     ['空白と img', '<img ' + ' '.repeat(39000)],
     ['長い属性名の img', '<img ' + 'a'.repeat(39000) + '>'],
   ])('上限(4 万文字)いっぱいの %s でも、固まらない', (_, source) => {

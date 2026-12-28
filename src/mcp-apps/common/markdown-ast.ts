@@ -6,7 +6,7 @@ import { gfmFootnoteFromMarkdown } from 'mdast-util-gfm-footnote'
 import { gfmTableFromMarkdown } from 'mdast-util-gfm-table'
 import { gfmFootnote } from 'micromark-extension-gfm-footnote'
 import { gfmTable } from 'micromark-extension-gfm-table'
-import { isTooComplex } from './markdown-limit'
+import { hasTooComplexText, hasTooManyBlocks } from './markdown-limit'
 
 export type Mdast = MdastLike & {
   children?: Mdast[]
@@ -18,19 +18,37 @@ export type Mdast = MdastLike & {
   position?: { start: { offset?: number }; end: { offset?: number } }
 }
 
+/** 文の中の記法。無効にすると、ブロックに分けるだけの軽い解析になる */
+const TEXT_CONSTRUCTS = [
+  'attention',
+  'autolink',
+  'characterEscape',
+  'characterReference',
+  'codeText',
+  'gfmFootnoteCall',
+  'gfmPotentialFootnoteCall',
+  'hardBreakEscape',
+  'htmlText',
+  'labelEnd',
+  'labelStartImage',
+  'labelStartLink',
+]
+
+const parse = (source: string, disabled: string[] = []) =>
+  fromMarkdown(source, {
+    // 脚注は、描かなくても読む。読まないと `[^1]: …` がリンクの定義とみなされる
+    extensions: [gfmTable(), gfmFootnote(), { disable: { null: disabled } }],
+    mdastExtensions: [gfmTableFromMarkdown(), gfmFootnoteFromMarkdown()],
+  }) as Mdast
+
 /** 解析した木を `convert` で変える。画面が固まるほど複雑な本文と、変えられなかった本文は undefined */
 export const convertMarkdown = <T>(source: string, convert: (root: Mdast) => T): T | undefined => {
-  if (isTooComplex(source)) {
+  if (hasTooManyBlocks(source)) {
     return undefined
   }
   try {
-    return convert(
-      fromMarkdown(source, {
-        // 脚注は、描かなくても読む。読まないと `[^1]: …` がリンクの定義とみなされる
-        extensions: [gfmTable(), gfmFootnote()],
-        mdastExtensions: [gfmTableFromMarkdown(), gfmFootnoteFromMarkdown()],
-      }) as Mdast,
-    )
+    // コードブロックかどうかを行の見た目で決めると、解析と食い違った所が制限の抜け道になるので、解析の結果で見分ける
+    return hasTooComplexText(parse(source, TEXT_CONSTRUCTS), source) ? undefined : convert(parse(source))
   } catch {
     // 入れ子が極端に深いと、解析や変換の再帰でスタックが足りなくなる
     return undefined
