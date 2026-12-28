@@ -74,6 +74,53 @@ describe('描く書式', () => {
   })
 })
 
+describe('文に直接書かれた URL', () => {
+  const url = 'https://example.com/a_b?c=d&e#f'
+  const linked = `link(${url}|${url})`
+
+  it.each([
+    ['文の中', `PR: ${url} です`, `p(PR: ${linked} です)`],
+    ['日本語に挟まれた URL', `詳細は${url}を参照。`, `p(詳細は${linked}を参照。)`],
+    ['文の終わりの記号', `(${url}). ${url}, **${url}**`, `p((${linked}). ${linked}, strong(${linked}))`],
+    ['対になった括弧', 'https://example.com/a_(b)', 'p(link(https://example.com/a_(b)|https://example.com/a_(b)))'],
+    [
+      '対になっていない角括弧',
+      `[${url}] [https://a.example]`,
+      `p([${linked}] [link(https://a.example|https://a.example/)])`,
+    ],
+    ['ポートだけのホスト', 'http://localhost:3000', 'p(link(http://localhost:3000|http://localhost:3000/))'],
+    ['表のセル', `| a |\n|---|\n| ${url} |`, `table(tr(th(a))tr(td(${linked})))`],
+    ['文字に URL を書いたリンク', `[${url} の例](https://example.com/x)`, `p(link(${url} の例|https://example.com/x))`],
+    ['コード', `\`${url}\``, `p(code(${url}))`],
+    [
+      'http 以外',
+      'javascript:alert(1) ftp://a.example xhttps://a.example',
+      'p(javascript:alert(1) ftp://a.example xhttps://a.example)',
+    ],
+    ['続けて並べた URL', `${url},${url}`, `p(${linked},${linked})`],
+    ['改行の前', `${url}  \na ${url}<br>b`, `p(${linked}br()a ${linked}<br>b)`],
+    ['強調として読まれて途中で切れた URL', 'https://a.example/__init__.py', 'p(https://a.example/strong(init).py)'],
+    ['タグ風の文字の手前で切れた URL', 'https://a.example/<id>/x', 'p(https://a.example/<id>/x)'],
+    ['日本語の手前で切れた URL', 'https://a.example/wiki/日本 ?q=', 'p(https://a.example/wiki/日本 ?q=)'],
+    ['日本語の句読点の手前', 'https://a.example/x/。', 'p(link(https://a.example/x/|https://a.example/x/)。)'],
+    ['URL にならないもの', 'https:// と https://[a', 'p(https:// と https://[a)'],
+  ])('%s', (_, source, expected) => {
+    expect(show(parse(source))).toBe(expected)
+  })
+
+  it('長い本文でも、時間が長さの 2 乗で伸びない', () => {
+    const start = performance.now()
+    for (const source of [
+      `https://a${')'.repeat(100_000)}`,
+      `https://a${'.'.repeat(100_000)}`,
+      'https://'.repeat(12_000),
+    ]) {
+      parse(source)
+    }
+    expect(performance.now() - start).toBeLessThan(1000)
+  })
+})
+
 describe('HTML とスクリプト', () => {
   it.each([
     ['ブロックの script', '<script>alert(1)</script>'],

@@ -25,7 +25,10 @@ describe('markdownSpellings', () => {
     ['末尾の _', 'MAX_', ['MAX_', 'MAX\\_']],
     ['元の語の部分一致で当たるなら足さない', '_private', ['_private']],
     ['_ だけ', '_', ['_']],
-    ['_ を含まない', '100%', ['100%']],
+    ['エスケープされない記号', '100%', ['100%']],
+    ['記号を含まない', '設計', ['設計']],
+    ['Markdown の記法になりうる記号', 'a=b', ['a=b', 'a\\=b']],
+    ['末尾の & は、文字が続くときだけエスケープされる', 'R&', ['R&', 'R\\&']],
   ])('%s', (_, word, expected) => {
     expect(markdownSpellings(word)).toEqual(expected)
   })
@@ -39,6 +42,15 @@ describe('エディタで保存した本文の部分一致', () => {
     ['C:\\_tmp', 'C:\\\\\\_tmp'],
     ['foo\\%bar', 'foo\\\\%bar'],
     ['a\\\\b', 'a\\\\\\b'],
+    ['get_*', '前 get\\_\\* 後'],
+    ['get_\\*', 'get\\_\\\\\\* y'],
+    ['R&D', 'R\\&D'],
+    ['a=b', 'a\\=b'],
+    ['a~b', 'a\\~b'],
+    ['array[0](1)', 'array\\[0]\\(1)'],
+    ['a![b]', 'a!\\[b]'],
+    ['<host>', '\\<host>'],
+    ['`code`', '\\`code\\`'],
   ])('%s で %s が見つかる', (word, content) => {
     const spellings = markdownSpellings(word)
     expect(spellings).toContain(word)
