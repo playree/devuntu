@@ -39,6 +39,13 @@ describe('段落の中の改行', () => {
     ['CRLF', 'a\r\nb', 'a  \r\nb'],
     ['リストと引用', '- a\n  b\n\n> c\n> d', '- a  \n  b\n\n> c  \n> d'],
     ['タグ風の文字で始まる段落', '<host>\n<port>\nfoo\nbar', '&lt;host>  \n&lt;port>  \nfoo  \nbar'],
+    ['途中で HTML ブロックになるタグ', '<host>\n<address>\nfoo\nbar', '&lt;host>  \n&lt;address>  \nfoo  \nbar'],
+    ['後続のリスト', '<host>\n- <port>\n  foo\n  bar', '&lt;host>\n- &lt;port>  \n  foo  \n  bar'],
+    [
+      '後続のコードと自動リンク',
+      '<host>\n<address>\n`<port>`\n<https://example.com/>\n```\n<name>\n```',
+      '&lt;host>  \n&lt;address>  \n`<port>`  \n<https://example.com/>\n```\n<name>\n```',
+    ],
     ['リストの中の、タグ風の文字で始まる段落', '- <host>\n  a\n  b', '- &lt;host>  \n  a  \n  b'],
     ['タグ風の文字で始まる段落の中のコード', '<host>\n`<port>`\na', '&lt;host>  \n`<port>`  \na'],
     ['装飾の間', '**a**\n`b`\n[c](/c)', '**a**  \n`b`  \n[c](/c)'],

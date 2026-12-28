@@ -33,16 +33,24 @@ const escapeTags = (html: string) => {
   )
 }
 
-/** 使えないタグで始まるときだけ、先頭の `<` を文字にする */
-const escapeFirstTag = (html: string) =>
-  html.replace(/^(\s*)<(?=\/?([a-z][^\s/>]{0,20}))/i, (matched, space: string, name: string) =>
-    HTML_TAGS.has(name.toLowerCase()) ? matched : `${space}&lt;`,
+/**
+ * 先頭を文字にすると、後続のタグが新たな HTML ブロックを作ることがある。
+ * 再解析用にまとめて同じ長さの文字に置き換え、元の本文と位置を揃える。
+ */
+const maskTags = (html: string) => {
+  const first = /^\s*<\/?([a-z][a-z0-9-]*)/i.exec(html)
+  if (!first || HTML_TAGS.has(first[1].toLowerCase())) {
+    return html
+  }
+  return html.replace(/(?<!\\)<(?=\/?([a-z][a-z0-9-]*)(?:[\s/>]|$))/gi, (matched, name: string) =>
+    HTML_TAGS.has(name.toLowerCase()) ? matched : '＜',
   )
+}
 
 /** 行末の空白 2 つで、改行として描かせる。空白の並びの途中からは探さない(長い並びで、時間が長さの 2 乗で伸びる) */
 const breakLines = (text: string) => text.replace(/(?<![ \t])[ \t]*(\r?\n)/g, '  $1')
 
-type Edits = Partial<Record<string, (text: string) => string>>
+type Edits = Partial<Record<string, (text: string, from: number) => string>>
 
 /** 種類ごとに、書かれた文字を書き換える */
 const rewrite = (root: Mdast, source: string, edits: Edits): string => {
@@ -53,7 +61,7 @@ const rewrite = (root: Mdast, source: string, edits: Edits): string => {
     const from = node.position?.start.offset
     const to = node.position?.end.offset
     if (edit && from !== undefined && to !== undefined) {
-      result += source.slice(end, from) + edit(source.slice(from, to))
+      result += source.slice(end, from) + edit(source.slice(from, to), from)
       end = to
     }
     node.children?.forEach(visit)
@@ -62,18 +70,19 @@ const rewrite = (root: Mdast, source: string, edits: Edits): string => {
   return result + source.slice(end)
 }
 
-const toReadable = (root: Mdast, source: string) => rewrite(root, source, { html: escapeTags, text: breakLines })
+/** コードなどは元の本文を残し、段落などのテキストになった箇所だけをエスケープする */
+const toReadable = (root: Mdast, source: string, masked: string) =>
+  rewrite(root, source, {
+    html: escapeTags,
+    text: (text, from) =>
+      breakLines(text.replace(/</g, (matched, offset: number) => (masked[from + offset] === '＜' ? '&lt;' : matched))),
+  })
 
-/**
- * 解析できない本文は直さない。
- *
- * 行がタグ風の文字で始まると、続く行もまとめて HTML のブロックになり、文字にした後は改行のつながる段落になる。
- * 先頭だけを文字にして解析し直すと、続く行も段落として扱える
- */
+/** 解析できない本文は直さない */
 export const toViewerMarkdown = (source: string): string =>
   convertMarkdown(source, (root) => {
-    const opened = rewrite(root, source, { html: escapeFirstTag })
-    return opened === source
-      ? toReadable(root, source)
-      : convertMarkdown(opened, (openedRoot) => toReadable(openedRoot, opened))
+    const masked = rewrite(root, source, { html: maskTags })
+    return masked === source
+      ? toReadable(root, source, masked)
+      : convertMarkdown(masked, (maskedRoot) => toReadable(maskedRoot, source, masked))
   }) ?? source
