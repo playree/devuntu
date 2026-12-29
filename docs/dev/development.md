@@ -384,7 +384,7 @@ pnpm v12 の `pnpm-lock.yaml` は YAML の2ドキュメント構成(1つ目が p
 
 ### `pnpm outdated`に出るが上げないもの
 
-- **`prisma`** … `latest`のdist-tagが8系のRCを指している(`@prisma/client`の`latest`は7系)。`^7`の範囲では入らないので実害は無い。8系への移行はCLIとクライアントの安定版が揃ってから行う
+- **`prisma`** … CLI は 8 系の安定版が`latest`だが、`@prisma/client`と`@prisma/adapter-pg`の`latest`は 7 系(7.10.1)のまま。CLI とクライアントは版を揃える必要があるため、`prisma`だけを上げない。8 系への移行は別に検討する
 - **`lexical` / `@lexical/react`** … 後述の[パッケージのバージョン上書き](#パッケージのバージョン上書き)を参照
 
 ### 上げるときに揃えるもの
@@ -438,7 +438,7 @@ pnpm patch-commit '<出力されたパス>'
 
 Docker イメージの Prisma Migrate 用の依存(`docker/Dockerfile`の`/app/migrate`)は npm で別にインストールしており、`pnpm-workspace.yaml`の`overrides`が効かない。そちらは npm の`overrides`(`npm pkg set`)で同じ上書きをしているので、Prisma Migrate の依存にかかわる上書きを追加・削除するときは両方を揃える。
 
-`lexical`と`@lexical/react`は`package.json`で`0.48.0`に固定している。`@mdxeditor/editor`が`@lexical/*`を`^0.48.0`で要求しているため、ルートだけ 0.49 系以降へ上げると MDXEditor 配下に 0.48 系が別インスタンスで残り、`useLexicalComposerContext`が別モジュールの Context を引いてメンション機能が実行時に壊れる。`overrides`で全体を揃える手もあるが、0.49.0 が組み込みノードの`$config()`移行で`importJSON`/`importDOM`/`clone`/`transform`の static を落としており、以降のバージョンも含めて MDXEditor 側が未対応。MDXEditor が追随したら上げる。
+`lexical`と`@lexical/react`は`package.json`で`0.48.0`に固定している。`@mdxeditor/editor`が`@lexical/*`を`^0.48.0`で要求しているため、ルートだけ 0.49 系以降へ上げると MDXEditor 配下に 0.48 系が別インスタンスで残り、`useLexicalComposerContext`が別モジュールの Context を引いてメンション機能が実行時に壊れる。`overrides`で全体を揃える手もあるが、0.49.0 が組み込みノードの`$config()`移行で`importJSON`/`importDOM`/`clone`/`transform`の static を落としており、MDXEditor 4 系は未対応。MDXEditor 5 が Lexical 0.54 に対応しているので、`@mdxeditor/editor`を 5 系へ上げるときに、自作ノード(`src/components/markdown/`の`*-node.tsx` / `*-nodes.tsx`)の対応とあわせて`lexical` / `@lexical/react`も同時に上げる。
 
 ## TypeScript v7 と v6 の併存
 
@@ -461,7 +461,7 @@ TS7(tsgo)での高速な型チェックは下記で行う。`tsconfig.json`が`.
 pnpm typecheck
 ```
 
-TS6 の API を必要としているもの(上記)がそろって TS7 に対応したら、`typescript`を素の`^7.x`に戻して`@typescript/native`と`useTypeScriptCli: false`は削除できる。typescript-eslint は 8.76.0 時点でも`peerDependencies`が`typescript <6.1.0`。
+TS6 の API を必要としているもの(上記)がそろって TS7 に対応したら、`typescript`を素の`^7.x`に戻して`@typescript/native`と`useTypeScriptCli: false`は削除できる。typescript-eslint は 8.79.0 時点でも`peerDependencies`が`typescript <6.1.0`。
 
 ## better-auth
 
