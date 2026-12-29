@@ -263,7 +263,9 @@ curl -sS "$DEVUNTU_URL/api/mcp" \
   | jq -r '.result.content[0].text'
 ```
 
-- **結果**: `result.content[0].text` に文字列で入る。もう一度 JSON として読む
+- **結果**: 通常は成功時の `result.content[0].text` をもう一度 JSON として読む
+  - `ping` は `result.content[0].text` をそのまま文字列として読む
+  - `get_image` は `result.content[0].data` に画像の base64 が入る。画像の情報は `result.content[1].text` を JSON として読む
 - **続き**: 検索は 1 回に最大 50 件。`arguments` の `offset` を 50 ずつ増やし、返った件数が `limit` より少なくなるまで読む。
   並びは更新日時の新しい順なので、読む間に更新があると、同じチケットが 2 回出たり抜けたりすることがある
 - **エラー**: 操作の失敗は HTTP 200 で返るので、ステータスだけで判断しない

@@ -26,7 +26,7 @@ const inputsOfSchema = ({ properties = {}, required = [] }: JsonSchema, prefix =
     ]),
   )
 
-const doc = readFileSync('docs/api/index.md', 'utf8')
+const doc = readFileSync('docs/api/index.md', 'utf8').replace(/\r\n?/g, '\n')
 
 /** 「### `ツール名`」の見出しから、次の見出し(## か ###)の手前まで */
 const toolSections = new Map(

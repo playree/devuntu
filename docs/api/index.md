@@ -93,7 +93,12 @@ curl -sS "$DEVUNTU_URL/api/mcp" \
 
 ### 結果を JSON で返す
 
-ツールの結果は `result.content[0].text` に**文字列**で入る(次の例では項目と改行を省いている)。[`ping`](#ping) を除き、この文字列をもう一度 JSON として読むと、各ツールの「結果」に書いた形になる。
+通常は、成功時の `result.content[0].text` に入っている文字列をもう一度 JSON として読むと、各ツールの「結果」に書いた形になる。次の 2 つは取り出し方が異なる。
+
+- [`ping`](#ping) は `result.content[0].text` をそのまま文字列として読む。
+- [`get_image`](#get_image) は `result.content[0].data` に画像の base64、`result.content[0].mimeType` に画像形式が入る。画像の情報は `result.content[1].text` を JSON として読む。
+
+次は `search_tickets` の応答例(一部の項目と改行を省略)。
 
 ```json
 {
@@ -283,7 +288,7 @@ HTTP のステータスだけでは成否が分からない。**操作の失敗�
 | `boardKnowledge` / `boardMemory` | あるときだけ。ボードの知見の索引                                                                                  |
 | `wikiSpaces[]`                   | あるときだけ。ボードに割り当てた Wiki スペース                                                                    |
 | `mergeCompletion`                | あるときだけ。PR のマージでチケットを完了にする設定                                                               |
-| `announcementEnabled`            | あるときだけ。アナウンスが Slack にも届くか                                                                       |
+| `announcementEnabled`            | 有効なときだけ `true`。ボードの Slack チャンネルへのアナウンス通知が有効か                                        |
 
 ### `create_board`
 
@@ -555,17 +560,20 @@ HTTP のステータスだけでは成否が分からない。**操作の失敗�
 
 <!-- table: merge=項目,型 -->
 
-| 項目           | 型              | 必須 | 説明                                                                                          |
-| -------------- | --------------- | ---- | --------------------------------------------------------------------------------------------- |
-| `ticketId`     | 文字列          | ✓    | 表示ID かチケットの ID                                                                        |
-| `content`      | 文字列          | ✓    | 本文(40000 文字まで)                                                                          |
-| `type`         | 文字列 / `null` |      | `plan`(プラン)/ `report`(報告書)/ `announcement`(アナウンス)。通常のコメントは省く            |
-| `parentId`     | 文字列 / `null` |      | 返信先のコメントの ID。返信への返信はできない                                                 |
-| `userApproved` | 真偽値          |      | `announcement` のときは `true` が要る。ボードの全員に届くので、利用者が投稿に同意した印にする |
+| 項目           | 型              | 必須 | 説明                                                                               |
+| -------------- | --------------- | ---- | ---------------------------------------------------------------------------------- |
+| `ticketId`     | 文字列          | ✓    | 表示ID かチケットの ID                                                             |
+| `content`      | 文字列          | ✓    | 本文(40000 文字まで)                                                               |
+| `type`         | 文字列 / `null` |      | `plan`(プラン)/ `report`(報告書)/ `announcement`(アナウンス)。通常のコメントは省く |
+| `parentId`     | 文字列 / `null` |      | 返信先のコメントの ID。返信への返信はできない                                      |
+| `userApproved` | 真偽値          |      | `announcement` のときは利用者の同意を得て `true` を渡す                            |
 
 本文に `@[メールアドレス]` と書くと、その人へのメンションになり通知が届く。
 
-**結果**: `id`。`announcement` のときは `announced`(Slack にも送ったか)も付く
+**結果**: `id`。`announcement` のときは `announced` も付く。
+
+- `true` は、ボードに設定された Slack チャンネルへの通知を送信キューに登録したことを示す。Slack への配信完了は保証しない。
+- `false` は、通知先が未設定などの理由で通知を登録しなかったことを示す。コメント自体は投稿されている。
 
 ### `update_ticket_comment`
 
