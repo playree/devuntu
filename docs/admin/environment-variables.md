@@ -143,6 +143,7 @@ updated: 2026-12-16
 | `SMTP_PASS`        | SMTP 認証パスワード                                                                                                 |                         | -          | 尋ねる    |
 
 - `PASSWORDLESS_AUTH_ENABLED=true` ではメールOTPがサインインの唯一の手段になるため、送信手段が必要
+- `MAIL_FROM` にはメールアドレスだけを書く。`名前 <アドレス>` の形では `smtp` / `sendmail` の送信がエラーになる。差出人の表示名には `NEXT_PUBLIC_APP_NAME` が使われる
 - `MAIL_SEND=debug` は実際には送信せず、OTP などをサーバーログに出す(試用向け)
 
 ## オブジェクトストレージ
