@@ -72,6 +72,7 @@ const ticketRow = (aiContext: string | null, gitSettings: unknown[] = []) => ({
   dueDate: null,
   completedAt: null,
   tags: [],
+  assigneeId: null,
   assignee: null,
   createdBy: null,
   childAdvance: 'done',
@@ -104,6 +105,35 @@ describe('getTicketForMcp のボード名', () => {
     const ticket = await getTicketForMcp(auth, TICKET_ID)
     expect(ticket).toMatchObject({ boardName: 'Private', boardKind: 'private' })
     expect(JSON.stringify(ticket)).not.toContain(PRIVATE_BOARD_NAME)
+  })
+})
+
+describe('getTicketForMcp の担当者とタグ', () => {
+  it('ID を名前と一緒に返す', async () => {
+    vi.mocked(prisma.ticket.findUnique).mockResolvedValue({
+      ...ticketRow(null),
+      tags: [{ tag: { id: 'tag-1', name: '不具合' } }, { tag: { id: 'tag-2', name: '改善' } }],
+      assigneeId: 'user-1',
+      assignee: { name: 'テストユーザー' },
+    } as never)
+
+    expect(await getTicketForMcp(auth, TICKET_ID)).toMatchObject({
+      tags: ['不具合', '改善'],
+      tagIds: ['tag-1', 'tag-2'],
+      assigneeId: 'user-1',
+      assigneeName: 'テストユーザー',
+    })
+  })
+
+  it('未割り当てなら assigneeId は null、タグが無ければ空の配列', async () => {
+    vi.mocked(prisma.ticket.findUnique).mockResolvedValue(ticketRow(null) as never)
+
+    expect(await getTicketForMcp(auth, TICKET_ID)).toMatchObject({
+      tags: [],
+      tagIds: [],
+      assigneeId: null,
+      assigneeName: '',
+    })
   })
 })
 

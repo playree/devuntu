@@ -35,6 +35,7 @@
     "maintenance": "node ./scripts/maintenance.mjs",
     "setup:env": "node ./scripts/setup-env/index.mjs",
     "release:version": "node ./scripts/release-version.mjs",
+    "site:api": "npx --yes markdown-design-doc-viewer@1.7.2 export docs/api/index.md --root docs/api --out-dir site/api --lang ja --strict",
     "site:og-image": "node ./scripts/site-og-image.mjs"
   },
   "dependencies": {

@@ -367,6 +367,7 @@ The following documents are in Japanese.
 | [docs/guide/getting-started.md](docs/guide/getting-started.md)             | Getting started: the first 30 minutes, terms, roles, FAQ               |
 | [docs/guide/user-guide.md](docs/guide/user-guide.md)                       | How to use each screen                                                 |
 | [docs/guide/ai.md](docs/guide/ai.md)                                       | Connecting AI tools (MCP) and handing tickets to AI agents             |
+| [docs/api/index.md](docs/api/index.md)                                     | API specification for scripts and custom clients (published as HTML)   |
 | [docs/admin/README.md](docs/admin/README.md)                               | For operators: page list, what to do after installation, admin screens |
 | [docs/admin/installation.md](docs/admin/installation.md)                   | Self-hosting setup, HTTPS (reverse proxy), integrations                |
 | [docs/admin/operations.md](docs/admin/operations.md)                       | Backup / restore and maintenance                                       |

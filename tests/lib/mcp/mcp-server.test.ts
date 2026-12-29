@@ -510,6 +510,21 @@ describe('createDevuntuMcpServer', () => {
     expect(searchTicketsForMcp).not.toHaveBeenCalled()
   })
 
+  it('search_tickets は offset を渡し、負数・小数・範囲外は受け付けない', async () => {
+    vi.mocked(searchTicketsForMcp).mockResolvedValueOnce([])
+    const client = await connectDevuntuMcp()
+
+    await client.callTool({ name: 'search_tickets', arguments: { limit: 50, offset: 50 } })
+    expect(searchTicketsForMcp).toHaveBeenLastCalledWith(auth, expect.objectContaining({ limit: 50, offset: 50 }))
+
+    vi.mocked(searchTicketsForMcp).mockClear()
+    for (const offset of [-1, 1.5, 2 ** 31]) {
+      const result = await client.callTool({ name: 'search_tickets', arguments: { offset } })
+      expect(result.isError).toBe(true)
+    }
+    expect(searchTicketsForMcp).not.toHaveBeenCalled()
+  })
+
   it('create_ticket は入力をそのまま渡し、結果をJSONテキストとして返す', async () => {
     vi.mocked(createTicketForMcp).mockResolvedValueOnce({
       id: 't1',

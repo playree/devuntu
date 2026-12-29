@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: 開発
-updated: 2026-12-23
+updated: 2026-12-29
 ---
 
 # 開発
@@ -632,7 +632,7 @@ docker build -f docker/Dockerfile \
 ## 紹介サイト(GitHub Pages)
 
 `site/` は紹介用の静的サイト(`https://playree.github.io/devuntu/`)のソース。アプリとは独立しており、
-ビルドツールは使わず素の HTML/CSS をそのまま配信する。
+ビルドツールは使わず素の HTML/CSS をそのまま配信する([API 仕様](#api-仕様)だけは Markdown から作る)。
 
 - `site/` 直下がそのまま公開ルートになる。ページを増やすときは `site/<名前>/index.html` を追加し、
   共通のスタイルと、スクリーンショット以外の画像(ロゴ・アイコン)は `site/assets/` に置く
@@ -658,6 +658,18 @@ docker build -f docker/Dockerfile \
 - Google Search Console などの所有権確認ファイル(`google<ID>.html` 等)は `site/` 直下に置く。
   Jekyll を通さないので、ファイルは加工されずに配信される
 - デプロイは GitHub Actions の `Pages`([.github/workflows/pages.yml](../../.github/workflows/pages.yml))。
-  main への push で `site/` か `docs/images/` が変わったときと、手動実行で動く
+  main への push で `site/` / `docs/api/` / `docs/images/` が変わったときと、手動実行で動く
 - リポジトリの Settings → Pages → Source を「GitHub Actions」にしておく必要がある
 - アプリのビルドとイメージには含めない(`.dockerignore` と `eslint.config.ts` で除外している)
+
+### API 仕様
+
+`https://playree.github.io/devuntu/api/` は、設計書 [docs/api/index.md](../api/index.md) から作った HTML。
+`pnpm site:api` で `site/api/index.html` に書き出す。生成物なのでコミットせず(`.gitignore`)、`Pages` のワークフローが公開の前に作る。
+
+- 書き出しには [markdown-design-doc-viewer](https://github.com/playree/markdown-design-doc-viewer) を `npx` で使う。版は `package.json` の `site:api` で固定し、依存パッケージには入れない
+- Chrome か Chromium と、日本語のフォント(Ubuntu なら `fonts-noto-cjk`)が要る。見つからなければ `CHROME_PATH` で指定する
+- `--strict` を付けているので、図と見出しのリンク切れなどの警告があると失敗する。PR でも `docs/api/` を変えたときに書き出しだけを確かめる
+- 公開されるのは main への push のとき。後から加わった項目には「v1.2.5 から」のように版を書き、使っている版で使えるかが分かるようにする
+- HTML からたどれるよう、リポジトリのほかの文書へのリンクは GitHub の URL で書く
+- 英語版は無い。紹介サイトの英語ページからは、日本語のみと書いてリンクしている

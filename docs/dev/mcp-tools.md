@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: MCP ツールのリファレンス(開発者向け)
-updated: 2026-12-23
+updated: 2026-12-29
 ---
 
 # MCP ツールのリファレンス(開発者向け)
@@ -26,6 +26,10 @@ MCP サーバー(`/api/mcp`)が提供するツールと、その権限・入力�
 入力の細かな仕様(受け付ける ID の形式、文字数、親子の順番など)は
 [mcp-server-internals.md](mcp-server-internals.md#入力の約束ごと) を参照。
 
+スクリプトや独自クライアントを作る人向けの仕様は [docs/api/index.md](../api/index.md) にあり、HTML にして
+[紹介サイト](development.md#api-仕様)で公開している。人の経路のツールを増やす・入力や結果を変えるときは、あわせて直す。
+入力の項目名と必須のずれは `tests/lib/mcp/mcp-api-doc.test.ts` で検出する。型・説明・結果は検出できないので、実際の応答と見比べる。
+
 ### 共通のツール
 
 | ツール                   | 用途                                                                                                                                                                                                                                                                                                                                                                                   | 入力                                                                                                                                                                          |
@@ -35,7 +39,7 @@ MCP サーバー(`/api/mcp`)が提供するツールと、その権限・入力�
 | `list_boards`            | アクセスできるボードの一覧。チケットを作る前に対象ボードを特定する                                                                                                                                                                                                                                                                                                                     | `includeArchived`(任意)                                                                                                                                                       |
 | `get_board`              | ボードの詳細(メンバー・タグ・ステータス別のチケット件数・AI向けコンテキスト・チケットテンプレート・マージによる自動完了の設定・アナウンスの Slack 送信の可否(`announcementEnabled`)・割り当てられた Wiki スペース)。エージェントのメンバーには、エージェントモードを付けられるか(`canSetAgentMode`)を添える                                                                            | `boardId`                                                                                                                                                                     |
 | `get_ticket`             | チケットの詳細(本文・ステータス・担当者・タグ・受け入れ条件・コメント・親子・関連・紐付け・変更履歴・短縮URL・ボードのAI向けコンテキスト・マージによる自動完了の設定・貼られた画像とファイルのキーと名前・サイズ・形式・割り当てられた Wiki スペース・アナウンスの Slack 送信の可否・対応の手順(`workflow`)・エージェントモード(`agentMode` / `agentState` / `canSetAgentMode`))を取得 | `ticketId`                                                                                                                                                                    |
-| `search_tickets`         | アクセスできるチケットを検索(更新日時の降順)                                                                                                                                                                                                                                                                                                                                           | `keyword` / `status` / `priority` / `tags` / `boardId` / `assignee` / `relatedTo` / `relation` / `limit`                                                                      |
+| `search_tickets`         | アクセスできるチケットを検索(更新日時の降順)                                                                                                                                                                                                                                                                                                                                           | `keyword` / `status` / `priority` / `tags` / `boardId` / `assignee` / `relatedTo` / `relation` / `limit` / `offset`                                                           |
 | `create_ticket`          | ボードにチケットを新規作成。担当エージェントの承認者は `agentMode` でエージェントモードも付けられる                                                                                                                                                                                                                                                                                    | `boardId` / `title` / `templateId` / `content` / `status` / `priority` / `dueDate` / `assigneeId` / `tagIds` / `acceptanceCriteria` / `parentId` / `childOrder` / `agentMode` |
 | `update_ticket`          | チケットの内容とステータスを更新                                                                                                                                                                                                                                                                                                                                                       | `ticketId` / `title` / `content` / `priority` / `dueDate` / `assigneeId` / `tagIds` / `status` / `acceptanceCriteria` / `parentId` / `childOrder` / `childAdvance`            |
 | `delete_ticket`          | チケットを削除                                                                                                                                                                                                                                                                                                                                                                         | `ticketId`                                                                                                                                                                    |
@@ -62,6 +66,8 @@ MCP サーバー(`/api/mcp`)が提供するツールと、その権限・入力�
   同名のチームボードと見分けられるよう、プライベートボードのときだけ `boardKind: 'private'` も付く
 - `create_ticket` / `update_ticket` の `assigneeId` には、ユーザーID(`get_board` の `members`)のほか `me`(接続しているユーザー自身)を指定できる。
   自分の ID を引かずに「自分を担当にして作成」が 1 回で済む(`search_tickets` の `assignee` の `me` と同じ)
+- `get_ticket` / `search_tickets` は、担当者とタグを名前のほかに ID(`assigneeId` / `tagIds`)でも返す。未割り当ての `assigneeId` は `null`、`tagIds` は `tags` と同じ並び。
+  `update_ticket` の `tagIds` は全体の置き換えなので、タグを 1 つ足すときは今の `tagIds` に足して渡す
 - 本文やコメントのメンション(`@[アドレス]`)は画面から書いた場合と同じように解決され、通知も飛ぶ
 - `link_ticket_artifact` / `unlink_ticket_artifact` — コメントの投稿と同じく、チケットを編集できれば使える
 - `link_related_ticket` / `unlink_ticket_relation` — `update_ticket` と同じ制限を受ける。親子は子のチケットで判定し、

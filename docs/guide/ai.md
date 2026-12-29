@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: AIとの連携
-updated: 2026-12-23
+updated: 2026-12-29
 ---
 
 # AIとの連携
@@ -228,7 +228,7 @@ MCP Apps に対応した AI ツールでは、AI がチケットや Wiki を読�
 - チケットやボードの読み取り(`get_ticket` / `search_tickets` / `get_board` など)は読み取り専用として登録してあるので、
   Claude Code のプランモードでも、許可済みなら確認なしで使える。書き込みのツールはこれまでどおり確認が出る
 
-使えるツールの一覧と入力の仕様は [mcp-tools.md](../dev/mcp-tools.md)(開発者向け)を参照。
+使えるツールの一覧と入力の仕様は [mcp-tools.md](../dev/mcp-tools.md)(開発者向け)を参照。スクリプトから使うときは [API 仕様](#スクリプトや独自クライアントから直接呼ぶ)を参照。
 
 ### チケットの変化を購読する
 
@@ -245,6 +245,38 @@ MCP Events に対応した AI ツール(プロトコル 2026-07-28)なら、チ�
 コメントの種別と自分宛てのメンションかどうか。チケットの件名・本文やコメントの本文は含まれず、中身は AI ツールがチケットを読み直して確かめる。
 しばらく受け取れなかった間のことは、AI ツールが前回の続きの位置(カーソル)を保存していれば 7 日分まで追いかけられ、それより前は取りこぼしの可能性として知らされる。
 続きの位置を失って始め直した場合は、受け取れなかった間のことは届かず、取りこぼしの知らせも無い。
+
+### スクリプトや独自クライアントから直接呼ぶ
+
+AI ツールを使わず、スクリプトや自作のアプリからも同じ操作を呼べる。MCP の SDK や事前の接続手順は要らず、HTTP の POST 1 回で JSON が返る。
+トークンは `/account` の「MCPトークン」で発行する([トークンで登録する](#トークンで登録するおすすめ)と同じもの)。
+
+```sh
+export DEVUNTU_URL='<Devuntu の URL>'
+export DEVUNTU_MCP_TOKEN='<発行したトークン>'
+
+curl -sS "$DEVUNTU_URL/api/mcp" \
+  -H "Authorization: Bearer $DEVUNTU_MCP_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"search_tickets","arguments":{"assignee":"me","limit":50}}}' \
+  | jq -r '.result.content[0].text'
+```
+
+- **結果**: 通常は成功時の `result.content[0].text` をもう一度 JSON として読む
+  - `ping` は `result.content[0].text` をそのまま文字列として読む
+  - `get_image` は `result.content[0].data` に画像の base64 が入る。画像の情報は `result.content[1].text` を JSON として読む
+- **続き**: 検索は 1 回に最大 50 件。`arguments` の `offset` を 50 ずつ増やし、返った件数が `limit` より少なくなるまで読む。
+  並びは更新日時の新しい順なので、読む間に更新があると、同じチケットが 2 回出たり抜けたりすることがある
+- **エラー**: 操作の失敗は HTTP 200 で返るので、ステータスだけで判断しない
+  - 401 はトークン、406 は `Accept`(2 つとも書く)、415 は `Content-Type` の間違い。503 はメンテナンス中
+  - 200 でも、応答に `error` があればツールの名前などの間違い、`result.isError` が `true` なら入力か権限の問題(理由は `text` に入る)
+- **注意**
+  - ツールの入力と結果は、Devuntu の版によって変わることがある(互換性を約束する公開 API ではない)
+  - トークンは自分の権限をすべて持つ。配布するアプリに埋め込まず、使う人ごとに発行してもらう
+  - 別のサイトのページに置いた JavaScript からは、ブラウザの制限で呼べない
+
+操作ごとの入力・結果・権限は [API 仕様](https://playree.github.io/devuntu/api/)([ソース](../api/index.md))にまとめている。
 
 ## AI向けコンテキストとテンプレート
 

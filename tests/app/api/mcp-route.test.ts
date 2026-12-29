@@ -7,6 +7,7 @@ import { GET as getServerCard } from '@/app/api/mcp/server-card/route'
 import { listAgentDelegations } from '@/lib/agent/agent-proxy'
 import { verifyAgentToken } from '@/lib/agent/agent-token'
 import { MCP_SUPPORTED_PROTOCOL_VERSIONS } from '@/lib/mcp/mcp-server-card'
+import { searchTicketsForMcp } from '@/lib/mcp/mcp-ticket'
 import { verifyMcpToken } from '@/lib/mcp/mcp-token'
 import { verifyMcpAccessToken } from '@/lib/oauth/oauth-resource'
 import {
@@ -28,6 +29,11 @@ vi.mock('@/lib/agent/agent-proxy', async (importOriginal) => ({
 vi.mock('@/lib/agent/agent-token', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/agent/agent-token')>()),
   verifyAgentToken: vi.fn(async () => ({ ok: true, auth: agentAuth() })),
+}))
+
+vi.mock('@/lib/mcp/mcp-ticket', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/mcp/mcp-ticket')>()),
+  searchTicketsForMcp: vi.fn(async () => []),
 }))
 
 vi.mock('@/lib/mcp/mcp-token', async (importOriginal) => ({
@@ -256,6 +262,68 @@ describe('/api/mcp', () => {
     expect(res.status).toBe(200)
     expect(res.headers.get('Content-Type')).toContain('application/json')
     expect((await res.json()).result.serverInfo.name).toBe('devuntu')
+  })
+
+  /** スクリプトから直接呼ぶ形。`docs/api/index.md` と `docs/guide/ai.md` で案内している */
+  const callDirectly = (body: object, headers: Record<string, string> = {}) =>
+    POST(
+      new Request(MCP_URL, {
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer devuntu_pat_test',
+          'Content-Type': 'application/json',
+          Accept: 'application/json, text/event-stream',
+          ...headers,
+        },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, ...body }),
+      }),
+    )
+
+  it('initialize 無しの tools/call と tools/list に JSON 1 本で返す', async () => {
+    const called = await callDirectly({ method: 'tools/call', params: { name: 'ping', arguments: {} } })
+    expect(called.status).toBe(200)
+    expect(called.headers.get('Content-Type')).toContain('application/json')
+    expect(await called.json()).toEqual({
+      jsonrpc: '2.0',
+      id: 1,
+      result: { content: [{ type: 'text', text: 'pong: test@example.com' }] },
+    })
+
+    const listed = await callDirectly({ method: 'tools/list' })
+    expect(listed.status).toBe(200)
+    expect((await listed.json()).result.tools.map(({ name }: { name: string }) => name)).toContain('search_tickets')
+  })
+
+  it('initialize 無しの呼び出しで、存在しないツールは error、不正な引数は isError を 200 で返す', async () => {
+    const unknown = await callDirectly({ method: 'tools/call', params: { name: 'nope', arguments: {} } })
+    expect(unknown.status).toBe(200)
+    expect((await unknown.json()).error.code).toBe(-32602)
+
+    const invalid = await callDirectly({ method: 'tools/call', params: { name: 'get_ticket', arguments: {} } })
+    expect(invalid.status).toBe(200)
+    expect((await invalid.json()).result.isError).toBe(true)
+  })
+
+  it.each(['application/json', 'text/event-stream', '*/*'])('Accept が %s だけなら 406', async (accept) => {
+    const res = await callDirectly(
+      { method: 'tools/call', params: { name: 'ping', arguments: {} } },
+      { Accept: accept },
+    )
+
+    expect(res.status).toBe(406)
+    expect((await res.json()).error.message).toContain('Not Acceptable')
+  })
+
+  it('id の無い tools/call は通知として扱い、実行せずに 202 を返す', async () => {
+    const body = { method: 'tools/call', params: { name: 'search_tickets', arguments: {} } }
+    const res = await callDirectly({ ...body, id: undefined })
+
+    expect(res.status).toBe(202)
+    expect(await res.text()).toBe('')
+    expect(searchTicketsForMcp).not.toHaveBeenCalled()
+
+    await callDirectly(body)
+    expect(searchTicketsForMcp).toHaveBeenCalledOnce()
   })
 
   it('2025 系の GET(通知用 SSE の確立)は 405', async () => {

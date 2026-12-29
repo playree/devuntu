@@ -122,7 +122,8 @@ export const getTicketForMcp = async (auth: ResourceAuth, ticketIdOrDisplayId: s
       priority: true,
       dueDate: true,
       completedAt: true,
-      tags: { select: { tag: { select: { name: true } } }, orderBy: { tag: { order: 'asc' } } },
+      tags: { select: { tag: { select: { id: true, name: true } } }, orderBy: { tag: { order: 'asc' } } },
+      assigneeId: true,
       assignee: { select: { name: true } },
       createdBy: { select: { name: true } },
       agentMode: true,
@@ -211,6 +212,9 @@ export const getTicketForMcp = async (auth: ResourceAuth, ticketIdOrDisplayId: s
     dueDate: ticket.dueDate,
     completedAt: ticket.completedAt,
     tags: ticket.tags.map(({ tag }) => tag.name),
+    /** tags と同じ並び。`update_ticket` の `tagIds` に渡せる */
+    tagIds: ticket.tags.map(({ tag }) => tag.id),
+    assigneeId: ticket.assigneeId,
     assigneeName: ticket.assignee?.name ?? '',
     createdByName: ticket.createdBy?.name ?? '',
     canEdit: access.canEdit,
@@ -318,6 +322,8 @@ export type McpTicketSearchInput = {
   relatedTo?: string
   relation?: TicketRelationFilter
   limit?: number
+  /** 読み飛ばす件数 */
+  offset?: number
 }
 
 /** `assignee` の指定を buildTicketWhere が解釈する形へ揃える */
@@ -350,11 +356,14 @@ export const searchTicketsForMcp = async (auth: ResourceAuth, input: McpTicketSe
       status: true,
       priority: true,
       board: { select: { name: true, kind: true, key: true } },
+      tags: { select: { tag: { select: { id: true, name: true } } }, orderBy: { tag: { order: 'asc' } } },
+      assigneeId: true,
       assignee: { select: { name: true } },
       _count: { select: { comments: true } },
       updatedAt: true,
     },
     orderBy: ticketListOrderBy('updatedAt', 'descending'),
+    skip: input.offset ?? 0,
     take: Math.min(input.limit ?? DEFAULT_TICKET_SEARCH_LIMIT, MAX_TICKET_SEARCH_LIMIT),
   })
 
@@ -364,6 +373,10 @@ export const searchTicketsForMcp = async (auth: ResourceAuth, input: McpTicketSe
     title: ticket.title,
     status: ticket.status,
     priority: ticket.priority,
+    tags: ticket.tags.map(({ tag }) => tag.name),
+    /** tags と同じ並び */
+    tagIds: ticket.tags.map(({ tag }) => tag.id),
+    assigneeId: ticket.assigneeId,
     assigneeName: ticket.assignee?.name ?? '',
     commentCount: ticket._count.comments,
     updatedAt: ticket.updatedAt,
