@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: MCP サーバーの仕組み(開発者向け)
-updated: 2026-12-24
+updated: 2026-12-29
 ---
 
 # MCP サーバーの仕組み(開発者向け)
@@ -46,6 +46,9 @@ SDK は v2 系(`@modelcontextprotocol/server`)。1 つのエンドポイント(`
 | 2026-07-28    | `server/discover` | `createMcpHandler`(`legacy: 'reject'`)。リクエストごとの封筒(`_meta` のクライアント情報・能力)で処理し、セッションは無い                       |
 | 2025-11-25 等 | `initialize`      | 従来どおり `WebStandardStreamableHTTPServerTransport` をセッション無し・`enableJsonResponse: true` でリクエストごとに作る。GET / DELETE は 405 |
 
+- 2025 系の経路は、`initialize` を送らずに `tools/call` / `tools/list` だけを POST しても受ける(セッションを持たず、始まったかを確かめないため)。
+  スクリプトから直接呼ぶ使い方として [API 仕様](../api/index.md)で案内しているので、変えない(`tests/app/api/mcp-route.test.ts` で守る)。
+  `Accept` に `application/json` と `text/event-stream` の両方が要るのは SDK の検査で、足りなければ 406 になる
 - 2025 系を SDK のフォールバック(`legacy: 'stateless'`)に任せないのは、フォールバックの応答が SSE になるため。
   JSON 1 本の応答を前提にしたクライアントや、SSE をバッファするリバースプロキシで今までの動きを変えない
 - トークンの検証は SDK に任せず入口で行う。2026-07-28 の経路では、検証済みの `ResourceAuth` を `authInfo.extra` に載せてサーバーの生成(`createDevuntuMcpServer`)へ渡す
@@ -601,6 +604,8 @@ Announce: if the result is worth telling all board members (e.g. a release), pro
   `create_ticket` / `update_ticket` の `assigneeId` の `me` は、MCP 側で接続しているユーザーの ID に置き換えてから渡す
 - `search_tickets` の `boardId` を省略すると、アクセスできるすべてのボードが対象になる。アーカイブ済みのボードは、指定しても対象外(0件)
 - `search_tickets` の `assignee` は ユーザーID / `me`(自分) / `none`(未割り当て)。`limit` は既定20・最大50
+- `search_tickets` の `offset` は読み飛ばす件数(既定0)。結果は配列のままにし、総件数や続きの有無は載せない(既存のクライアントと MCP Apps の画面が配列として読むため)。
+  返った件数が `limit` より少なければ終わり。並びは更新日時の降順(同時刻は ID の降順)なので、読む間に更新があると重複・抜けがありうる
 - `search_tickets` の `relatedTo` は表示ID。`relation` は `child`(直下の子) / `related`(関連) / `all`(両方。既定)
 - 親子・関連は**同じボードのチケット同士だけ**。`parentId` / `relatedTicketId` は表示ID・チケットID・番号だけ(`12`)のいずれでも受け、
   別ボードや存在しないチケット、自分自身は `RELATION_TARGET_INVALID`、既にある関連は `RELATION_ALREADY_EXISTS`、

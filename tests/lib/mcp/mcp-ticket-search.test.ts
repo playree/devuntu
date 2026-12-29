@@ -73,6 +73,8 @@ describe('searchTicketsForMcp', () => {
       status: 'todo',
       priority: 'medium',
       board,
+      tags: [],
+      assigneeId: null,
       assignee: null,
       _count: { comments: 0 },
       updatedAt: new Date(),
@@ -86,5 +88,53 @@ describe('searchTicketsForMcp', () => {
     expect(inPrivate).toMatchObject({ displayId: 'PRV1-1', boardName: 'Private', boardKind: 'private' })
     expect(inTeam).toMatchObject({ displayId: 'ABC-1', boardName: 'Private' })
     expect(inTeam).not.toHaveProperty('boardKind')
+  })
+
+  it('offset の件数だけ読み飛ばし、省略時は先頭から読む', async () => {
+    await searchTicketsForMcp(auth, { limit: 50, offset: 50 })
+    expect(prisma.ticket.findMany).toHaveBeenLastCalledWith(expect.objectContaining({ skip: 50, take: 50 }))
+
+    await searchTicketsForMcp(auth, {})
+    expect(prisma.ticket.findMany).toHaveBeenLastCalledWith(expect.objectContaining({ skip: 0, take: 20 }))
+  })
+
+  it('担当者とタグの ID を名前と一緒に返し、既存の項目を変えない', async () => {
+    const updatedAt = new Date()
+    const row = {
+      number: 1,
+      title: 'チケット',
+      status: 'todo',
+      priority: 'medium',
+      board: { name: 'ボード', kind: 'team', key: 'ABC' },
+      tags: [{ tag: { id: 'tag-1', name: '不具合' } }, { tag: { id: 'tag-2', name: '改善' } }],
+      assigneeId: 'user-1',
+      assignee: { name: 'テストユーザー' },
+      _count: { comments: 3 },
+      updatedAt,
+    }
+    vi.mocked(prisma.ticket.findMany).mockResolvedValueOnce([
+      row,
+      { ...row, number: 2, tags: [], assigneeId: null, assignee: null },
+    ] as never)
+
+    const common = {
+      boardName: 'ボード',
+      title: 'チケット',
+      status: 'todo',
+      priority: 'medium',
+      commentCount: 3,
+      updatedAt,
+    }
+    expect(await searchTicketsForMcp(auth, {})).toEqual([
+      {
+        ...common,
+        displayId: 'ABC-1',
+        tags: ['不具合', '改善'],
+        tagIds: ['tag-1', 'tag-2'],
+        assigneeId: 'user-1',
+        assigneeName: 'テストユーザー',
+      },
+      { ...common, displayId: 'ABC-2', tags: [], tagIds: [], assigneeId: null, assigneeName: '' },
+    ])
   })
 })

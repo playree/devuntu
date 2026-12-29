@@ -48,7 +48,7 @@ import {
   zTicketStatus,
 } from '@/lib/schema/schema-ticket'
 import { TICKET_CHILD_ADVANCES, TICKET_RELATION_FILTERS } from '@/lib/ticket/ticket-relation-rule'
-import { ASSIGNEE_NONE, MAX_TICKET_SEARCH_LIMIT } from '@/lib/ticket/ticket-search'
+import { ASSIGNEE_NONE, DEFAULT_TICKET_SEARCH_LIMIT, MAX_TICKET_SEARCH_LIMIT } from '@/lib/ticket/ticket-search'
 import type { McpServer } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 import { jsonResult, TOOL_ANNOTATIONS } from './mcp'
@@ -153,7 +153,21 @@ const mcpTicketSearchSchema = scTicketSearch.extend({
     .describe(
       'Relation as seen from the relatedTo ticket. child=direct children / related=related tickets / all=both (default)',
     ),
-  limit: z.number().int().min(1).max(MAX_TICKET_SEARCH_LIMIT).optional(),
+  limit: z
+    .number()
+    .int()
+    .min(1)
+    .max(MAX_TICKET_SEARCH_LIMIT)
+    .optional()
+    .describe(`Number of tickets to return. Defaults to ${DEFAULT_TICKET_SEARCH_LIMIT}`),
+  offset: z
+    .int32()
+    .min(0)
+    .optional()
+    .describe(
+      'Number of tickets to skip, to read the next page: add limit to it until fewer than limit tickets are returned. ' +
+        'Tickets updated in the meantime can be repeated or missed',
+    ),
 })
 
 /** エージェントモードの変更は自動実行の承認を兼ねるので、承認者(人)の経路と、委任されたエージェントにだけ出す */
@@ -208,7 +222,9 @@ export const registerTicketTools = (server: McpServer, auth: ResourceAuth) => {
     {
       title: 'Search tickets',
       annotations: TOOL_ANNOTATIONS.readOnly,
-      description: 'Searches accessible tickets by keyword, status, priority, tag, board, assignee, and related ticket',
+      description:
+        'Searches accessible tickets by keyword, status, priority, tag, board, assignee, and related ticket. ' +
+        'Returns an array, most recently updated first. Read the rest with offset',
       inputSchema: z.strictObject(mcpTicketSearchSchema.shape),
     },
     async (input) => jsonResult(await searchTicketsForMcp(auth, input)),
