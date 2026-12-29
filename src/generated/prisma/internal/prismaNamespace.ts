@@ -5950,6 +5950,7 @@ export const McpTokenScalarFieldEnum = {
   name: 'name',
   tokenHash: 'tokenHash',
   hint: 'hint',
+  permission: 'permission',
   expiresAt: 'expiresAt',
   lastUsedAt: 'lastUsedAt',
   createdAt: 'createdAt'
@@ -7137,6 +7138,20 @@ export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel
  * Reference to a field of type 'DateTime[]'
  */
 export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime[]'>
+    
+
+
+/**
+ * Reference to a field of type 'McpTokenPermission'
+ */
+export type EnumMcpTokenPermissionFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'McpTokenPermission'>
+    
+
+
+/**
+ * Reference to a field of type 'McpTokenPermission[]'
+ */
+export type ListEnumMcpTokenPermissionFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'McpTokenPermission[]'>
     
 
 

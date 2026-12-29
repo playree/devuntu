@@ -16,13 +16,16 @@ export const TokenExpiresSelect = <
 >({
   control,
   name,
+  isRequired = false,
 }: {
   control: Control<TFieldValues>
   name: TName
+  /** 無期限を選ばせない */
+  isRequired?: boolean
 }) => {
   const { t } = useLocale()
   const groupOptions = Object.fromEntries(
-    TOKEN_EXPIRES.map((value) => [
+    TOKEN_EXPIRES.filter((value) => !isRequired || value !== 'none').map((value) => [
       value,
       value === 'none' ? t('no_expiration') : t('expires_in_days', { days: value }),
     ]),

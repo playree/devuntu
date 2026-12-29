@@ -84,6 +84,8 @@ export const verifyBearerTokenRow = async (
     kind: 'agent' | 'pat'
     /** 持ち主に求める種別。経路と違う種別のユーザーの行があっても使わせない */
     agentUser: boolean
+    /** 読み取り専用のトークンか */
+    readOnly: boolean
     /** ログの項目名(`agentTokenId` など)と文言の接頭辞(`agent token` など) */
     log: { idKey: string; label: string }
     touch: (id: string, now: Date) => Promise<unknown>
@@ -124,6 +126,7 @@ export const verifyBearerTokenRow = async (
       scopes: [MCP_SCOPE],
       kind: opts.kind,
       clientId: row.id,
+      readOnly: opts.readOnly,
     },
   }
 }

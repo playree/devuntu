@@ -14,7 +14,7 @@ import { PRIVATE_BOARD_NAME } from '@/lib/ticket/ticket-id'
 import { evaluateTicketAccess } from '@/lib/ticket/ticket-permission'
 import { findBoardWikiSpaceIndex } from '@/lib/wiki/wiki-space'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { agentAuth, oauthAuth } from '../../helpers/resource-auth'
+import { agentAuth, oauthAuth, patAuth } from '../../helpers/resource-auth'
 
 vi.mock('@/lib/prisma', async () => (await import('../../helpers/prisma')).mockPrisma({ ticket: ['findUnique'] }))
 
@@ -168,6 +168,28 @@ describe('getTicketForMcp の canDelete', () => {
     vi.mocked(prisma.ticket.findUnique).mockResolvedValue(ticketRow(null) as never)
 
     expect(await getTicketForMcp(auth, TICKET_ID)).toMatchObject({ canDelete: expected })
+  })
+})
+
+describe('getTicketForMcp の読み取り専用の接続', () => {
+  const readOnlyAuth = patAuth({ readOnly: true })
+
+  it('権限のある人でも、書き込みの可否はすべて false にし、対応の手順を載せない', async () => {
+    vi.mocked(assertTicketAccess).mockResolvedValue(access({ assigneeIsAgent: true, canEditAgentMode: true }))
+    vi.mocked(prisma.ticket.findUnique).mockResolvedValue(ticketRow(null) as never)
+
+    expect(await getTicketForMcp(patAuth(), TICKET_ID)).toMatchObject({
+      canEdit: true,
+      canDelete: true,
+      canSetAgentMode: true,
+      workflow: expect.any(Array),
+    })
+    expect(await getTicketForMcp(readOnlyAuth, TICKET_ID)).toMatchObject({
+      canEdit: false,
+      canDelete: false,
+      canSetAgentMode: false,
+      workflow: undefined,
+    })
   })
 })
 

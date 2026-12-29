@@ -135,7 +135,9 @@ export const getBoardForMcp = async (auth: ResourceAuth, boardIdOrKey: string) =
       name,
       email,
       isAgent,
-      ...(isAgent && showCanSetAgentMode ? { canSetAgentMode: approvableIds.has(id) && !access.archived } : {}),
+      ...(isAgent && showCanSetAgentMode
+        ? { canSetAgentMode: !auth.readOnly && approvableIds.has(id) && !access.archived }
+        : {}),
       role,
       via,
     })),

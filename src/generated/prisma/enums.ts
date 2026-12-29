@@ -9,6 +9,14 @@
 * 🟢 You can import this file directly.
 */
 
+export const McpTokenPermission = {
+  readOnly: 'readOnly',
+  readWrite: 'readWrite'
+} as const
+
+export type McpTokenPermission = (typeof McpTokenPermission)[keyof typeof McpTokenPermission]
+
+
 export const AgentAutoReviseSource = {
   ci: 'ci',
   review: 'review'

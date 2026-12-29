@@ -30,11 +30,12 @@ import { TimezoneSetting } from './timezone'
 import { WebPushSettings } from './webpush'
 
 const defaultExpandedKeys = new Set(['avatar', 'timezone'])
-export const AccountClient: FC<{ googleAvailable: boolean; slackAvailable: boolean; baseUrl: string }> = ({
-  googleAvailable,
-  slackAvailable,
-  baseUrl,
-}) => {
+export const AccountClient: FC<{
+  googleAvailable: boolean
+  slackAvailable: boolean
+  baseUrl: string
+  isMcpTokenExpirationRequired: boolean
+}> = ({ googleAvailable, slackAvailable, baseUrl, isMcpTokenExpirationRequired }) => {
   const { t } = useLocale()
   /**
    * Webプッシュの端末一覧はチェックボックスの可否判定と端末一覧の両方が参照するので、
@@ -73,7 +74,7 @@ export const AccountClient: FC<{ googleAvailable: boolean; slackAvailable: boole
           <MyOAuthConsents />
         </AccordionSection>
         <AccordionSection id='mcp_token' icon={<KeyIcon />} title={t('mcp_token')}>
-          <MyMcpTokens baseUrl={baseUrl} />
+          <MyMcpTokens baseUrl={baseUrl} isExpirationRequired={isMcpTokenExpirationRequired} />
         </AccordionSection>
         <AccordionSection // メール通知は Slack 連携の有無に関わらず設定できるので常に表示する
           id='notify'

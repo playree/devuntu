@@ -88,7 +88,7 @@ export const resolveTicketId = async (auth: ResourceAuth, ticketIdOrDisplayId: s
  */
 const agentModeCheckerFor = (auth: ResourceAuth): ((access: TicketAccess) => Promise<boolean>) | null => {
   if (auth.kind !== 'agent') {
-    return async (access) => access.canEditAgentMode
+    return async (access) => !auth.readOnly && access.canEditAgentMode
   }
   if (!hasDelegation(auth, 'agentMode')) {
     return null
@@ -174,6 +174,7 @@ export const getTicketForMcp = async (auth: ResourceAuth, ticketIdOrDisplayId: s
     ])
 
   const canSetAgentModeOf = agentModeCheckerFor(auth)
+  const canEdit = !auth.readOnly && access.canEdit
   return {
     displayId,
     /** 本文・コメントに貼られた画像・ファイルのキー。`get_image` / `get_file` で中身を見られることに気づけるよう返す */
@@ -217,8 +218,12 @@ export const getTicketForMcp = async (auth: ResourceAuth, ticketIdOrDisplayId: s
     assigneeId: ticket.assigneeId,
     assigneeName: ticket.assignee?.name ?? '',
     createdByName: ticket.createdBy?.name ?? '',
-    canEdit: access.canEdit,
-    canDelete: access.canDelete && canMcpDeleteTicket({ userId: auth.user.id, createdById: access.createdById }),
+    /** この接続でできるか。読み取り専用の接続では、権限のある人でも false */
+    canEdit,
+    canDelete:
+      !auth.readOnly &&
+      access.canDelete &&
+      canMcpDeleteTicket({ userId: auth.user.id, createdById: access.createdById }),
     /**
      * 担当エージェントの処理方式。plan=プランを投稿して返信を待つ / auto=プランなしで実行して報告する / null=未選択(エージェントは処理しない)。
      * 担当がエージェントのときだけ載せる
@@ -256,7 +261,7 @@ export const getTicketForMcp = async (auth: ResourceAuth, ticketIdOrDisplayId: s
       createdAt: comment.createdAt,
     })),
     /** このチケットに対応するときの手順。instructions を読まないクライアントにも届くよう、応答にも載せる */
-    workflow: ticketWorkflowFor(auth.kind, access.canEdit),
+    workflow: ticketWorkflowFor(auth.kind, canEdit),
     /** 親チケット。参照は 1 階層だけ(親の親は返さない) */
     parent: relations.parent,
     /** 直下の子チケット。order は親の下での順番で、同じ値の子は番号順に並ぶ */

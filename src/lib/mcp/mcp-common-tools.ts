@@ -41,7 +41,7 @@ export const registerCommonTools = (server: McpServer, auth: ResourceAuth) => {
       description:
         'Returns the boards you can access. Before creating or searching tickets, identify the target board ID (or key) here. ' +
         'Assignee and tag candidates differ per board, so call get_board next' +
-        (auth.kind === 'agent' ? '' : '. If the user wants a new board, create it with create_board'),
+        (auth.kind === 'agent' || auth.readOnly ? '' : '. If the user wants a new board, create it with create_board'),
       inputSchema: z.strictObject({
         includeArchived: z.boolean().optional().describe('Include archived boards. Excluded by default'),
       }),

@@ -17,6 +17,7 @@ MCP サーバー(`/api/mcp`)が提供するツールと、その権限・入力�
 [ファイルの添付](#ファイルの添付)の `create_file_upload_token` / `get_file`、[Wiki](#wiki) の6ツールは
 接続の種類(人間 / AIエージェント)を問わず使える。
 人間の2経路(認可コードフロー / ユーザーの MCP トークン)は使えるツールも権限も同じ。
+ただし、読み取り専用で発行した MCP トークンの接続には、[注釈](#ツールの注釈annotations)が `readOnly` のツールだけを出す。
 `report_acceptance_criteria` / `get_skill_install_guide` / `create_board` / `update_board` / `set_agent_mode` は人間の経路でだけ、`get_agent_task` / `finish_agent_task` / `propose_child_tickets` はエージェント用トークンで
 接続した場合だけ使える。
 `get_view_image` は AI が使うものではなく、[画面(MCP Apps)](#画面mcp-apps)が画像を読むためのもの。
@@ -122,7 +123,8 @@ OAuth / ユーザーの MCP トークンで接続した場合だけ使える(`cr
 ### ツールの注釈(annotations)
 
 各ツールには MCP の Tool annotations を付けている(`src/lib/mcp/mcp.ts` の `TOOL_ANNOTATIONS`)。
-クライアントが確認の要否を決めるためのヒントで、権限の強制ではない(認可はサーバー側でこれまでどおり行う)。
+クライアントが確認の要否を決めるためのヒントで、クライアントに対する権限の強制ではない(認可はサーバー側で行う)。
+サーバーは同じ分類を、読み取り専用のトークンに出すツールを選ぶのにも使う([仕組み](mcp-server-internals.md#読み取り専用の接続))。
 Claude Code のプランモードは `readOnlyHint: true` のツールしか確認なしで呼ばないため、読み取りのツールだけに付ける。
 Devuntu の外(GitHub など)へ書き込むツールは無いので、`openWorldHint` は全ツール `false`。
 

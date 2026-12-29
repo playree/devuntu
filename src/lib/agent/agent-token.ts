@@ -39,6 +39,7 @@ export const verifyAgentToken = async (token: string): Promise<ResourceAuthResul
     {
       kind: 'agent',
       agentUser: true,
+      readOnly: false,
       log: { idKey: 'agentTokenId', label: 'agent token' },
       touch: (id, now) => prisma.agentToken.update({ where: { id }, data: { lastUsedAt: now } }),
     },

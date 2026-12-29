@@ -135,6 +135,23 @@ export type DateTimeWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedDateTimeFilter<$PrismaModel>
 }
 
+export type EnumMcpTokenPermissionFilter<$PrismaModel = never> = {
+  equals?: $Enums.McpTokenPermission | Prisma.EnumMcpTokenPermissionFieldRefInput<$PrismaModel>
+  in?: $Enums.McpTokenPermission[] | Prisma.ListEnumMcpTokenPermissionFieldRefInput<$PrismaModel>
+  notIn?: $Enums.McpTokenPermission[] | Prisma.ListEnumMcpTokenPermissionFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumMcpTokenPermissionFilter<$PrismaModel> | $Enums.McpTokenPermission
+}
+
+export type EnumMcpTokenPermissionWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.McpTokenPermission | Prisma.EnumMcpTokenPermissionFieldRefInput<$PrismaModel>
+  in?: $Enums.McpTokenPermission[] | Prisma.ListEnumMcpTokenPermissionFieldRefInput<$PrismaModel>
+  notIn?: $Enums.McpTokenPermission[] | Prisma.ListEnumMcpTokenPermissionFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumMcpTokenPermissionWithAggregatesFilter<$PrismaModel> | $Enums.McpTokenPermission
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumMcpTokenPermissionFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumMcpTokenPermissionFilter<$PrismaModel>
+}
+
 export type BoolFilter<$PrismaModel = never> = {
   equals?: boolean | Prisma.BooleanFieldRefInput<$PrismaModel>
   not?: Prisma.NestedBoolFilter<$PrismaModel> | boolean
@@ -1295,6 +1312,23 @@ export type NestedDateTimeWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedDateTimeFilter<$PrismaModel>
   _max?: Prisma.NestedDateTimeFilter<$PrismaModel>
+}
+
+export type NestedEnumMcpTokenPermissionFilter<$PrismaModel = never> = {
+  equals?: $Enums.McpTokenPermission | Prisma.EnumMcpTokenPermissionFieldRefInput<$PrismaModel>
+  in?: $Enums.McpTokenPermission[] | Prisma.ListEnumMcpTokenPermissionFieldRefInput<$PrismaModel>
+  notIn?: $Enums.McpTokenPermission[] | Prisma.ListEnumMcpTokenPermissionFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumMcpTokenPermissionFilter<$PrismaModel> | $Enums.McpTokenPermission
+}
+
+export type NestedEnumMcpTokenPermissionWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.McpTokenPermission | Prisma.EnumMcpTokenPermissionFieldRefInput<$PrismaModel>
+  in?: $Enums.McpTokenPermission[] | Prisma.ListEnumMcpTokenPermissionFieldRefInput<$PrismaModel>
+  notIn?: $Enums.McpTokenPermission[] | Prisma.ListEnumMcpTokenPermissionFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumMcpTokenPermissionWithAggregatesFilter<$PrismaModel> | $Enums.McpTokenPermission
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumMcpTokenPermissionFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumMcpTokenPermissionFilter<$PrismaModel>
 }
 
 export type NestedBoolFilter<$PrismaModel = never> = {

@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: 運用者向けドキュメント
-updated: 2026-12-01
+updated: 2026-12-29
 ---
 
 # 運用者向けドキュメント
@@ -50,6 +50,7 @@ Devuntu を自分のサーバーに立てる人と、管理者として運用す
 | OIDCクライアント(`/admin/oidc-clients`) | Devuntu でサインインさせる外部アプリの手動登録・編集・削除と、MCP クライアントが自動で登録したもの(動的登録)の無効化・削除    |
 | 設定(`/admin/settings`)                 | Googleアカウント連携と Slack 連携の有効化と、利用を許可するグループ(空なら全ユーザー)                                         |
 | エージェント管理(`/admin/agents`)       | エージェントの追加・削除、トークンの発行、承認者の設定と、`/agents` と同じ4つのセクション([agent-runner.md](agent-runner.md)) |
+| トークン管理(`/admin/tokens`)           | 全利用者の MCP トークンとエージェントトークンの確認と失効([棚卸し](mcp-server.md#トークンの棚卸し))                           |
 | ダッシュボード管理(`/admin/dashboard`)  | お知らせ・リンクの登録と、ダッシュボードの初期レイアウトの編集                                                                |
 | リモート管理(`/admin/commands`)         | 定義の読み込み状況の確認と、ターゲットへのアサイン([権限](command-exec.md#権限))                                              |
 

@@ -510,6 +510,7 @@ export const ja: DefaultLocaleItems = {
   redirect_uri: 'リダイレクトURI',
   regenerate_url: 'URLを再発行',
   reissue_token: 'トークン再発行',
+  revoke_token: 'トークンを失効',
   related_tickets: '関連チケット',
   related_to_ticket: '関係するチケット',
   relation_filter: '関係',
@@ -623,6 +624,14 @@ export const ja: DefaultLocaleItems = {
   token_endpoint_auth_method_post: 'client_secret_post',
   token_endpoint_auth_method_unsupported: '未対応',
   token_expired: '期限切れ',
+  token_kind: '種類',
+  token_kind_user: '個人',
+  token_manage: 'トークン管理',
+  token_owner: '持ち主',
+  token_permission: '権限',
+  token_read_only: '読み取り専用',
+  token_read_write: '読み書き',
+  token_stale: '長期未使用',
   total: '合計',
   transfer_billable: '課金対象転送量',
   transfer_pool_usage: '転送プール使用量',
@@ -903,6 +912,10 @@ export const ja: DefaultLocaleItems = {
     '${target} のタイトル・本文・タグを、この版の内容に戻します。ページの位置は変わりません。',
   msg_confirm_revoke_consent:
     '許可を取り消すと、発行済みのトークンも無効になります。このアプリを利用するには、あらためて許可が必要です。',
+  msg_confirm_revoke_agent_token:
+    '${target} のトークンを失効させます。このエージェントは自動運用も含めてすぐに Devuntu を利用できなくなります。再開するには、エージェント管理でトークンを発行し直してください。',
+  msg_confirm_revoke_token:
+    '${target} のトークンを失効させます。このトークンを使っている接続はすぐに利用できなくなります。',
   msg_confirm_rotate_token:
     '再発行すると、いまのトークンを使っている接続はすぐに利用できなくなります。よろしいですか？',
   msg_confirm_rotate_url: '共有URLを再発行すると、現在のURLは無効になります。よろしいですか？',
@@ -948,10 +961,12 @@ export const ja: DefaultLocaleItems = {
   msg_link_google_for_calendar:
     'カレンダーの共有には Google アカウントとの連携が必要です。アカウントページで連携してください。',
   msg_mcp_token_desc:
-    'MCPクライアントからブラウザのログインを経由せずに接続するためのトークンです。あなたの権限でチケットを読み書きできるので、取り扱いに注意してください。',
+    'MCPクライアントからブラウザのログインを経由せずに接続するためのトークンです。あなたの権限でチケットや Wiki を扱えるので、取り扱いに注意してください。',
   msg_mcp_token_env:
     'Codex CLI は接続のたびにトークンを環境変数から読みます。シェルの設定ファイル(.bashrc / .zshrc など)に環境変数の設定を追加してください。',
   msg_mcp_token_limit: '発行できるトークンは最大${max}本です。不要なトークンを削除してください。',
+  msg_mcp_token_permission:
+    '読み取り専用では、AI はチケットや Wiki を読めますが、作成・変更・削除はできません。権限は発行した後には変えられません。',
   msg_mention_hint: '@ に続けて名前かメールアドレスを入力すると、候補からメンションできます。',
   msg_merge_criteria_check:
     '未達の受け入れ条件が残るチケットは、マージされても完了にせず、変更履歴と通知で知らせます。保留したチケットは手動で完了にしてください。',
@@ -1035,6 +1050,9 @@ export const ja: DefaultLocaleItems = {
   msg_slack_not_connected: 'Slackと連携していません',
   msg_ticket_list_limit: '検索結果は最大${max}件まで表示されます。',
   msg_token_once: 'トークンを確認できるのはこの画面だけです。閉じる前に控えてください。',
+  msg_revoked_token: '${target} のトークンを失効させました。',
+  msg_token_manage_desc:
+    '${days}日以上使われていないトークンに「長期未使用」と表示します。最終利用の日時は最大5分ほど遅れて反映されます。ブラウザで認可した接続はここには出ません(OIDCクライアントで管理します)。',
   msg_too_many_requests: '試行回数が多すぎます。しばらく時間をおいてからお試しください。',
   msg_updated_target: '${target} を更新しました。',
   msg_user_not_exist: 'ユーザーが存在しません。',

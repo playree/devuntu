@@ -10,6 +10,7 @@ import { ticketEventsExtension, type McpEventsOptions } from '@/lib/mcp/mcp-even
 import { registerFileTools } from '@/lib/mcp/mcp-file'
 import { registerImageTools, registerViewImageTool } from '@/lib/mcp/mcp-image'
 import { mcpInstructions } from '@/lib/mcp/mcp-instructions'
+import { restrictToReadOnlyTools } from '@/lib/mcp/mcp-read-only'
 import {
   MCP_LIST_CACHE_HINT,
   MCP_SERVER_DESCRIPTION,
@@ -74,7 +75,7 @@ export const createDevuntuMcpServer = (
       icons: mcpServerIcons(),
     },
     {
-      instructions: mcpInstructions(auth.kind, auth.delegations),
+      instructions: mcpInstructions(auth.kind, auth.delegations, auth.readOnly),
       // 2026-07-28 の応答にだけ載る(2025 系の応答には SDK が付けない)
       cacheHints: { 'tools/list': MCP_LIST_CACHE_HINT, 'server/discover': MCP_LIST_CACHE_HINT },
       /**
@@ -97,6 +98,9 @@ export const createDevuntuMcpServer = (
   if (apps) {
     applyMcpAppToolMeta(server, apps)
     registerMcpAppResources(server, apps)
+  }
+  if (auth.readOnly) {
+    restrictToReadOnlyTools(server)
   }
 
   registerCommonTools(server, auth)

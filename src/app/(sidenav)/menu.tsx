@@ -13,6 +13,7 @@ import {
   Cog6ToothIcon,
   CommandLineIcon,
   GithubIcon,
+  KeyIcon,
   RocketLaunchIcon,
   ServerStackIcon,
   Squares2X2Icon,
@@ -254,6 +255,12 @@ export const Menu: FC<{ closeMenu?: () => void }> = ({ closeMenu }) => {
           to='/admin/oidc-clients'
           text={t('oidc_clients')}
           icon={<ServerStackIcon />}
+          closeMenu={closeMenu}
+        />
+        <MenuButton // トークン管理
+          to='/admin/tokens'
+          text={t('token_manage')}
+          icon={<KeyIcon />}
           closeMenu={closeMenu}
         />
         <MenuButton // エージェント管理

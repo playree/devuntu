@@ -127,6 +127,27 @@ describe('/api/mcp', () => {
     expect(result.content).toEqual([{ type: 'text', text: 'pong: test@example.com' }])
   })
 
+  it.each([
+    ['2025 系', 'legacy' as const],
+    ['2026-07-28', { pin: '2026-07-28' }],
+  ])('%s の接続で、読み取り専用のトークンに書き込むツールを使わせない', async (_, mode) => {
+    vi.mocked(verifyMcpToken).mockImplementation(async () => ({ ok: true, auth: patAuth({ readOnly: true }) }))
+    try {
+      const client = await connect(mode, { token: 'devuntu_pat_test' })
+      clients.push(client)
+
+      const { tools } = await client.listTools()
+      expect(tools.map((tool) => tool.name)).toContain('search_tickets')
+      expect(tools.filter((tool) => !tool.annotations?.readOnlyHint)).toEqual([])
+
+      await client.callTool({ name: 'search_tickets', arguments: {} })
+      expect(searchTicketsForMcp).toHaveBeenCalledOnce()
+      await expect(client.callTool({ name: 'create_ticket', arguments: {} })).rejects.toThrow('not found')
+    } finally {
+      vi.mocked(verifyMcpToken).mockImplementation(async () => ({ ok: true, auth: patAuth() }))
+    }
+  })
+
   it('2025 系と 2026-07-28 の skills/list は同じスキルを返し、キャッシュ指定は 2026-07-28 にだけ載せる', async () => {
     const legacy = await connect('legacy')
     const modern = await connect({ pin: '2026-07-28' })
