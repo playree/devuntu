@@ -5,7 +5,7 @@
  */
 
 import { AGENT_RUN_HISTORY_LIMIT, envu } from '@/lib/env-util'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const original = process.env.MAINTENANCE_ATTACHMENT_MODE
 
@@ -151,6 +151,19 @@ const restoreEnv = (key: string): void => {
     }
   })
 }
+
+describe('MCP_TOKEN_EXPIRATION_REQUIRED', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it('既定では無期限のトークンも発行でき、true のときだけ期限を必須にする', () => {
+    vi.stubEnv('MCP_TOKEN_EXPIRATION_REQUIRED', undefined)
+    expect(envu.server.MCP_TOKEN_EXPIRATION_REQUIRED).toBe(false)
+    vi.stubEnv('MCP_TOKEN_EXPIRATION_REQUIRED', 'true')
+    expect(envu.server.MCP_TOKEN_EXPIRATION_REQUIRED).toBe(true)
+  })
+})
 
 describe('PASSWORDLESS_AUTH_ENABLED', () => {
   restoreEnv('PASSWORDLESS_AUTH_ENABLED')

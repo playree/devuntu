@@ -7,7 +7,7 @@ import { getBoardForMcp, listBoardsForMcp, resolveBoardId } from '@/lib/mcp/mcp-
 import { prisma } from '@/lib/prisma'
 import { PRIVATE_BOARD_NAME } from '@/lib/ticket/ticket-id'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { oauthAuth } from '../../helpers/resource-auth'
+import { oauthAuth, patAuth } from '../../helpers/resource-auth'
 
 vi.mock('@/lib/prisma', async () => (await import('../../helpers/prisma')).mockPrisma({ board: ['findUnique'] }))
 
@@ -333,7 +333,11 @@ describe('getBoardForMcp', () => {
     expect(findBoardNoteIndex).toHaveBeenCalledWith(boardId)
   })
 
-  it('ボードに割り当てられた Wiki スペースがあれば wikiSpaces として返す', async () => {
+  it.each([
+    ['読み書き', false],
+    ['読み取り専用', true],
+  ])('ボードに割り当てられた Wiki スペースを wikiSpaces として返す(%sの接続)', async (_, readOnly) => {
+    const connection = patAuth({ readOnly })
     vi.mocked(prisma.board.findUnique).mockResolvedValueOnce({
       key: 'ABC',
       name: 'テストボード',
@@ -357,13 +361,15 @@ describe('getBoardForMcp', () => {
         name: '開発ドキュメント',
         description: '設計と手順',
         type: 'design_doc' as const,
-        canWrite: false,
+        canWrite: true,
       },
     ]
     vi.mocked(findBoardWikiSpaceIndex).mockResolvedValueOnce({ wikiSpaces })
 
-    expect(await getBoardForMcp(auth, boardId)).toMatchObject({ wikiSpaces })
-    expect(findBoardWikiSpaceIndex).toHaveBeenCalledWith(auth.user, boardId)
+    expect(await getBoardForMcp(connection, boardId)).toMatchObject({
+      wikiSpaces: [{ ...wikiSpaces[0], canWrite: !readOnly }],
+    })
+    expect(findBoardWikiSpaceIndex).toHaveBeenCalledWith(connection.user, boardId)
   })
 
   it('テンプレートがあれば templates として返し、受け入れ条件は acceptanceCriteria の名前にする', async () => {

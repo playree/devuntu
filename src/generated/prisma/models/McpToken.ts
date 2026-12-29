@@ -32,6 +32,7 @@ export type McpTokenMinAggregateOutputType = {
   name: string | null
   tokenHash: string | null
   hint: string | null
+  permission: $Enums.McpTokenPermission | null
   expiresAt: Date | null
   lastUsedAt: Date | null
   createdAt: Date | null
@@ -43,6 +44,7 @@ export type McpTokenMaxAggregateOutputType = {
   name: string | null
   tokenHash: string | null
   hint: string | null
+  permission: $Enums.McpTokenPermission | null
   expiresAt: Date | null
   lastUsedAt: Date | null
   createdAt: Date | null
@@ -54,6 +56,7 @@ export type McpTokenCountAggregateOutputType = {
   name: number
   tokenHash: number
   hint: number
+  permission: number
   expiresAt: number
   lastUsedAt: number
   createdAt: number
@@ -67,6 +70,7 @@ export type McpTokenMinAggregateInputType = {
   name?: true
   tokenHash?: true
   hint?: true
+  permission?: true
   expiresAt?: true
   lastUsedAt?: true
   createdAt?: true
@@ -78,6 +82,7 @@ export type McpTokenMaxAggregateInputType = {
   name?: true
   tokenHash?: true
   hint?: true
+  permission?: true
   expiresAt?: true
   lastUsedAt?: true
   createdAt?: true
@@ -89,6 +94,7 @@ export type McpTokenCountAggregateInputType = {
   name?: true
   tokenHash?: true
   hint?: true
+  permission?: true
   expiresAt?: true
   lastUsedAt?: true
   createdAt?: true
@@ -173,6 +179,7 @@ export type McpTokenGroupByOutputType = {
   name: string
   tokenHash: string
   hint: string
+  permission: $Enums.McpTokenPermission
   expiresAt: Date | null
   lastUsedAt: Date | null
   createdAt: Date
@@ -205,6 +212,7 @@ export type McpTokenWhereInput = {
   name?: Prisma.StringFilter<"McpToken"> | string
   tokenHash?: Prisma.StringFilter<"McpToken"> | string
   hint?: Prisma.StringFilter<"McpToken"> | string
+  permission?: Prisma.EnumMcpTokenPermissionFilter<"McpToken"> | $Enums.McpTokenPermission
   expiresAt?: Prisma.DateTimeNullableFilter<"McpToken"> | Date | string | null
   lastUsedAt?: Prisma.DateTimeNullableFilter<"McpToken"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"McpToken"> | Date | string
@@ -217,6 +225,7 @@ export type McpTokenOrderByWithRelationInput = {
   name?: Prisma.SortOrder
   tokenHash?: Prisma.SortOrder
   hint?: Prisma.SortOrder
+  permission?: Prisma.SortOrder
   expiresAt?: Prisma.SortOrderInput | Prisma.SortOrder
   lastUsedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -233,6 +242,7 @@ export type McpTokenWhereUniqueInput = Prisma.AtLeast<{
   userId?: Prisma.StringFilter<"McpToken"> | string
   name?: Prisma.StringFilter<"McpToken"> | string
   hint?: Prisma.StringFilter<"McpToken"> | string
+  permission?: Prisma.EnumMcpTokenPermissionFilter<"McpToken"> | $Enums.McpTokenPermission
   expiresAt?: Prisma.DateTimeNullableFilter<"McpToken"> | Date | string | null
   lastUsedAt?: Prisma.DateTimeNullableFilter<"McpToken"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"McpToken"> | Date | string
@@ -245,6 +255,7 @@ export type McpTokenOrderByWithAggregationInput = {
   name?: Prisma.SortOrder
   tokenHash?: Prisma.SortOrder
   hint?: Prisma.SortOrder
+  permission?: Prisma.SortOrder
   expiresAt?: Prisma.SortOrderInput | Prisma.SortOrder
   lastUsedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -262,6 +273,7 @@ export type McpTokenScalarWhereWithAggregatesInput = {
   name?: Prisma.StringWithAggregatesFilter<"McpToken"> | string
   tokenHash?: Prisma.StringWithAggregatesFilter<"McpToken"> | string
   hint?: Prisma.StringWithAggregatesFilter<"McpToken"> | string
+  permission?: Prisma.EnumMcpTokenPermissionWithAggregatesFilter<"McpToken"> | $Enums.McpTokenPermission
   expiresAt?: Prisma.DateTimeNullableWithAggregatesFilter<"McpToken"> | Date | string | null
   lastUsedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"McpToken"> | Date | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"McpToken"> | Date | string
@@ -272,6 +284,7 @@ export type McpTokenCreateInput = {
   name: string
   tokenHash: string
   hint: string
+  permission?: $Enums.McpTokenPermission
   expiresAt?: Date | string | null
   lastUsedAt?: Date | string | null
   createdAt?: Date | string
@@ -284,6 +297,7 @@ export type McpTokenUncheckedCreateInput = {
   name: string
   tokenHash: string
   hint: string
+  permission?: $Enums.McpTokenPermission
   expiresAt?: Date | string | null
   lastUsedAt?: Date | string | null
   createdAt?: Date | string
@@ -294,6 +308,7 @@ export type McpTokenUpdateInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
   hint?: Prisma.StringFieldUpdateOperationsInput | string
+  permission?: Prisma.EnumMcpTokenPermissionFieldUpdateOperationsInput | $Enums.McpTokenPermission
   expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastUsedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -306,6 +321,7 @@ export type McpTokenUncheckedUpdateInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
   hint?: Prisma.StringFieldUpdateOperationsInput | string
+  permission?: Prisma.EnumMcpTokenPermissionFieldUpdateOperationsInput | $Enums.McpTokenPermission
   expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastUsedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -317,6 +333,7 @@ export type McpTokenCreateManyInput = {
   name: string
   tokenHash: string
   hint: string
+  permission?: $Enums.McpTokenPermission
   expiresAt?: Date | string | null
   lastUsedAt?: Date | string | null
   createdAt?: Date | string
@@ -327,6 +344,7 @@ export type McpTokenUpdateManyMutationInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
   hint?: Prisma.StringFieldUpdateOperationsInput | string
+  permission?: Prisma.EnumMcpTokenPermissionFieldUpdateOperationsInput | $Enums.McpTokenPermission
   expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastUsedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -338,6 +356,7 @@ export type McpTokenUncheckedUpdateManyInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
   hint?: Prisma.StringFieldUpdateOperationsInput | string
+  permission?: Prisma.EnumMcpTokenPermissionFieldUpdateOperationsInput | $Enums.McpTokenPermission
   expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastUsedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -354,6 +373,7 @@ export type McpTokenCountOrderByAggregateInput = {
   name?: Prisma.SortOrder
   tokenHash?: Prisma.SortOrder
   hint?: Prisma.SortOrder
+  permission?: Prisma.SortOrder
   expiresAt?: Prisma.SortOrder
   lastUsedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -365,6 +385,7 @@ export type McpTokenMaxOrderByAggregateInput = {
   name?: Prisma.SortOrder
   tokenHash?: Prisma.SortOrder
   hint?: Prisma.SortOrder
+  permission?: Prisma.SortOrder
   expiresAt?: Prisma.SortOrder
   lastUsedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -376,6 +397,7 @@ export type McpTokenMinOrderByAggregateInput = {
   name?: Prisma.SortOrder
   tokenHash?: Prisma.SortOrder
   hint?: Prisma.SortOrder
+  permission?: Prisma.SortOrder
   expiresAt?: Prisma.SortOrder
   lastUsedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -389,6 +411,10 @@ export type McpTokenListRelationFilter = {
 
 export type McpTokenOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
+}
+
+export type EnumMcpTokenPermissionFieldUpdateOperationsInput = {
+  set?: $Enums.McpTokenPermission
 }
 
 export type McpTokenCreateNestedManyWithoutUserInput = {
@@ -438,6 +464,7 @@ export type McpTokenCreateWithoutUserInput = {
   name: string
   tokenHash: string
   hint: string
+  permission?: $Enums.McpTokenPermission
   expiresAt?: Date | string | null
   lastUsedAt?: Date | string | null
   createdAt?: Date | string
@@ -448,6 +475,7 @@ export type McpTokenUncheckedCreateWithoutUserInput = {
   name: string
   tokenHash: string
   hint: string
+  permission?: $Enums.McpTokenPermission
   expiresAt?: Date | string | null
   lastUsedAt?: Date | string | null
   createdAt?: Date | string
@@ -488,6 +516,7 @@ export type McpTokenScalarWhereInput = {
   name?: Prisma.StringFilter<"McpToken"> | string
   tokenHash?: Prisma.StringFilter<"McpToken"> | string
   hint?: Prisma.StringFilter<"McpToken"> | string
+  permission?: Prisma.EnumMcpTokenPermissionFilter<"McpToken"> | $Enums.McpTokenPermission
   expiresAt?: Prisma.DateTimeNullableFilter<"McpToken"> | Date | string | null
   lastUsedAt?: Prisma.DateTimeNullableFilter<"McpToken"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"McpToken"> | Date | string
@@ -498,6 +527,7 @@ export type McpTokenCreateManyUserInput = {
   name: string
   tokenHash: string
   hint: string
+  permission?: $Enums.McpTokenPermission
   expiresAt?: Date | string | null
   lastUsedAt?: Date | string | null
   createdAt?: Date | string
@@ -508,6 +538,7 @@ export type McpTokenUpdateWithoutUserInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
   hint?: Prisma.StringFieldUpdateOperationsInput | string
+  permission?: Prisma.EnumMcpTokenPermissionFieldUpdateOperationsInput | $Enums.McpTokenPermission
   expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastUsedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -518,6 +549,7 @@ export type McpTokenUncheckedUpdateWithoutUserInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
   hint?: Prisma.StringFieldUpdateOperationsInput | string
+  permission?: Prisma.EnumMcpTokenPermissionFieldUpdateOperationsInput | $Enums.McpTokenPermission
   expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastUsedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -528,6 +560,7 @@ export type McpTokenUncheckedUpdateManyWithoutUserInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
   hint?: Prisma.StringFieldUpdateOperationsInput | string
+  permission?: Prisma.EnumMcpTokenPermissionFieldUpdateOperationsInput | $Enums.McpTokenPermission
   expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastUsedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -541,6 +574,7 @@ export type McpTokenSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs
   name?: boolean
   tokenHash?: boolean
   hint?: boolean
+  permission?: boolean
   expiresAt?: boolean
   lastUsedAt?: boolean
   createdAt?: boolean
@@ -553,6 +587,7 @@ export type McpTokenSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exte
   name?: boolean
   tokenHash?: boolean
   hint?: boolean
+  permission?: boolean
   expiresAt?: boolean
   lastUsedAt?: boolean
   createdAt?: boolean
@@ -565,6 +600,7 @@ export type McpTokenSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exte
   name?: boolean
   tokenHash?: boolean
   hint?: boolean
+  permission?: boolean
   expiresAt?: boolean
   lastUsedAt?: boolean
   createdAt?: boolean
@@ -577,12 +613,13 @@ export type McpTokenSelectScalar = {
   name?: boolean
   tokenHash?: boolean
   hint?: boolean
+  permission?: boolean
   expiresAt?: boolean
   lastUsedAt?: boolean
   createdAt?: boolean
 }
 
-export type McpTokenOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "name" | "tokenHash" | "hint" | "expiresAt" | "lastUsedAt" | "createdAt", ExtArgs["result"]["mcpToken"]>
+export type McpTokenOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "name" | "tokenHash" | "hint" | "permission" | "expiresAt" | "lastUsedAt" | "createdAt", ExtArgs["result"]["mcpToken"]>
 export type McpTokenInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }
@@ -616,6 +653,10 @@ export type $McpTokenPayload<ExtArgs extends runtime.Types.Extensions.InternalAr
      * 平文の末尾数文字。一覧で今のトークンを見分けるためだけに持つ
      */
     hint: string
+    /**
+     * 使える範囲。発行後は変えない(変えたいときは発行し直す)
+     */
+    permission: $Enums.McpTokenPermission
     /**
      * 有効期限。null は無期限
      */
@@ -1054,6 +1095,7 @@ export interface McpTokenFieldRefs {
   readonly name: Prisma.FieldRef<"McpToken", 'String'>
   readonly tokenHash: Prisma.FieldRef<"McpToken", 'String'>
   readonly hint: Prisma.FieldRef<"McpToken", 'String'>
+  readonly permission: Prisma.FieldRef<"McpToken", 'McpTokenPermission'>
   readonly expiresAt: Prisma.FieldRef<"McpToken", 'DateTime'>
   readonly lastUsedAt: Prisma.FieldRef<"McpToken", 'DateTime'>
   readonly createdAt: Prisma.FieldRef<"McpToken", 'DateTime'>

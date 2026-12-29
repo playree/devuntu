@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: 環境変数
-updated: 2026-12-16
+updated: 2026-12-29
 ---
 
 # 環境変数
@@ -97,6 +97,7 @@ updated: 2026-12-16
 | `OIDC_CIMD_ENABLED`              | クライアントの HTTPS メタデータ文書を使った登録を有効化(`setup-env` の問いの既定は有効)                                                   |      | `false`           | 尋ねる    |
 | `OIDC_CIMD_ALLOWED_HOSTS`        | CIMD 文書の URL に許可するホスト名(カンマ区切り・完全一致)。未設定なら公開ホストを許可                                                    |      | -                 | 引き継ぐ  |
 | `MCP_REFRESH_TOKEN_EXPIRES_IN`   | MCP リフレッシュトークンの有効期間(秒)                                                                                                    |      | `15552000`(180日) | 引き継ぐ  |
+| `MCP_TOKEN_EXPIRATION_REQUIRED`  | 個人の MCP トークンに有効期限を必須にする(無期限の発行を禁止)                                                                             |      | `false`           | 引き継ぐ  |
 | `TRUSTED_PROXY_COUNT`            | 手前に置いたリバースプロキシ(ロードバランサーを含む)の段数(1〜10)。`X-Forwarded-For` の末尾からこの番目をレート制限のクライアントIPにする |      | `1`               | 引き継ぐ  |
 
 - `PASSWORDLESS_AUTH_ENABLED` は `DISABLE_PASSWORD_AUTH` から改名した(値の意味は同じ)。旧名は新名が未設定の場合に限り読み、
@@ -112,6 +113,8 @@ updated: 2026-12-16
   外部サービス連携のいずれかで行う。2要素認証のコードのメール送信はこれとは別の経路で、引き続き使える
 - `SESSION_FRESH_AGE` は、パスワード変更など重要な操作に「サインインからの経過時間」の上限を課す。
   MCP トークンの発行と、OAuth でリフレッシュトークン(`offline_access`)を求める認可(ブラウザでの MCP 接続など)も対象
+- `MCP_TOKEN_EXPIRATION_REQUIRED=true` にすると、`/account` での発行で「無期限」を選べなくなる。発行済みの無期限トークンはそのまま使えるので、
+  止めるには [`/admin/tokens`](mcp-server.md#トークンの棚卸し) で失効させる。エージェントトークンは対象外
 - `OIDC_DCR_ALLOWED_REDIRECT_URIS` は、claude.ai(Web / デスクトップ)や VS Code のように、認可コードの戻り先に外部の URL を使う MCP クライアント向け。
   未設定ではループバック(`http://localhost` など)と private-use スキームの戻り先だけを受け付ける。
   claude.ai を使うなら `https://claude.ai/api/mcp/auth_callback,https://claude.com/api/mcp/auth_callback` を、

@@ -10,36 +10,16 @@ import { MultiTable } from '@/components/general/table'
 import { ContentHeader } from '@/components/header'
 import { PlusIcon } from '@/components/icon'
 import { notify } from '@/components/notify'
+import { TokenExpiry, TokenPermissionChip } from '@/components/token-chip'
 import { parseAction } from '@/lib/action/action-client'
 import { useUserTimezone } from '@/lib/auth/use-timezone'
-import { dayformat, nowDate } from '@/lib/day'
+import { dayformat } from '@/lib/day'
 import { MAX_MCP_TOKENS_PER_USER, MCP_TOKEN_PREFIX } from '@/lib/mcp/mcp'
 import { useLocale } from '@/locale/client'
-import { Chip, Table } from '@heroui/react'
+import { Table } from '@heroui/react'
 import { FC } from 'react'
 import { IssueMcpTokenModal } from './modals'
 import { deleteMcpToken, getMyMcpTokens } from './server'
-
-/** 期限切れは検証側で弾かれるので、本人に削除を促すために一覧で見えるようにする */
-const ExpiryChip: FC<{ expiresAt: Date | null }> = ({ expiresAt }) => {
-  const { t } = useLocale()
-  const tz = useUserTimezone()
-
-  if (!expiresAt) {
-    return <span className='text-xs opacity-70'>{t('no_expiration')}</span>
-  }
-  const isExpired = expiresAt <= nowDate()
-  return (
-    <div className='flex items-center gap-2'>
-      <span className='font-mono text-xs'>{dayformat(expiresAt, 'tz-minute', tz)}</span>
-      {isExpired && (
-        <Chip color='warning' variant='soft'>
-          {t('token_expired')}
-        </Chip>
-      )}
-    </div>
-  )
-}
 
 /**
  * ユーザー自身の MCP トークン管理。
@@ -47,7 +27,10 @@ const ExpiryChip: FC<{ expiresAt: Date | null }> = ({ expiresAt }) => {
  * 平文は発行の応答でしか受け取れないため、発行モーダルの中で一度だけ見せる。
  * 失効は行の削除で行うので、再発行という操作は用意しない(消して発行し直す)。
  */
-export const MyMcpTokens: FC<{ baseUrl: string }> = ({ baseUrl }) => {
+export const MyMcpTokens: FC<{ baseUrl: string; isExpirationRequired: boolean }> = ({
+  baseUrl,
+  isExpirationRequired,
+}) => {
   const { t } = useLocale()
   const tz = useUserTimezone()
   const issueModalState = useModalState()
@@ -74,12 +57,13 @@ export const MyMcpTokens: FC<{ baseUrl: string }> = ({ baseUrl }) => {
         aria-label='mcp token list'
         pagingList={list}
         columns={[
-          { id: 'name', name: t('name'), isRowHeader: true, allowsSorting: true, minWidth: 160, defaultWidth: '1fr' },
-          { id: 'hint', name: t('mcp_token'), allowsSorting: false, minWidth: 180 },
-          { id: 'expiresAt', name: t('token_expiration'), allowsSorting: true, minWidth: 150 },
-          { id: 'lastUsedAt', name: t('last_used'), allowsSorting: true, minWidth: 130 },
-          { id: 'createdAt', name: t('issued_at'), allowsSorting: true, minWidth: 130 },
-          { id: 'action', name: t('action'), allowsSorting: false, defaultWidth: 100 },
+          { id: 'name', name: t('name'), isRowHeader: true, allowsSorting: true, minWidth: 130, defaultWidth: '1fr' },
+          { id: 'hint', name: t('mcp_token'), allowsSorting: false, minWidth: 170 },
+          { id: 'permission', name: t('token_permission'), allowsSorting: true, minWidth: 120, defaultWidth: 120 },
+          { id: 'expiresAt', name: t('token_expiration'), allowsSorting: true, minWidth: 130 },
+          { id: 'lastUsedAt', name: t('last_used'), allowsSorting: true, minWidth: 110 },
+          { id: 'createdAt', name: t('issued_at'), allowsSorting: true, minWidth: 110 },
+          { id: 'action', name: t('action'), allowsSorting: false, defaultWidth: 76 },
         ]}
       >
         {(item) => (
@@ -89,7 +73,10 @@ export const MyMcpTokens: FC<{ baseUrl: string }> = ({ baseUrl }) => {
               {MCP_TOKEN_PREFIX}…{item.hint}
             </Table.Cell>
             <Table.Cell>
-              <ExpiryChip expiresAt={item.expiresAt} />
+              <TokenPermissionChip value={item.permission} />
+            </Table.Cell>
+            <Table.Cell>
+              <TokenExpiry expiresAt={item.expiresAt} />
             </Table.Cell>
             <Table.Cell className='font-mono text-xs'>{dayformat(item.lastUsedAt, 'tz-minute', tz) || '-'}</Table.Cell>
             <Table.Cell className='font-mono text-xs'>{dayformat(item.createdAt, 'tz-minute', tz)}</Table.Cell>
@@ -115,7 +102,13 @@ export const MyMcpTokens: FC<{ baseUrl: string }> = ({ baseUrl }) => {
       </NoticePanel>
       {list.total > 0 && <NoticePanel className='text-xs'>{t('msg_confirm_delete_mcp_token')}</NoticePanel>}
 
-      <IssueMcpTokenModal state={issueModalState} reload={list.reload} key={issueModalState.key} baseUrl={baseUrl} />
+      <IssueMcpTokenModal
+        state={issueModalState}
+        reload={list.reload}
+        key={issueModalState.key}
+        baseUrl={baseUrl}
+        isExpirationRequired={isExpirationRequired}
+      />
     </FlexCol>
   )
 }

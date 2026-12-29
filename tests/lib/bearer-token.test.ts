@@ -64,6 +64,8 @@ describe.each(routes)('$kind トークン', (route) => {
     id: 'token-1',
     expiresAt: null,
     lastUsedAt: null,
+    // 権限を持つのは個人トークンの行だけ
+    ...(route.isAgent ? {} : { permission: 'readWrite' }),
     // エージェントは 2FA を持てない
     user: { ...route.user, banned: false, banExpires: null, isAgent: route.isAgent, twoFactorEnabled: !route.isAgent },
     ...override,
@@ -127,7 +129,7 @@ describe.each(routes)('$kind トークン', (route) => {
 
       expect(await route.verify(plain)).toEqual({
         ok: true,
-        auth: { user: route.user, scopes: ['mcp'], kind: route.kind, clientId: 'token-1' },
+        auth: { user: route.user, scopes: ['mcp'], kind: route.kind, clientId: 'token-1', readOnly: false },
       })
     })
 
@@ -211,6 +213,24 @@ describe.each(routes)('$kind トークン', (route) => {
 
       expect((await route.verify(plain)).ok).toBe(true)
     })
+  })
+})
+
+describe('個人トークンの権限', () => {
+  it.each([
+    ['readOnly', true],
+    ['readWrite', false],
+  ])('%s のトークンは readOnly=%s の接続になる', async (permission, readOnly) => {
+    vi.mocked(prisma.mcpToken.findUnique).mockResolvedValue({
+      id: 'token-1',
+      permission,
+      expiresAt: null,
+      lastUsedAt: new Date(),
+      user: { ...humanUser, banned: false, banExpires: null, isAgent: false, twoFactorEnabled: true },
+    } as never)
+
+    expect(await verifyMcpToken(`${MCP_TOKEN_PREFIX}plain`)).toMatchObject({ ok: true, auth: { readOnly } })
+    expect(vi.mocked(prisma.mcpToken.findUnique).mock.calls[0][0].select).toMatchObject({ permission: true })
   })
 })
 

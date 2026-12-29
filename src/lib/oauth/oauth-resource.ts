@@ -43,6 +43,8 @@ export type ResourceAuth = {
   kind: 'oauth' | 'pat' | 'agent'
   /** oauth: トークンを発行したクライアント(`azp`) / pat: McpToken の id / agent: AgentToken の id */
   clientId: string
+  /** 読み取り専用の接続か。true なら書き込むツールを登録しない(`mcp-read-only.ts`)。選べるのは pat だけ */
+  readOnly: boolean
   /**
    * agent だけ: 接続時点で管理者から委任されている機能グループ(ツールの出し分けに使う)。
    * 実行時は `requireDelegate`(`agent-proxy.ts`)で判定し直す
@@ -179,6 +181,7 @@ const recheckMcpAccessToken = async (payload: JWTPayload): Promise<ResourceAuthR
       scopes,
       kind: 'oauth',
       clientId,
+      readOnly: false,
     },
   }
 }

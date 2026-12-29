@@ -124,7 +124,7 @@ export const listWikiSpacesForMcp = async (auth: ResourceAuth, input: { includeA
     visibility: space.visibility,
     type: space.type,
     role: space.role,
-    canWrite: space.canWrite,
+    canWrite: !auth.readOnly && space.canWrite,
     ...(space.archived ? { archived: true } : {}),
   }))
 }
@@ -141,7 +141,7 @@ const getAnnouncementTreeForMcp = async (
   const [{ items: rows, total }, tags, templates] = await Promise.all([
     listRecentWikiAnnouncements(auth.user, space.id),
     listWikiTags(space.id),
-    access.canWrite ? listWikiTemplateNames(space.id) : [],
+    !auth.readOnly && access.canWrite ? listWikiTemplateNames(space.id) : [],
   ])
   const tagName = new Map(tags.map(({ id, name }) => [id, name]))
   return {
@@ -174,7 +174,7 @@ export const getWikiTreeForMcp = async (
     getWikiTree(auth.user, space.id),
     listWikiTags(space.id),
     // テンプレートはページの作成にしか使えないので、書ける人にだけ返す
-    access.canWrite ? listWikiTemplateNames(space.id) : [],
+    !auth.readOnly && access.canWrite ? listWikiTemplateNames(space.id) : [],
   ])
   const tagName = new Map(tags.map(({ id, name }) => [id, name]))
 
@@ -277,7 +277,7 @@ export const getWikiPageForMcp = async (auth: ResourceAuth, input: { ref: string
     /** 更新するときに expectedUpdatedAt へ渡せば、他の人の更新を上書きせずに済む */
     updatedAt: page.updatedAt,
     updatedByName: page.updatedBy?.name ?? '',
-    canEdit: access.canWrite,
+    canEdit: !auth.readOnly && access.canWrite,
   }
 }
 
@@ -534,7 +534,9 @@ export const registerWikiTools = (server: McpServer, auth: ResourceAuth) => {
       description:
         'Returns the page hierarchy of a Wiki space (ref, title and tags only, no content). ' +
         'Pass root to get only the pages under it, and depth to limit the levels (deeper pages are summarized as childCount). ' +
-        'If you can write to the space, templates lists the page templates (name, type) you can pass to save_wiki_page. ' +
+        (auth.readOnly
+          ? ''
+          : 'If you can write to the space, templates lists the page templates (name, type) you can pass to save_wiki_page. ') +
         `For an announcement space, pages is a flat list of up to ${MAX_WIKI_ANNOUNCEMENT_TREE} announcements newest first with createdAt ` +
         '(limitReached means older ones exist: find them with search_wiki). depth is ignored and root is an error there',
       inputSchema: z.strictObject({

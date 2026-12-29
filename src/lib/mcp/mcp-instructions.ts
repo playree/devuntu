@@ -65,6 +65,8 @@ export const agentAnnouncementGuide = (delegations: readonly AgentDelegation[] =
 export const ACCEPTANCE_CRITERIA_GUIDE =
   'Put completion conditions (acceptance criteria / definition of done / checklist) in acceptanceCriteria as one verifiable sentence per item, not in content.'
 
+const PRODUCT_INTRO = 'devuntu is a kanban-style ticket management tool. ticketId accepts a display ID (e.g. ABC-42).'
+
 /** ACCEPTANCE_CRITERIA_GUIDE の instructions 向けの短い形(文字数の上限があるため) */
 const TICKET_GUIDE =
   'Tickets: put completion conditions (definition of done / checklist) in acceptanceCriteria, one verifiable sentence each, not in content.'
@@ -125,16 +127,24 @@ const agentPrecedence = (delegations: readonly AgentDelegation[]) =>
 export const ticketWorkflowFor = (kind: ResourceAuth['kind'], canEdit: boolean): readonly string[] | undefined =>
   kind !== 'agent' && canEdit ? [...TICKET_WORKFLOW, ANNOUNCE_STEP, PRECEDENCE] : undefined
 
-/** 初期化応答に載せる instructions。エージェントは管理者から委任された機能グループで案内を変える */
-export const mcpInstructions = (kind: ResourceAuth['kind'], delegations: readonly AgentDelegation[] = []): string => {
-  const intro = [
-    'devuntu is a kanban-style ticket management tool. ticketId accepts a display ID (e.g. ABC-42).',
-    TICKET_GUIDE,
-    '',
-    ...BOARD_PREMISES,
-    '',
-    ...NOTE_PLACEMENT,
-  ]
+/** 読み取り専用のトークンの接続。書き込むツールが無いので、対応の手順の代わりに、頼まれたときの断り方を伝える */
+const READ_ONLY_GUIDE =
+  'This connection is read-only: tools that create, update or delete anything are not available. ' +
+  'If the user asks for such a change, tell them it needs a read-write MCP token, which they can issue on the devuntu account page (/account).'
+
+/**
+ * 初期化応答に載せる instructions。エージェントは管理者から委任された機能グループで案内を変える。
+ * 読み取り専用の接続には、書き込みを前提にした案内(手順・ノートの残し先)を載せない
+ */
+export const mcpInstructions = (
+  kind: ResourceAuth['kind'],
+  delegations: readonly AgentDelegation[] = [],
+  readOnly = false,
+): string => {
+  if (readOnly) {
+    return [PRODUCT_INTRO, '', READ_ONLY_GUIDE, '', ...BOARD_PREMISES].join('\n')
+  }
+  const intro = [PRODUCT_INTRO, TICKET_GUIDE, '', ...BOARD_PREMISES, '', ...NOTE_PLACEMENT]
   if (kind === 'agent') {
     return [
       ...intro,

@@ -22,6 +22,7 @@ export const oauthAuth = (override?: Override): ResourceAuth =>
       scopes: ['mcp'],
       kind: 'oauth',
       clientId: 'test-client',
+      readOnly: false,
     },
     override,
   )
@@ -38,6 +39,7 @@ export const agentAuth = (override?: Override): ResourceAuth =>
       scopes: ['mcp'],
       kind: 'agent',
       clientId: 'token-1',
+      readOnly: false,
     },
     override,
   )

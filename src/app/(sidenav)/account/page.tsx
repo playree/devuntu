@@ -21,6 +21,7 @@ const AccountPage: FC = async () => {
       googleAvailable={googleAvailable}
       slackAvailable={slackAvailable}
       baseUrl={envu.server.BETTER_AUTH_URL}
+      isMcpTokenExpirationRequired={envu.server.MCP_TOKEN_EXPIRATION_REQUIRED}
     />
   )
 }

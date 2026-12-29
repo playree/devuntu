@@ -6,10 +6,12 @@ import { GridBox } from '@/components/general/grid'
 import { InputCtrl } from '@/components/general/input'
 import { FormModal, ModalBaseProps } from '@/components/general/modal'
 import { NoticePanel } from '@/components/general/panel'
+import { RadioCtrl } from '@/components/general/radio'
 import { StepMotion, useStep } from '@/components/general/step-motion'
 import { CheckIcon, KeyIcon, PencilSquareIcon } from '@/components/icon'
 import { IssuedTokenView } from '@/components/issued-token-view'
 import { notify } from '@/components/notify'
+import { useTokenPermissionOptions } from '@/components/token-chip'
 import { TokenExpiresSelect } from '@/components/token-expires-select'
 import { parseAction } from '@/lib/action/action-client'
 import { authClient } from '@/lib/auth/auth-client'
@@ -90,10 +92,16 @@ export const UpdatePasskeyModal: FC<ModalBaseProps & { target: UpdatePasskey }> 
  * 平文は発行の応答でしか受け取れないので、OUTPUT ステップで一度だけ見せる。
  * 控え損ねを防ぐため、OUTPUT ではキャンセルを出さず閉じる操作だけを残す。
  */
-export const IssueMcpTokenModal: FC<ModalBaseProps & { baseUrl: string }> = ({ state, reload, baseUrl }) => {
+export const IssueMcpTokenModal: FC<ModalBaseProps & { baseUrl: string; isExpirationRequired: boolean }> = ({
+  state,
+  reload,
+  baseUrl,
+  isExpirationRequired,
+}) => {
   const { t, fet } = useLocale()
   const { step, forward } = useStep<'INPUT' | 'OUTPUT'>('INPUT')
   const [issued, setIssued] = useState<string>()
+  const permissionOptions = useTokenPermissionOptions()
 
   const {
     control,
@@ -105,6 +113,7 @@ export const IssueMcpTokenModal: FC<ModalBaseProps & { baseUrl: string }> = ({ s
     mode: 'onChange',
     defaultValues: {
       name: '',
+      permission: 'readWrite',
       // 人が使うトークンは期限付きを既定にする
       expires: '90',
     },
@@ -181,7 +190,16 @@ export const IssueMcpTokenModal: FC<ModalBaseProps & { baseUrl: string }> = ({ s
                   />
                 </div>
                 <div className='col-span-12 sm:col-span-6'>
-                  <TokenExpiresSelect control={control} name='expires' />
+                  <RadioCtrl
+                    control={control}
+                    name='permission'
+                    label={t('token_permission')}
+                    help={t('msg_mcp_token_permission')}
+                    options={Object.entries(permissionOptions).map(([value, label]) => ({ value, label }))}
+                  />
+                </div>
+                <div className='col-span-12 sm:col-span-6'>
+                  <TokenExpiresSelect control={control} name='expires' isRequired={isExpirationRequired} />
                 </div>
               </GridBox>
             </StepMotion>

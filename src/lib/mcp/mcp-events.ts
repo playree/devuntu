@@ -226,7 +226,7 @@ const acquireStream = (userId: string): (() => void) => {
 }
 
 export type McpEventsOptions = {
-  /** 接続に使ったトークンが今も有効か。push の heartbeat ごとに確かめ、無効なら購読を終える */
+  /** 接続に使ったトークンが今も有効か。無効なら購読を終える */
   reverify?: () => Promise<boolean>
   /** ストリームの時間の進み方(テストで差し替える) */
   timing?: Partial<{ pollMs: number; lifetimeMs: number; heartbeatMinMs: number }>
@@ -259,8 +259,8 @@ const streamEvents = async (
     notify('notifications/events/terminated', {
       error: { code: error.code, message: error.message, ...(error.data !== undefined && { data: error.data }) },
     })
-  const verifyIfDue = async () => {
-    if (!options.reverify || Date.now() - lastVerifiedAt < heartbeatMs) {
+  const verifyToken = async (force = false) => {
+    if (!options.reverify || (!force && Date.now() - lastVerifiedAt < heartbeatMs)) {
       return true
     }
     if (!(await options.reverify())) {
@@ -278,7 +278,7 @@ const streamEvents = async (
     const deadline = Date.now() + lifetimeMs
 
     while (!signal.aborted && Date.now() < deadline) {
-      if (!(await verifyIfDue())) {
+      if (!(await verifyToken())) {
         break
       }
       let page
@@ -298,7 +298,7 @@ const streamEvents = async (
         }
         throw e
       }
-      if (!(await verifyIfDue())) {
+      if (!(await verifyToken())) {
         break
       }
       if (first || page.truncated) {
@@ -311,7 +311,8 @@ const streamEvents = async (
         first = false
       }
       for (const item of page.events) {
-        if (!(await verifyIfDue())) {
+        // 個人・エージェントトークンの失効は、同じページの配信途中でも次のイベントに反映する
+        if (!(await verifyToken(auth.kind !== 'oauth'))) {
           return complete
         }
         await notify('notifications/events/event', { ...occurrence(item), cursor: item.cursor })

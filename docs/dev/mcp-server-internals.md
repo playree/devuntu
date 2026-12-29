@@ -373,7 +373,7 @@ SDK は v2 系(`@modelcontextprotocol/server`)。1 つのエンドポイント(`
 - 読むたびに範囲を解き直す。ボードもチケットも指定しない購読は、その時点でメンバーになっているボード(`getAccessibleBoardIds`、アーカイブ済みを除く。`search_tickets` と同じ範囲)に絞る。
   承認者として見られるだけのチケット(ボードの非メンバー)は、`ticketId` を指定した購読で受け取る
 - チケットの指定は、存在しても `canView` が無ければ拒否する(内部 ID を知っているだけでは読めない)
-- push は配信が続いていても heartbeat の間隔でトークンを検証し直す(`route.ts` が渡す `reverify`)。無効なら `terminated`(Forbidden)で終える
+- push は配信が続いていても heartbeat の間隔でトークンを検証し直す(`route.ts` が渡す `reverify`)。個人・エージェントトークンは同じページ内でも各イベントの送信直前に再検証し、無効ならそのイベントを送らずに `terminated`(Forbidden)で終える。OAuth は定期検証のみ
 
 ### push(`events/stream`)
 
@@ -411,7 +411,7 @@ SDK は v2 系(`@modelcontextprotocol/server`)。1 つのエンドポイント(`
 - `get_agent_task` / `finish_agent_task` / `propose_child_tickets` はエージェント用トークンの接続だけ(`src/lib/mcp/mcp-agent.ts`)。
   人間の MCP クライアントには関係が無く、一覧に出しても誤用のもとにしかならない
 - 新しいツールには `TOOL_ANNOTATIONS`(`src/lib/mcp/mcp.ts`)のどれかを `annotations` に必ず付ける。
-  書き込みを伴うツールに `readOnly` を付けると、Claude Code のプランモードで確認なしに実行されてしまう。分類は
+  書き込みを伴うツールに `readOnly` を付けると、Claude Code のプランモードで確認なしに実行され、[読み取り専用の接続](#読み取り専用の接続)でも使えてしまう。分類は
   [mcp-tools.md](mcp-tools.md#ツールの注釈annotations) を参照
 - MCP 経由の追加の権限制限は `src/lib/ticket/ticket-permission.ts` の `canMcpUpdateTicket` / `canMcpDeleteTicket`
   - `canMcpUpdateTicket` で弾いたときは `TICKET_ASSIGNED_TO_OTHER`(`src/lib/mcp/mcp-ticket.ts`)。関係への掛け方は
@@ -428,6 +428,21 @@ SDK は v2 系(`@modelcontextprotocol/server`)。1 つのエンドポイント(`
 - それ以外(Prisma の制約違反や S3 の例外など、モデル名・列名・接続先が混ざりうる)は `logger.error` に残し、`Internal Server Error` だけを返す
 - 入力スキーマの検証エラーはツールの呼び出し前に SDK が返すので、この扱いを通らない
 
+### 読み取り専用の接続
+
+個人トークンの `McpToken.permission` が `readOnly` なら、`ResourceAuth.readOnly` を `true` にして接続する(OAuth とエージェントは常に `false`)。
+
+- `restrictToReadOnlyTools`(`src/lib/mcp/mcp-read-only.ts`)が `registerTool` を包み、`readOnlyHint` が `true` のツールだけを登録する。
+  登録しないツールは `tools/list` に出ず、名前を指定して呼んでも SDK が `-32602`(`Tool ... not found`)を返す。2025 系と 2026-07-28 のどちらの経路にも効く
+- 注釈の無いツールも登録しない。付け忘れたときに、書き込みが通る側ではなく使えない側に倒すため
+- 注釈はクライアントにとってはヒントだが、ここではサーバーの出し分けの元になる。分類は `tests/lib/mcp/mcp-server.test.ts` の表で固定している
+- `/api/upload` のアップロードトークンは書き込むツールからしか発行しないので、読み取り専用の接続では手に入らない。`get_file` が返すダウンロードトークンは読み取りだけに使える
+- 応答の `canEdit` / `canDelete` / `canSetAgentMode` / `canWrite` は、権限のある人でも `false` にする。
+  AI に書けると誤解させないためと、[画面](#画面の配信mcp-apps)の AI への依頼のボタンを出さないため
+- 読み取りのツールの説明からも、登録しないツールへの案内を外す(説明に名前が残っていないことをテストで確かめている)
+- 権限は発行後に変えられない。クライアントがキャッシュした一覧や instructions と、実際に使えるツールを食い違わせないため
+- OAuth に読み取り専用のスコープは無い。スコープを要求するのはクライアントなので、足すだけでは利用者が選べない
+
 ## クライアントへの案内
 
 利用者がルールを書かなくても、チケットに対応するときに plan / report のコメントと成果物の紐付けを
@@ -438,7 +453,7 @@ SDK は v2 系(`@modelcontextprotocol/server`)。1 つのエンドポイント(`
 | -------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------- |
 | 初期化応答の `instructions`      | 手順の全文                                                                              | Claude Code(システムプロンプトに入る) |
 | ツールの description             | `get_ticket` / `create_ticket` / `update_ticket` / `add_ticket_comment` に要点を1文ずつ | どのクライアントでも                  |
-| `get_ticket` の応答の `workflow` | 手順の全文。チケットを編集できる人の経路のときだけ返す                                  | どのクライアントでも(Codex など)      |
+| `get_ticket` の応答の `workflow` | 手順の全文。チケットを編集できる人の経路のときだけ返す(読み取り専用の接続には返さない)  | どのクライアントでも(Codex など)      |
 
 手順はあくまで既定値で、利用者の指示・チケットの内容・プロジェクトのルール・ボードの AI向けコンテキストを優先させる。
 文言の全文は [届く文言](#届く文言) を参照。
@@ -553,9 +568,25 @@ Precedence: the ticket > boardContext > boardKnowledge > boardMemory. Write type
 アナウンスは投稿できないので、告知すべき結果なら告知文の案を報告に載せること([アナウンス](#アナウンス))。
 エージェントには手順と人の経路の優先順位を載せないので、紐付け・優先順位・プラン・報告書の書式をここで補う。
 
+**読み取り専用のトークンの `instructions`**
+
+```text
+devuntu is a kanban-style ticket management tool. ticketId accepts a display ID (e.g. ABC-42).
+
+This connection is read-only: tools that create, update or delete anything are not available. If the user asks for such a change, tell them it needs a read-write MCP token, which they can issue on the devuntu account page (/account).
+
+In get_ticket / get_board / get_agent_task (only when set):
+- boardContext: premises for every ticket on the board (repository, conventions, terms). Read and follow it before working.
+- boardKnowledge / boardMemory: indexes ("name: description") of notes shared by all board members. Read relevant ones with get_board_notes.
+- wikiSpaces: the board's Wiki spaces. Look up related documents with search_wiki / get_wiki_page.
+```
+
+前置き・ボードの前提は人の経路と同じ。書き込むツールが無いので、手順・情報の残し先・優先順位は載せず、
+変更を頼まれたら「読み書きのトークンが要る(`/account` で発行できる)」と利用者に伝えさせる。
+
 **`get_ticket` の `workflow`**
 
-人の経路でチケットを編集できるときだけ、上の 4 の手順(1〜5)、告知の手順、5 の優先順位を文字列の配列で返す(手順と優先順位の英文は instructions と同じ)。
+人の経路でチケットを編集できるとき(読み取り専用の接続を除く)だけ、上の 4 の手順(1〜5)、告知の手順、5 の優先順位を文字列の配列で返す(手順と優先順位の英文は instructions と同じ)。
 告知の手順(`ANNOUNCE_STEP`)は次の 1 行で、instructions には文字数の上限に余裕が無いので載せない
 (使い方の詳細は `add_ticket_comment` の description に持たせる)。
 
@@ -725,10 +756,16 @@ Announce: if the result is worth telling all board members (e.g. a release), pro
 
 - 名前の一意は `McpToken` の `@@unique([userId, name])` で担保する。1ユーザー最大10本
 - 失効は行の削除なので即時
+- 発行時に権限(`McpTokenPermission`)を選ぶ。[読み取り専用の接続](#読み取り専用の接続)を参照
+- `MCP_TOKEN_EXPIRATION_REQUIRED=true` では無期限の発行を拒否する(`issueUserMcpToken`。画面でも選択肢を隠す)。発行済みのトークンの検証には影響しない
 
 エージェントトークン固有の点。
 
 - **1エージェントにつき1本**を `AgentToken.userId` の unique 制約で担保しており、発行は常に既存トークンの置き換え(ローテート)になる
+
+管理者の一覧と失効(`/admin/tokens`)は `src/lib/token-inventory.ts`。2 つのテーブルを 1 つの一覧にまとめ、失効はどちらも行の削除で行う。
+エージェントトークンの再発行は同じ行の更新で `id` が変わらないため、失効の条件には一覧に出ていた末尾の文字(`hint`)も入れ、一覧を開いた後に再発行されたトークンを誤って消さないようにしている。削除件数が 0 件の場合も `NOT_FOUND` を返し、失効の成功ログは残さない。
+操作した管理者・持ち主・トークンの id をログ(`token revoked by admin`)に残す。長期未使用の判定は `isStaleToken`(`src/lib/token-expires.ts`)。
 
 ## AIエージェント用ユーザーのメールアドレス
 

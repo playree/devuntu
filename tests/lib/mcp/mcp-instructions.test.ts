@@ -93,6 +93,14 @@ describe('mcpInstructions', () => {
     expect(text).toBe(mcpInstructions('agent'))
   })
 
+  it('読み取り専用の接続には、書き込みを前提にした案内を載せず、書けないことを伝える', () => {
+    const text = mcpInstructions('pat', [], true)
+    expect(text).toContain('This connection is read-only')
+    expect(text).toContain('boardContext: premises for every ticket on the board')
+    expect(text).not.toMatch(/update_ticket|add_ticket_comment|save_board_note|report_acceptance_criteria/)
+    expect(text.length).toBeLessThan(2000)
+  })
+
   it('ドキュメントに載せた全文がコードの文言と一致する', () => {
     const doc = readFileSync(
       fileURLToPath(new URL('../../../docs/dev/mcp-server-internals.md', import.meta.url)),
@@ -100,6 +108,7 @@ describe('mcpInstructions', () => {
     )
     expect(doc).toContain(`\n${mcpInstructions('oauth')}\n`)
     expect(doc).toContain(`\n${mcpInstructions('agent')}\n`)
+    expect(doc).toContain(`\n${mcpInstructions('pat', [], true)}\n`)
   })
 
   it.each(['oauth', 'pat', 'agent'] as const)('クライアントに切り詰められないよう短く保つ (%s)', (kind) => {

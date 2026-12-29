@@ -204,14 +204,18 @@ export const registerTicketTools = (server: McpServer, auth: ResourceAuth) => {
       description:
         'Gets ticket details by display ID (e.g. ABC-42) or ticket ID, including content, status, assignee, tags, comments, linked artifacts, ' +
         'parent/children, related tickets, and recent change history (activities, newest first). ' +
-        'canDelete indicates whether you have permission to call delete_ticket on this ticket. ' +
+        (auth.readOnly
+          ? ''
+          : 'canDelete indicates whether you have permission to call delete_ticket on this ticket. ') +
         'boardContext (only when set) holds premises shared by every ticket on the board, such as the target repository and conventions: read it before working. ' +
         'boardKnowledge / boardMemory (only when set) index shared notes: read the relevant ones with get_board_notes. ' +
         "wikiSpaces (only when set) lists the board's Wiki spaces: find related documents with search_wiki. " +
         'mergeCompletion (only when set) lists the git providers whose merges complete the ticket; ' +
         'with criteriaCheck checked / checkedOrReported, unmet acceptance criteria hold it back (none does not check them). ' +
-        "announcementEnabled (only when set) means type=announcement comments are also sent to the board's Slack channel. " +
-        'When working on the ticket, follow the steps in the workflow field of the response (doing when starting, posting plan / report, linking artifacts)',
+        "announcementEnabled (only when set) means type=announcement comments are also sent to the board's Slack channel" +
+        (auth.readOnly
+          ? ''
+          : '. When working on the ticket, follow the steps in the workflow field of the response (doing when starting, posting plan / report, linking artifacts)'),
       inputSchema: z.strictObject({ ticketId: z.string().min(1) }),
     },
     async ({ ticketId }) => jsonResult(await getTicketForMcp(auth, ticketId)),
