@@ -273,6 +273,15 @@ describe('getTicketForMcp の Wiki スペースの索引', () => {
     expect(findBoardWikiSpaceIndex).toHaveBeenCalledWith(auth.user, 'board-1')
   })
 
+  it('読み取り専用の接続では、書き込めるスペースでも canWrite を false にする', async () => {
+    vi.mocked(findBoardWikiSpaceIndex).mockResolvedValue(INDEX)
+    vi.mocked(prisma.ticket.findUnique).mockResolvedValue(ticketRow(null) as never)
+
+    expect(await getTicketForMcp(patAuth({ readOnly: true }), TICKET_ID)).toMatchObject({
+      wikiSpaces: [{ ...INDEX.wikiSpaces[0], canWrite: false }],
+    })
+  })
+
   it('ボードのメンバーでない利用者(承認者)には返さない', async () => {
     vi.mocked(findBoardWikiSpaceIndex).mockResolvedValue(INDEX)
     vi.mocked(assertTicketAccess).mockResolvedValue(access({ boardRole: null, canEdit: false, canDelete: false }))

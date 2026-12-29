@@ -24,6 +24,7 @@ import { logger } from '@/lib/logger'
 import { resolveBoardId } from '@/lib/mcp/mcp-board'
 import { ticketBoardForMcp } from '@/lib/mcp/mcp-board-name'
 import { ticketWorkflowFor } from '@/lib/mcp/mcp-instructions'
+import { boardWikiIndexForMcp } from '@/lib/mcp/mcp-wiki-index'
 import { isChannelNotifyEnabled } from '@/lib/notify/notify-board-setting'
 import type { ResourceAuth } from '@/lib/oauth/oauth-resource'
 import { prisma } from '@/lib/prisma'
@@ -69,7 +70,6 @@ import {
 import { findWaitingTicketIds } from '@/lib/ticket/ticket-sequence'
 import { findTicketTemplate } from '@/lib/ticket/ticket-template'
 import { applyTicketTemplate } from '@/lib/ticket/ticket-template-rule'
-import { findBoardWikiSpaceIndex } from '@/lib/wiki/wiki-space'
 
 /** 表示ID(ABC-42)でもチケットIDでも受け取れるようにする。エージェント向けツールからも使う */
 export const resolveTicketId = async (auth: ResourceAuth, ticketIdOrDisplayId: string): Promise<string> => {
@@ -165,7 +165,7 @@ export const getTicketForMcp = async (auth: ResourceAuth, ticketIdOrDisplayId: s
       // ボードノートも boardContext と同じくボード内の情報なので承認者には見せない
       access.boardRole ? findBoardNoteIndex(access.boardId) : {},
       // ボードに割り当てられた Wiki スペースも同じくボード内の情報なので承認者には見せない
-      access.boardRole ? findBoardWikiSpaceIndex(auth.user, access.boardId) : {},
+      access.boardRole ? boardWikiIndexForMcp(auth, access.boardId) : {},
       // ボードの通知設定もボード内の情報なので承認者には見せない。アナウンスを投稿できないエージェントにも返さない
       access.boardRole && isHumanOrDelegated(auth, 'announcement')
         ? isChannelNotifyEnabled(access.boardId, 'announcement')

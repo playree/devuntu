@@ -534,7 +534,9 @@ export const registerWikiTools = (server: McpServer, auth: ResourceAuth) => {
       description:
         'Returns the page hierarchy of a Wiki space (ref, title and tags only, no content). ' +
         'Pass root to get only the pages under it, and depth to limit the levels (deeper pages are summarized as childCount). ' +
-        'If you can write to the space, templates lists the page templates (name, type) you can pass to save_wiki_page. ' +
+        (auth.readOnly
+          ? ''
+          : 'If you can write to the space, templates lists the page templates (name, type) you can pass to save_wiki_page. ') +
         `For an announcement space, pages is a flat list of up to ${MAX_WIKI_ANNOUNCEMENT_TREE} announcements newest first with createdAt ` +
         '(limitReached means older ones exist: find them with search_wiki). depth is ignored and root is an error there',
       inputSchema: z.strictObject({

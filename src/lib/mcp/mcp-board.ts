@@ -23,8 +23,8 @@ import { prisma } from '@/lib/prisma'
 import { makeUrl } from '@/lib/server-utils'
 import { BOARD_KEY_PATTERN } from '@/lib/ticket/ticket-id'
 import { listTicketTemplates } from '@/lib/ticket/ticket-template'
-import { findBoardWikiSpaceIndex } from '@/lib/wiki/wiki-space'
 import { mcpBoardName } from './mcp-board-name'
+import { boardWikiIndexForMcp } from './mcp-wiki-index'
 
 /**
  * ボードID でもボードキー(例: ABC)でも受け取れるようにする。`resolveTicketId` と同じ役割。
@@ -97,7 +97,7 @@ export const getBoardForMcp = async (auth: ResourceAuth, boardIdOrKey: string) =
     listTicketTemplates(id),
     countTicketsByBoard([id]),
     findBoardNoteIndex(id),
-    findBoardWikiSpaceIndex(auth.user, id),
+    boardWikiIndexForMcp(auth, id),
     // アナウンスを投稿できないエージェントには返さない
     isHumanOrDelegated(auth, 'announcement') ? isChannelNotifyEnabled(id, 'announcement') : false,
     // エージェントモードを付けられるのは承認者(人)だけ。委任されたエージェントは代理ユーザーで引く

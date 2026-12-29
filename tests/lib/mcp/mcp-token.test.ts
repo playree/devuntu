@@ -30,6 +30,7 @@ describe('issueUserMcpToken', () => {
 
   it('無期限は、期限を必須にした環境でだけ拒否する', async () => {
     const input = { name: 'CI', permission: 'readWrite', expires: 'none' } as const
+    vi.stubEnv('MCP_TOKEN_EXPIRATION_REQUIRED', 'false')
     await issueUserMcpToken('u1', input)
     expect(vi.mocked(prisma.mcpToken.create).mock.calls[0][0].data).toMatchObject({ expiresAt: null })
 

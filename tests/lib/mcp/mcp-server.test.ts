@@ -205,7 +205,14 @@ describe('createDevuntuMcpServer', () => {
     )
     expect(tools.map((tool) => tool.name)).toEqual(expect.arrayContaining(['get_ticket', 'search_tickets']))
     // 一覧に無いツールへ誘導しない
-    expect(tools.find((tool) => tool.name === 'list_boards')?.description).not.toContain('create_board')
+    const missing = full.filter((tool) => !tool.annotations?.readOnlyHint).map((tool) => tool.name)
+    for (const tool of tools) {
+      const text = JSON.stringify(tool)
+      expect(
+        missing.filter((name) => text.includes(name)),
+        tool.name,
+      ).toEqual([])
+    }
   })
 
   it('読み取り専用のトークンで、書き込むツールを名前で呼んでも拒否し、処理を呼ばない', async () => {
