@@ -22,7 +22,7 @@ If `CLAUDE.local.md` exists in the repository root, read it at the start of the 
 
 When investigating or changing a feature or spec, read and update the corresponding docs. The docs are written in Japanese.
 
-docs are split by audience: `guide/` (users), `admin/` (operators), `dev/` (developers). Entry point: [docs/README.md](docs/README.md).
+docs are split by audience: `guide/` (users), `api/` (external clients), `admin/` (operators), `dev/` (developers). Entry point: [docs/README.md](docs/README.md).
 
 | File                                                                       | Contents                                                                                  |
 | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
@@ -33,6 +33,7 @@ docs are split by audience: `guide/` (users), `admin/` (operators), `dev/` (deve
 | [docs/guide/getting-started.md](docs/guide/getting-started.md)             | Getting started (first 30 minutes, terms, roles and permissions, FAQ)                     |
 | [docs/guide/user-guide.md](docs/guide/user-guide.md)                       | How to use each screen                                                                    |
 | [docs/guide/ai.md](docs/guide/ai.md)                                       | Connecting MCP, delegating to agents, approvals                                           |
+| [docs/api/index.md](docs/api/index.md)                                     | API specification for scripts and custom clients (published as HTML on the product site)  |
 | [docs/admin/README.md](docs/admin/README.md)                               | Post-install tasks, admin screens                                                         |
 | [docs/admin/installation.md](docs/admin/installation.md)                   | Self-hosted installation, HTTPS                                                           |
 | [docs/admin/operations.md](docs/admin/operations.md)                       | Backup / restore, maintenance                                                             |

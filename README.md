@@ -305,6 +305,8 @@ DevuntuはMCPサーバーの単純な提供だけでなく、AI開発に適し�
   <img src="docs/images/ticket-report.webp" alt="AI が投稿した報告書" width="49%">
 </p>
 
+スクリプトや独自クライアントからも同じ操作を直接呼べます。操作ごとの入力と結果は [API 仕様](https://playree.github.io/devuntu/api/)([docs/api/index.md](docs/api/index.md))を参照。
+
 つなぎ方と使い方は [docs/guide/ai.md](docs/guide/ai.md)、公開設定とトークンの運用は [docs/admin/mcp-server.md](docs/admin/mcp-server.md) を参照。
 
 ### AIエージェント
