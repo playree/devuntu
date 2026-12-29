@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: 権限マトリクス(開発者向け)
-updated: 2026-12-17
+updated: 2026-12-24
 ---
 
 # 権限マトリクス(開発者向け)
@@ -55,18 +55,19 @@ updated: 2026-12-17
 
 ## ボード
 
-| 操作                             | 人(画面)                                                      | 人(MCP)                                              | エージェント | エージェント(代理)                                | 判定                                                |
-| -------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------- | ------------ | ------------------------------------------------- | --------------------------------------------------- |
-| 一覧・詳細・かんばん             | M(A も参加しているものだけ)                                   | `list_boards` / `get_board`                          | 同左         | 同左                                              | `listAccessibleBoards` / `assertBoardAccess`        |
-| チームボードの作成               | 全員(作成者が O)                                              | `create_board`。boardContext・初期タグも同時に作れる | ×            | ボード作成: 代理ユーザーとエージェントの両方が O  | `createTeamBoard`(`board.ts`)                       |
-| プライベートボードの作成         | 画面を開いたときに自動で作る                                  | ―                                                    | ―            | ―                                                 | `ensurePrivateBoard`                                |
-| 名前・説明                       | manage(チームのみ。アーカイブ中も可)                          | `update_board`                                       | ×            | ボード設定: 代理ユーザーが O                      | `patchBoardSettings`(`board-setting.ts`)            |
-| boardContext(AI向けコンテキスト) | manage(プライベートは本人のみ。アーカイブ中も可)              | `update_board` + `userApproved`。作成時は不要        | ×(読むだけ)  | ボード設定: 代理ユーザーが O(`userApproved` 不要) | `assertBoardContentManageable`                      |
-| キー                             | manage(チームのみ。過去に使われたキーは不可)                  | 画面のみ                                             | ×            | ×                                                 | `reserveBoardKey`                                   |
-| アーカイブ・解除 / 削除          | manage(チームのみ)                                            | 画面のみ                                             | ×            | ×                                                 | `board-setting.ts`                                  |
-| チャネル通知(Slack)              | manage(チームのみ)                                            | 画面のみ                                             | ×            | ×                                                 | `assertBoardNotifyManageable`                       |
-| Git 連携                         | manage(プライベートボードの所有者の判定は無い)                | 画面のみ(`mergeCompletion` を読むだけ)               | ×(読むだけ)  | ×                                                 | `board-repository.ts`                               |
-| Wiki スペースへの割り当て        | Wiki 側の画面。スペースの SM で、ボードに参加している(A は全) | 画面のみ                                             | ×            | ×                                                 | `wiki-assignment.ts`(ボードの owner 権限とは無関係) |
+| 操作                             | 人(画面)                                                      | 人(MCP)                                                                                | エージェント | エージェント(代理)                                | 判定                                                |
+| -------------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------ | ------------------------------------------------- | --------------------------------------------------- |
+| 一覧・詳細・かんばん             | M(A も参加しているものだけ)                                   | `list_boards` / `get_board`                                                            | 同左         | 同左                                              | `listAccessibleBoards` / `assertBoardAccess`        |
+| MCP Apps のかんばん              | ―                                                             | `show_board`(2026-07-28 の MCP Apps 画面を出す接続のみ。閲覧条件は `get_board` と同じ) | ×            | ×                                                 | `mcp-server.ts` / `assertBoardAccess`               |
+| チームボードの作成               | 全員(作成者が O)                                              | `create_board`。boardContext・初期タグも同時に作れる                                   | ×            | ボード作成: 代理ユーザーとエージェントの両方が O  | `createTeamBoard`(`board.ts`)                       |
+| プライベートボードの作成         | 画面を開いたときに自動で作る                                  | ―                                                                                      | ―            | ―                                                 | `ensurePrivateBoard`                                |
+| 名前・説明                       | manage(チームのみ。アーカイブ中も可)                          | `update_board`                                                                         | ×            | ボード設定: 代理ユーザーが O                      | `patchBoardSettings`(`board-setting.ts`)            |
+| boardContext(AI向けコンテキスト) | manage(プライベートは本人のみ。アーカイブ中も可)              | `update_board` + `userApproved`。作成時は不要                                          | ×(読むだけ)  | ボード設定: 代理ユーザーが O(`userApproved` 不要) | `assertBoardContentManageable`                      |
+| キー                             | manage(チームのみ。過去に使われたキーは不可)                  | 画面のみ                                                                               | ×            | ×                                                 | `reserveBoardKey`                                   |
+| アーカイブ・解除 / 削除          | manage(チームのみ)                                            | 画面のみ                                                                               | ×            | ×                                                 | `board-setting.ts`                                  |
+| チャネル通知(Slack)              | manage(チームのみ)                                            | 画面のみ                                                                               | ×            | ×                                                 | `assertBoardNotifyManageable`                       |
+| Git 連携                         | manage(プライベートボードの所有者の判定は無い)                | 画面のみ(`mergeCompletion` を読むだけ)                                                 | ×(読むだけ)  | ×                                                 | `board-repository.ts`                               |
+| Wiki スペースへの割り当て        | Wiki 側の画面。スペースの SM で、ボードに参加している(A は全) | 画面のみ                                                                               | ×            | ×                                                 | `wiki-assignment.ts`(ボードの owner 権限とは無関係) |
 
 ## ボードのメンバー・タグ・テンプレート
 
@@ -113,11 +114,12 @@ updated: 2026-12-17
 
 ## 添付
 
-| 操作                   | 人(画面)                                                                                     | 人(MCP)                                                                                                                           | エージェント | エージェント(代理) | 判定                                   |
-| ---------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------ | ------------------ | -------------------------------------- |
-| アップロード           | `/api/upload`: ボードは write、Wiki は W。指定が無ければ全ログインユーザーが読める添付になる | `create_image_upload_token` / `create_file_upload_token` / `upload_image`: チケットの edit・ボードの write・Wiki の W(指定は必須) | 同左         | 同左               | `api/upload/route.ts` / `mcp-image.ts` |
-| トークン使用時の再確認 | ―                                                                                            | M かつ未arch(Wiki は W)                                                                                                           | 同左         | 同左               | `upload-token.ts`                      |
-| 取得                   | ボードの添付は M、または承認者(担当チケットの本文・コメントで参照されているもの)。Wiki は V  | `get_image` / `get_file`                                                                                                          | 同左         | 同左               | `attachment-access.ts`                 |
+| 操作                   | 人(画面)                                                                                     | 人(MCP)                                                                                                                           | エージェント | エージェント(代理) | 判定                                     |
+| ---------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------ | ------------------ | ---------------------------------------- |
+| アップロード           | `/api/upload`: ボードは write、Wiki は W。指定が無ければ全ログインユーザーが読める添付になる | `create_image_upload_token` / `create_file_upload_token` / `upload_image`: チケットの edit・ボードの write・Wiki の W(指定は必須) | 同左         | 同左               | `api/upload/route.ts` / `mcp-image.ts`   |
+| トークン使用時の再確認 | ―                                                                                            | M かつ未arch(Wiki は W)                                                                                                           | 同左         | 同左               | `upload-token.ts`                        |
+| 取得                   | ボードの添付は M、または承認者(担当チケットの本文・コメントで参照されているもの)。Wiki は V  | `get_image` / `get_file`                                                                                                          | 同左         | 同左               | `attachment-access.ts`                   |
+| MCP Apps の画像取得    | ―                                                                                            | `get_view_image`(2026-07-28 の MCP Apps 画面のみ。閲覧条件は `get_image` と同じ)                                                  | ×            | ×                  | `mcp-server.ts` / `attachment-access.ts` |
 
 ## ボードノート(ナレッジ / メモリ)
 

@@ -22,7 +22,7 @@ If `CLAUDE.local.md` exists in the repository root, read it at the start of the 
 
 When investigating or changing a feature or spec, read and update the corresponding docs. The docs are written in Japanese.
 
-docs are split by audience: `guide/` (users), `admin/` (operators), `dev/` (developers). Entry point: [docs/README.md](docs/README.md).
+docs are split by audience: `guide/` (users), `api/` (external clients), `admin/` (operators), `dev/` (developers). Entry point: [docs/README.md](docs/README.md).
 
 | File                                                                       | Contents                                                                                  |
 | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
@@ -33,6 +33,7 @@ docs are split by audience: `guide/` (users), `admin/` (operators), `dev/` (deve
 | [docs/guide/getting-started.md](docs/guide/getting-started.md)             | Getting started (first 30 minutes, terms, roles and permissions, FAQ)                     |
 | [docs/guide/user-guide.md](docs/guide/user-guide.md)                       | How to use each screen                                                                    |
 | [docs/guide/ai.md](docs/guide/ai.md)                                       | Connecting MCP, delegating to agents, approvals                                           |
+| [docs/api/index.md](docs/api/index.md)                                     | API specification for scripts and custom clients (published as HTML on the product site)  |
 | [docs/admin/README.md](docs/admin/README.md)                               | Post-install tasks, admin screens                                                         |
 | [docs/admin/installation.md](docs/admin/installation.md)                   | Self-hosted installation, HTTPS                                                           |
 | [docs/admin/operations.md](docs/admin/operations.md)                       | Backup / restore, maintenance                                                             |
@@ -64,6 +65,7 @@ Branch, commit, PR, and coding rules are in [CONTRIBUTING.md](CONTRIBUTING.md). 
 # Checking screens
 
 - Follow the shared [screen-check skill](.claude/skills/screen-check/SKILL.md) with Playwright MCP. See [development setup](docs/dev/development.md#画面の動作確認) for client configuration.
+  - Edit the skill only in that file. `.agents/skills/screen-check` just points to it (a plain text file holding the path when Git has `core.symlinks=false`), so do not replace it with a copy
 - Keep screen checks to the minimum needed. Not required for minor fixes.
 - Run the browser headless (no DISPLAY)
 - The dev server must be `http://localhost:3000`. `BETTER_AUTH_URL` is fixed to localhost:3000, so on any other port auth POSTs fail the origin check with 403
@@ -89,6 +91,7 @@ Keep in sync with `path_filters` in `.coderabbit.yaml`.
 # Branches
 
 - Branch from `develop` (the default branch) and open PRs into `develop`. `main` holds release candidates and released versions and is the usual source for edge builds
+- For a large feature split into several tickets, create an integration branch `epic/<topic>` from `develop`, then branch from it and open the ticket PRs into it. Merge it into `develop` when all of them are in
 - For urgent fixes to a released version, branch as `hotfix/<ticket ID>` from `main` when it matches the latest release tag. If `main` has an unpublished candidate, use `maintenance/v<version>` based on the latest release tag as the hotfix base and PR target. Maintenance edge builds preserve the released schema and migrations
 - Details (release PRs, merging a hotfix back into develop) are in [branch workflow](docs/dev/development.md#ブランチ運用)
 
@@ -102,7 +105,7 @@ Keep in sync with `path_filters` in `.coderabbit.yaml`.
 # Self-review before creating a PR
 
 - Before creating a PR, check that it changes 100 files or fewer against its base branch, not counting the files excluded from code review (command in CONTRIBUTING.md). If it exceeds 100, split it into multiple PRs
-  - PRs from an integration branch (e.g. `feature/wiki`, whose changes were already reviewed in ticket-branch PRs into it) to develop, and release PRs from develop to main, are exempt
+  - PRs from an integration branch (`epic/<topic>`, whose changes were already reviewed in ticket-branch PRs into it) to develop, and release PRs from develop to main, are exempt
 - Before creating a PR, self-review the diff against its base branch, including `main` or the maintenance branch for a hotfix. Release PRs from develop to main need no self-review
 - Fix each finding, or decide why not to, before opening the PR. List unfixed findings and the reasons in the PR description
 - If you fixed anything during self-review, re-run `pnpm lint` / `pnpm typecheck` / `pnpm test` before opening the PR

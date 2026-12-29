@@ -13,9 +13,9 @@ import { assertBoardAccess, type Actor } from '../board/board-access'
 import { lockBoardRow } from '../board/row-lock'
 import { envu } from '../env-util'
 import { ClientError, errInvalidOperation, errValidation } from '../error'
+import { containsWord, contentContainsWord, splitKeywords } from '../keyword'
 import { logger } from '../logger'
 import { isUniqueViolation, prisma, type Db } from '../prisma'
-import { splitKeywords } from '../ticket/ticket-search'
 import { writeBoardNoteRevision } from './board-note-revision'
 import {
   BOARD_NOTE_CONFLICT,
@@ -357,9 +357,7 @@ const boardNoteWhere = (boardId: string, { kind, keyword }: BoardNoteQuery) => (
   boardId,
   ...(kind ? { kind } : {}),
   AND: splitKeywords(keyword ?? '').map((word) => ({
-    OR: (['name', 'description', 'content'] as const).map((field) => ({
-      [field]: { contains: word, mode: 'insensitive' as const },
-    })),
+    OR: [{ name: containsWord(word) }, { description: containsWord(word) }, ...contentContainsWord(word)],
   })),
 })
 

@@ -10,6 +10,8 @@ reviews:
     enabled: true
     drafts: false
     ignore_title_keywords: ['wip']
+    # デフォルトブランチのほかに対象にする PR 先(正規表現)。取りまとめ用のブランチ
+    base_branches: ['^epic/.+$']
   path_filters:
     - '!src/generated/**'
     - '!prisma/migrations/**'

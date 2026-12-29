@@ -9,6 +9,7 @@ import {
   scWikiAnnounceNow,
   scWikiAnnounceSchedule,
 } from '@/lib/schema/schema-wiki'
+import { makeUrl } from '@/lib/server-utils'
 import {
   cancelScheduledWikiAnnouncement,
   getWikiAnnouncementNotifies as getWikiAnnouncementNotifiesCore,
@@ -18,6 +19,7 @@ import {
 } from '@/lib/wiki/wiki-announcement-notify'
 import { getWikiPage as getWikiPageCore, updateWikiPage as updateWikiPageCore } from '@/lib/wiki/wiki-page'
 import { copyWikiPage as copyWikiPageCore } from '@/lib/wiki/wiki-page-copy'
+import { wikiPagePath } from '@/lib/wiki/wiki-rule'
 
 /** ページ詳細(パンくず・子ページ付き)。ツリーはサイドメニューが別に持つので返さない */
 export const getWikiPage = safeAuthAction
@@ -25,7 +27,8 @@ export const getWikiPage = safeAuthAction
   .inputSchema(scGetWikiPage)
   .action(async ({ ctx: { user }, parsedInput: { key, number } }) => {
     const { tree: _tree, ...detail } = await getWikiPageCore(user, key, number)
-    return detail
+    const pageUrl = makeUrl(wikiPagePath({ key: detail.space.key, number: detail.page.number })).toString()
+    return { ...detail, pageUrl }
   })
 export type GetWikiPageReturnType = Awaited<ReturnType<typeof getWikiPage>>['data']
 

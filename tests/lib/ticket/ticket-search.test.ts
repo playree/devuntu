@@ -8,7 +8,6 @@ import {
   ASSIGNEE_NONE,
   buildTicketWhere,
   relationWhere,
-  splitKeywords,
   tagNamesWhere,
   TICKET_SORT_COLUMNS,
   ticketCandidateWhere,
@@ -22,39 +21,6 @@ import { describe, expect, it } from 'vitest'
 /* -------------------------------------------------------------------------------------------------
  * 検索
  * -----------------------------------------------------------------------------------------------*/
-
-describe('splitKeywords: キーワードの分解', () => {
-  it('空白区切りで分解する', () => {
-    expect(splitKeywords('foo bar')).toEqual(['foo', 'bar'])
-  })
-
-  it('LIKE のワイルドカード(% _ \\)を除去する', () => {
-    expect(splitKeywords('fo%o b_ar\\baz'), 'ワイルドカードは区切りとして扱われる').toEqual([
-      'fo',
-      'o',
-      'b',
-      'ar',
-      'baz',
-    ])
-  })
-
-  it('連続空白・前後の空白を無視する', () => {
-    expect(splitKeywords('  foo   bar  ')).toEqual(['foo', 'bar'])
-  })
-
-  it('全角空白も区切りとして扱う', () => {
-    expect(splitKeywords('検索　条件')).toEqual(['検索', '条件'])
-  })
-
-  it('上限を超えた語は切り捨てる(既定 5 語)', () => {
-    expect(splitKeywords('a b c d e f g')).toEqual(['a', 'b', 'c', 'd', 'e'])
-  })
-
-  it('空文字は 0 件', () => {
-    expect(splitKeywords('')).toEqual([])
-    expect(splitKeywords('   ')).toEqual([])
-  })
-})
 
 describe('ticketScopeWhere: 可視スコープの where 断片', () => {
   it('可視ボードの in 条件になる(プライベートボードも含まれる)', () => {
@@ -116,9 +82,42 @@ describe('buildTicketWhere: 検索条件から Prisma where を組む', () => {
         { title: { contains: 'foo', mode: 'insensitive' } },
         { content: { contains: 'foo', mode: 'insensitive' } },
         { tags: { some: { tag: { name: { equals: 'foo', mode: 'insensitive' } } } } },
-        { comments: { some: { content: { contains: 'foo', mode: 'insensitive' } } } },
+        { comments: { some: { OR: [{ content: { contains: 'foo', mode: 'insensitive' } }] } } },
       ],
     })
+  })
+
+  it('LIKE のワイルドカードは、完全一致のタグ名も含めてエスケープする(insensitive の equals も ILIKE になる)', () => {
+    const res = buildTicketWhere({ ...emptyParams, keyword: 'get_ticket' }, ctx)
+    const escaped = 'get\\_ticket'
+    expect(res.AND, '1 語のまま条件にする').toHaveLength(2)
+    expect((res.AND as { OR?: unknown[] }[])[1]).toEqual({
+      OR: [
+        { title: { contains: escaped, mode: 'insensitive' } },
+        { content: { contains: escaped, mode: 'insensitive' } },
+        { tags: { some: { tag: { name: { equals: escaped, mode: 'insensitive' } } } } },
+        { comments: { some: { OR: [{ content: { contains: escaped, mode: 'insensitive' } }] } } },
+      ],
+    })
+  })
+
+  it('本文とコメントは、エディタが \\_ で保存した形でも探す(タイトルとタグ名は元の語だけ)', () => {
+    const res = buildTicketWhere({ ...emptyParams, keyword: '__dirname' }, ctx)
+    const raw = { contains: '\\_\\_dirname', mode: 'insensitive' }
+    const saved = { contains: '\\\\\\_\\\\\\_dirname', mode: 'insensitive' }
+    expect((res.AND as { OR?: unknown[] }[])[1]).toEqual({
+      OR: [
+        { title: raw },
+        { content: raw },
+        { content: saved },
+        { tags: { some: { tag: { name: { equals: '\\_\\_dirname', mode: 'insensitive' } } } } },
+        { comments: { some: { OR: [{ content: raw }, { content: saved }] } } },
+      ],
+    })
+  })
+
+  it('記号だけのキーワードでも絞り込む', () => {
+    expect(buildTicketWhere({ ...emptyParams, keyword: '_' }, ctx).AND).toHaveLength(2)
   })
 
   it('表示IDを貼るとキー + 番号の完全一致が OR の先頭に足される', () => {
@@ -198,6 +197,12 @@ describe('ticketIdOrTitleWhere: 表示ID / 番号 / 件名の条件', () => {
       OR: [{ number: 7 }, { title: { contains: '#7', mode: 'insensitive' } }],
     })
     expect(JSON.stringify(ticketIdOrTitleWhere('foo'))).not.toMatch(/content|comments/)
+  })
+})
+
+describe('ticketIdOrTitleWhere: 記号を含む語', () => {
+  it('件名の部分一致ではワイルドカードをエスケープする', () => {
+    expect(ticketIdOrTitleWhere('100%')).toEqual({ OR: [{ title: { contains: '100\\%', mode: 'insensitive' } }] })
   })
 })
 

@@ -102,6 +102,7 @@ docker compose up -d --wait
   - ブラウザ認可は CIMD と DCR、OAuth アクセストークンの提示は Bearer と DPoP に対応
   - MCP Events(プロトコル 2026-07-28)に対応したクライアントは、チケットの着手・完了・コメント・エージェントの返信待ちを購読できる
   - MCP のスキル配信(Skills 拡張)に対応したクライアントへ、Wiki の設計書ページと同じ版の markdown-design-doc スキルを配る
+  - MCP Apps(プロトコル 2026-07-28)に対応したクライアントでは、チケット・かんばん・Wiki のページをチャットの中の画面で表示する
 - AIエージェントを担当者として登録でき、担当チケットをAIエージェントが自動的に処理する仕組みを構築できる(現状は`Claude`・`Codex`・`OpenCode`に対応)
   - 大きなチケットはエージェントが子チケットの起票案を出し、承認すると子を順番どおりに自動で処理する(タスク分割)
   - 対象リポジトリや規約など、ボード共通の前提を「AI向けコンテキスト」として MCP クライアント・エージェントへ届ける
@@ -303,6 +304,8 @@ DevuntuはMCPサーバーの単純な提供だけでなく、AI開発に適し�
   <img src="docs/images/ticket-plan.webp" alt="AI が投稿したプラン" width="49%">
   <img src="docs/images/ticket-report.webp" alt="AI が投稿した報告書" width="49%">
 </p>
+
+スクリプトや独自クライアントからも同じ操作を直接呼べます。操作ごとの入力と結果は [API 仕様](https://playree.github.io/devuntu/api/)([docs/api/index.md](docs/api/index.md))を参照。
 
 つなぎ方と使い方は [docs/guide/ai.md](docs/guide/ai.md)、公開設定とトークンの運用は [docs/admin/mcp-server.md](docs/admin/mcp-server.md) を参照。
 

@@ -1,6 +1,6 @@
 name: Pages
 
-# site/ の中身をそのまま GitHub Pages の公開ルートとして配信する
+# site/ の中身と、docs/api の API 仕様から作った HTML を GitHub Pages の公開ルートとして配信する
 # site/images は docs/images へのシンボリックリンク(upload-pages-artifact が実体化して配信する)
 on:
   workflow_dispatch:
@@ -8,35 +8,62 @@ on:
     branches: [main]
     paths:
       - 'site/**'
+      - 'docs/api/**'
       - 'docs/images/**'
+      - '.github/workflows/pages.yml'
+  # PR では API 仕様の HTML を作れることだけを確かめ、公開はしない
+  pull_request:
+    paths:
+      - 'docs/api/**'
       - '.github/workflows/pages.yml'
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
+# 生成から公開までを直列にする。公開だけだと、先に始まった実行が後から古い内容で上書きしうる
 concurrency:
-  group: pages
+  group: pages-${{ github.event_name == 'pull_request' && github.ref || 'deploy' }}
   # デプロイの途中で止めて公開状態が中途半端にならないよう、キャンセルはしない
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - uses: actions/configure-pages@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      # 図の文字の幅を測るのに要る。無いと日本語が四角になる
+      - name: Install Japanese fonts
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+
+      # 依存パッケージは使わないので pnpm install はしない
+      - name: Export API specification
+        run: npm run site:api
 
       - uses: actions/upload-pages-artifact@v5
+        if: github.event_name != 'pull_request'
         with:
           path: site
+
+  # 外部のコマンドを動かす build には、公開の権限を渡さない
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v6
 
       - id: deployment
         uses: actions/deploy-pages@v5

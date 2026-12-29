@@ -20,9 +20,11 @@ import { MERGE_COMPLETION_SELECT, mergeCompletionOf } from '@/lib/git/git'
 import { isChannelNotifyEnabled } from '@/lib/notify/notify-board-setting'
 import type { ResourceAuth } from '@/lib/oauth/oauth-resource'
 import { prisma } from '@/lib/prisma'
+import { makeUrl } from '@/lib/server-utils'
 import { BOARD_KEY_PATTERN } from '@/lib/ticket/ticket-id'
 import { listTicketTemplates } from '@/lib/ticket/ticket-template'
 import { findBoardWikiSpaceIndex } from '@/lib/wiki/wiki-space'
+import { mcpBoardName } from './mcp-board-name'
 
 /**
  * ボードID でもボードキー(例: ABC)でも受け取れるようにする。`resolveTicketId` と同じ役割。
@@ -49,12 +51,14 @@ export const resolveBoardId = async (boardIdOrKey: string, opts?: { allowUnknown
   return board.id
 }
 
+export const boardUrl = (id: string) => makeUrl(`/boards/${id}`).toString()
+
 export const listBoardsForMcp = async (auth: ResourceAuth, opts?: { includeArchived?: boolean }) => {
   const boards = await listAccessibleBoards(auth.user.id, { includeArchived: opts?.includeArchived })
   return boards.map((board) => ({
     id: board.id,
     key: board.key,
-    name: board.name,
+    name: mcpBoardName(board),
     description: board.description,
     kind: board.kind,
     archived: board.archived,
@@ -107,7 +111,7 @@ export const getBoardForMcp = async (auth: ResourceAuth, boardIdOrKey: string) =
   return {
     id,
     key: board.key,
-    name: board.name,
+    name: mcpBoardName({ name: board.name, kind: access.kind }),
     description: board.description ?? '',
     /** ボードの AI 向けコンテキスト。未設定なら項目ごと載せない */
     ...(board.aiContext ? { boardContext: board.aiContext } : {}),

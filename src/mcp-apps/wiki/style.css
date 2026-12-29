@@ -1,0 +1,69 @@
+.crumbs {
+  margin-bottom: 4px;
+  font-size: 12px;
+}
+
+.section-only {
+  margin-top: 8px;
+  padding: 4px 8px;
+  border-radius: var(--radius);
+  background: var(--bg-sub);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/*
+ * ビューアは高さを決めた枠に描く前提なので、内容の高さに合わせ、上限を超えたら中でスクロールするように変える。
+ * ホストが画面の高さを制限しているときは、本文だけで画面を超えないように帯の分を引く
+ */
+.document > .seqnotes-viewer.seqnotes-embedded {
+  height: auto;
+  background: none;
+}
+
+.document > .seqnotes-embedded > .seqnotes-viewer-scroller {
+  height: auto;
+  max-height: max(160px, min(600px, var(--view-max-height, 600px + 48px) - 48px));
+  padding: 0;
+}
+
+/*
+ * 全画面では、タイトルと子ページを除いた残りの高さを本文に使う。子ページが多くても本文は半分の高さまでしか縮めず、
+ * あふれた分は画面の全体のスクロールで見せる
+ */
+:root[data-display-mode='fullscreen']
+  :is(#app, main, article, section:has(> .document), .document, .seqnotes-viewer.seqnotes-embedded) {
+  display: flex;
+  flex-direction: column;
+}
+
+:root[data-display-mode='fullscreen']
+  :is(main, article, .document, .seqnotes-viewer.seqnotes-embedded, .seqnotes-viewer-scroller) {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+:root[data-display-mode='fullscreen'] #app > header,
+:root[data-display-mode='fullscreen'] article > section {
+  flex: none;
+}
+
+:root[data-display-mode='fullscreen'] article > section:has(> .document) {
+  flex: 0 1 auto;
+  /* 上の余白(12px)と区切り線の分も含める */
+  min-height: min(50dvh, var(--content-height, 0px) + 13px);
+}
+
+:root[data-display-mode='fullscreen'] .document > .seqnotes-embedded > .seqnotes-viewer-scroller {
+  max-height: none;
+}
+
+/* 本文の高さを測るときに、見出しなどの余白が外へはみ出さないようにする */
+:root[data-display-mode='fullscreen'] .seqnotes-viewer-root {
+  display: flow-root;
+}
+
+/* 読む前の枠まで狭めると、中の文字が読めない */
+.document span.image.loaded {
+  max-width: min(100%, var(--image-width, 100%));
+}

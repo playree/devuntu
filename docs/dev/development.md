@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: 開発
-updated: 2026-12-21
+updated: 2026-12-29
 ---
 
 # 開発
@@ -287,7 +287,7 @@ pnpm studio      # prisma studio(DB の中身をブラウザで見る)
 ```
 
 Prismaスキーマ(`prisma/schema/*.prisma`)を変えたら `pnpm generate` を実行する。
-`src/generated` はコミット対象なので、生成結果も一緒にコミットする。
+`src/generated/prisma` はコミット対象なので、生成結果も一緒にコミットする(`src/generated/mcp-apps` は[ビルドで作る](#mcp-apps-の画面)のでコミットしない)。
 
 ## ビルド
 
@@ -295,14 +295,33 @@ Prismaスキーマ(`prisma/schema/*.prisma`)を変えたら `pnpm generate` を�
 pnpm build
 ```
 
-`next build`(`output: 'standalone'`)の後に`scripts/patch-standalone.mjs`が走り、`.next/standalone`を次のように直す。`scripts/test-standalone.sh`と Docker イメージはどちらもこの成果物を使う。
+最初に`pnpm build:mcp-apps`が[AI クライアント向けの画面](#mcp-apps-の画面)を作り、`next build`(`output: 'standalone'`)の後に`scripts/patch-standalone.mjs`が走って、`.next/standalone`を次のように直す。`scripts/test-standalone.sh`と Docker イメージはどちらもこの成果物を使う。
 
 - `@swc/helpers`の`esm/`を補完する。Turbopack のファイルトレースが`cjs/`しか同梱しないのに対し、Node は`module-sync`条件で`esm/`を解決するため、補完しないと`node server.js`が`MODULE_NOT_FOUND`で起動しない
-- `.next/standalone/src`を削除する。`src/lib/command/command-catalog.ts`の環境変数由来のパスを使う fs 呼び出しをトレースが解決できず、実行時に不要な`src/lib/command`の .ts を同梱してしまうため(instrumentation のトレースには`outputFileTracingExcludes`が効かない)
+- `.next/standalone/src`を、`src/generated/mcp-apps`だけ残して削除する。`src/lib/command/command-catalog.ts`の環境変数由来のパスを使う fs 呼び出しをトレースが解決できず、実行時に不要な`src/lib/command`の .ts を同梱してしまうため(instrumentation のトレースには`outputFileTracingExcludes`が効かない)
+- 設計書を検査するコード(`markdown-design-doc-viewer-embed`の`check.js`)が含まれているか確かめ、無ければビルドを失敗させる。ワーカーが実行時に読むので、`next.config.ts`の`outputFileTracingIncludes`で含めている([仕組み](wiki-internals.md#設計書))
 
 standalone ビルドでは `web-push` がサーバーチャンクへバンドルされ、`node_modules` に実体が残らない。そのため
 イメージ内では `require('web-push')` が `MODULE_NOT_FOUND` になり、`generateVAPIDKeys()` を使えない
 (導入手順では `node:crypto` のワンライナーで VAPID 鍵を生成している。[notifications.md](../admin/notifications.md#vapid-鍵の用意))。
+
+### MCP Apps の画面
+
+AI クライアントのチャットの中に出す画面([仕組み](mcp-server-internals.md#画面の配信mcp-apps))は、Next.js とは別に vite で作る。
+
+```sh
+pnpm build:mcp-apps  # src/mcp-apps/<画面>/ を 1 ファイルの HTML にまとめ、src/generated/mcp-apps/ へ出す
+```
+
+- `pnpm build` では自動で作る。`pnpm dev` では作らないので、画面を試すときに手動で実行し、開発サーバーを起動し直す(HTML はプロセスで 1 回だけ読む)。
+  作っていなくても開発サーバーは動き、画面が出ないだけになる(ログに `mcp apps not loaded`)
+- 画面を足すときは `src/mcp-apps/` にフォルダを作り、`src/lib/mcp/mcp-apps.ts` の `MCP_APP_VIEWS` にも名前を足す
+- 実行時に HTML をファイルとして読むので、`next.config.ts` の `outputFileTracingIncludes` で standalone に含めている。
+  揃っていなければ `scripts/patch-standalone.mjs` がビルドを失敗させる
+- 判断のロジックは DOM に依存しないファイルに分け、`tests/mcp-apps/` でテストする
+- 画面の表示は、対応クライアント(VS Code は `http://localhost:3000/api/mcp` に直接つなげる。[認可の設定](../admin/mcp-server.md#vs-code-から接続させる)かトークンが要る)か、
+  ext-apps の [basic-host](https://github.com/modelcontextprotocol/ext-apps/tree/main/examples/basic-host) で確かめる。
+  幅 320px、ライト / ダーク、ja / en も見る
 
 ## テスト・Lint
 
@@ -313,6 +332,7 @@ standalone ビルドでは `web-push` がサーバーチャンクへバンドル
 | `tests/lib/`        | `src/lib/` のテスト。サブフォルダ構成とファイル名は `src/lib/` に揃える          |
 | `tests/app/`        | Route Handler など `src/app/` のテスト                                           |
 | `tests/components/` | `src/components/` のテスト。サブフォルダ構成は `src/components/` に揃える        |
+| `tests/mcp-apps/`   | `src/mcp-apps/`(AI クライアント向けの画面)のロジックのテスト                     |
 | `tests/scripts/`    | `scripts/` の運用ツールのテスト                                                  |
 | `tests/helpers/`    | 共通ヘルパー(Prisma のモック、MCP クライアントの接続、`ResourceAuth` の偽データ) |
 
@@ -332,7 +352,7 @@ pnpm prettier    # 整形
 ```
 
 `.github/workflows/ci.yml` では `pnpm lint` → `pnpm typecheck` → `pnpm test` → `pnpm build` の順で実行している
-(型が壊れた状態でテストを流しても情報が増えないため)。`src/generated` はコミット済みなので
+(型が壊れた状態でテストを流しても情報が増えないため)。`src/generated/prisma` はコミット済みなので
 `prisma generate` は要らない。Build はイメージと同じダミー値(`docker/dummy-secrets/`)を環境変数に入れて
 standalone 出力まで通し、リリース時のビルド失敗を PR の時点で拾う。
 
@@ -364,7 +384,7 @@ pnpm v12 の `pnpm-lock.yaml` は YAML の2ドキュメント構成(1つ目が p
 
 ### `pnpm outdated`に出るが上げないもの
 
-- **`prisma`** … `latest`のdist-tagが8系のRCを指している(`@prisma/client`の`latest`は7系)。`^7`の範囲では入らないので実害は無い。8系への移行はCLIとクライアントの安定版が揃ってから行う
+- **`prisma`** … CLI は 8 系の安定版が`latest`だが、`@prisma/client`と`@prisma/adapter-pg`の`latest`は 7 系(7.10.1)のまま。CLI とクライアントは版を揃える必要があるため、`prisma`だけを上げない。8 系への移行は別に検討する
 - **`lexical` / `@lexical/react`** … 後述の[パッケージのバージョン上書き](#パッケージのバージョン上書き)を参照
 
 ### 上げるときに揃えるもの
@@ -418,7 +438,7 @@ pnpm patch-commit '<出力されたパス>'
 
 Docker イメージの Prisma Migrate 用の依存(`docker/Dockerfile`の`/app/migrate`)は npm で別にインストールしており、`pnpm-workspace.yaml`の`overrides`が効かない。そちらは npm の`overrides`(`npm pkg set`)で同じ上書きをしているので、Prisma Migrate の依存にかかわる上書きを追加・削除するときは両方を揃える。
 
-`lexical`と`@lexical/react`は`package.json`で`0.48.0`に固定している。`@mdxeditor/editor`が`@lexical/*`を`^0.48.0`で要求しているため、ルートだけ 0.49 系以降へ上げると MDXEditor 配下に 0.48 系が別インスタンスで残り、`useLexicalComposerContext`が別モジュールの Context を引いてメンション機能が実行時に壊れる。`overrides`で全体を揃える手もあるが、0.49.0 が組み込みノードの`$config()`移行で`importJSON`/`importDOM`/`clone`/`transform`の static を落としており、以降のバージョンも含めて MDXEditor 側が未対応。MDXEditor が追随したら上げる。
+`lexical`と`@lexical/react`は`package.json`で`0.48.0`に固定している。`@mdxeditor/editor`が`@lexical/*`を`^0.48.0`で要求しているため、ルートだけ 0.49 系以降へ上げると MDXEditor 配下に 0.48 系が別インスタンスで残り、`useLexicalComposerContext`が別モジュールの Context を引いてメンション機能が実行時に壊れる。`overrides`で全体を揃える手もあるが、0.49.0 が組み込みノードの`$config()`移行で`importJSON`/`importDOM`/`clone`/`transform`の static を落としており、MDXEditor 4 系は未対応。MDXEditor 5 が Lexical 0.54 に対応しているので、`@mdxeditor/editor`を 5 系へ上げるときに、自作ノード(`src/components/markdown/`の`*-node.tsx` / `*-nodes.tsx`)の対応とあわせて`lexical` / `@lexical/react`も同時に上げる。
 
 ## TypeScript v7 と v6 の併存
 
@@ -441,7 +461,7 @@ TS7(tsgo)での高速な型チェックは下記で行う。`tsconfig.json`が`.
 pnpm typecheck
 ```
 
-TS6 の API を必要としているもの(上記)がそろって TS7 に対応したら、`typescript`を素の`^7.x`に戻して`@typescript/native`と`useTypeScriptCli: false`は削除できる。typescript-eslint は 8.76.0 時点でも`peerDependencies`が`typescript <6.1.0`。
+TS6 の API を必要としているもの(上記)がそろって TS7 に対応したら、`typescript`を素の`^7.x`に戻して`@typescript/native`と`useTypeScriptCli: false`は削除できる。typescript-eslint は 8.79.0 時点でも`peerDependencies`が`typescript <6.1.0`。
 
 ## better-auth
 
@@ -459,18 +479,20 @@ npx -y auth@latest generate --config src/lib/auth/auth.ts --output .work/auth-ge
 
 ## ブランチ運用
 
-| ブランチ                          | 役割                                                         | 切り元 → PR 先                                |
-| --------------------------------- | ------------------------------------------------------------ | --------------------------------------------- |
-| `develop`                         | 開発の集約先。GitHub のデフォルトブランチ                    | -                                             |
-| `main`                            | リリース候補とリリース済みの版。edge のビルド元              | -                                             |
-| `feature/<チケットID>` など       | 通常の対応                                                   | develop → develop                             |
-| 取りまとめ用(`feature/wiki` など) | 大きな機能をチケットのブランチの PR で積み上げてからまとめる | develop → develop                             |
-| `maintenance/v<version>`          | main に未公開候補がある間に、公開済みの版を修正して公開する  | 直近の公開タグ                                |
-| `hotfix/<チケットID>`             | リリース済みの版への緊急修正                                 | main または保守ブランチを切り元と PR 先にする |
+| ブランチ                    | 役割                                                                       | 切り元 → PR 先                                |
+| --------------------------- | -------------------------------------------------------------------------- | --------------------------------------------- |
+| `develop`                   | 開発の集約先。GitHub のデフォルトブランチ                                  | -                                             |
+| `main`                      | リリース候補とリリース済みの版。edge のビルド元                            | -                                             |
+| `feature/<チケットID>` など | 通常の対応                                                                 | develop → develop                             |
+| `epic/<内容>`               | 取りまとめ用。大きな機能をチケットのブランチの PR で積み上げてからまとめる | develop → develop                             |
+| `maintenance/v<version>`    | main に未公開候補がある間に、公開済みの版を修正して公開する                | 直近の公開タグ                                |
+| `hotfix/<チケットID>`       | リリース済みの版への緊急修正                                               | main または保守ブランチを切り元と PR 先にする |
 
 - **リリース PR**(develop → main): リリースする内容が develop に揃い、未リリースのマイグレーションの統合や README・紹介サイトの機能一覧の更新を済ませてから出す。
   **マージコミット**でマージする(squash すると main と develop の履歴が分かれ、次のリリース PR で衝突する)。
-  変更はチケットのブランチの PR でレビュー済みのため、100 ファイルの制限とセルフレビューの対象外。CodeRabbit もデフォルトブランチ向けの PR だけを自動でレビューするので動かない
+  変更はチケットのブランチの PR でレビュー済みのため、100 ファイルの制限とセルフレビューの対象外。CodeRabbit も main 向けの PR は自動でレビューしない
+- **CodeRabbit の自動レビュー**: 対象はデフォルトブランチと `epic/` で始まるブランチへの PR(`.coderabbit.yaml` の `auto_review.base_branches`)。
+  設定は PR を出す側のブランチのものが使われるので、設定を変える前に切ったブランチには develop を取り込む
 - 紹介サイト(`site/`)は main への push で公開されるため、リリース PR のマージで更新される
 
 ### リリース済みの版への緊急修正(hotfix)
@@ -610,7 +632,7 @@ docker build -f docker/Dockerfile \
 ## 紹介サイト(GitHub Pages)
 
 `site/` は紹介用の静的サイト(`https://playree.github.io/devuntu/`)のソース。アプリとは独立しており、
-ビルドツールは使わず素の HTML/CSS をそのまま配信する。
+ビルドツールは使わず素の HTML/CSS をそのまま配信する([API 仕様](#api-仕様)だけは Markdown から作る)。
 
 - `site/` 直下がそのまま公開ルートになる。ページを増やすときは `site/<名前>/index.html` を追加し、
   共通のスタイルと、スクリーンショット以外の画像(ロゴ・アイコン)は `site/assets/` に置く
@@ -636,6 +658,18 @@ docker build -f docker/Dockerfile \
 - Google Search Console などの所有権確認ファイル(`google<ID>.html` 等)は `site/` 直下に置く。
   Jekyll を通さないので、ファイルは加工されずに配信される
 - デプロイは GitHub Actions の `Pages`([.github/workflows/pages.yml](../../.github/workflows/pages.yml))。
-  main への push で `site/` か `docs/images/` が変わったときと、手動実行で動く
+  main への push で `site/` / `docs/api/` / `docs/images/` が変わったときと、手動実行で動く
 - リポジトリの Settings → Pages → Source を「GitHub Actions」にしておく必要がある
 - アプリのビルドとイメージには含めない(`.dockerignore` と `eslint.config.ts` で除外している)
+
+### API 仕様
+
+`https://playree.github.io/devuntu/api/` は、設計書 [docs/api/index.md](../api/index.md) から作った HTML。
+`pnpm site:api` で `site/api/index.html` に書き出す。生成物なのでコミットせず(`.gitignore`)、`Pages` のワークフローが公開の前に作る。
+
+- 書き出しには [markdown-design-doc-viewer](https://github.com/playree/markdown-design-doc-viewer) を `npx` で使う。版は `package.json` の `site:api` で固定し、依存パッケージには入れない
+- Chrome か Chromium と、日本語のフォント(Ubuntu なら `fonts-noto-cjk`)が要る。見つからなければ `CHROME_PATH` で指定する
+- `--strict` を付けているので、図と見出しのリンク切れなどの警告があると失敗する。PR でも `docs/api/` を変えたときに書き出しだけを確かめる
+- 公開されるのは main への push のとき。後から加わった項目には「v1.2.5 から」のように版を書き、使っている版で使えるかが分かるようにする
+- HTML からたどれるよう、リポジトリのほかの文書へのリンクは GitHub の URL で書く
+- 英語版は無い。紹介サイトの英語ページからは、日本語のみと書いてリンクしている

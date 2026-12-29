@@ -30,7 +30,14 @@ import { MAX_TEMPLATE_NAME } from '../ticket/ticket-template-rule'
 import { assertWikiSpaceAccess, type WikiSpaceAccess } from '../wiki/wiki-access'
 import { listRecentWikiAnnouncements } from '../wiki/wiki-announcement'
 import { MAX_WIKI_ANNOUNCEMENT_TREE } from '../wiki/wiki-announcement-rule'
-import { applyTextEdits, extractMarkdownSection, listMarkdownHeadings, type TextEdit } from '../wiki/wiki-markdown'
+import { designDocWarnings } from '../wiki/wiki-design-doc-check'
+import {
+  applyTextEdits,
+  extractMarkdownSection,
+  listMarkdownHeadings,
+  type MarkdownSection,
+  type TextEdit,
+} from '../wiki/wiki-markdown'
 import {
   createWikiPage,
   deleteWikiPage,
@@ -235,10 +242,10 @@ export const getWikiPageForMcp = async (auth: ResourceAuth, input: { ref: string
   const { space, access, page, ancestors, children } = await getWikiPage(auth.user, parsed.key, parsed.number)
   const refOf = (number: number) => wikiPageRef({ key: space.key, number })
 
-  let body: { content: string } | { section: string; content: string } = { content: page.content }
+  let section: MarkdownSection | null = null
   if (input.section !== undefined) {
     const headingOpts = { skipFrontMatter: page.type === 'design_doc' }
-    const section = extractMarkdownSection(page.content, input.section, headingOpts)
+    section = extractMarkdownSection(page.content, input.section, headingOpts)
     if (section === null) {
       const headings = listMarkdownHeadings(page.content, headingOpts)
         .slice(0, MAX_LISTED_HEADINGS)
@@ -248,9 +255,9 @@ export const getWikiPageForMcp = async (auth: ResourceAuth, input: { ref: string
           (headings.length > 0 ? `Headings: ${headings.join(' | ')}` : 'The page has no headings'),
       )
     }
-    body = { section: input.section, content: section }
   }
-  const attachmentKeys = extractUploadKeys(body.content)
+  const content = section?.content ?? page.content
+  const attachmentKeys = extractUploadKeys(content)
 
   return {
     ref: refOf(page.number),
@@ -262,7 +269,9 @@ export const getWikiPageForMcp = async (auth: ResourceAuth, input: { ref: string
       ? { breadcrumbs: ancestors.map(({ number, title }) => ({ ref: refOf(number), title })) }
       : {}),
     ...(page.tags.length > 0 ? { tags: page.tags.map(({ tag }) => tag.name) } : {}),
-    ...body,
+    ...(input.section === undefined ? {} : { section: input.section }),
+    content,
+    ...(await designDocWarnings(page, section)),
     ...(attachmentKeys.length > 0 ? { attachmentKeys } : {}),
     ...(children.length > 0 ? { children: children.map(({ number, title }) => ({ ref: refOf(number), title })) } : {}),
     /** 更新するときに expectedUpdatedAt へ渡せば、他の人の更新を上書きせずに済む */
@@ -315,7 +324,7 @@ const createWikiPageForMcp = async (auth: ResourceAuth, input: McpSaveWikiPageIn
   }
   const parentId = input.parent ? await resolveParentId(access, input.parent) : null
   const tagIds = input.tags ? await resolveWikiTagIdsByName(access.spaceId, input.tags) : []
-  const created = await createWikiPage(
+  const { written, saved } = await createWikiPage(
     auth.user,
     WRITER,
     access.spaceId,
@@ -329,7 +338,7 @@ const createWikiPageForMcp = async (auth: ResourceAuth, input: McpSaveWikiPageIn
     },
     { ticketId, message: input.message },
   )
-  return writeResult(created.result, created, access.key)
+  return { ...writeResult(written.result, written, access.key), ...(await designDocWarnings(saved)) }
 }
 
 const updateWikiPageForMcp = async (
@@ -375,7 +384,7 @@ const updateWikiPageForMcp = async (
   }
 
   // 内容の更新と移動は 1 つのトランザクションで行う(移動に失敗すれば内容も保存しない)
-  const { written, changes } = await saveWikiPage(
+  const { written, changes, saved } = await saveWikiPage(
     auth.user,
     WRITER,
     page.id,
@@ -390,7 +399,12 @@ const updateWikiPageForMcp = async (
       message: input.message,
     },
   )
-  return writeResult(changes.length > 0 ? changes.join('+') : 'unchanged', written, access.key)
+  // タイトルやタグだけの更新では、AI が触っていない本文の警告を返さない
+  const checked = content !== undefined || input.type !== undefined ? saved : undefined
+  return {
+    ...writeResult(changes.length > 0 ? changes.join('+') : 'unchanged', written, access.key),
+    ...(checked ? await designDocWarnings(checked) : {}),
+  }
 }
 
 /** ref が無ければ作成し、あれば渡した項目だけを更新・移動する */
@@ -575,7 +589,9 @@ export const registerWikiTools = (server: McpServer, auth: ResourceAuth) => {
       description:
         'Reads a Wiki page (Markdown) by ref, with its type (page / design_doc), breadcrumbs, child pages, tags and updatedAt. ' +
         'Pass section with a heading to read only that section (including its subsections) and save tokens; ' +
-        'an unknown heading returns the list of headings. Images and files in the content can be read with get_image / get_file',
+        'an unknown heading returns the list of headings. ' +
+        'For a design doc, warnings lists its format problems (line is 1-based in the returned content; warningsOmitted counts the rest, warningsUnavailable means the check could not run). ' +
+        'Images and files in the content can be read with get_image / get_file',
       inputSchema: z.strictObject({
         ref: zWikiPageRef.describe('Page ref KEY/number (e.g. DOCS/12)'),
         section: z.string().min(1).max(MAX_SECTION_HEADING).optional().describe('Heading text, without the leading #'),
@@ -600,6 +616,7 @@ export const registerWikiTools = (server: McpServer, auth: ResourceAuth) => {
         `type design_doc makes the page a design document in the Markdown Design Doc Viewer format (${designDocSkillNote(auth)}); ` +
         'when creating without type, a content whose front matter has type: design_doc becomes one. Omit type when updating to keep it. ' +
         'A design doc without front matter (created with empty content, or changed to type design_doc without passing content) gets a minimal front matter with its title. ' +
+        'Saving a design doc returns warnings as in get_wiki_page: fix those your change caused. ' +
         'In a design doc space (type design_doc in list_wiki_spaces), pages are always design docs: type page is an error, and creating without type makes a design doc. ' +
         'In an announcement space (type announcement), pages are flat normal pages ordered by creation date: parent, position and type design_doc are errors. ' +
         'Write only what the user asked for or agreed to; every change is kept in the page history, from which users can restore it',

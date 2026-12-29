@@ -45,12 +45,10 @@ export const listMarkdownHeadings = (content: string, opts: MarkdownHeadingOpts 
   // 開きと閉じの区切り線を含めた行数
   const bodyStart = frontMatter ? frontMatter.length + 2 : 0
   let fence: string | null = null
-  for (const [line, raw] of content.split('\n').entries()) {
+  for (const [line, text] of content.split(/\r\n?|\n/).entries()) {
     if (line < bodyStart) {
       continue
     }
-    // CRLF の本文でも見出しを拾えるよう、行末の \r は見ない
-    const text = raw.replace(/\r$/, '')
     if (fence) {
       // 閉じるフェンスは開いたものと同じ記号で、長さが同じか長いもの
       const closing = CLOSING_FENCE_PATTERN.exec(text)
@@ -80,6 +78,9 @@ const normalizeHeading = (text: string) =>
     .trim()
     .toLowerCase()
 
+/** 本文の節。`line` は見出しの行の、本文全体での 0 始まりの行番号 */
+export type MarkdownSection = { content: string; line: number }
+
 /**
  * `heading` に一致する最初の見出しの節(見出しの行から、同じか浅いレベルの次の見出しの手前まで。子見出しを含む)。
  * 見つからなければ null
@@ -88,7 +89,7 @@ export const extractMarkdownSection = (
   content: string,
   heading: string,
   opts: MarkdownHeadingOpts = {},
-): string | null => {
+): MarkdownSection | null => {
   const target = normalizeHeading(heading)
   const headings = listMarkdownHeadings(content, opts)
   const index = headings.findIndex(({ text }) => normalizeHeading(text) === target)
@@ -97,11 +98,12 @@ export const extractMarkdownSection = (
   }
   const start = headings[index]
   const end = headings.slice(index + 1).find(({ level }) => level <= start.level)
-  const lines = content.split('\n')
-  return lines
-    .slice(start.line, end?.line ?? lines.length)
-    .join('\n')
-    .trimEnd()
+  // edits の検索文字列に使えるよう、元の改行を各行の末尾に残す。CRLF の途中では区切らない
+  const lines = content.split(/(?<=\n)|(?<=\r)(?!\n)/)
+  return {
+    content: lines.slice(start.line, end?.line).join('').trimEnd(),
+    line: start.line,
+  }
 }
 
 export type TextEdit = { oldText: string; newText: string }

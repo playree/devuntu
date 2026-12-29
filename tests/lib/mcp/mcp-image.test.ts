@@ -7,7 +7,7 @@
 
 import { assertBoardAccess, assertTicketAccess } from '@/lib/board/board-access'
 import { errInvalidOperation } from '@/lib/error'
-import { registerImageTools } from '@/lib/mcp/mcp-image'
+import { registerImageTools, registerViewImageTool } from '@/lib/mcp/mcp-image'
 import { resolveTicketId } from '@/lib/mcp/mcp-ticket'
 import { saveContentImage } from '@/lib/storage/attachment'
 import { findViewableAttachment } from '@/lib/storage/attachment-access'
@@ -43,6 +43,15 @@ const auth = oauthAuth()
 const connectClient = () => {
   const server = new McpServer({ name: 'devuntu', version: '1.0.0' })
   registerImageTools(server, auth)
+  return connectMcpServer(server)
+}
+
+/** 画面(MCP Apps)を載せる接続。回数の枠はテストの間で共有されるので、使い切るテストは利用者を分ける */
+const connectViewClient = (userId = auth.user.id) => {
+  const server = new McpServer({ name: 'devuntu', version: '1.0.0' })
+  const viewAuth = oauthAuth({ user: { id: userId } })
+  registerImageTools(server, viewAuth)
+  registerViewImageTool(server, viewAuth)
   return connectMcpServer(server)
 }
 
@@ -305,5 +314,44 @@ describe('get_image', () => {
 
     expect(findAttachment).toHaveBeenCalledWith(expect.objectContaining({ id: expect.any(String) }), KEY)
     expect(result.isError).toBeFalsy()
+  })
+})
+
+describe('get_view_image', () => {
+  const args = { image: KEY }
+
+  it('get_image と同じ画像を、既定の大きさで返す', async () => {
+    const client = await connectViewClient()
+    const result = await client.callTool({ name: 'get_view_image', arguments: args })
+
+    expect(result.isError).toBeFalsy()
+    expect(resizeWebp).toHaveBeenLastCalledWith(expect.any(Uint8Array), 1024)
+    expect(result.content).toEqual((await client.callTool({ name: 'get_image', arguments: args })).content)
+  })
+
+  it('閲覧の可否は get_image と同じ判定で、読めないときのエラーも同じ', async () => {
+    const client = await connectViewClient('viewer')
+    findAttachment.mockResolvedValue(null)
+    const denied = await client.callTool({ name: 'get_view_image', arguments: args })
+
+    expect(findAttachment).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'viewer' }), KEY)
+    expect(denied.isError).toBe(true)
+    expect(denied.content).toEqual((await client.callTool({ name: 'get_image', arguments: args })).content)
+    expect(getObject).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['get_view_image', 60, 'get_image'],
+    ['get_image', 30, 'get_view_image'],
+  ])('%s は 1 分 %i 回までで、使い切っても %s は断られない', async (name, limit, other) => {
+    const client = await connectViewClient(`limit-${name}`)
+    for (let i = 0; i < limit; i++) {
+      expect((await client.callTool({ name, arguments: args })).isError, `${i + 1} 回目`).toBeFalsy()
+    }
+    findAttachment.mockClear()
+    expect((await client.callTool({ name, arguments: args })).isError).toBe(true)
+    expect(findAttachment).not.toHaveBeenCalled()
+
+    expect((await client.callTool({ name: other, arguments: args })).isError).toBeFalsy()
   })
 })

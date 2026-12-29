@@ -200,7 +200,7 @@ describe('buildNotifyContent: チケットの通知に共通の項目', () => {
     ['ticket_merge_held', mergeHeld()],
     ['ticket_due', due()],
     ['announcement', announcement()],
-  ] as const)('%s はチケット ID をまとめキーにし、ボタンは「チケットを開く」', (event, payload) => {
+  ] as const)('%s はチケット ID をまとめキーにし、リンクの文言は「チケットを開く」', (event, payload) => {
     const content = buildNotifyContent(event, payload as never, 'ja', 'dm')
     expect(content.tag).toBe(ticketRef.ticketId)
     expect(content.openLabel).toBe('チケットを開く')
@@ -208,7 +208,7 @@ describe('buildNotifyContent: チケットの通知に共通の項目', () => {
 })
 
 describe('buildNotifyContent: wiki_announcement', () => {
-  it('見出しはページ指定(KEY/番号)、リンクはページ、ボタンは「ページを開く」', () => {
+  it('見出しはページ指定(KEY/番号)、リンク先はページ、リンクの文言は「ページを開く」', () => {
     const content = buildNotifyContent('wiki_announcement', wikiAnnouncement(), 'ja', 'channel')
     expect(content.subject).toBe('[NEWS/12] 年末年始の休業について')
     expect(content.url).toBe('https://devuntu.example.com/wiki/NEWS/12')

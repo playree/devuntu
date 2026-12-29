@@ -97,6 +97,13 @@ MCP のツールは [mcp-tools.md](mcp-tools.md) を参照。
   通常のページではチャンクも CSS も読み込まない。表示・印刷・HTML出力に `readFile` を明示して常に `undefined` を返し、ワイヤーフレームや出典台帳の別ファイルを取得させない。`baseUrl` も渡さない。
   mermaid の設定はグローバルなので、Devuntu の mermaid 表示(`mermaid-diagram.tsx`)と設計書のビューアは描画のたびに `initialize` し直している。
   ページを素早く行き来して両方の描画が重なると、どちらかの図に相手の設定(テーマ・フォント)が当たることがある
+- MCP の `get_wiki_page` / `save_wiki_page` は、embed の `checkDesignDoc`(`markdown-design-doc-viewer-embed/check`)で本文を検査し、画面と同じ警告を結果に含める(`src/lib/wiki/wiki-design-doc-check.ts`。返す形は [mcp-tools.md](mcp-tools.md#wiki))
+  - 画面と違い、ワイヤーフレームの部品・出典台帳の別ファイルに関する警告は出ない(ファイルを読まないため)。mermaid の構文エラーも検出しない
+  - 検査は同期の処理で、ふつうの本文なら上限の 10 万文字でも 0.2 秒ほどで終わるが、閉じないタグが大量に続くような特殊な本文では数秒かかる。
+    サーバー全体を止めないよう、検査のたびにワーカースレッドを起動し、2 秒とヒープ 256 MB で打ち切る。同時に動かすのは 4 つまでで、超えた分は空くのを 2 秒まで待つ。DB のロックを持ち続けないよう、トランザクションの外で行う
+  - ワーカーは `node_modules/markdown-design-doc-viewer-embed/check.js` を実行時に読む。standalone には `next.config.ts` の `outputFileTracingIncludes` で含め、無ければ `scripts/patch-standalone.mjs` がビルドを失敗させる
+  - 保存では、トランザクションの中で決まった本文と種類(`edits` の適用後の本文、自動で入れた front matter など)を `createWikiPage` / `saveWikiPage` が `saved` で返し、それを検査する。読み直すと、他の人の更新が混ざりうるため
+  - 検査できなかったとき(例外・時間切れ)は、ログに残して `warningsUnavailable: true` を返す。読み取りと保存は成功する
 - スペースの区分(`WikiSpaceType`)が `design_doc` のスペース(設計書スペース)には設計書だけを置く
   - 判定は `isWikiPageTypeAllowed`(`src/lib/wiki/wiki-rule.ts`)。ページの作成・種類の変更・版の復元で弾く(`WIKI_PAGE_TYPE_NOT_ALLOWED`)。種類を省いた作成は区分の既定(`defaultWikiPageType`)にする
   - スペースのトップの設計書一覧(`wiki/[key]/design-doc-index.tsx`)は、`getWikiDesignDocIndex`(`src/lib/wiki/wiki-design-doc-index.ts`)が返す設計書の front matter(本文は返さない。DB からも本文は先頭だけを読み、判定は `frontMatterBlock` で行う。先頭に収まらない長い front matter の行だけ本文全体を読み直す)を、embed の `DesignDocList`(`markdown-design-doc-viewer-embed/react`)に渡して描く。
@@ -129,8 +136,13 @@ MCP のツールは [mcp-tools.md](mcp-tools.md) を参照。
 ## 検索
 
 - 検索(`src/lib/wiki/wiki-search.ts`)は `$queryRaw` で組む
-  - 語ごとに、3文字以上なら「title / content の ILIKE(`gin_trgm_ops` の GIN 索引で BitmapOr)とタグ名の完全一致の UNION」に `IN` で当てる。タグとの OR を EXISTS で書くと索引が使われなくなるため
-  - 2文字以下の語はトライグラムが作れず索引が効かないので、他の語で絞った行へのフィルタとして書く(すべての語が短いときだけ全件を走査する)
+  - 語ごとに、3文字以上(記号だけの語を除く)なら「title / content の ILIKE(`gin_trgm_ops` の GIN 索引で BitmapOr)とタグ名の完全一致の UNION」に `IN` で当てる。タグとの OR を EXISTS で書くと索引が使われなくなるため
+  - 2文字以下の語と `___` のような記号だけの語はトライグラムが作れず索引が効かないので、他の語で絞った行へのフィルタとして書く(すべての語が短いときだけ全件を走査する)
+  - `%` `_` `\` は文字どおりに探す。ILIKE のパターンだけを `escapeLike`(`src/lib/keyword.ts`)に通し、タグ名の照合と抜粋の位置(`strpos`)には元の語を渡す。
+    チケットとボードノートの検索も同じ関数を使う(Prisma の `contains` と、`mode: 'insensitive'` の `equals` はワイルドカードをエスケープしない)
+  - 本文の検索と抜粋では、元の語に加えてエディタの保存形式も探す(`markdownSpellings`)。
+    前後の文字によって片側の `_` だけがエスケープされる場合(`__init__関数` は `\_\_init__関数`)と、ASCII 記号の直前の `\` が重なる場合(`foo\%bar` は `foo\\%bar`)、
+    Markdown の記法になりうる記号がエスケープされる場合(`R&D` は `R\&D`、`a=b` は `a\=b`)も含む。エスケープする記号はエディタの保存処理(`mdast-util-to-markdown` と拡張)に合わせているので、エディタの更新や拡張の追加で変わったら直す。全角の `％` `＿` `＼` は語の区切りにする
   - 並べて `LIMIT` を掛けてから、本文の一致位置の前後だけを `substr` で返す(本文の全文は転送しない)
   - 確かめ方: 開発 DB でダミーページを数万件入れ、`gin_clean_pending_list` で GIN の pending list を掃いて `ANALYZE` した後、`EXPLAIN ANALYZE` で `Bitmap Index Scan on wiki_page_*_trgm_idx` が出ることを見る。
     同じトランザクションで入れた行は pending list に残り、索引のコストが高く見積もられて seq scan が選ばれるので、掃かずに比べない

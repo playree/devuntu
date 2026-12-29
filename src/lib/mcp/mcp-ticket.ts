@@ -22,6 +22,7 @@ import { ClientError, errInvalidOperation } from '@/lib/error'
 import { MERGE_COMPLETION_SELECT, mergeCompletionOf } from '@/lib/git/git'
 import { logger } from '@/lib/logger'
 import { resolveBoardId } from '@/lib/mcp/mcp-board'
+import { ticketBoardForMcp } from '@/lib/mcp/mcp-board-name'
 import { ticketWorkflowFor } from '@/lib/mcp/mcp-instructions'
 import { isChannelNotifyEnabled } from '@/lib/notify/notify-board-setting'
 import type { ResourceAuth } from '@/lib/oauth/oauth-resource'
@@ -59,7 +60,12 @@ import {
   removeTicketRelation,
 } from '@/lib/ticket/ticket-relation'
 import type { TicketRelationFilter } from '@/lib/ticket/ticket-relation-rule'
-import { buildTicketWhere, ticketListOrderBy } from '@/lib/ticket/ticket-search'
+import {
+  buildTicketWhere,
+  DEFAULT_TICKET_SEARCH_LIMIT,
+  MAX_TICKET_SEARCH_LIMIT,
+  ticketListOrderBy,
+} from '@/lib/ticket/ticket-search'
 import { findWaitingTicketIds } from '@/lib/ticket/ticket-sequence'
 import { findTicketTemplate } from '@/lib/ticket/ticket-template'
 import { applyTicketTemplate } from '@/lib/ticket/ticket-template-rule'
@@ -101,14 +107,23 @@ export const getTicketForMcp = async (auth: ResourceAuth, ticketIdOrDisplayId: s
     where: { id },
     select: {
       number: true,
-      board: { select: { name: true, key: true, aiContext: true, gitSettings: { select: MERGE_COMPLETION_SELECT } } },
+      board: {
+        select: {
+          name: true,
+          kind: true,
+          key: true,
+          aiContext: true,
+          gitSettings: { select: MERGE_COMPLETION_SELECT },
+        },
+      },
       title: true,
       content: true,
       status: true,
       priority: true,
       dueDate: true,
       completedAt: true,
-      tags: { select: { tag: { select: { name: true } } }, orderBy: { tag: { order: 'asc' } } },
+      tags: { select: { tag: { select: { id: true, name: true } } }, orderBy: { tag: { order: 'asc' } } },
+      assigneeId: true,
       assignee: { select: { name: true } },
       createdBy: { select: { name: true } },
       agentMode: true,
@@ -174,7 +189,7 @@ export const getTicketForMcp = async (auth: ResourceAuth, ticketIdOrDisplayId: s
           })),
         }
       : {}),
-    boardName: ticket.board.name,
+    ...ticketBoardForMcp(ticket.board),
     /** get_board_notes / save_board_note の boardId に渡せる */
     boardKey: ticket.board.key,
     /**
@@ -197,6 +212,9 @@ export const getTicketForMcp = async (auth: ResourceAuth, ticketIdOrDisplayId: s
     dueDate: ticket.dueDate,
     completedAt: ticket.completedAt,
     tags: ticket.tags.map(({ tag }) => tag.name),
+    /** tags と同じ並び。`update_ticket` の `tagIds` に渡せる */
+    tagIds: ticket.tags.map(({ tag }) => tag.id),
+    assigneeId: ticket.assigneeId,
     assigneeName: ticket.assignee?.name ?? '',
     createdByName: ticket.createdBy?.name ?? '',
     canEdit: access.canEdit,
@@ -304,14 +322,13 @@ export type McpTicketSearchInput = {
   relatedTo?: string
   relation?: TicketRelationFilter
   limit?: number
+  /** 読み飛ばす件数 */
+  offset?: number
 }
 
 /** `assignee` の指定を buildTicketWhere が解釈する形へ揃える */
 const resolveAssignee = (assignee: string | undefined, userId: string): string | null =>
   assignee === MCP_ASSIGNEE_ME ? userId : (assignee ?? null)
-
-const DEFAULT_SEARCH_LIMIT = 20
-const MAX_SEARCH_LIMIT = 50
 
 export const searchTicketsForMcp = async (auth: ResourceAuth, input: McpTicketSearchInput) => {
   const accessibleBoardIds = await getAccessibleBoardIds(auth.user.id)
@@ -338,21 +355,28 @@ export const searchTicketsForMcp = async (auth: ResourceAuth, input: McpTicketSe
       title: true,
       status: true,
       priority: true,
-      board: { select: { name: true, key: true } },
+      board: { select: { name: true, kind: true, key: true } },
+      tags: { select: { tag: { select: { id: true, name: true } } }, orderBy: { tag: { order: 'asc' } } },
+      assigneeId: true,
       assignee: { select: { name: true } },
       _count: { select: { comments: true } },
       updatedAt: true,
     },
     orderBy: ticketListOrderBy('updatedAt', 'descending'),
-    take: Math.min(input.limit ?? DEFAULT_SEARCH_LIMIT, MAX_SEARCH_LIMIT),
+    skip: input.offset ?? 0,
+    take: Math.min(input.limit ?? DEFAULT_TICKET_SEARCH_LIMIT, MAX_TICKET_SEARCH_LIMIT),
   })
 
   return tickets.map((ticket) => ({
     displayId: ticketDisplayId({ key: ticket.board.key, number: ticket.number }),
-    boardName: ticket.board.name,
+    ...ticketBoardForMcp(ticket.board),
     title: ticket.title,
     status: ticket.status,
     priority: ticket.priority,
+    tags: ticket.tags.map(({ tag }) => tag.name),
+    /** tags と同じ並び */
+    tagIds: ticket.tags.map(({ tag }) => tag.id),
+    assigneeId: ticket.assigneeId,
     assigneeName: ticket.assignee?.name ?? '',
     commentCount: ticket._count.comments,
     updatedAt: ticket.updatedAt,

@@ -20,6 +20,12 @@
 # production
 /build
 
+# MCP Apps の画面の HTML(pnpm build:mcp-apps の生成物)
+/src/generated/mcp-apps/
+
+# API 仕様の HTML(pnpm site:api の生成物)
+/site/api/
+
 # misc
 .DS_Store
 *.pem

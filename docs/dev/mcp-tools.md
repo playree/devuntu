@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: MCP ツールのリファレンス(開発者向け)
-updated: 2026-12-21
+updated: 2026-12-29
 ---
 
 # MCP ツールのリファレンス(開発者向け)
@@ -19,10 +19,16 @@ MCP サーバー(`/api/mcp`)が提供するツールと、その権限・入力�
 人間の2経路(認可コードフロー / ユーザーの MCP トークン)は使えるツールも権限も同じ。
 `report_acceptance_criteria` / `get_skill_install_guide` / `create_board` / `update_board` / `set_agent_mode` は人間の経路でだけ、`get_agent_task` / `finish_agent_task` / `propose_child_tickets` はエージェント用トークンで
 接続した場合だけ使える。
+`get_view_image` は AI が使うものではなく、[画面(MCP Apps)](#画面mcp-apps)が画像を読むためのもの。
+`show_board` は利用者にかんばんを見せるためのもので、画面を出す接続にだけ出る。
 
 ツールの説明・エラーメッセージなど MCP 経由で返す文字列は英語。下の表の「用途」は日本語での要約。
 入力の細かな仕様(受け付ける ID の形式、文字数、親子の順番など)は
 [mcp-server-internals.md](mcp-server-internals.md#入力の約束ごと) を参照。
+
+スクリプトや独自クライアントを作る人向けの仕様は [docs/api/index.md](../api/index.md) にあり、HTML にして
+[紹介サイト](development.md#api-仕様)で公開している。人の経路のツールを増やす・入力や結果を変えるときは、あわせて直す。
+入力の項目名と必須のずれは `tests/lib/mcp/mcp-api-doc.test.ts` で検出する。型・説明・結果は検出できないので、実際の応答と見比べる。
 
 ### 共通のツール
 
@@ -33,7 +39,7 @@ MCP サーバー(`/api/mcp`)が提供するツールと、その権限・入力�
 | `list_boards`            | アクセスできるボードの一覧。チケットを作る前に対象ボードを特定する                                                                                                                                                                                                                                                                                                                     | `includeArchived`(任意)                                                                                                                                                       |
 | `get_board`              | ボードの詳細(メンバー・タグ・ステータス別のチケット件数・AI向けコンテキスト・チケットテンプレート・マージによる自動完了の設定・アナウンスの Slack 送信の可否(`announcementEnabled`)・割り当てられた Wiki スペース)。エージェントのメンバーには、エージェントモードを付けられるか(`canSetAgentMode`)を添える                                                                            | `boardId`                                                                                                                                                                     |
 | `get_ticket`             | チケットの詳細(本文・ステータス・担当者・タグ・受け入れ条件・コメント・親子・関連・紐付け・変更履歴・短縮URL・ボードのAI向けコンテキスト・マージによる自動完了の設定・貼られた画像とファイルのキーと名前・サイズ・形式・割り当てられた Wiki スペース・アナウンスの Slack 送信の可否・対応の手順(`workflow`)・エージェントモード(`agentMode` / `agentState` / `canSetAgentMode`))を取得 | `ticketId`                                                                                                                                                                    |
-| `search_tickets`         | アクセスできるチケットを検索(更新日時の降順)                                                                                                                                                                                                                                                                                                                                           | `keyword` / `status` / `priority` / `tags` / `boardId` / `assignee` / `relatedTo` / `relation` / `limit`                                                                      |
+| `search_tickets`         | アクセスできるチケットを検索(更新日時の降順)                                                                                                                                                                                                                                                                                                                                           | `keyword` / `status` / `priority` / `tags` / `boardId` / `assignee` / `relatedTo` / `relation` / `limit` / `offset`                                                           |
 | `create_ticket`          | ボードにチケットを新規作成。担当エージェントの承認者は `agentMode` でエージェントモードも付けられる                                                                                                                                                                                                                                                                                    | `boardId` / `title` / `templateId` / `content` / `status` / `priority` / `dueDate` / `assigneeId` / `tagIds` / `acceptanceCriteria` / `parentId` / `childOrder` / `agentMode` |
 | `update_ticket`          | チケットの内容とステータスを更新                                                                                                                                                                                                                                                                                                                                                       | `ticketId` / `title` / `content` / `priority` / `dueDate` / `assigneeId` / `tagIds` / `status` / `acceptanceCriteria` / `parentId` / `childOrder` / `childAdvance`            |
 | `delete_ticket`          | チケットを削除                                                                                                                                                                                                                                                                                                                                                                         | `ticketId`                                                                                                                                                                    |
@@ -56,8 +62,12 @@ MCP サーバー(`/api/mcp`)が提供するツールと、その権限・入力�
 - `delete_ticket_comment` — 編集できるチケットでは、画面と同じ条件でコメントを削除できる。ボードのオーナーとチケットの作成者はすべてのコメントを削除できる。
   それ以外のメンバーが削除できるのは、他人の返信が付いていない自分のコメントに限る。他人の返信が付いた自分のコメントを削除しようとすると `COMMENT_HAS_OTHERS_REPLIES` を返す。
   返信は親コメントと一緒に削除される
+- 結果に載るプライベートボードの名前は、言語設定によらず `Private`。`get_ticket` / `search_tickets` には、
+  同名のチームボードと見分けられるよう、プライベートボードのときだけ `boardKind: 'private'` も付く
 - `create_ticket` / `update_ticket` の `assigneeId` には、ユーザーID(`get_board` の `members`)のほか `me`(接続しているユーザー自身)を指定できる。
   自分の ID を引かずに「自分を担当にして作成」が 1 回で済む(`search_tickets` の `assignee` の `me` と同じ)
+- `get_ticket` / `search_tickets` は、担当者とタグを名前のほかに ID(`assigneeId` / `tagIds`)でも返す。未割り当ての `assigneeId` は `null`、`tagIds` は `tags` と同じ並び。
+  `update_ticket` の `tagIds` は全体の置き換えなので、タグを 1 つ足すときは今の `tagIds` に足して渡す
 - 本文やコメントのメンション(`@[アドレス]`)は画面から書いた場合と同じように解決され、通知も飛ぶ
 - `link_ticket_artifact` / `unlink_ticket_artifact` — コメントの投稿と同じく、チケットを編集できれば使える
 - `link_related_ticket` / `unlink_ticket_relation` — `update_ticket` と同じ制限を受ける。親子は子のチケットで判定し、
@@ -119,13 +129,13 @@ Devuntu の外(GitHub など)へ書き込むツールは無いので、`openWorl
 MCP の仕様に合わせ、追加だけで済まない(既存の値を上書き・削除しうる)ものを destructive、
 同じ入力で繰り返しても結果が変わらないものを idempotent とする。
 
-| 分類                    | readOnly | destructive | idempotent | ツール                                                                                                                                                                                                                                                                           |
-| ----------------------- | -------- | ----------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `readOnly`              | true     | -           | -          | `ping` / `echo` / `list_boards` / `get_board` / `get_ticket` / `search_tickets` / `get_image` / `get_file` / `get_agent_setup_guide` / `get_skill_install_guide` / `get_agent_task` / `get_board_notes` / `list_wiki_spaces` / `get_wiki_tree` / `search_wiki` / `get_wiki_page` |
-| `additive`              | false    | false       | false      | `create_ticket` / `create_board` / `add_ticket_comment` / `create_image_upload_token` / `create_file_upload_token` / `upload_image` / `propose_child_tickets`                                                                                                                    |
-| `additiveIdempotent`    | false    | false       | true       | `link_ticket_artifact` / `link_related_ticket`                                                                                                                                                                                                                                   |
-| `destructive`           | false    | true        | false      | `update_ticket` / `finish_agent_task` / `save_board_note` / `save_wiki_page`                                                                                                                                                                                                     |
-| `destructiveIdempotent` | false    | true        | true       | `update_ticket_comment` / `update_board` / `set_agent_mode` / `report_acceptance_criteria` / `delete_ticket` / `delete_ticket_comment` / `unlink_ticket_artifact` / `unlink_ticket_relation` / `delete_board_note` / `delete_wiki_page`                                          |
+| 分類                    | readOnly | destructive | idempotent | ツール                                                                                                                                                                                                                                                                                                             |
+| ----------------------- | -------- | ----------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `readOnly`              | true     | -           | -          | `ping` / `echo` / `list_boards` / `get_board` / `get_ticket` / `search_tickets` / `show_board` / `get_image` / `get_view_image` / `get_file` / `get_agent_setup_guide` / `get_skill_install_guide` / `get_agent_task` / `get_board_notes` / `list_wiki_spaces` / `get_wiki_tree` / `search_wiki` / `get_wiki_page` |
+| `additive`              | false    | false       | false      | `create_ticket` / `create_board` / `add_ticket_comment` / `create_image_upload_token` / `create_file_upload_token` / `upload_image` / `propose_child_tickets`                                                                                                                                                      |
+| `additiveIdempotent`    | false    | false       | true       | `link_ticket_artifact` / `link_related_ticket`                                                                                                                                                                                                                                                                     |
+| `destructive`           | false    | true        | false      | `update_ticket` / `finish_agent_task` / `save_board_note` / `save_wiki_page`                                                                                                                                                                                                                                       |
+| `destructiveIdempotent` | false    | true        | true       | `update_ticket_comment` / `update_board` / `set_agent_mode` / `report_acceptance_criteria` / `delete_ticket` / `delete_ticket_comment` / `unlink_ticket_artifact` / `unlink_ticket_relation` / `delete_board_note` / `delete_wiki_page`                                                                            |
 
 - `update_ticket` は値を上書きし、`acceptanceCriteria` は全件置き換え(含めなかった項目はチェックや申告ごと消える)、
   `parentId: null` で親子を外せる。id の無い受け入れ条件は呼ぶたびに作り直されて変更履歴も残るので、冪等にもしない
@@ -343,14 +353,14 @@ AI から Wiki のページを探して読み、書けるようにする6ツー�
 everyone は全員に公開する文書として作るものなので、エージェントだけを外すことはしない(読ませたくない文書は restricted のスペースに置く)。
 スペースの作成・設定・割り当て、タグの作成・管理、テンプレートの管理、版の閲覧・差分・削除・版の内容へ戻す、削除済みページの復元、アナウンスの Slack 通知は画面で行う([permissions.md](permissions.md#wiki))。
 
-| ツール             | 用途                                                                                                            | 入力                                                                                                                                                  |
-| ------------------ | --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `list_wiki_spaces` | 閲覧できるスペースの一覧(キー・名前・説明・公開範囲・区分・自分のロール・書き込めるか)                          | `includeArchived`(任意)                                                                                                                               |
-| `get_wiki_tree`    | スペースのページの階層(ref・タイトル・タグだけ。本文なし)と、書けるならページテンプレートの名前と種類           | `space` / `root` / `depth`                                                                                                                            |
-| `search_wiki`      | 閲覧できるページを検索し、ref・タイトル・パンくず・タグ・一致箇所の抜粋を返す                                   | `keyword` / `space` / `tags` / `limit`                                                                                                                |
-| `get_wiki_page`    | ページを読む(種類・本文・パンくず・子ページ・タグ・`updatedAt`・貼られた添付のキー)。`section` で節だけを読める | `ref` / `section`                                                                                                                                     |
-| `save_wiki_page`   | `ref` が無ければ作成、あれば渡した項目だけを更新する。`edits` で部分更新、`parent` / `position` で移動する      | `ref` / `space` / `title` / `content` / `type` / `template` / `edits` / `parent` / `position` / `tags` / `expectedUpdatedAt` / `ticketId` / `message` |
-| `delete_wiki_page` | ページを削除する。子孫を持つページは `recursive: true` のときだけ配下ごと消す(エージェントは委任されたときだけ) | `ref` / `recursive` / `ticketId`                                                                                                                      |
+| ツール             | 用途                                                                                                                          | 入力                                                                                                                                                  |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `list_wiki_spaces` | 閲覧できるスペースの一覧(キー・名前・説明・公開範囲・区分・自分のロール・書き込めるか)                                        | `includeArchived`(任意)                                                                                                                               |
+| `get_wiki_tree`    | スペースのページの階層(ref・タイトル・タグだけ。本文なし)と、書けるならページテンプレートの名前と種類                         | `space` / `root` / `depth`                                                                                                                            |
+| `search_wiki`      | 閲覧できるページを検索し、ref・タイトル・パンくず・タグ・一致箇所の抜粋を返す                                                 | `keyword` / `space` / `tags` / `limit`                                                                                                                |
+| `get_wiki_page`    | ページを読む(種類・本文・パンくず・子ページ・タグ・`updatedAt`・貼られた添付のキー・設計書の警告)。`section` で節だけを読める | `ref` / `section`                                                                                                                                     |
+| `save_wiki_page`   | `ref` が無ければ作成、あれば渡した項目だけを更新する。`edits` で部分更新、`parent` / `position` で移動する                    | `ref` / `space` / `title` / `content` / `type` / `template` / `edits` / `parent` / `position` / `tags` / `expectedUpdatedAt` / `ticketId` / `message` |
+| `delete_wiki_page` | ページを削除する。子孫を持つページは `recursive: true` のときだけ配下ごと消す(エージェントは委任されたときだけ)               | `ref` / `recursive` / `ticketId`                                                                                                                      |
 
 - ページは `ref`(`<スペースキー>/<番号>`、例: `DOCS/12`)で指定する。番号はスペース内の連番で、改名や移動では変わらない。
   キーは大文字小文字を問わない
@@ -360,6 +370,13 @@ everyone は全員に公開する文書として作るものなので、エー�
 - `section` は見出しの文字列(先頭の `#` は不要。大文字小文字を問わない)。最初に一致した見出しから、同じか浅いレベルの次の見出しの手前まで
   (子見出しを含む)を返す。ATX 形式(`#`〜`######`)だけを見て、コードブロック内の `#` と、設計書の先頭の front matter の中の `#`(YAML のコメント)は見出しにしない。
   見つからなければ見出しの一覧を添えたエラーにする
+- 設計書(`type: design_doc`)の書式に問題があれば、`get_wiki_page` と `save_wiki_page` の結果に `warnings`(`[{ line, message }]`)を含める。
+  画面のビューアが本文の上に出す警告を、AI が読み取りや保存の直後に直せるようにするため([仕組みと画面との差](wiki-internals.md#設計書))
+  - `line` は 1 始まり、`message` は英語。20 件まで返し、残りは件数だけを `warningsOmitted` に入れる。警告の無い設計書と通常のページでは、どちらも項目ごと省く
+  - 検査が時間切れなどで動かなかったときは `warningsUnavailable: true` を返し、警告が無いのと区別できるようにする
+  - `get_wiki_page` の `line` は、返した `content` の行番号。`section` を指定したときは、その節にある警告だけを返し、節の見出しの行を 1 とする。CRLF・LF・単独の CR はそれぞれ 1 回の改行として数え、節の本文では元の改行を保つ
+  - `save_wiki_page` は、作成と、`content` / `edits` / `type` を渡した更新で、保存した本文を検査して返す(`line` は本文全体の行番号)。
+    警告があっても、検査できなくても保存は成功する。タイトル・タグ・移動だけの更新では返さない
 - `get_wiki_tree` は兄弟の並び順の入れ子で返す。`root` を渡すとその子孫だけ(`root` 自身は `root` 項目に分ける)、
   `depth` を渡すとその段数まで返し、それより深い子は `childCount` だけを返す。
   アナウンス用スペースでは、作成日時の新しい順の平らな一覧(`ref` / `title` / `tags` / `createdAt`)を新しいものから 200 件(`MAX_WIKI_ANNOUNCEMENT_TREE`)まで返し、`space.type` に `announcement` を添える。
@@ -395,7 +412,7 @@ everyone は全員に公開する文書として作るものなので、エー�
     内容と移動を一度に渡したときも、同じトランザクションで弾くので内容だけが保存された状態は残らない
   - `tags` はページのタグを丸ごと置き換える。スペースに既にあるタグの**名前**で渡し、無い名前は作らずに既存のタグ名を添えたエラーにする
     (AI に表記ゆれのタグを増やさせない)
-  - 応答は `result`(`created` / `updated` / `moved` / `updated+moved` / `unchanged`)・`ref`・`url`・`updatedAt`
+  - 応答は `result`(`created` / `updated` / `moved` / `updated+moved` / `unchanged`)・`ref`・`url`・`updatedAt` と、設計書に警告があれば `warnings` / `warningsOmitted`(検査できなければ `warningsUnavailable`)
 - `ticketId` を渡すと、どのチケットの対応中に書いたかが版に残る(閲覧できるチケットのみ)。書き込みの経路は版に `mcp` として残る(画面での見せ方は [wiki-internals.md](wiki-internals.md#版))
 - `save_wiki_page` の `message` は版に残すコミットメッセージ(任意、200文字まで。前後の空白は除き、空なら付けない)。
   作成と、タイトル・本文・種類・タグの更新の版に残る(移動だけでは残らない)。付けた版は連続保存のまとめの対象にしない
@@ -430,6 +447,31 @@ instructions には `wikiSpaces` の読み方(関係する文書を `search_wiki
 - 2026-07-28 の応答には `tools/list` と同じキャッシュ指定(`ttlMs: 300000` / `cacheScope: private`)を載せる
 - 仕組み(読み込み・失敗時の扱い)は [mcp-server-internals.md](mcp-server-internals.md#スキルの配信mcp-skills) を参照
 - Skills 拡張に対応していないクライアント(Codex・Cursor など)向けに、`get_skill_install_guide` と `/api/skills` は残す
+
+## 画面(MCP Apps)
+
+MCP Apps 拡張(`io.modelcontextprotocol/ui`)に対応したクライアントでは、`get_ticket` の結果をカード、`search_tickets` の結果を一覧、
+`get_wiki_page` の結果を Wiki のページ、`show_board` の結果をかんばんとして、チャットの中の画面で表示する。
+対応していないクライアントでは何も変わらない(結果は同じ JSON のテキスト)。
+
+| ツール           | 画面(UI リソース)               | 画面からの呼び出し |
+| ---------------- | ------------------------------- | ------------------ |
+| `get_ticket`     | `ui://devuntu/ticket/<版>.html` | できる             |
+| `search_tickets` | `ui://devuntu/ticket/<版>.html` | できる             |
+| `get_wiki_page`  | `ui://devuntu/wiki/<版>.html`   | できる             |
+| `show_board`     | `ui://devuntu/board/<版>.html`  | できる             |
+| `get_view_image` | なし(本文の画像を読むのに使う)  | できる(画面だけ)   |
+| それ以外         | なし                            | できない(AI だけ)  |
+
+- プロトコル 2026-07-28 の人間の経路(OAuth / ユーザーの MCP トークン)でだけ出す。2025 系とエージェントの接続ではツールの定義も変わらず、`show_board` と `get_view_image` も出さない
+- capability は `extensions["io.modelcontextprotocol/ui"]: {}`。画面からの呼び出しの可否は、各ツールの `_meta.ui.visibility` で伝える
+- 画面は参照だけで、書き込みのツールは呼べない。権限の判定は AI からの呼び出しと同じ。
+  チケットの変更は、カードのボタンから依頼の文をチャットに渡し、AI に `update_ticket` などで行ってもらう
+- `show_board` はボードを閲覧できれば使え、入力は `boardId`(ID かキー)だけ。列ごとに 20 件まで(完了は末尾の側、ほかは先頭の側)のチケットと全体の件数(`total`)を返す。
+  列の順・並び・完了の表示期間(30 日)は Devuntu のかんばんと同じ。`get_board` に画面を付けないのは、AI がチケットを作る前の下調べで呼ぶため
+- `get_view_image` の中身と権限の判定は `get_image` と同じで、[回数の枠](#制限)だけが違う(入力は `image` だけ)。
+  MCP Apps に対応していないクライアントでは AI の一覧にも出うるので、説明で `get_image` を使うよう案内する
+- 仕組みは [mcp-server-internals.md](mcp-server-internals.md#画面の配信mcp-apps) を参照
 
 ## スキルのインストール
 
@@ -497,6 +539,7 @@ curl -sS -X POST <BETTER_AUTH_URL>/api/upload \
 
 - 画像は 5MB まで、形式は JPEG / PNG / WebP / GIF。形式は申告された Content-Type ではなく実データで判定する
 - 保存時に長辺 2000px の webp へ変換する。`get_image` は既定で長辺 1024px まで縮めて返す(`maxSize` で変更可)
+- 画像の取得は利用者ごとに、`get_image` が 1 分 30 回、画面が使う `get_view_image` が 1 分 60 回まで
 - アップロードトークンは `/api/upload` 専用で、有効期限は10分・1回限り(詳細は [mcp-server-internals.md](mcp-server-internals.md#画像の添付))。アーカイブ済みのボード・スペースへは添付できない
 - Wiki スペースへの添付を読めるのは、そのスペースを閲覧できる人
 - 添付を読めるのは貼り付け先ボードのメンバーと、その添付を本文・コメントで参照しているチケットの担当エージェントの承認者。

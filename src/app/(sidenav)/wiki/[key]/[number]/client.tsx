@@ -120,7 +120,7 @@ export const WikiPageClient: FC<{ spaceKey: string; number: number }> = ({ space
     return <NoAccessView icon={<BookOpenIcon />} title={t('wiki')} backHref={wikiSpacePath(spaceKey)} />
   }
 
-  const { space, access, page, ancestors } = data
+  const { space, access, page, ancestors, pageUrl } = data
   // アナウンス用スペースは平らで、並びは作成日時で決まるので、子ページの作成と移動を出さない
   const isFlat = isFlatWikiSpace(space.type)
   const parent = ancestors.at(-1)
@@ -147,12 +147,14 @@ export const WikiPageClient: FC<{ spaceKey: string; number: number }> = ({ space
           title={
             <>
               <WikiBreadcrumbs detail={data} />
-              <CopyableField // `KEY/番号` は改名・移動で変わらないので、AI やチケットからの参照に使える
+              <CopyableField // `KEY/番号` を見せつつ、チャットや議事録へそのまま貼れるURLをコピーさせる(どちらも改名・移動で変わらない)
                 className='shrink-0'
                 isSmart
                 isFitContent
                 text={wikiPageRef({ key: space.key, number: page.number })}
+                copyText={pageUrl}
                 aria-label={t('wiki_page_ref')}
+                copyLabel={t('copy_url')}
               />
             </>
           }

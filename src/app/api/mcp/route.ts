@@ -2,6 +2,7 @@ import { listAgentDelegations } from '@/lib/agent/agent-proxy'
 import { isAgentToken, verifyAgentToken } from '@/lib/agent/agent-token'
 import { MCP_SCOPE } from '@/lib/auth/mcp-scope'
 import { logger } from '@/lib/logger'
+import { loadMcpApps } from '@/lib/mcp/mcp-apps'
 import { createDevuntuMcpServer } from '@/lib/mcp/mcp-server'
 import { loadMcpSkills } from '@/lib/mcp/mcp-skills-extension'
 import { isMcpToken, verifyMcpToken } from '@/lib/mcp/mcp-token'
@@ -92,6 +93,7 @@ const modernHandler = createMcpHandler(
       protocolEra: 'modern',
       events: extra.reverify ? { reverify: extra.reverify } : undefined,
       skills: await loadMcpSkills(),
+      apps: await loadMcpApps(),
     })
   },
   {

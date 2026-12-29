@@ -14,6 +14,7 @@ import {
   updateBoardForMcp,
 } from '@/lib/mcp/mcp-board-manage'
 import { prisma } from '@/lib/prisma'
+import { PRIVATE_BOARD_NAME } from '@/lib/ticket/ticket-id'
 import { boardVisibleWhere } from '@/lib/ticket/ticket-permission'
 import { McpServer } from '@modelcontextprotocol/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -23,7 +24,10 @@ import { agentAuth, oauthAuth } from '../../helpers/resource-auth'
 vi.mock('@/lib/prisma', async () => (await import('../../helpers/prisma')).mockPrisma({ board: ['findUnique'] }))
 vi.mock('@/lib/board/board', () => ({ createTeamBoard: vi.fn() }))
 vi.mock('@/lib/board/board-setting', () => ({ patchBoardSettings: vi.fn() }))
-vi.mock('@/lib/mcp/mcp-board', () => ({ resolveBoardId: vi.fn() }))
+vi.mock('@/lib/mcp/mcp-board', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/mcp/mcp-board')>()),
+  resolveBoardId: vi.fn(),
+}))
 vi.mock('@/lib/agent/agent-proxy', () => ({ requireDelegate: vi.fn() }))
 vi.mock('@/lib/board/board-access', () => ({ assertBoardAccess: vi.fn() }))
 
@@ -58,6 +62,7 @@ beforeEach(() => {
   vi.mocked(resolveBoardId).mockResolvedValue(BOARD_ID)
   vi.mocked(prisma.board.findUnique).mockResolvedValue({
     name: '旧名',
+    kind: 'team',
     key: 'ABC',
     description: '旧説明',
     aiContext: null,
@@ -181,6 +186,20 @@ describe('updateBoardForMcp', () => {
       boardContext: '## 前提',
       url: expect.stringContaining(`/boards/${BOARD_ID}`),
     })
+  })
+
+  it('プライベートボードの名前は内部の値ではなく Private で返す', async () => {
+    vi.mocked(prisma.board.findUnique).mockResolvedValue({
+      name: PRIVATE_BOARD_NAME,
+      kind: 'private',
+      key: 'PRV1',
+      description: null,
+      aiContext: '## 前提',
+    } as never)
+
+    expect(
+      await updateBoardForMcp(auth, { boardId: 'PRV1', boardContext: '## 前提', userApproved: true }),
+    ).toMatchObject({ key: 'PRV1', name: 'Private' })
   })
 
   it('ボードの閲覧権限が無い管理者には更新成功時に ID と URL だけを返す', async () => {
