@@ -83,8 +83,12 @@ export const revokeToken = async (actorId: string, { kind, id, hint }: RevokeTok
   if (!token) {
     throw errNotFound()
   }
-  // この間に消されたり再発行されたりしていても、対象のトークンはもう使えないのでエラーにしない
-  await (kind === 'user' ? prisma.mcpToken.deleteMany({ where }) : prisma.agentToken.deleteMany({ where }))
+  const { count } = await (kind === 'user'
+    ? prisma.mcpToken.deleteMany({ where })
+    : prisma.agentToken.deleteMany({ where }))
+  if (count === 0) {
+    throw errNotFound()
+  }
 
   logger.info({ kind, tokenId: id, userId: token.userId, actorId }, 'token revoked by admin')
 }

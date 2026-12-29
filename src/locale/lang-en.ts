@@ -890,7 +890,8 @@ Please copy and use the connection information above.
   msg_communication_error: 'Failed to communicate with an external service. Please try again later.',
   msg_confirm_archive_board: 'Archive ${target}.',
   msg_confirm_delete_board: 'Delete ${target}. All tickets and comments in this board will also be deleted.',
-  msg_confirm_delete_mcp_token: 'Deleting it immediately stops any connection using this token.',
+  msg_confirm_delete_mcp_token:
+    'After deletion, new requests using this token will be rejected. Event streams will close before the next event or at the next check (within 60 seconds).',
   msg_confirm_approve_report: 'Approve the report and mark the ticket as done.',
   msg_confirm_archive_wiki_space: 'Archive ${target}.',
   msg_confirm_delete_wiki_page_with_children: 'Delete ${target}. Its ${count} descendant page(s) will also be deleted.',
@@ -915,9 +916,11 @@ Please copy and use the connection information above.
   msg_confirm_revoke_consent:
     'Revoking access also invalidates the issued tokens. The app needs your approval again to be used.',
   msg_confirm_revoke_agent_token:
-    'Revokes the token of ${target}. The agent, including its automated operation, immediately loses access to Devuntu. To resume, issue a new token in agent management.',
-  msg_confirm_revoke_token: 'Revokes the token of ${target}. Connections using this token stop working immediately.',
-  msg_confirm_rotate_token: 'Reissuing immediately stops any connection using the current token. Continue?',
+    'Revokes the token of ${target}. New requests, including automated runs, will be rejected. Event streams will close before the next event or at the next check (within 60 seconds). To resume, issue a new token in agent management.',
+  msg_confirm_revoke_token:
+    'Revokes the token of ${target}. New requests will be rejected. Event streams will close before the next event or at the next check (within 60 seconds).',
+  msg_confirm_rotate_token:
+    'After reissuing, new requests using the old token will be rejected. Event streams will close before the next event or at the next check (within 60 seconds). Continue?',
   msg_confirm_rotate_url: 'Regenerating the share URL will invalidate the current URL. Are you sure?',
   msg_confirm_unarchive_board: 'Unarchive ${target}.',
   msg_confirm_unarchive_wiki_space: 'Unarchive ${target}.',

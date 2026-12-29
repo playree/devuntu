@@ -3,6 +3,7 @@
 import { getTokens, revokeToken } from '@/app/(sidenav)/admin/tokens/server'
 import { getServerSession } from '@/lib/auth/auth'
 import { NOT_FOUND, PERMISSION_DENIED } from '@/lib/error'
+import { logger } from '@/lib/logger'
 import { prisma } from '@/lib/prisma'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -68,12 +69,26 @@ describe('revokeToken', () => {
   ] as const)('%s のトークンの行だけを消す', async (kind, target, other) => {
     vi.mocked(target().findUnique).mockResolvedValue({ userId: 'owner' } as never)
 
+    vi.mocked(target().deleteMany).mockResolvedValue({ count: 1 })
     expect((await revokeToken({ kind, id, hint })).data).toEqual({ id })
 
     // 再発行で id が同じまま中身が入れ替わったトークンを消さないよう、末尾の文字も条件に入れる
     expect(target().findUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { id, hint } }))
     expect(target().deleteMany).toHaveBeenCalledWith({ where: { id, hint } })
     expect(other().deleteMany).not.toHaveBeenCalled()
+  })
+
+  it.each(['user', 'agent'] as const)('%s の削除が競合したら成功を記録しない', async (kind) => {
+    const target = kind === 'user' ? prisma.mcpToken : prisma.agentToken
+    vi.mocked(target.findUnique).mockResolvedValue({ userId: 'owner' } as never)
+    vi.mocked(target.deleteMany).mockResolvedValue({ count: 0 })
+    const info = vi.spyOn(logger, 'info')
+    try {
+      expect((await revokeToken({ kind, id, hint })).serverError?.errorType).toBe(NOT_FOUND)
+      expect(info).not.toHaveBeenCalledWith(expect.anything(), 'token revoked by admin')
+    } finally {
+      info.mockRestore()
+    }
   })
 
   it('一覧に出ていたトークンが無ければ NOT_FOUND', async () => {

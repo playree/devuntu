@@ -88,7 +88,7 @@ const modernHandler = createMcpHandler(
     if (!extra) {
       throw new Error('mcp request without verified auth')
     }
-    // イベントの購読(push)は長く続くので、heartbeat ごとにトークンを検証し直す
+    // イベントの購読(push)は長く続くので、heartbeat の間隔で、長期トークンは各イベントの送信前にも検証し直す
     return createDevuntuMcpServer(extra.auth, {
       protocolEra: 'modern',
       events: extra.reverify ? { reverify: extra.reverify } : undefined,

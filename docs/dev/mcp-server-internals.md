@@ -373,7 +373,7 @@ SDK は v2 系(`@modelcontextprotocol/server`)。1 つのエンドポイント(`
 - 読むたびに範囲を解き直す。ボードもチケットも指定しない購読は、その時点でメンバーになっているボード(`getAccessibleBoardIds`、アーカイブ済みを除く。`search_tickets` と同じ範囲)に絞る。
   承認者として見られるだけのチケット(ボードの非メンバー)は、`ticketId` を指定した購読で受け取る
 - チケットの指定は、存在しても `canView` が無ければ拒否する(内部 ID を知っているだけでは読めない)
-- push は配信が続いていても heartbeat の間隔でトークンを検証し直す(`route.ts` が渡す `reverify`)。無効なら `terminated`(Forbidden)で終える
+- push は配信が続いていても heartbeat の間隔でトークンを検証し直す(`route.ts` が渡す `reverify`)。個人・エージェントトークンは同じページ内でも各イベントの送信直前に再検証し、無効ならそのイベントを送らずに `terminated`(Forbidden)で終える。OAuth は定期検証のみ
 
 ### push(`events/stream`)
 
@@ -763,7 +763,7 @@ Announce: if the result is worth telling all board members (e.g. a release), pro
 - **1エージェントにつき1本**を `AgentToken.userId` の unique 制約で担保しており、発行は常に既存トークンの置き換え(ローテート)になる
 
 管理者の一覧と失効(`/admin/tokens`)は `src/lib/token-inventory.ts`。2 つのテーブルを 1 つの一覧にまとめ、失効はどちらも行の削除で行う。
-エージェントトークンの再発行は同じ行の更新で `id` が変わらないため、失効の条件には一覧に出ていた末尾の文字(`hint`)も入れ、一覧を開いた後に再発行されたトークンを誤って消さないようにしている。
+エージェントトークンの再発行は同じ行の更新で `id` が変わらないため、失効の条件には一覧に出ていた末尾の文字(`hint`)も入れ、一覧を開いた後に再発行されたトークンを誤って消さないようにしている。削除件数が 0 件の場合も `NOT_FOUND` を返し、失効の成功ログは残さない。
 操作した管理者・持ち主・トークンの id をログ(`token revoked by admin`)に残す。長期未使用の判定は `isStaleToken`(`src/lib/token-expires.ts`)。
 
 ## AIエージェント用ユーザーのメールアドレス

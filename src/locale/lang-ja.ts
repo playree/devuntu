@@ -890,7 +890,8 @@ export const ja: DefaultLocaleItems = {
   msg_communication_error: '外部サービスとの通信に失敗しました。時間をおいてからお試しください。',
   msg_confirm_archive_board: '${target} をアーカイブします。',
   msg_confirm_delete_board: '${target} を削除します。ボード内のチケットとコメントもすべて削除されます。',
-  msg_confirm_delete_mcp_token: '削除すると、このトークンを使っている接続はすぐに利用できなくなります。',
+  msg_confirm_delete_mcp_token:
+    '削除すると、次の要求から拒否します。イベント購読は次の配信前か定期確認時（最長60秒後）に終了します。',
   msg_confirm_approve_report: '報告を承認し、チケットを完了にします。',
   msg_confirm_archive_wiki_space: '${target} をアーカイブします。',
   msg_confirm_delete_wiki_page_with_children: '${target} を削除します。配下の ${count} ページもまとめて削除されます。',
@@ -913,11 +914,11 @@ export const ja: DefaultLocaleItems = {
   msg_confirm_revoke_consent:
     '許可を取り消すと、発行済みのトークンも無効になります。このアプリを利用するには、あらためて許可が必要です。',
   msg_confirm_revoke_agent_token:
-    '${target} のトークンを失効させます。このエージェントは自動運用も含めてすぐに Devuntu を利用できなくなります。再開するには、エージェント管理でトークンを発行し直してください。',
+    '${target} のトークンを失効させます。自動運用を含め、次の要求から拒否します。イベント購読は次の配信前か定期確認時（最長60秒後）に終了します。再開するには、エージェント管理でトークンを発行し直してください。',
   msg_confirm_revoke_token:
-    '${target} のトークンを失効させます。このトークンを使っている接続はすぐに利用できなくなります。',
+    '${target} のトークンを失効させます。次の要求から拒否します。イベント購読は次の配信前か定期確認時（最長60秒後）に終了します。',
   msg_confirm_rotate_token:
-    '再発行すると、いまのトークンを使っている接続はすぐに利用できなくなります。よろしいですか？',
+    '再発行すると、現在のトークンを使った要求は次回から拒否されます。イベント購読は次の配信前か定期確認時（最長60秒後）に終了します。よろしいですか？',
   msg_confirm_rotate_url: '共有URLを再発行すると、現在のURLは無効になります。よろしいですか？',
   msg_confirm_unarchive_board: '${target} のアーカイブを解除します。',
   msg_confirm_unarchive_wiki_space: '${target} のアーカイブを解除します。',
