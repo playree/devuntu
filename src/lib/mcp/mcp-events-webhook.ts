@@ -185,28 +185,36 @@ export const subscribeWebhook = async (
     truncated,
   })
 
-  const live = await prisma.mcpEventSubscription.findFirst({
-    where: { id, expiresAt: { gt: now } },
-    select: { secret: true, cursor: true, truncated: true },
-  })
-  if (live) {
-    const rotated = (await decryptSecret(live.secret)) !== secret
-    // 送信先は最初に確かめてあるので、更新では確かめ直さない(一時的な不調で購読を切らさない)。
-    // 配送位置はサーバー側が先に進んでいるので、渡されたカーソルでは動かさない
-    const { count } = await prisma.mcpEventSubscription.updateMany({
-      where: { id },
-      data: {
-        ...granted,
-        ...(live.truncated && { truncated: false }),
-        ...(rotated && {
-          previousSecret: live.secret,
-          previousSecretExpiresAt: new Date(now.getTime() + SECRET_GRACE_MS),
-        }),
-      },
+  const renew = async (db: Pick<typeof prisma, 'mcpEventSubscription'>) => {
+    const live = await db.mcpEventSubscription.findFirst({
+      where: { id, expiresAt: { gt: now } },
+      select: { secret: true, cursor: true, truncated: true },
     })
-    if (count > 0) {
-      return result(live.cursor, live.truncated)
+    if (live) {
+      const rotated = (await decryptSecret(live.secret)) !== secret
+      // 送信先は最初に確かめてあるので、更新では確かめ直さない(一時的な不調で購読を切らさない)。
+      // 配送位置はサーバー側が先に進んでいるので、渡されたカーソルでは動かさない
+      const { count } = await db.mcpEventSubscription.updateMany({
+        where: { id, expiresAt: { gt: now } },
+        data: {
+          ...granted,
+          ...(live.truncated && { truncated: false }),
+          ...(rotated && {
+            previousSecret: live.secret,
+            previousSecretExpiresAt: new Date(now.getTime() + SECRET_GRACE_MS),
+          }),
+        },
+      })
+      if (count > 0) {
+        return result(live.cursor, live.truncated)
+      }
     }
+
+    return null
+  }
+  const renewed = await renew(prisma)
+  if (renewed) {
+    return renewed
   }
 
   await assertSubscriptionLimit(prisma, userId, id, now)
@@ -223,16 +231,22 @@ export const subscribeWebhook = async (
     previousSecretExpiresAt: null,
     cursor,
     truncated: false,
+    retryEventId: null,
     attempts: 0,
     leaseUntil: null,
   }
   // 確認を待つ間に並行して作られた分も数える
-  await withAdvisoryLock(ADVISORY_LOCK_KEYS.mcpEventSubscription, async (tx) => {
+  return withAdvisoryLock(ADVISORY_LOCK_KEYS.mcpEventSubscription, async (tx) => {
+    // 確認中に同じ購読が始まっていれば、未配送のイベントを飛ばさないよう更新として扱う
+    const concurrent = await renew(tx)
+    if (concurrent) {
+      return concurrent
+    }
     await assertSubscriptionLimit(tx, userId, id, now)
     await tx.mcpEventSubscription.upsert({ where: { id }, create: { id, ...fresh }, update: fresh })
+    logger.info({ subscriptionId: id, userId, host: new URL(url).host }, 'mcp webhook subscribed')
+    return result(cursor, truncated)
   })
-  logger.info({ subscriptionId: id, userId, host: new URL(url).host }, 'mcp webhook subscribed')
-  return result(cursor, truncated)
 }
 
 /** 購読を終える。無くても成功にする。ボードへの権限を失っていても終えられるよう、引数は解決しない */

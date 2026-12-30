@@ -149,6 +149,43 @@ describe('配送', () => {
     expect(row()).toMatchObject({ attempts: 0 })
   })
 
+  it('再送対象が絞り込みから外れたら次のイベントは初回から数える', async () => {
+    recorded = 2
+    respond = () => ({ status: 503, body: '' })
+    for (let i = 0; i < 4; i++) {
+      await deliver()
+      vi.setSystemTime(row()?.nextAttemptAt as Date)
+    }
+    const read = vi.mocked(readTicketEventFeed).getMockImplementation()!
+    vi.mocked(readTicketEventFeed).mockImplementationOnce((args) => read({ ...args, cursor: cursorOf(1) }))
+    await deliver()
+
+    expect(bodies[4].eventId).toBe(webhookEventId(ID, 'event-2'))
+    expect(row()).toMatchObject({ attempts: 1, nextAttemptAt: new Date(Date.now() + 5 * SECOND) })
+    expect(cursorSeq()).toBe(0)
+  })
+
+  it('読み出し中に別のワーカーが再送待ちにしたら送らない', async () => {
+    recorded = 1
+    respond = () => ({ status: 503, body: '' })
+    const entered = Promise.withResolvers<void>()
+    const resume = Promise.withResolvers<void>()
+    const read = vi.mocked(readTicketEventFeed).getMockImplementation()!
+    vi.mocked(readTicketEventFeed).mockImplementationOnce(async (args) => {
+      entered.resolve()
+      await resume.promise
+      return read(args)
+    })
+    const slow = deliver()
+    await entered.promise
+    await deliver()
+    resume.resolve()
+    await slow
+
+    expect(bodies).toHaveLength(1)
+    expect(row()).toMatchObject({ attempts: 1, nextAttemptAt: new Date(NOW.getTime() + 5 * SECOND) })
+  })
+
   it('5 回失敗したら諦めて次のイベントへ進む', async () => {
     recorded = 1
     respond = () => ({ error: 'timeout' })

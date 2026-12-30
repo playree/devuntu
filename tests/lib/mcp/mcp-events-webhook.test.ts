@@ -130,6 +130,25 @@ describe('events/subscribe', () => {
     expect(Date.parse(refreshBefore)).toBe(NOW.getTime() + granted)
   })
 
+  it('同じ購読の確認が遅れて終わっても、先に開始した購読の配送位置とリースを保つ', async () => {
+    const entered = Promise.withResolvers<void>()
+    const resume = Promise.withResolvers<void>()
+    const slow = subscribe({}, async (request) => {
+      entered.resolve()
+      await resume.promise
+      return echo(request)
+    })
+    await entered.promise
+    const first = await subscribe()
+    const leaseUntil = new Date(NOW.getTime() + MINUTE)
+    Object.assign(rowOf(first.id), { leaseUntil })
+    vi.mocked(currentTicketEventCursor).mockResolvedValue('c-after-new-event')
+    resume.resolve()
+
+    expect(await slow).toMatchObject({ id: first.id, cursor: first.cursor })
+    expect(rowOf(first.id)).toMatchObject({ cursor: first.cursor, leaseUntil })
+  })
+
   it('更新では期限を延ばし、配送位置は動かさず、確認から 24 時間を過ぎていても送信先を確かめ直さない', async () => {
     const { id } = await subscribe()
     Object.assign(rowOf(id), { verifiedAt: new Date(NOW.getTime() - 2 * DAY) })

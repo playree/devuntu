@@ -152,9 +152,18 @@ export const deliverMcpEventWebhook = async (id: string, send?: WebhookSender): 
       }
 
       if (!lease) {
-        const leaseUntil = new Date(now.getTime() + LEASE_MS)
+        const claimAt = nowDate()
+        const leaseUntil = new Date(claimAt.getTime() + LEASE_MS)
         const { count } = await prisma.mcpEventSubscription.updateMany({
-          where: { id, cursor: row.cursor, OR: [{ leaseUntil: null }, { leaseUntil: { lte: now } }] },
+          where: {
+            id,
+            cursor: row.cursor,
+            authorizedAt: row.authorizedAt,
+            expiresAt: { gt: claimAt },
+            nextAttemptAt: { lte: claimAt },
+            attempts: row.attempts,
+            OR: [{ leaseUntil: null }, { leaseUntil: { lte: claimAt } }],
+          },
           data: { leaseUntil },
         })
         if (count === 0) {
@@ -185,12 +194,17 @@ export const deliverMcpEventWebhook = async (id: string, send?: WebhookSender): 
       const settledAt = nowDate()
       let lost = page.truncated
       if (!result.ok) {
-        const attempts = row.attempts + 1
+        const attempts = row.retryEventId === item.id ? row.attempts + 1 : 1
         const log = { subscriptionId: id, eventId, attempts, reason: result.reason }
-        const delay = result.retryable ? RETRY_DELAYS_MS[row.attempts] : undefined
+        const delay = result.retryable ? RETRY_DELAYS_MS[attempts - 1] : undefined
         if (delay !== undefined) {
           logger.info(log, 'mcp webhook delivery failed')
-          await settle({ attempts, nextAttemptAt: new Date(settledAt.getTime() + delay), leaseUntil: null })
+          await settle({
+            retryEventId: item.id,
+            attempts,
+            nextAttemptAt: new Date(settledAt.getTime() + delay),
+            leaseUntil: null,
+          })
           return
         }
         logger.warn(log, 'mcp webhook delivery gave up')
@@ -200,6 +214,7 @@ export const deliverMcpEventWebhook = async (id: string, send?: WebhookSender): 
       if (
         !(await settle({
           cursor: item.cursor,
+          retryEventId: null,
           attempts: 0,
           ...(lost && { truncated: true }),
           leaseUntil: new Date(settledAt.getTime() + LEASE_MS),

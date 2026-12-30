@@ -678,6 +678,7 @@ export const McpEventSubscriptionScalarFieldEnum = {
   verifiedAt: 'verifiedAt',
   cursor: 'cursor',
   truncated: 'truncated',
+  retryEventId: 'retryEventId',
   attempts: 'attempts',
   nextAttemptAt: 'nextAttemptAt',
   leaseUntil: 'leaseUntil',

@@ -48,6 +48,7 @@ export type McpEventSubscriptionMinAggregateOutputType = {
   verifiedAt: Date | null
   cursor: string | null
   truncated: boolean | null
+  retryEventId: string | null
   attempts: number | null
   nextAttemptAt: Date | null
   leaseUntil: Date | null
@@ -69,6 +70,7 @@ export type McpEventSubscriptionMaxAggregateOutputType = {
   verifiedAt: Date | null
   cursor: string | null
   truncated: boolean | null
+  retryEventId: string | null
   attempts: number | null
   nextAttemptAt: Date | null
   leaseUntil: Date | null
@@ -92,6 +94,7 @@ export type McpEventSubscriptionCountAggregateOutputType = {
   verifiedAt: number
   cursor: number
   truncated: number
+  retryEventId: number
   attempts: number
   nextAttemptAt: number
   leaseUntil: number
@@ -123,6 +126,7 @@ export type McpEventSubscriptionMinAggregateInputType = {
   verifiedAt?: true
   cursor?: true
   truncated?: true
+  retryEventId?: true
   attempts?: true
   nextAttemptAt?: true
   leaseUntil?: true
@@ -144,6 +148,7 @@ export type McpEventSubscriptionMaxAggregateInputType = {
   verifiedAt?: true
   cursor?: true
   truncated?: true
+  retryEventId?: true
   attempts?: true
   nextAttemptAt?: true
   leaseUntil?: true
@@ -167,6 +172,7 @@ export type McpEventSubscriptionCountAggregateInputType = {
   verifiedAt?: true
   cursor?: true
   truncated?: true
+  retryEventId?: true
   attempts?: true
   nextAttemptAt?: true
   leaseUntil?: true
@@ -277,6 +283,7 @@ export type McpEventSubscriptionGroupByOutputType = {
   verifiedAt: Date
   cursor: string
   truncated: boolean
+  retryEventId: string | null
   attempts: number
   nextAttemptAt: Date
   leaseUntil: Date | null
@@ -323,6 +330,7 @@ export type McpEventSubscriptionWhereInput = {
   verifiedAt?: Prisma.DateTimeFilter<"McpEventSubscription"> | Date | string
   cursor?: Prisma.StringFilter<"McpEventSubscription"> | string
   truncated?: Prisma.BoolFilter<"McpEventSubscription"> | boolean
+  retryEventId?: Prisma.StringNullableFilter<"McpEventSubscription"> | string | null
   attempts?: Prisma.IntFilter<"McpEventSubscription"> | number
   nextAttemptAt?: Prisma.DateTimeFilter<"McpEventSubscription"> | Date | string
   leaseUntil?: Prisma.DateTimeNullableFilter<"McpEventSubscription"> | Date | string | null
@@ -347,6 +355,7 @@ export type McpEventSubscriptionOrderByWithRelationInput = {
   verifiedAt?: Prisma.SortOrder
   cursor?: Prisma.SortOrder
   truncated?: Prisma.SortOrder
+  retryEventId?: Prisma.SortOrderInput | Prisma.SortOrder
   attempts?: Prisma.SortOrder
   nextAttemptAt?: Prisma.SortOrder
   leaseUntil?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -374,6 +383,7 @@ export type McpEventSubscriptionWhereUniqueInput = Prisma.AtLeast<{
   verifiedAt?: Prisma.DateTimeFilter<"McpEventSubscription"> | Date | string
   cursor?: Prisma.StringFilter<"McpEventSubscription"> | string
   truncated?: Prisma.BoolFilter<"McpEventSubscription"> | boolean
+  retryEventId?: Prisma.StringNullableFilter<"McpEventSubscription"> | string | null
   attempts?: Prisma.IntFilter<"McpEventSubscription"> | number
   nextAttemptAt?: Prisma.DateTimeFilter<"McpEventSubscription"> | Date | string
   leaseUntil?: Prisma.DateTimeNullableFilter<"McpEventSubscription"> | Date | string | null
@@ -398,6 +408,7 @@ export type McpEventSubscriptionOrderByWithAggregationInput = {
   verifiedAt?: Prisma.SortOrder
   cursor?: Prisma.SortOrder
   truncated?: Prisma.SortOrder
+  retryEventId?: Prisma.SortOrderInput | Prisma.SortOrder
   attempts?: Prisma.SortOrder
   nextAttemptAt?: Prisma.SortOrder
   leaseUntil?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -429,6 +440,7 @@ export type McpEventSubscriptionScalarWhereWithAggregatesInput = {
   verifiedAt?: Prisma.DateTimeWithAggregatesFilter<"McpEventSubscription"> | Date | string
   cursor?: Prisma.StringWithAggregatesFilter<"McpEventSubscription"> | string
   truncated?: Prisma.BoolWithAggregatesFilter<"McpEventSubscription"> | boolean
+  retryEventId?: Prisma.StringNullableWithAggregatesFilter<"McpEventSubscription"> | string | null
   attempts?: Prisma.IntWithAggregatesFilter<"McpEventSubscription"> | number
   nextAttemptAt?: Prisma.DateTimeWithAggregatesFilter<"McpEventSubscription"> | Date | string
   leaseUntil?: Prisma.DateTimeNullableWithAggregatesFilter<"McpEventSubscription"> | Date | string | null
@@ -451,6 +463,7 @@ export type McpEventSubscriptionCreateInput = {
   verifiedAt: Date | string
   cursor: string
   truncated?: boolean
+  retryEventId?: string | null
   attempts?: number
   nextAttemptAt?: Date | string
   leaseUntil?: Date | string | null
@@ -475,6 +488,7 @@ export type McpEventSubscriptionUncheckedCreateInput = {
   verifiedAt: Date | string
   cursor: string
   truncated?: boolean
+  retryEventId?: string | null
   attempts?: number
   nextAttemptAt?: Date | string
   leaseUntil?: Date | string | null
@@ -497,6 +511,7 @@ export type McpEventSubscriptionUpdateInput = {
   verifiedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   cursor?: Prisma.StringFieldUpdateOperationsInput | string
   truncated?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  retryEventId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
   nextAttemptAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   leaseUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -521,6 +536,7 @@ export type McpEventSubscriptionUncheckedUpdateInput = {
   verifiedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   cursor?: Prisma.StringFieldUpdateOperationsInput | string
   truncated?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  retryEventId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
   nextAttemptAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   leaseUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -544,6 +560,7 @@ export type McpEventSubscriptionCreateManyInput = {
   verifiedAt: Date | string
   cursor: string
   truncated?: boolean
+  retryEventId?: string | null
   attempts?: number
   nextAttemptAt?: Date | string
   leaseUntil?: Date | string | null
@@ -566,6 +583,7 @@ export type McpEventSubscriptionUpdateManyMutationInput = {
   verifiedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   cursor?: Prisma.StringFieldUpdateOperationsInput | string
   truncated?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  retryEventId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
   nextAttemptAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   leaseUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -589,6 +607,7 @@ export type McpEventSubscriptionUncheckedUpdateManyInput = {
   verifiedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   cursor?: Prisma.StringFieldUpdateOperationsInput | string
   truncated?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  retryEventId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
   nextAttemptAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   leaseUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -612,6 +631,7 @@ export type McpEventSubscriptionCountOrderByAggregateInput = {
   verifiedAt?: Prisma.SortOrder
   cursor?: Prisma.SortOrder
   truncated?: Prisma.SortOrder
+  retryEventId?: Prisma.SortOrder
   attempts?: Prisma.SortOrder
   nextAttemptAt?: Prisma.SortOrder
   leaseUntil?: Prisma.SortOrder
@@ -637,6 +657,7 @@ export type McpEventSubscriptionMaxOrderByAggregateInput = {
   verifiedAt?: Prisma.SortOrder
   cursor?: Prisma.SortOrder
   truncated?: Prisma.SortOrder
+  retryEventId?: Prisma.SortOrder
   attempts?: Prisma.SortOrder
   nextAttemptAt?: Prisma.SortOrder
   leaseUntil?: Prisma.SortOrder
@@ -658,6 +679,7 @@ export type McpEventSubscriptionMinOrderByAggregateInput = {
   verifiedAt?: Prisma.SortOrder
   cursor?: Prisma.SortOrder
   truncated?: Prisma.SortOrder
+  retryEventId?: Prisma.SortOrder
   attempts?: Prisma.SortOrder
   nextAttemptAt?: Prisma.SortOrder
   leaseUntil?: Prisma.SortOrder
@@ -740,6 +762,7 @@ export type McpEventSubscriptionCreateWithoutUserInput = {
   verifiedAt: Date | string
   cursor: string
   truncated?: boolean
+  retryEventId?: string | null
   attempts?: number
   nextAttemptAt?: Date | string
   leaseUntil?: Date | string | null
@@ -762,6 +785,7 @@ export type McpEventSubscriptionUncheckedCreateWithoutUserInput = {
   verifiedAt: Date | string
   cursor: string
   truncated?: boolean
+  retryEventId?: string | null
   attempts?: number
   nextAttemptAt?: Date | string
   leaseUntil?: Date | string | null
@@ -814,6 +838,7 @@ export type McpEventSubscriptionScalarWhereInput = {
   verifiedAt?: Prisma.DateTimeFilter<"McpEventSubscription"> | Date | string
   cursor?: Prisma.StringFilter<"McpEventSubscription"> | string
   truncated?: Prisma.BoolFilter<"McpEventSubscription"> | boolean
+  retryEventId?: Prisma.StringNullableFilter<"McpEventSubscription"> | string | null
   attempts?: Prisma.IntFilter<"McpEventSubscription"> | number
   nextAttemptAt?: Prisma.DateTimeFilter<"McpEventSubscription"> | Date | string
   leaseUntil?: Prisma.DateTimeNullableFilter<"McpEventSubscription"> | Date | string | null
@@ -836,6 +861,7 @@ export type McpEventSubscriptionCreateManyUserInput = {
   verifiedAt: Date | string
   cursor: string
   truncated?: boolean
+  retryEventId?: string | null
   attempts?: number
   nextAttemptAt?: Date | string
   leaseUntil?: Date | string | null
@@ -858,6 +884,7 @@ export type McpEventSubscriptionUpdateWithoutUserInput = {
   verifiedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   cursor?: Prisma.StringFieldUpdateOperationsInput | string
   truncated?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  retryEventId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
   nextAttemptAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   leaseUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -880,6 +907,7 @@ export type McpEventSubscriptionUncheckedUpdateWithoutUserInput = {
   verifiedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   cursor?: Prisma.StringFieldUpdateOperationsInput | string
   truncated?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  retryEventId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
   nextAttemptAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   leaseUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -902,6 +930,7 @@ export type McpEventSubscriptionUncheckedUpdateManyWithoutUserInput = {
   verifiedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   cursor?: Prisma.StringFieldUpdateOperationsInput | string
   truncated?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  retryEventId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
   nextAttemptAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   leaseUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -927,6 +956,7 @@ export type McpEventSubscriptionSelect<ExtArgs extends runtime.Types.Extensions.
   verifiedAt?: boolean
   cursor?: boolean
   truncated?: boolean
+  retryEventId?: boolean
   attempts?: boolean
   nextAttemptAt?: boolean
   leaseUntil?: boolean
@@ -951,6 +981,7 @@ export type McpEventSubscriptionSelectCreateManyAndReturn<ExtArgs extends runtim
   verifiedAt?: boolean
   cursor?: boolean
   truncated?: boolean
+  retryEventId?: boolean
   attempts?: boolean
   nextAttemptAt?: boolean
   leaseUntil?: boolean
@@ -975,6 +1006,7 @@ export type McpEventSubscriptionSelectUpdateManyAndReturn<ExtArgs extends runtim
   verifiedAt?: boolean
   cursor?: boolean
   truncated?: boolean
+  retryEventId?: boolean
   attempts?: boolean
   nextAttemptAt?: boolean
   leaseUntil?: boolean
@@ -999,6 +1031,7 @@ export type McpEventSubscriptionSelectScalar = {
   verifiedAt?: boolean
   cursor?: boolean
   truncated?: boolean
+  retryEventId?: boolean
   attempts?: boolean
   nextAttemptAt?: boolean
   leaseUntil?: boolean
@@ -1007,7 +1040,7 @@ export type McpEventSubscriptionSelectScalar = {
   updatedAt?: boolean
 }
 
-export type McpEventSubscriptionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "authKind" | "clientId" | "authorizedAt" | "scope" | "filter" | "url" | "secret" | "previousSecret" | "previousSecretExpiresAt" | "verifiedAt" | "cursor" | "truncated" | "attempts" | "nextAttemptAt" | "leaseUntil" | "expiresAt" | "createdAt" | "updatedAt", ExtArgs["result"]["mcpEventSubscription"]>
+export type McpEventSubscriptionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "authKind" | "clientId" | "authorizedAt" | "scope" | "filter" | "url" | "secret" | "previousSecret" | "previousSecretExpiresAt" | "verifiedAt" | "cursor" | "truncated" | "retryEventId" | "attempts" | "nextAttemptAt" | "leaseUntil" | "expiresAt" | "createdAt" | "updatedAt", ExtArgs["result"]["mcpEventSubscription"]>
 export type McpEventSubscriptionInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }
@@ -1075,7 +1108,11 @@ export type $McpEventSubscriptionPayload<ExtArgs extends runtime.Types.Extension
      */
     truncated: boolean
     /**
-     * カーソルの次のイベントを送って失敗した回数
+     * 再送待ちのイベントの ID。絞り込みによって次に読むイベントが変わることがある
+     */
+    retryEventId: string | null
+    /**
+     * このイベントを送って失敗した回数
      */
     attempts: number
     /**
@@ -1527,6 +1564,7 @@ export interface McpEventSubscriptionFieldRefs {
   readonly verifiedAt: Prisma.FieldRef<"McpEventSubscription", 'DateTime'>
   readonly cursor: Prisma.FieldRef<"McpEventSubscription", 'String'>
   readonly truncated: Prisma.FieldRef<"McpEventSubscription", 'Boolean'>
+  readonly retryEventId: Prisma.FieldRef<"McpEventSubscription", 'String'>
   readonly attempts: Prisma.FieldRef<"McpEventSubscription", 'Int'>
   readonly nextAttemptAt: Prisma.FieldRef<"McpEventSubscription", 'DateTime'>
   readonly leaseUntil: Prisma.FieldRef<"McpEventSubscription", 'DateTime'>

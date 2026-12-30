@@ -41,7 +41,10 @@ model McpEventSubscription {
   /// 送れないまま飛ばしたイベントがある。次の更新の応答で取りこぼしとして知らせる
   truncated Boolean @default(false)
 
-  /// カーソルの次のイベントを送って失敗した回数
+  /// 再送待ちのイベントの ID。絞り込みによって次に読むイベントが変わることがある
+  retryEventId String?
+
+  /// このイベントを送って失敗した回数
   attempts Int @default(0)
 
   /// 次に送ってよい時刻
