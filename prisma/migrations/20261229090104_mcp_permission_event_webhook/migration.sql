@@ -1,5 +1,11 @@
 -- CreateEnum
+CREATE TYPE "McpTokenPermission" AS ENUM ('readOnly', 'readWrite');
+
+-- CreateEnum
 CREATE TYPE "McpEventAuthKind" AS ENUM ('oauth', 'pat', 'agent');
+
+-- AlterTable
+ALTER TABLE "mcp_token" ADD COLUMN     "permission" "McpTokenPermission" NOT NULL DEFAULT 'readWrite';
 
 -- CreateTable
 CREATE TABLE "mcp_event_subscription" (
@@ -17,6 +23,7 @@ CREATE TABLE "mcp_event_subscription" (
     "verifiedAt" TIMESTAMP(3) NOT NULL,
     "cursor" TEXT NOT NULL,
     "truncated" BOOLEAN NOT NULL DEFAULT false,
+    "retryEventId" TEXT,
     "attempts" INTEGER NOT NULL DEFAULT 0,
     "nextAttemptAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "leaseUntil" TIMESTAMP(3),
