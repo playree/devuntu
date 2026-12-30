@@ -130,6 +130,8 @@ export type EventDelivery = 'poll' | 'push' | 'webhook'
 export type McpEventsOptions = {
   /** 使える配信手段。既定は poll と push */
   delivery?: EventDelivery[]
+  /** 接続のトークンを検証する前の時刻。webhook を使うなら必須(`subscribeWebhook`) */
+  authorizedAt?: Date
   /** webhook の送信(テストで差し替える) */
   webhookSender?: WebhookSender
   /** 接続に使ったトークンが今も有効か。無効なら購読を終える */
@@ -277,8 +279,12 @@ export const ticketEventsExtension = (auth: ResourceAuth, options: McpEventsOpti
         )
       }
       if (delivery.includes('webhook')) {
+        const { authorizedAt, webhookSender: send } = options
+        if (!authorizedAt) {
+          throw new Error('webhook delivery requires authorizedAt')
+        }
         ctx.setRequestHandler('events/subscribe', { params: zSubscribeParams }, async (params) =>
-          subscribeWebhook(auth, params, options.webhookSender),
+          subscribeWebhook(auth, params, { authorizedAt, send }),
         )
         ctx.setRequestHandler('events/unsubscribe', { params: zUnsubscribeParams }, async (params) =>
           unsubscribeWebhook(auth, params),

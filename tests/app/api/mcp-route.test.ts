@@ -6,6 +6,7 @@ import { GET, POST } from '@/app/api/mcp/route'
 import { GET as getServerCard } from '@/app/api/mcp/server-card/route'
 import { listAgentDelegations } from '@/lib/agent/agent-proxy'
 import { verifyAgentToken } from '@/lib/agent/agent-token'
+import { subscribeWebhook } from '@/lib/mcp/mcp-events-webhook'
 import { MCP_SUPPORTED_PROTOCOL_VERSIONS } from '@/lib/mcp/mcp-server-card'
 import { searchTicketsForMcp } from '@/lib/mcp/mcp-ticket'
 import { verifyMcpToken } from '@/lib/mcp/mcp-token'
@@ -31,6 +32,11 @@ vi.mock('@/lib/agent/agent-token', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/agent/agent-token')>()),
   verifyAgentToken: vi.fn(async () => ({ ok: true, auth: agentAuth() })),
 }))
+
+vi.mock('@/lib/mcp/mcp-events-webhook', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@/lib/mcp/mcp-events-webhook')>()
+  return { ...original, subscribeWebhook: vi.fn(original.subscribeWebhook) }
+})
 
 vi.mock('@/lib/mcp/mcp-ticket', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/mcp/mcp-ticket')>()),
@@ -181,6 +187,35 @@ describe('/api/mcp', () => {
       await expect(client.request({ method: 'events/subscribe', params }, z.any())).rejects.toMatchObject({
         code: -32602,
       })
+    })
+
+    it.each(era)('%s: 購読の許可の時刻は、トークンを検証する前に取る', async (_, mode) => {
+      vi.stubEnv('MCP_EVENTS_WEBHOOK_ENABLED', 'true')
+      const client = await connect(mode, { token: 'devuntu_agent_test' })
+      clients.push(client)
+      const receivedAt = new Date('2026-12-30T00:00:00Z')
+      vi.useFakeTimers({ now: receivedAt, toFake: ['Date'] })
+      try {
+        vi.mocked(verifyAgentToken).mockImplementationOnce(async () => {
+          vi.setSystemTime(receivedAt.getTime() + 1000)
+          return { ok: true, auth: agentAuth() }
+        })
+        vi.mocked(subscribeWebhook).mockResolvedValueOnce({
+          resultType: 'complete',
+          id: 'sub_1',
+          refreshBefore: receivedAt.toISOString(),
+          cursor: 'c',
+          truncated: false,
+        })
+        const params = {
+          name: 'ticket.activity',
+          delivery: { mode: 'webhook', url: 'https://receiver.example.com/', secret: 'whsec_x' },
+        }
+        await client.request({ method: 'events/subscribe', params }, z.any())
+        expect(vi.mocked(subscribeWebhook).mock.calls[0][2].authorizedAt).toEqual(receivedAt)
+      } finally {
+        vi.useRealTimers()
+      }
     })
   })
 

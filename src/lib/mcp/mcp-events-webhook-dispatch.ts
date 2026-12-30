@@ -29,7 +29,7 @@ import type { WebhookSender } from '@modelcontextprotocol/server/ext/events'
 
 /** 失敗のあと、次に送るまでの待ち。使い切ったら諦めて次のイベントへ進む */
 const RETRY_DELAYS_MS = [5_000, 30_000, 2 * MINUTE_MS, 5 * MINUTE_MS]
-/** 1 件を送る間の確保。送信のタイムアウト(5 秒)より十分長くし、送り終えるたびに延ばす */
+/** 1 件を送る間の確保。送信のタイムアウト(5 秒)より十分長くし、送る直前と送り終えたときに延ばす */
 const LEASE_MS = MINUTE_MS
 /** 送るものが無いときにカーソルを保存し直す間隔。保持期間(7 日)から外れないようにする */
 const IDLE_CURSOR_REFRESH_MS = HOUR_MS
@@ -184,6 +184,10 @@ export const deliverMcpEventWebhook = async (id: string, send?: WebhookSender): 
         return
       }
 
+      // ここまでの確認に時間がかかって確保の期限が切れ、別のワーカーが引き継いでいることがある
+      if (!(await settle({ leaseUntil: new Date(nowDate().getTime() + LEASE_MS) }))) {
+        return
+      }
       const eventId = webhookEventId(id, item.id)
       const result = await sendWebhook(
         { subscriptionId: id, url: row.url, secrets },

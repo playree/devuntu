@@ -144,12 +144,16 @@ const startPosition = async (
   return { cursor: page.events.length > 0 ? page.startCursor : page.cursor, truncated: page.truncated }
 }
 
+/**
+ * 購読を始める・更新する。`authorizedAt` には、接続のトークンを検証する前の時刻を渡す。
+ * 配送時の再確認はこの時刻より後の発行・同意を認めないので、検証より後の時刻では、
+ * 処理の途中で再発行・取り消しされた古いトークンの購読が残ってしまう
+ */
 export const subscribeWebhook = async (
   auth: ResourceAuth,
   params: z.infer<typeof zSubscribeParams>,
-  send?: WebhookSender,
+  { authorizedAt, send }: { authorizedAt: Date; send?: WebhookSender },
 ) => {
-  // 送信先の確認を待つ間に失効したトークンの購読を認めないよう、時刻は最初に取る
   const now = nowDate()
   const { mode, url, secret } = params.delivery
   if (mode !== 'webhook') {
@@ -171,31 +175,41 @@ export const subscribeWebhook = async (
   const granted = {
     authKind: auth.kind,
     clientId: auth.clientId,
-    authorizedAt: now,
+    authorizedAt,
     secret: await encryptSecret(secret),
     expiresAt,
     // 更新はクライアントが動いている印なので、再送を待っているものもすぐに送る
     nextAttemptAt: now,
   }
-  const result = (cursor: string, truncated: boolean) => ({
+  const result = (cursor: string, truncated: boolean, until = expiresAt) => ({
     resultType: 'complete' as const,
     id,
-    refreshBefore: expiresAt.toISOString(),
+    refreshBefore: until.toISOString(),
     cursor,
     truncated,
   })
 
+  /** 有効な購読があれば更新する。無ければ null */
   const renew = async (db: Pick<typeof prisma, 'mcpEventSubscription'>) => {
-    const live = await db.mcpEventSubscription.findFirst({
-      where: { id, expiresAt: { gt: now } },
-      select: { secret: true, cursor: true, truncated: true },
-    })
-    if (live) {
+    // 書けないのは他の更新・終了が先に済んだときだけなので、読み直せばいずれ終わる
+    for (;;) {
+      const live = await db.mcpEventSubscription.findFirst({
+        where: { id, expiresAt: { gt: now } },
+        select: { secret: true, cursor: true, truncated: true, authorizedAt: true, expiresAt: true },
+      })
+      if (!live) {
+        return null
+      }
+      if (live.authorizedAt > authorizedAt) {
+        // 後から来た要求が先に済んでいる。鍵や期限を巻き戻さず、今の状態を返す
+        return result(live.cursor, live.truncated, live.expiresAt)
+      }
       const rotated = (await decryptSecret(live.secret)) !== secret
       // 送信先は最初に確かめてあるので、更新では確かめ直さない(一時的な不調で購読を切らさない)。
       // 配送位置はサーバー側が先に進んでいるので、渡されたカーソルでは動かさない
       const { count } = await db.mcpEventSubscription.updateMany({
-        where: { id, expiresAt: { gt: now } },
+        // 暗号文は保存のたびに変わるので、読んだ後に他の更新が入っていないことの目印になる
+        where: { id, expiresAt: { gt: now }, secret: live.secret },
         data: {
           ...granted,
           ...(live.truncated && { truncated: false }),
@@ -209,8 +223,6 @@ export const subscribeWebhook = async (
         return result(live.cursor, live.truncated)
       }
     }
-
-    return null
   }
   const renewed = await renew(prisma)
   if (renewed) {

@@ -1,6 +1,7 @@
 import { listAgentDelegations } from '@/lib/agent/agent-proxy'
 import { isAgentToken, verifyAgentToken } from '@/lib/agent/agent-token'
 import { MCP_SCOPE } from '@/lib/auth/mcp-scope'
+import { nowDate } from '@/lib/day'
 import { envu } from '@/lib/env-util'
 import { logger } from '@/lib/logger'
 import { loadMcpApps } from '@/lib/mcp/mcp-apps'
@@ -65,11 +66,18 @@ const unauthorized = (error?: ResourceAuthError, usesDpop = false) =>
 /** 検証済みの認可情報を SDK の `authInfo` に載せてサーバーの生成まで運ぶためのキー */
 const AUTH_KEY = 'devuntu'
 
-const toAuthInfo = (token: string, auth: ResourceAuth, reverify?: () => Promise<boolean>): AuthInfo => ({
+type VerifiedAuth = {
+  auth: ResourceAuth
+  /** トークンの検証を始めた時刻 */
+  authorizedAt: Date
+  reverify?: () => Promise<boolean>
+}
+
+const toAuthInfo = (token: string, verified: VerifiedAuth): AuthInfo => ({
   token,
-  clientId: auth.clientId,
-  scopes: auth.scopes,
-  extra: { [AUTH_KEY]: { auth, reverify } },
+  clientId: verified.auth.clientId,
+  scopes: verified.auth.scopes,
+  extra: { [AUTH_KEY]: verified },
 })
 
 /** SDK のハンドラを通さずに返す JSON-RPC のエラー。どのリクエストへの応答か特定しないので `id` は null */
@@ -89,7 +97,7 @@ const webhookDelivery = (): EventDelivery[] => (envu.server.MCP_EVENTS_WEBHOOK_E
  */
 const modernHandler = createMcpHandler(
   async ({ authInfo }) => {
-    const extra = authInfo?.extra?.[AUTH_KEY] as { auth: ResourceAuth; reverify?: () => Promise<boolean> } | undefined
+    const extra = authInfo?.extra?.[AUTH_KEY] as VerifiedAuth | undefined
     if (!extra) {
       throw new Error('mcp request without verified auth')
     }
@@ -97,7 +105,11 @@ const modernHandler = createMcpHandler(
     return createDevuntuMcpServer(extra.auth, {
       protocolEra: 'modern',
       events: extra.reverify
-        ? { reverify: extra.reverify, delivery: ['poll', 'push', ...webhookDelivery()] }
+        ? {
+            reverify: extra.reverify,
+            authorizedAt: extra.authorizedAt,
+            delivery: ['poll', 'push', ...webhookDelivery()],
+          }
         : undefined,
       skills: await loadMcpSkills(),
       apps: await loadMcpApps(),
@@ -115,10 +127,10 @@ const modernHandler = createMcpHandler(
 /**
  * 2025 系(`initialize` で始まる)の経路。セッションを持たず応答は JSON 1 本にする
  */
-const serveLegacy = async (request: Request, auth: ResourceAuth): Promise<Response> => {
+const serveLegacy = async (request: Request, { auth, authorizedAt }: VerifiedAuth): Promise<Response> => {
   const delivery = webhookDelivery()
   const server = createDevuntuMcpServer(auth, {
-    events: delivery.length > 0 ? { delivery } : undefined,
+    events: delivery.length > 0 ? { delivery, authorizedAt } : undefined,
     skills: await loadMcpSkills(),
   })
   // ステートレストランスポートはリクエストごとに新規生成する必要がある
@@ -142,6 +154,7 @@ const handler = async (request: Request) => {
   if (usesDpop && verifyLongLivedToken) {
     return unauthorized('invalid_token', true)
   }
+  const authorizedAt = nowDate()
   const result = verifyLongLivedToken ? await verifyLongLivedToken(token) : await verifyMcpAccessToken(request)
   if (!result.ok) {
     return unauthorized(result.error, usesDpop)
@@ -157,11 +170,12 @@ const handler = async (request: Request) => {
       ? { ...result.auth, delegations: await listAgentDelegations(result.auth.user.id) }
       : result.auth
   const reverify = verifyLongLivedToken ? async () => (await verifyLongLivedToken(token)).ok : result.reverify
+  const verified = { auth, authorizedAt, reverify }
 
   try {
     return (await isLegacyRequest(request))
-      ? await serveLegacy(request, auth)
-      : await modernHandler.fetch(request, { authInfo: toAuthInfo(token, auth, reverify) })
+      ? await serveLegacy(request, verified)
+      : await modernHandler.fetch(request, { authInfo: toAuthInfo(token, verified) })
   } catch (e) {
     logger.error({ error: e instanceof Error ? e.message : e }, 'mcp request failed')
     return jsonRpcError(500, -32603, 'Internal server error')

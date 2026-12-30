@@ -225,6 +225,42 @@ describe('配送', () => {
     expect(bodies).toHaveLength(1)
   })
 
+  it('許可を確かめる間に確保の期限が切れ、別のワーカーが引き継いでいたら送らない', async () => {
+    recorded = 1
+    const entered = Promise.withResolvers<void>()
+    const resume = Promise.withResolvers<void>()
+    vi.mocked(findMcpOauthGrantUser).mockImplementationOnce(async () => {
+      entered.resolve()
+      await resume.promise
+      return oauthAuth().user
+    })
+    const slow = deliver()
+    await entered.promise
+    vi.setSystemTime(NOW.getTime() + 61 * SECOND)
+    await deliver()
+    expect(bodies).toHaveLength(1)
+    resume.resolve()
+    await slow
+
+    expect(bodies).toHaveLength(1)
+    expect(cursorSeq()).toBe(1)
+  })
+
+  it('許可の確認に時間がかかっても、送信の間は確保の期限を十分に残す', async () => {
+    recorded = 1
+    vi.mocked(findMcpOauthGrantUser).mockImplementationOnce(async () => {
+      vi.setSystemTime(NOW.getTime() + 59 * SECOND)
+      return oauthAuth().user
+    })
+    let leaseUntil: unknown
+    respond = () => {
+      leaseUntil = row()?.leaseUntil
+      return { status: 200, body: '' }
+    }
+    await deliver()
+    expect(leaseUntil).toEqual(new Date(NOW.getTime() + 119 * SECOND))
+  })
+
   it('同時に走っても、同じイベントを 1 回だけ送る', async () => {
     recorded = 1
     await Promise.all([deliver(), deliver()])

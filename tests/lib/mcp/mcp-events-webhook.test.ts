@@ -65,7 +65,7 @@ const paramsOf = ({
   delivery: { mode: 'webhook', url: 'https://receiver.example.com/cb', secret: secretOf(1), ...delivery },
 })
 const subscribe = (override?: Parameters<typeof paramsOf>[0], send: WebhookSender = echo) =>
-  subscribeWebhook(auth, paramsOf(override), send)
+  subscribeWebhook(auth, paramsOf(override), { authorizedAt: new Date(), send })
 const rowOf = (id: string) => store.rows.get(id) as Record<string, never> & Record<string, unknown>
 
 beforeEach(() => {
@@ -184,6 +184,56 @@ describe('events/subscribe', () => {
     expect(await decryptSecret(row.secret as string)).toBe(secretOf(2))
     expect(await decryptSecret(row.previousSecret as string)).toBe(secretOf(1))
     expect(row.previousSecretExpiresAt).toEqual(new Date(NOW.getTime() + 10 * MINUTE))
+  })
+
+  describe('更新が重なったとき', () => {
+    /** 現在の行を読み終えたところで止まる更新。その間に別の更新を済ませられる */
+    const stalledRenewal = async (secret: number) => {
+      const entered = Promise.withResolvers<void>()
+      const resume = Promise.withResolvers<void>()
+      const read = store.model.findFirst
+      vi.spyOn(store.model, 'findFirst').mockImplementationOnce(async (args) => {
+        const found = await read(args)
+        entered.resolve()
+        await resume.promise
+        return found
+      })
+      const result = subscribe({ delivery: { secret: secretOf(secret) } })
+      await entered.promise
+      return { result, resume: () => resume.resolve() }
+    }
+
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    it('先に始まった更新が遅れて書いても、後の更新の鍵・許可・期限を巻き戻さない', async () => {
+      const { id } = await subscribe()
+      const older = await stalledRenewal(1)
+      const later = new Date(NOW.getTime() + 1000)
+      vi.setSystemTime(later)
+      const newer = await subscribe({ delivery: { secret: secretOf(2) } })
+      older.resume()
+
+      expect(await older.result).toEqual(newer)
+      const row = rowOf(id)
+      expect(await decryptSecret(row.secret as string)).toBe(secretOf(2))
+      expect(await decryptSecret(row.previousSecret as string)).toBe(secretOf(1))
+      expect(row).toMatchObject({ authorizedAt: later, expiresAt: new Date(later.getTime() + DAY) })
+    })
+
+    it('読んだ後に別の更新が鍵を変えていたら、読み直してその鍵を前の鍵として残す', async () => {
+      const { id } = await subscribe()
+      const stalled = await stalledRenewal(3)
+      await subscribe({ delivery: { secret: secretOf(2) } })
+      stalled.resume()
+
+      expect(await stalled.result).toMatchObject({ id, cursor: 'c-now' })
+      const row = rowOf(id)
+      expect(await decryptSecret(row.secret as string)).toBe(secretOf(3))
+      expect(await decryptSecret(row.previousSecret as string)).toBe(secretOf(2))
+      expect(echo).toHaveBeenCalledOnce()
+    })
   })
 
   it('期限が切れた購読は、渡されたカーソルから作り直す', async () => {
