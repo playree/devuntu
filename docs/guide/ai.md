@@ -106,6 +106,22 @@ claude.ai(Web / デスクトップ)では、カスタムコネクタとして登
 
 - 許可の取り消しは `/account` の「許可済みアプリ」から行う。取り消すと、その AI ツールからはすぐに使えなくなる
 
+### ChatGPT から登録する
+
+ChatGPT では、カスタム MCP サーバーとして登録する。
+管理者が CIMD を有効にしている必要がある([管理者向けの設定](../admin/mcp-server.md#chatgpt-から接続させる))。
+
+1. ChatGPT の設定からカスタム MCP サーバーを追加する
+2. 名前に `devuntu`、サーバー URL に `<Devuntu の URL>/api/mcp` を入れる
+3. 認証は OAuth を選び、リスクの説明を確認して追加する
+4. Devuntu にサインインし、同意画面の文書公開元が `chatgpt.com` であることを確認して許可する
+
+「アプリ設定の一部が受け付けられませんでした」と出るときは、管理者の設定が足りていないことがある。URL が正しければ、管理者に確認する。
+
+- 使えるプランや画面の項目名は変わりうるので、[ChatGPT の公式手順](https://help.openai.com/en/articles/12584461-developer-mode-apps-and-full-mcp-connectors-in-chatgpt-beta)を参照
+- チケットの変化を知らせてもらうには、[ChatGPT で購読する](#chatgpt-で購読する)を参照
+- 許可の取り消しは `/account` の「許可済みアプリ」から行う。取り消すと、その AI ツールからはすぐに使えなくなる
+
 ### VS Code から登録する
 
 GitHub Copilot のチャットから使う場合は、次のどちらかのファイルに書く。
@@ -253,7 +269,7 @@ MCP Events に対応した AI ツールなら、チケットを読み直さな�
 ChatGPT には、Devuntu から ChatGPT へ知らせを送る方式(Webhook 配送)で届く。**管理者が有効にしている環境だけ**で使える
 ([管理者向けの設定](../admin/mcp-server.md#webhook-配送を有効にする))。
 
-1. ChatGPT に Devuntu を接続する。接続済みなら、設定から Devuntu の接続を更新し、イベント `ticket.activity` が出ることを確かめる
+1. ChatGPT に Devuntu を[登録する](#chatgpt-から登録する)。登録済みなら、設定から Devuntu の接続を更新し、イベント `ticket.activity` が出ることを確かめる
 2. クラウドで動くチャット(Web、または Work Cloud を有効にしたデスクトップ)で、何を見張り、届いたら何をするかを頼む
 
    ```text

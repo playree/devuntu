@@ -299,7 +299,7 @@ GitHub は環境変数の設定が要らない。GitLab は `GITLAB_URLS` に使
 ### MCP サーバーの公開
 
 `<BETTER_AUTH_URL>/api/mcp` は常に公開されており、利用者の MCP トークンとエージェントトークンは**設定なしで**使える。
-ブラウザで認可する場合は、claude.ai などの CIMD 対応クライアントなら `OIDC_CIMD_ENABLED=true`、
+ブラウザで認可する場合は、claude.ai や ChatGPT などの CIMD 対応クライアントなら `OIDC_CIMD_ENABLED=true`、
 DCR のクライアントなら `OIDC_DCR_ENABLED=true` を設定する。詳細と運用上の注意は [mcp-server.md](mcp-server.md) を参照。
 
 ### AIエージェント
