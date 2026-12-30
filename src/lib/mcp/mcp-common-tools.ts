@@ -39,9 +39,9 @@ export const registerCommonTools = (server: McpServer, auth: ResourceAuth) => {
       title: 'List boards',
       annotations: TOOL_ANNOTATIONS.readOnly,
       description:
-        'Returns the boards you can access. Before creating or searching tickets, identify the target board ID (or key) here. ' +
+        `Returns the boards you can access. Before ${auth.readOnly ? 'searching' : 'creating or searching'} tickets, identify the target board ID (or key) here. ` +
         'Assignee and tag candidates differ per board, so call get_board next' +
-        (auth.kind === 'agent' ? '' : '. If the user wants a new board, create it with create_board'),
+        (auth.kind === 'agent' || auth.readOnly ? '' : '. If the user wants a new board, create it with create_board'),
       inputSchema: z.strictObject({
         includeArchived: z.boolean().optional().describe('Include archived boards. Excluded by default'),
       }),
@@ -57,9 +57,11 @@ export const registerCommonTools = (server: McpServer, auth: ResourceAuth) => {
       description:
         'Returns board details (members, tags, ticket counts per status, and boardContext / templates / mergeCompletion / announcementEnabled if set). ' +
         'boardKnowledge / boardMemory (only when set) index shared notes: read the relevant ones with get_board_notes. ' +
-        "wikiSpaces (only when set) lists the board's Wiki spaces: find related documents with search_wiki. " +
-        'Use the IDs returned here for assigneeId and tagIds in create_ticket / update_ticket. ' +
-        'When a template fits the ticket, pass it as templateId in create_ticket',
+        "wikiSpaces (only when set) lists the board's Wiki spaces: find related documents with search_wiki" +
+        (auth.readOnly
+          ? ''
+          : '. Use the IDs returned here for assigneeId and tagIds in create_ticket / update_ticket. ' +
+            'When a template fits the ticket, pass it as templateId in create_ticket'),
       inputSchema: z.strictObject({ boardId: zMcpBoardRef.describe('Board ID or board key (e.g. ABC)') }),
     },
     async ({ boardId }) => jsonResult(await getBoardForMcp(auth, boardId)),

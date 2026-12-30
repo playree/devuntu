@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: 権限マトリクス(開発者向け)
-updated: 2026-12-24
+updated: 2026-12-30
 ---
 
 # 権限マトリクス(開発者向け)
@@ -13,12 +13,12 @@ updated: 2026-12-24
 
 ## 経路と凡例
 
-| 列                 | 意味                                                                                                                   |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| 人(画面)           | 人がブラウザから Server Action・API を使う                                                                             |
-| 人(MCP)            | 人が OAuth または個人トークン(PAT)で MCP を使う。両者の権限は同じ                                                      |
-| エージェント       | エージェントのトークンで MCP と `/api/agent/*` を使う。エージェントは Web にサインインできない(`src/lib/auth/auth.ts`) |
-| エージェント(代理) | 管理者がエージェントに代理ユーザーと権限(機能グループ)を付けたとき。[代理での委任](#エージェントの代理での委任)を参照  |
+| 列                 | 意味                                                                                                                                                                                       |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 人(画面)           | 人がブラウザから Server Action・API を使う                                                                                                                                                 |
+| 人(MCP)            | 人が OAuth または個人トークン(PAT)で MCP を使う。両者の権限は同じ。読み取り専用の PAT では、この列のうち読み取りのツールだけを使える([仕組み](mcp-server-internals.md#読み取り専用の接続)) |
+| エージェント       | エージェントのトークンで MCP と `/api/agent/*` を使う。エージェントは Web にサインインできない(`src/lib/auth/auth.ts`)                                                                     |
+| エージェント(代理) | 管理者がエージェントに代理ユーザーと権限(機能グループ)を付けたとき。[代理での委任](#エージェントの代理での委任)を参照                                                                      |
 
 | 記号     | 意味                                                                                          |
 | -------- | --------------------------------------------------------------------------------------------- |
@@ -86,21 +86,21 @@ updated: 2026-12-24
 
 ## チケット
 
-| 操作                                 | 人(画面)                              | 人(MCP)                                                                                                                                              | エージェント                                 | エージェント(代理)                                 | 判定                                   |
-| ------------------------------------ | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | -------------------------------------------------- | -------------------------------------- |
-| 一覧・検索                           | M のボード(アーカイブ済みを除く)      | `search_tickets`                                                                                                                                     | 同左                                         | 同左                                               | `getAccessibleBoardIds`                |
-| 詳細                                 | view(M または承認者)                  | `get_ticket`                                                                                                                                         | 同左                                         | 同左                                               | `getTicketAccess`                      |
-| イベントの購読                       | ―                                     | `events/poll` / `events/stream`(2026-07-28 の接続のみ): ボードだけなら view、チケット指定は詳細と同じ(ボード併記なら所属の一致だけ)。毎回判定し直す  | 同左                                         | 同左                                               | `ticket-event-feed.ts`                 |
-| 作成                                 | write                                 | `create_ticket`(`assigneeId: 'me'`・`templateId` も可)                                                                                               | 同左                                         | 同左                                               | `ticket-mutation.ts`                   |
-| 作成時のエージェントモード           | ―(画面の作成フォームには無い)         | `create_ticket` の `agentMode`: write かつ承認者                                                                                                     | ×(入力に出さない)                            | エージェントモード: write かつ代理ユーザーが承認者 | `setTicketAgentMode`                   |
-| 項目の更新・ステータス               | edit                                  | `update_ticket`: edit かつ `canMcpUpdateTicket`                                                                                                      | 同左                                         | 同左                                               | `patchTicket` / `canMcpUpdateTicket`   |
-| 削除                                 | delete(M・未arch で、O または作成者)  | `delete_ticket`: delete かつ作成者のみ                                                                                                               | 同左                                         | 同左                                               | `canMcpDeleteTicket`                   |
-| 受け入れ条件の置き換え               | edit                                  | `update_ticket` の `acceptanceCriteria`                                                                                                              | 同左(既存を消さないことは説明文での依頼だけ) | 同左                                               | `ticket-criterion.ts`                  |
-| 受け入れ条件の確認チェック           | edit                                  | 画面のみ                                                                                                                                             | ×                                            | ×                                                  | `ticket-criterion.ts`                  |
-| 受け入れ条件の自己申告               | ―                                     | `report_acceptance_criteria`: edit かつ担当者の制限                                                                                                  | `finish_agent_task` の `criteria`            | 同左                                               | `mcp-ticket.ts` / `agent-run.ts`       |
-| 親子・関連の追加・解除・子の並べ替え | 起点チケットの edit(相手は同じボード) | `link_related_ticket` / `unlink_ticket_relation` / `parentId` など。対象チケットの edit かつ `canMcpUpdateTicket`(member は未担当か自分の担当に限る) | 同左                                         | 同左                                               | `ticket-relation.ts` / `mcp-ticket.ts` |
-| 関連リンク(ブランチ・PR・コミット)   | edit                                  | `link_ticket_artifact` / `unlink_ticket_artifact`(担当者の制限なし)                                                                                  | 同左                                         | 同左                                               | `ticket-link.ts`                       |
-| マージによる自動完了                 | Webhook(システム)                     | ―                                                                                                                                                    | ―                                            | ―                                                  | `ticket-mutation.ts`                   |
+| 操作                                 | 人(画面)                              | 人(MCP)                                                                                                                                                                                         | エージェント                                 | エージェント(代理)                                 | 判定                                   |
+| ------------------------------------ | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | -------------------------------------------------- | -------------------------------------- |
+| 一覧・検索                           | M のボード(アーカイブ済みを除く)      | `search_tickets`                                                                                                                                                                                | 同左                                         | 同左                                               | `getAccessibleBoardIds`                |
+| 詳細                                 | view(M または承認者)                  | `get_ticket`                                                                                                                                                                                    | 同左                                         | 同左                                               | `getTicketAccess`                      |
+| イベントの購読                       | ―                                     | `events/poll` / `events/stream`(2026-07-28 の接続のみ)/ `events/subscribe`(管理者が有効にしたとき): ボードだけなら view、チケット指定は詳細と同じ(ボード併記なら所属の一致だけ)。毎回判定し直す | 同左                                         | 同左                                               | `ticket-event-feed.ts`                 |
+| 作成                                 | write                                 | `create_ticket`(`assigneeId: 'me'`・`templateId` も可)                                                                                                                                          | 同左                                         | 同左                                               | `ticket-mutation.ts`                   |
+| 作成時のエージェントモード           | ―(画面の作成フォームには無い)         | `create_ticket` の `agentMode`: write かつ承認者                                                                                                                                                | ×(入力に出さない)                            | エージェントモード: write かつ代理ユーザーが承認者 | `setTicketAgentMode`                   |
+| 項目の更新・ステータス               | edit                                  | `update_ticket`: edit かつ `canMcpUpdateTicket`                                                                                                                                                 | 同左                                         | 同左                                               | `patchTicket` / `canMcpUpdateTicket`   |
+| 削除                                 | delete(M・未arch で、O または作成者)  | `delete_ticket`: delete かつ作成者のみ                                                                                                                                                          | 同左                                         | 同左                                               | `canMcpDeleteTicket`                   |
+| 受け入れ条件の置き換え               | edit                                  | `update_ticket` の `acceptanceCriteria`                                                                                                                                                         | 同左(既存を消さないことは説明文での依頼だけ) | 同左                                               | `ticket-criterion.ts`                  |
+| 受け入れ条件の確認チェック           | edit                                  | 画面のみ                                                                                                                                                                                        | ×                                            | ×                                                  | `ticket-criterion.ts`                  |
+| 受け入れ条件の自己申告               | ―                                     | `report_acceptance_criteria`: edit かつ担当者の制限                                                                                                                                             | `finish_agent_task` の `criteria`            | 同左                                               | `mcp-ticket.ts` / `agent-run.ts`       |
+| 親子・関連の追加・解除・子の並べ替え | 起点チケットの edit(相手は同じボード) | `link_related_ticket` / `unlink_ticket_relation` / `parentId` など。対象チケットの edit かつ `canMcpUpdateTicket`(member は未担当か自分の担当に限る)                                            | 同左                                         | 同左                                               | `ticket-relation.ts` / `mcp-ticket.ts` |
+| 関連リンク(ブランチ・PR・コミット)   | edit                                  | `link_ticket_artifact` / `unlink_ticket_artifact`(担当者の制限なし)                                                                                                                             | 同左                                         | 同左                                               | `ticket-link.ts`                       |
+| マージによる自動完了                 | Webhook(システム)                     | ―                                                                                                                                                                                               | ―                                            | ―                                                  | `ticket-mutation.ts`                   |
 
 ## コメント
 
@@ -192,16 +192,17 @@ A が割り当ての無いスペースの設定画面を開いても、W が無�
 
 いずれも画面のみで、MCP・エージェントの経路は無い(代理でも委任しない)。
 
-| 操作                                                                 | 人(画面)                                                      | 判定                                        |
-| -------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------- |
-| ユーザー・グループの管理                                             | A(最後の管理者は外せない)                                     | `admin/users` / `admin/groups` の server.ts |
-| エージェントの作成・更新・削除、トークンの発行、承認者の設定         | A(作成した A は承認者になる)                                  | `admin/agents/**/server.ts`                 |
-| エージェントの代理ユーザーと権限                                     | A                                                             | `admin/agents/[id]/server.ts`               |
-| 連携設定(Google / Slack)・OIDC クライアント・ダッシュボードの既定    | A                                                             | `admin/**/server.ts`                        |
-| リモート実行のターゲットの割り当て                                   | A                                                             | `admin/commands/**/server.ts`               |
-| リモート実行のコマンドの実行 / 定義の編集                            | 割り当てられた人 / ユーザー単位の owner(A でも割り当てが要る) | `command-access.ts`                         |
-| リモート実行の実行の閲覧・取り消し                                   | 実行した本人または A                                          | `commands/server.ts`                        |
-| 個人トークン・OAuth の同意・通知設定・タイムゾーン・カレンダーの共有 | 本人                                                          | `account/server.ts` / `cal/server.ts`       |
+| 操作                                                                                   | 人(画面)                                                      | 判定                                        |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------- |
+| ユーザー・グループの管理                                                               | A(最後の管理者は外せない)                                     | `admin/users` / `admin/groups` の server.ts |
+| エージェントの作成・更新・削除、トークンの発行、承認者の設定                           | A(作成した A は承認者になる)                                  | `admin/agents/**/server.ts`                 |
+| エージェントの代理ユーザーと権限                                                       | A                                                             | `admin/agents/[id]/server.ts`               |
+| 連携設定(Google / Slack)・OIDC クライアント・ダッシュボードの既定                      | A                                                             | `admin/**/server.ts`                        |
+| リモート実行のターゲットの割り当て                                                     | A                                                             | `admin/commands/**/server.ts`               |
+| リモート実行のコマンドの実行 / 定義の編集                                              | 割り当てられた人 / ユーザー単位の owner(A でも割り当てが要る) | `command-access.ts`                         |
+| リモート実行の実行の閲覧・取り消し                                                     | 実行した本人または A                                          | `commands/server.ts`                        |
+| 全利用者のトークン(個人・エージェント)の一覧と失効                                     | A                                                             | `admin/tokens/server.ts`                    |
+| 個人トークン(権限の選択を含む)・OAuth の同意・通知設定・タイムゾーン・カレンダーの共有 | 本人                                                          | `account/server.ts` / `cal/server.ts`       |
 
 ## エージェントの代理での委任
 

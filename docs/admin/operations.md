@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: 運用(バックアップ・リストア・メンテナンス)
-updated: 2026-12-09
+updated: 2026-12-30
 ---
 
 # 運用(バックアップ・リストア・メンテナンス)
@@ -233,6 +233,7 @@ docker compose run --rm tools maintenance off     # 解除する
 | リモート実行の履歴(ログを含む)             | 90日より古いもの。期間内でもコマンドごとに新しい300件を超えた分。実行中のものは消さない                                                                                            | `COMMAND_RUN_RETENTION_DAYS` / `COMMAND_RUN_KEEP`                                           |
 | チケットの変更履歴                         | 365日より古いもの。チケットを削除したときも一緒に消える                                                                                                                            | `TICKET_ACTIVITY_RETENTION_DAYS`                                                            |
 | チケットのイベント(MCP の購読で配る出来事) | 7日より古いもの。チケット・コメントを削除したときも一緒に消える                                                                                                                    | -                                                                                           |
+| チケットのイベントの Webhook 購読          | 更新されずに期限(最長 24 時間)を過ぎたもの                                                                                                                                         | -                                                                                           |
 | ナレッジ / メモリの変更履歴                | 365日より古いもの。期間内でも1件あたり新しい50版を超えた分は書き込み時に消える                                                                                                     | `BOARD_NOTE_REVISION_RETENTION_DAYS` / `BOARD_NOTE_REVISION_MAX_PER_NOTE`                   |
 | 削除した Wiki ページ                       | 削除から7日後。版・タグも一緒に消える(それまでは削除済みのページの一覧から復元できる)                                                                                              | `WIKI_REVISION_RETENTION_DAYS`                                                              |
 | Wiki ページの変更履歴                      | 最後の保存から7日より古いもの。ページが残っていれば、最新の版と直近2版、および期限より古い版のうち最新の1版は残す。期間内でも1ページあたり新しい50版を超えた分は書き込み時に消える | `WIKI_REVISION_RETENTION_DAYS` / `WIKI_REVISION_KEEP_RECENT` / `WIKI_REVISION_MAX_PER_PAGE` |

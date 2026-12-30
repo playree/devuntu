@@ -22,6 +22,7 @@ import {
   sweepDeletedWikiPages,
   sweepDueReminders,
   sweepGitCheckSuites,
+  sweepMcpEventSubscriptions,
   sweepOauthAccessTokens,
   sweepOauthClientAssertions,
   sweepOauthRefreshTokens,
@@ -91,6 +92,7 @@ vi.mock('@/lib/prisma', async () =>
     gitCheckSuite: ['deleteMany'],
     ticketActivity: ['deleteMany'],
     ticketEvent: ['deleteMany'],
+    mcpEventSubscription: ['deleteMany'],
     boardNoteRevision: ['deleteMany'],
     ticketDueReminder: ['deleteMany'],
   }),
@@ -117,6 +119,7 @@ beforeEach(() => {
     prisma.gitCheckSuite,
     prisma.ticketActivity,
     prisma.ticketEvent,
+    prisma.mcpEventSubscription,
     prisma.boardNoteRevision,
     prisma.ticketDueReminder,
   ]) {
@@ -162,6 +165,15 @@ describe('sweepTicketEvents', () => {
     await sweepTicketEvents(now)
     expect(vi.mocked(prisma.ticketEvent.deleteMany).mock.calls[0][0]).toEqual({
       where: { createdAt: { lt: msBefore(now, TICKET_EVENT_RETENTION_DAYS * DAY_MS) } },
+    })
+  })
+})
+
+describe('sweepMcpEventSubscriptions', () => {
+  it('期限を過ぎた Webhook 購読だけを消す', async () => {
+    await sweepMcpEventSubscriptions(now)
+    expect(vi.mocked(prisma.mcpEventSubscription.deleteMany).mock.calls[0][0]).toEqual({
+      where: { expiresAt: { lt: now } },
     })
   })
 })

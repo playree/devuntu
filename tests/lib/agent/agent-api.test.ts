@@ -33,6 +33,7 @@ const auth: ResourceAuth = {
   scopes: [],
   kind: 'agent',
   clientId: 'token-1',
+  readOnly: false,
 }
 
 const request = (authorization?: string) =>

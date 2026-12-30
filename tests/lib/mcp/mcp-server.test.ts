@@ -57,6 +57,7 @@ vi.mock('@/lib/mcp/mcp-ticket', () => ({
 const auth = fakeAuth.oauthAuth()
 const agentAuth = fakeAuth.agentAuth()
 const patAuth = fakeAuth.patAuth()
+const readOnlyAuth = fakeAuth.patAuth({ readOnly: true })
 
 const JAPANESE = /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u
 
@@ -127,7 +128,7 @@ describe('createDevuntuMcpServer', () => {
   })
 
   it('ツールの定義と instructions に日本語を含めない(英語に統一する)', async () => {
-    for (const authKind of [auth, agentAuth]) {
+    for (const authKind of [auth, agentAuth, readOnlyAuth]) {
       const client = await connectDevuntuMcp(authKind)
       const { tools } = await client.listTools()
       expect(JSON.stringify(tools)).not.toMatch(JAPANESE)
@@ -193,6 +194,41 @@ describe('createDevuntuMcpServer', () => {
         expect(tool.annotations, tool.name).toEqual(TOOL_ANNOTATIONS[expected[tool.name]])
       }
     }
+  })
+
+  it('読み取り専用のトークンには、読み取りのツールだけをすべて出す', async () => {
+    const full = (await (await connectDevuntuMcp(patAuth)).listTools()).tools
+    const { tools } = await (await connectDevuntuMcp(readOnlyAuth)).listTools()
+
+    expect(tools.map((tool) => tool.name)).toEqual(
+      full.filter((tool) => tool.annotations?.readOnlyHint).map((tool) => tool.name),
+    )
+    expect(tools.map((tool) => tool.name)).toEqual(expect.arrayContaining(['get_ticket', 'search_tickets']))
+    // 一覧に無いツールへ誘導しない
+    const missing = full.filter((tool) => !tool.annotations?.readOnlyHint).map((tool) => tool.name)
+    for (const tool of tools) {
+      const text = JSON.stringify(tool)
+      expect(
+        missing.filter((name) => text.includes(name)),
+        tool.name,
+      ).toEqual([])
+    }
+  })
+
+  it('読み取り専用のトークンで、書き込むツールを名前で呼んでも拒否し、処理を呼ばない', async () => {
+    const client = await connectDevuntuMcp(readOnlyAuth)
+    const writable = (await (await connectDevuntuMcp(patAuth)).listTools()).tools.filter(
+      (tool) => !tool.annotations?.readOnlyHint,
+    )
+    expect(writable.length).toBeGreaterThan(0)
+
+    for (const { name } of writable) {
+      await expect(client.callTool({ name, arguments: {} }), name).rejects.toThrow('not found')
+    }
+    await expect(
+      client.callTool({ name: 'add_ticket_comment', arguments: { ticketId: 'ABC-1', content: 'x' } }),
+    ).rejects.toThrow('not found')
+    expect(addTicketCommentForMcp).not.toHaveBeenCalled()
   })
 
   it('ユーザートークンの接続でも共通ツールは登録される', async () => {

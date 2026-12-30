@@ -1,0 +1,71 @@
+/// MCP Events の Webhook 購読。クライアントが指定した URL へチケットのイベントを送る。
+/// 期限(expiresAt)までにクライアントが更新しなければ終わる。poll / push はサーバーに状態を持たないので、ここには無い
+model McpEventSubscription {
+  /// 購読者・送信先・イベント名・引数から決まる ID(sub_ + ハッシュ)。配送のヘッダーに載る
+  id String @id
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// 購読(最後の更新)に使った接続。トークンは残らないので、送信のたびにこれで権限が残っているかを確かめる
+  authKind McpEventAuthKind
+
+  /// oauth: OauthClient の clientId / pat: McpToken の id / agent: AgentToken の id
+  clientId String
+
+  /// 購読(最後の更新)をした時刻。これより後の同意は、取り消し後に許可し直したものとみなして認めない
+  authorizedAt DateTime
+
+  /// 追うボード / チケットの ID({ boardId?, ticketId? })
+  scope Json
+
+  /// 絞り込み(TicketEventFilter)
+  filter Json
+
+  /// 送信先
+  url String
+
+  /// 署名の鍵(whsec_…)。暗号化して保存する
+  secret String
+
+  /// 入れ替える前の鍵。期限までは両方で署名する
+  previousSecret          String?
+  previousSecretExpiresAt DateTime?
+
+  /// 送信先が受け取る意思を確かめた時刻
+  verifiedAt DateTime
+
+  /// ここまでのイベントは受け取られたか、送るのを諦めた
+  cursor String
+
+  /// 送れないまま飛ばしたイベントがある。次の更新の応答で取りこぼしとして知らせる
+  truncated Boolean @default(false)
+
+  /// 再送待ちのイベントの ID。絞り込みによって次に読むイベントが変わることがある
+  retryEventId String?
+
+  /// このイベントを送って失敗した回数
+  attempts Int @default(0)
+
+  /// 次に送ってよい時刻
+  nextAttemptAt DateTime @default(now())
+
+  /// 配送中のワーカーが確保している期限。確保したワーカーの目印も兼ねる
+  leaseUntil DateTime?
+
+  expiresAt DateTime
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, url])
+  @@index([expiresAt])
+  @@map("mcp_event_subscription")
+}
+
+/// 購読に使った接続の種類
+enum McpEventAuthKind {
+  oauth
+  pat
+  agent
+}

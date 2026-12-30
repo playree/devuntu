@@ -2,6 +2,7 @@
  * 認証・アカウント(サインイン / OIDC クライアント / 同意 / パスキー / MCP トークン / アバター)の入力スキーマ
  */
 
+import { McpTokenPermission } from '@/generated/prisma/enums'
 import { z } from 'zod'
 import { TOKEN_EXPIRES } from '../token-expires'
 import { zEmail, zImageFile, zName, zPassword } from './schema'
@@ -69,9 +70,19 @@ export type Consent = z.infer<typeof scConsent>
 /** ユーザー用 MCP トークンの発行。名前は持ち主の中で一意 */
 export const scIssueMcpToken = z.object({
   name: zName,
+  permission: z.enum(McpTokenPermission),
   expires: z.enum(TOKEN_EXPIRES),
 })
 export type IssueMcpToken = z.infer<typeof scIssueMcpToken>
+
+/** 管理者によるトークンの失効。user は個人の MCP トークン、agent はエージェントトークン */
+export const scRevokeToken = z.object({
+  kind: z.enum(['user', 'agent']),
+  id: z.uuidv7(),
+  /** エージェントの再発行は同じ行の更新で id が変わらないので、一覧に出ていたトークンかをこれで確かめる */
+  hint: z.string().min(1),
+})
+export type RevokeToken = z.infer<typeof scRevokeToken>
 
 export const scUpdatePasskey = z.object({
   id: z.uuidv7(),

@@ -85,6 +85,7 @@ export const ModelName = {
   BoardRepository: 'BoardRepository',
   BoardGitSetting: 'BoardGitSetting',
   GitCheckSuite: 'GitCheckSuite',
+  McpEventSubscription: 'McpEventSubscription',
   UserNotifySetting: 'UserNotifySetting',
   WebPushSubscription: 'WebPushSubscription',
   BoardNotifySetting: 'BoardNotifySetting',
@@ -162,6 +163,7 @@ export const McpTokenScalarFieldEnum = {
   name: 'name',
   tokenHash: 'tokenHash',
   hint: 'hint',
+  permission: 'permission',
   expiresAt: 'expiresAt',
   lastUsedAt: 'lastUsedAt',
   createdAt: 'createdAt'
@@ -659,6 +661,33 @@ export const GitCheckSuiteScalarFieldEnum = {
 } as const
 
 export type GitCheckSuiteScalarFieldEnum = (typeof GitCheckSuiteScalarFieldEnum)[keyof typeof GitCheckSuiteScalarFieldEnum]
+
+
+export const McpEventSubscriptionScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  authKind: 'authKind',
+  clientId: 'clientId',
+  authorizedAt: 'authorizedAt',
+  scope: 'scope',
+  filter: 'filter',
+  url: 'url',
+  secret: 'secret',
+  previousSecret: 'previousSecret',
+  previousSecretExpiresAt: 'previousSecretExpiresAt',
+  verifiedAt: 'verifiedAt',
+  cursor: 'cursor',
+  truncated: 'truncated',
+  retryEventId: 'retryEventId',
+  attempts: 'attempts',
+  nextAttemptAt: 'nextAttemptAt',
+  leaseUntil: 'leaseUntil',
+  expiresAt: 'expiresAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type McpEventSubscriptionScalarFieldEnum = (typeof McpEventSubscriptionScalarFieldEnum)[keyof typeof McpEventSubscriptionScalarFieldEnum]
 
 
 export const UserNotifySettingScalarFieldEnum = {

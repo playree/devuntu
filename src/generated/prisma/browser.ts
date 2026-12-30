@@ -222,6 +222,12 @@ export type BoardGitSetting = Prisma.BoardGitSettingModel
  */
 export type GitCheckSuite = Prisma.GitCheckSuiteModel
 /**
+ * Model McpEventSubscription
+ * MCP Events の Webhook 購読。クライアントが指定した URL へチケットのイベントを送る。
+ * 期限(expiresAt)までにクライアントが更新しなければ終わる。poll / push はサーバーに状態を持たないので、ここには無い
+ */
+export type McpEventSubscription = Prisma.McpEventSubscriptionModel
+/**
  * Model UserNotifySetting
  * ユーザーごとの通知設定。
  * 行が無い場合は全チャネル OFF として扱う。通知チャネルを増やすときは列を足す。

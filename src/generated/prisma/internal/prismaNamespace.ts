@@ -431,6 +431,7 @@ export const ModelName = {
   BoardRepository: 'BoardRepository',
   BoardGitSetting: 'BoardGitSetting',
   GitCheckSuite: 'GitCheckSuite',
+  McpEventSubscription: 'McpEventSubscription',
   UserNotifySetting: 'UserNotifySetting',
   WebPushSubscription: 'WebPushSubscription',
   BoardNotifySetting: 'BoardNotifySetting',
@@ -485,7 +486,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "agentToken" | "mcpToken" | "agentRunner" | "agentRun" | "agentAutoReviseTrigger" | "agentUsage" | "agentApprover" | "agentApproverGroup" | "agentProxy" | "session" | "account" | "verification" | "twoFactor" | "passkey" | "jwks" | "boardNote" | "boardNoteRevision" | "board" | "boardKeyHistory" | "ticketTemplate" | "tag" | "ticketTag" | "boardMember" | "boardGroup" | "calendarShare" | "calendarBusyTime" | "commandTargetMember" | "commandTargetGroup" | "commandRun" | "commandRunChunk" | "ticketLink" | "boardRepository" | "boardGitSetting" | "gitCheckSuite" | "userNotifySetting" | "webPushSubscription" | "boardNotifySetting" | "notifyOutbox" | "notifyDelivery" | "ticketDueReminder" | "oauthClient" | "oauthRefreshToken" | "oauthAccessToken" | "oauthConsent" | "oauthResource" | "oauthClientResource" | "oauthClientAssertion" | "dashboard" | "linkWidget" | "attachment" | "uploadNonce" | "keyValueStore" | "appVersion" | "ticket" | "ticketComment" | "ticketCriterion" | "ticketRelation" | "ticketActivity" | "ticketEvent" | "user" | "group" | "userGroup" | "wikiSpace" | "wikiSpaceKeyHistory" | "wikiSpaceMember" | "wikiSpaceGroup" | "wikiSpaceBoard" | "wikiPage" | "wikiTag" | "wikiPageTag" | "wikiPageRevision" | "wikiTemplate" | "wikiAnnouncementNotify"
+    modelProps: "agentToken" | "mcpToken" | "agentRunner" | "agentRun" | "agentAutoReviseTrigger" | "agentUsage" | "agentApprover" | "agentApproverGroup" | "agentProxy" | "session" | "account" | "verification" | "twoFactor" | "passkey" | "jwks" | "boardNote" | "boardNoteRevision" | "board" | "boardKeyHistory" | "ticketTemplate" | "tag" | "ticketTag" | "boardMember" | "boardGroup" | "calendarShare" | "calendarBusyTime" | "commandTargetMember" | "commandTargetGroup" | "commandRun" | "commandRunChunk" | "ticketLink" | "boardRepository" | "boardGitSetting" | "gitCheckSuite" | "mcpEventSubscription" | "userNotifySetting" | "webPushSubscription" | "boardNotifySetting" | "notifyOutbox" | "notifyDelivery" | "ticketDueReminder" | "oauthClient" | "oauthRefreshToken" | "oauthAccessToken" | "oauthConsent" | "oauthResource" | "oauthClientResource" | "oauthClientAssertion" | "dashboard" | "linkWidget" | "attachment" | "uploadNonce" | "keyValueStore" | "appVersion" | "ticket" | "ticketComment" | "ticketCriterion" | "ticketRelation" | "ticketActivity" | "ticketEvent" | "user" | "group" | "userGroup" | "wikiSpace" | "wikiSpaceKeyHistory" | "wikiSpaceMember" | "wikiSpaceGroup" | "wikiSpaceBoard" | "wikiPage" | "wikiTag" | "wikiPageTag" | "wikiPageRevision" | "wikiTemplate" | "wikiAnnouncementNotify"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -3002,6 +3003,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.GitCheckSuiteCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.GitCheckSuiteCountAggregateOutputType> | number
+        }
+      }
+    }
+    McpEventSubscription: {
+      payload: Prisma.$McpEventSubscriptionPayload<ExtArgs>
+      fields: Prisma.McpEventSubscriptionFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.McpEventSubscriptionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$McpEventSubscriptionPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.McpEventSubscriptionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$McpEventSubscriptionPayload>
+        }
+        findFirst: {
+          args: Prisma.McpEventSubscriptionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$McpEventSubscriptionPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.McpEventSubscriptionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$McpEventSubscriptionPayload>
+        }
+        findMany: {
+          args: Prisma.McpEventSubscriptionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$McpEventSubscriptionPayload>[]
+        }
+        create: {
+          args: Prisma.McpEventSubscriptionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$McpEventSubscriptionPayload>
+        }
+        createMany: {
+          args: Prisma.McpEventSubscriptionCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.McpEventSubscriptionCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$McpEventSubscriptionPayload>[]
+        }
+        delete: {
+          args: Prisma.McpEventSubscriptionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$McpEventSubscriptionPayload>
+        }
+        update: {
+          args: Prisma.McpEventSubscriptionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$McpEventSubscriptionPayload>
+        }
+        deleteMany: {
+          args: Prisma.McpEventSubscriptionDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.McpEventSubscriptionUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.McpEventSubscriptionUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$McpEventSubscriptionPayload>[]
+        }
+        upsert: {
+          args: Prisma.McpEventSubscriptionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$McpEventSubscriptionPayload>
+        }
+        aggregate: {
+          args: Prisma.McpEventSubscriptionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateMcpEventSubscription>
+        }
+        groupBy: {
+          args: Prisma.McpEventSubscriptionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.McpEventSubscriptionGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.McpEventSubscriptionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.McpEventSubscriptionCountAggregateOutputType> | number
         }
       }
     }
@@ -5950,6 +6025,7 @@ export const McpTokenScalarFieldEnum = {
   name: 'name',
   tokenHash: 'tokenHash',
   hint: 'hint',
+  permission: 'permission',
   expiresAt: 'expiresAt',
   lastUsedAt: 'lastUsedAt',
   createdAt: 'createdAt'
@@ -6447,6 +6523,33 @@ export const GitCheckSuiteScalarFieldEnum = {
 } as const
 
 export type GitCheckSuiteScalarFieldEnum = (typeof GitCheckSuiteScalarFieldEnum)[keyof typeof GitCheckSuiteScalarFieldEnum]
+
+
+export const McpEventSubscriptionScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  authKind: 'authKind',
+  clientId: 'clientId',
+  authorizedAt: 'authorizedAt',
+  scope: 'scope',
+  filter: 'filter',
+  url: 'url',
+  secret: 'secret',
+  previousSecret: 'previousSecret',
+  previousSecretExpiresAt: 'previousSecretExpiresAt',
+  verifiedAt: 'verifiedAt',
+  cursor: 'cursor',
+  truncated: 'truncated',
+  retryEventId: 'retryEventId',
+  attempts: 'attempts',
+  nextAttemptAt: 'nextAttemptAt',
+  leaseUntil: 'leaseUntil',
+  expiresAt: 'expiresAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type McpEventSubscriptionScalarFieldEnum = (typeof McpEventSubscriptionScalarFieldEnum)[keyof typeof McpEventSubscriptionScalarFieldEnum]
 
 
 export const UserNotifySettingScalarFieldEnum = {
@@ -7141,6 +7244,20 @@ export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaM
 
 
 /**
+ * Reference to a field of type 'McpTokenPermission'
+ */
+export type EnumMcpTokenPermissionFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'McpTokenPermission'>
+    
+
+
+/**
+ * Reference to a field of type 'McpTokenPermission[]'
+ */
+export type ListEnumMcpTokenPermissionFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'McpTokenPermission[]'>
+    
+
+
+/**
  * Reference to a field of type 'Boolean'
  */
 export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
@@ -7480,6 +7597,20 @@ export type EnumMergeCriteriaCheckFieldRefInput<$PrismaModel> = FieldRefInputTyp
  * Reference to a field of type 'MergeCriteriaCheck[]'
  */
 export type ListEnumMergeCriteriaCheckFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'MergeCriteriaCheck[]'>
+    
+
+
+/**
+ * Reference to a field of type 'McpEventAuthKind'
+ */
+export type EnumMcpEventAuthKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'McpEventAuthKind'>
+    
+
+
+/**
+ * Reference to a field of type 'McpEventAuthKind[]'
+ */
+export type ListEnumMcpEventAuthKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'McpEventAuthKind[]'>
     
 
 
@@ -8031,6 +8162,7 @@ export type GlobalOmitConfig = {
   boardRepository?: Prisma.BoardRepositoryOmit
   boardGitSetting?: Prisma.BoardGitSettingOmit
   gitCheckSuite?: Prisma.GitCheckSuiteOmit
+  mcpEventSubscription?: Prisma.McpEventSubscriptionOmit
   userNotifySetting?: Prisma.UserNotifySettingOmit
   webPushSubscription?: Prisma.WebPushSubscriptionOmit
   boardNotifySetting?: Prisma.BoardNotifySettingOmit

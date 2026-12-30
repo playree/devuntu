@@ -105,7 +105,7 @@ describe('verifyMcpAccessToken', () => {
     givenClient()
     expect(await verifyMcpAccessToken(resourceRequest(await signToken()))).toMatchObject({
       ok: true,
-      auth: { user, scopes: [MCP_SCOPE], kind: 'oauth', clientId: 'client-1' },
+      auth: { user, scopes: [MCP_SCOPE], kind: 'oauth', clientId: 'client-1', readOnly: false },
     })
   })
 

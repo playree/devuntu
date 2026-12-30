@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: 環境変数
-updated: 2026-12-16
+updated: 2026-12-30
 ---
 
 # 環境変数
@@ -42,6 +42,7 @@ updated: 2026-12-16
 | GitLab 連携                                | `GITLAB_URLS`                                                                                                  | ボード設定で対応付け([手順](git-integration.md))                                                                          |
 | GitHub 連携                                | 不要                                                                                                           | ボード設定で対応付け([手順](git-integration.md))                                                                          |
 | MCP クライアントのブラウザ認可(CIMD / DCR) | `OIDC_CIMD_ENABLED=true` または `OIDC_DCR_ENABLED=true`(クライアントによる)                                    | トークンでの接続だけなら不要([mcp-server.md](mcp-server.md))                                                              |
+| ChatGPT でチケットのイベントを購読         | `MCP_EVENTS_WEBHOOK_ENABLED=true`                                                                              | 外向きの HTTPS([手順](mcp-server.md#webhook-配送を有効にする))                                                            |
 | AIエージェントの処理に時間がかかる         | `AGENT_RUN_TIMEOUT_MIN`                                                                                        | ランナーの `timeout_sec` も延ばす([手順](agent-runner.md#configjson))                                                     |
 | リモート実行                               | `COMMAND_EXEC_ENABLED=true`                                                                                    | 定義ファイル・SSH 鍵の配置とアサイン([command-exec.md](command-exec.md))                                                  |
 | ダッシュボードに転送量を出す(Linode)       | `LINODE_ID` / `LINODE_PERSONAL_ACCESS_TOKEN`                                                                   | -                                                                                                                         |
@@ -84,20 +85,22 @@ updated: 2026-12-16
 
 ## 認証
 
-| 変数名                           | 説明                                                                                                                                      | 必須 | デフォルト        | setup-env |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---- | ----------------- | --------- |
-| `BETTER_AUTH_URL`                | 運用するベースの URL                                                                                                                      | 〇   | -                 | 尋ねる    |
-| `BETTER_AUTH_SECRET`             | Better Auth 用シークレット。GitHub / GitLab 連携の Webhook シークレットの暗号化にも使うため、変えると設定し直しが要る                     | 〇   | -                 | 生成      |
-| `SESSION_EXPIRES_IN`             | セッション有効期間(秒)                                                                                                                    |      | `432000`(5日)     | 引き継ぐ  |
-| `SESSION_FRESH_AGE`              | セッション fresh 期間(秒)。`0` で無効                                                                                                     |      | `86400`(1日)      | 引き継ぐ  |
-| `TWO_FA_REQUIRED`                | 2要素認証を必須にするか                                                                                                                   |      | `true`            | 尋ねる    |
-| `PASSWORDLESS_AUTH_ENABLED`      | パスワードレス認証(メールOTPのみのサインイン)を有効化。旧名 `DISABLE_PASSWORD_AUTH` も当面は読む                                          |      | `false`           | 尋ねる    |
-| `OIDC_DCR_ENABLED`               | 動的クライアント登録を有効化(`setup-env` の問いの既定は有効で、Enter で進めると `true` が書かれる)                                        |      | `false`           | 尋ねる    |
-| `OIDC_DCR_ALLOWED_REDIRECT_URIS` | 動的クライアント登録で追加で受け付けるリダイレクトURI(カンマ区切り・完全一致)                                                             |      | -                 | 引き継ぐ  |
-| `OIDC_CIMD_ENABLED`              | クライアントの HTTPS メタデータ文書を使った登録を有効化(`setup-env` の問いの既定は有効)                                                   |      | `false`           | 尋ねる    |
-| `OIDC_CIMD_ALLOWED_HOSTS`        | CIMD 文書の URL に許可するホスト名(カンマ区切り・完全一致)。未設定なら公開ホストを許可                                                    |      | -                 | 引き継ぐ  |
-| `MCP_REFRESH_TOKEN_EXPIRES_IN`   | MCP リフレッシュトークンの有効期間(秒)                                                                                                    |      | `15552000`(180日) | 引き継ぐ  |
-| `TRUSTED_PROXY_COUNT`            | 手前に置いたリバースプロキシ(ロードバランサーを含む)の段数(1〜10)。`X-Forwarded-For` の末尾からこの番目をレート制限のクライアントIPにする |      | `1`               | 引き継ぐ  |
+| 変数名                           | 説明                                                                                                                                                                                         | 必須 | デフォルト        | setup-env |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- | ----------------- | --------- |
+| `BETTER_AUTH_URL`                | 運用するベースの URL                                                                                                                                                                         | 〇   | -                 | 尋ねる    |
+| `BETTER_AUTH_SECRET`             | Better Auth 用シークレット。GitHub / GitLab 連携の Webhook シークレットと MCP Events の Webhook の署名の鍵の暗号化にも使うため、変えると前者は設定し直しが要る(後者はクライアントが作り直す) | 〇   | -                 | 生成      |
+| `SESSION_EXPIRES_IN`             | セッション有効期間(秒)                                                                                                                                                                       |      | `432000`(5日)     | 引き継ぐ  |
+| `SESSION_FRESH_AGE`              | セッション fresh 期間(秒)。`0` で無効                                                                                                                                                        |      | `86400`(1日)      | 引き継ぐ  |
+| `TWO_FA_REQUIRED`                | 2要素認証を必須にするか                                                                                                                                                                      |      | `true`            | 尋ねる    |
+| `PASSWORDLESS_AUTH_ENABLED`      | パスワードレス認証(メールOTPのみのサインイン)を有効化。旧名 `DISABLE_PASSWORD_AUTH` も当面は読む                                                                                             |      | `false`           | 尋ねる    |
+| `OIDC_DCR_ENABLED`               | 動的クライアント登録を有効化(`setup-env` の問いの既定は有効で、Enter で進めると `true` が書かれる)                                                                                           |      | `false`           | 尋ねる    |
+| `OIDC_DCR_ALLOWED_REDIRECT_URIS` | 動的クライアント登録で追加で受け付けるリダイレクトURI(カンマ区切り・完全一致)                                                                                                                |      | -                 | 引き継ぐ  |
+| `OIDC_CIMD_ENABLED`              | クライアントの HTTPS メタデータ文書を使った登録を有効化(`setup-env` の問いの既定は有効)                                                                                                      |      | `false`           | 尋ねる    |
+| `OIDC_CIMD_ALLOWED_HOSTS`        | CIMD 文書の URL に許可するホスト名(カンマ区切り・完全一致)。未設定なら公開ホストを許可                                                                                                       |      | -                 | 引き継ぐ  |
+| `MCP_REFRESH_TOKEN_EXPIRES_IN`   | MCP リフレッシュトークンの有効期間(秒)                                                                                                                                                       |      | `15552000`(180日) | 引き継ぐ  |
+| `MCP_TOKEN_EXPIRATION_REQUIRED`  | 個人の MCP トークンに有効期限を必須にする(無期限の発行を禁止)                                                                                                                                |      | `false`           | 引き継ぐ  |
+| `MCP_EVENTS_WEBHOOK_ENABLED`     | チケットのイベントを、MCP クライアントが指定した URL へ送る(MCP Events の Webhook 配送)ことを許可する                                                                                        |      | `false`           | 引き継ぐ  |
+| `TRUSTED_PROXY_COUNT`            | 手前に置いたリバースプロキシ(ロードバランサーを含む)の段数(1〜10)。`X-Forwarded-For` の末尾からこの番目をレート制限のクライアントIPにする                                                    |      | `1`               | 引き継ぐ  |
 
 - `PASSWORDLESS_AUTH_ENABLED` は `DISABLE_PASSWORD_AUTH` から改名した(値の意味は同じ)。旧名は新名が未設定の場合に限り読み、
   起動時に警告をログへ出す。旧名は将来のリリースで読まなくなるため、新名へ書き換える(`setup-env` を再実行すると書き換わる)
@@ -112,6 +115,10 @@ updated: 2026-12-16
   外部サービス連携のいずれかで行う。2要素認証のコードのメール送信はこれとは別の経路で、引き続き使える
 - `SESSION_FRESH_AGE` は、パスワード変更など重要な操作に「サインインからの経過時間」の上限を課す。
   MCP トークンの発行と、OAuth でリフレッシュトークン(`offline_access`)を求める認可(ブラウザでの MCP 接続など)も対象
+- `MCP_TOKEN_EXPIRATION_REQUIRED=true` にすると、`/account` での発行で「無期限」を選べなくなる。発行済みの無期限トークンはそのまま使えるので、
+  止めるには [`/admin/tokens`](mcp-server.md#トークンの棚卸し) で失効させる。エージェントトークンは対象外
+- `MCP_EVENTS_WEBHOOK_ENABLED=true` にすると、利用者が接続した AI ツールの指定する外部の URL へ、サーバーから送信するようになる。
+  ChatGPT で購読するときに要る。確かめることは [Webhook 配送を有効にする](mcp-server.md#webhook-配送を有効にする) を参照
 - `OIDC_DCR_ALLOWED_REDIRECT_URIS` は、claude.ai(Web / デスクトップ)や VS Code のように、認可コードの戻り先に外部の URL を使う MCP クライアント向け。
   未設定ではループバック(`http://localhost` など)と private-use スキームの戻り先だけを受け付ける。
   claude.ai を使うなら `https://claude.ai/api/mcp/auth_callback,https://claude.com/api/mcp/auth_callback` を、

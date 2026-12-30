@@ -192,6 +192,17 @@ const server = {
   get MCP_REFRESH_TOKEN_EXPIRES_IN() {
     return getEnvInt('MCP_REFRESH_TOKEN_EXPIRES_IN', { default: 60 * 60 * 24 * 180, min: 1 })
   },
+  /** 個人の MCP トークンに有効期限を必須にする。true では無期限のトークンを発行できない(発行済みのものは使える) */
+  get MCP_TOKEN_EXPIRATION_REQUIRED() {
+    return getEnvBoolean('MCP_TOKEN_EXPIRATION_REQUIRED')
+  },
+  /**
+   * MCP Events の Webhook 配送を使えるようにする。
+   * 利用者が指定した外部の URL へサーバーから送信することになるので、管理者が有効にしたときだけ使わせる
+   */
+  get MCP_EVENTS_WEBHOOK_ENABLED() {
+    return getEnvBoolean('MCP_EVENTS_WEBHOOK_ENABLED')
+  },
   get TWO_FA_REQUIRED() {
     return getEnvBoolean('TWO_FA_REQUIRED', { default: true })
   },

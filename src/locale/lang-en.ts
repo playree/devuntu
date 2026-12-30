@@ -511,6 +511,7 @@ export const en: DefaultLocaleItems = {
   redirect_uri: 'Redirect URI',
   regenerate_url: 'Regenerate URL',
   reissue_token: 'Reissue Token',
+  revoke_token: 'Revoke Token',
   related_tickets: 'Related Tickets',
   related_to_ticket: 'Related to',
   relation_filter: 'Relation',
@@ -624,6 +625,14 @@ export const en: DefaultLocaleItems = {
   token_endpoint_auth_method_post: 'client_secret_post',
   token_endpoint_auth_method_unsupported: 'Unsupported',
   token_expired: 'Expired',
+  token_kind: 'Kind',
+  token_kind_user: 'Personal',
+  token_manage: 'Tokens',
+  token_owner: 'Owner',
+  token_permission: 'Permission',
+  token_read_only: 'Read-only',
+  token_read_write: 'Read and write',
+  token_stale: 'Unused',
   total: 'Total',
   transfer_billable: 'Billable Transfer',
   transfer_pool_usage: 'Transfer Pool Usage',
@@ -881,7 +890,8 @@ Please copy and use the connection information above.
   msg_communication_error: 'Failed to communicate with an external service. Please try again later.',
   msg_confirm_archive_board: 'Archive ${target}.',
   msg_confirm_delete_board: 'Delete ${target}. All tickets and comments in this board will also be deleted.',
-  msg_confirm_delete_mcp_token: 'Deleting it immediately stops any connection using this token.',
+  msg_confirm_delete_mcp_token:
+    'After deletion, new requests using this token will be rejected. Event streams will close before the next event or at the next check (within 60 seconds).',
   msg_confirm_approve_report: 'Approve the report and mark the ticket as done.',
   msg_confirm_archive_wiki_space: 'Archive ${target}.',
   msg_confirm_delete_wiki_page_with_children: 'Delete ${target}. Its ${count} descendant page(s) will also be deleted.',
@@ -905,7 +915,12 @@ Please copy and use the connection information above.
     'Restores the title, content and tags of ${target} to this version. The position of the page does not change.',
   msg_confirm_revoke_consent:
     'Revoking access also invalidates the issued tokens. The app needs your approval again to be used.',
-  msg_confirm_rotate_token: 'Reissuing immediately stops any connection using the current token. Continue?',
+  msg_confirm_revoke_agent_token:
+    'Revokes the token of ${target}. New requests, including automated runs, will be rejected. Event streams will close before the next event or at the next check (within 60 seconds). To resume, issue a new token in agent management.',
+  msg_confirm_revoke_token:
+    'Revokes the token of ${target}. New requests will be rejected. Event streams will close before the next event or at the next check (within 60 seconds).',
+  msg_confirm_rotate_token:
+    'After reissuing, new requests using the old token will be rejected. Event streams will close before the next event or at the next check (within 60 seconds). Continue?',
   msg_confirm_rotate_url: 'Regenerating the share URL will invalidate the current URL. Are you sure?',
   msg_confirm_unarchive_board: 'Unarchive ${target}.',
   msg_confirm_unarchive_wiki_space: 'Unarchive ${target}.',
@@ -950,10 +965,12 @@ Please copy and use the connection information above.
   msg_link_google_for_calendar:
     'Calendar sharing requires a linked Google account. Please link it on the account page.',
   msg_mcp_token_desc:
-    'A token for connecting MCP clients without a browser sign-in. It can read and write tickets with your permissions, so keep it secret.',
+    'A token for connecting MCP clients without a browser sign-in. It accesses tickets and the wiki with your permissions, so keep it secret.',
   msg_mcp_token_env:
     'Codex CLI reads the token from an environment variable on every connection. Add the export line to your shell configuration (.bashrc, .zshrc, etc.).',
   msg_mcp_token_limit: 'You can hold up to ${max} tokens. Delete unused ones first.',
+  msg_mcp_token_permission:
+    'With read-only, the AI can read tickets and the wiki but cannot create, change or delete anything. The permission cannot be changed after the token is issued.',
   msg_mention_hint: 'Type @ followed by a name or email address to pick someone to mention.',
   msg_merge_criteria_check:
     'Tickets with unmet acceptance criteria are not completed on merge; the hold is recorded in the history and notified. Complete held tickets manually.',
@@ -1039,6 +1056,9 @@ Please copy and use the connection information above.
   msg_slack_not_connected: 'Not connected to Slack',
   msg_ticket_list_limit: 'Up to ${max} results are shown.',
   msg_token_once: 'This is the only time the token is shown. Copy it before closing.',
+  msg_revoked_token: 'Revoked the token of ${target}.',
+  msg_token_manage_desc:
+    'Tokens not used for ${days} days or more are marked as unused. The last used time can lag by up to 5 minutes. Connections authorized in a browser are not listed here (manage them in OIDC clients).',
   msg_too_many_requests: 'Too many attempts. Please wait a while and try again.',
   msg_updated_target: 'Updated ${target}.',
   msg_user_not_exist: 'User does not exist.',

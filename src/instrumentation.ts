@@ -36,6 +36,9 @@ export const register = async () => {
   const { startWikiAnnouncementWorker } = await import('./lib/wiki/wiki-announcement-notify-worker')
   startWikiAnnouncementWorker()
 
+  const { startMcpEventsWebhookWorker } = await import('./lib/mcp/mcp-events-webhook-worker')
+  startMcpEventsWebhookWorker()
+
   const { startMaintenanceWorker } = await import('./lib/maintenance/maintenance-worker')
   startMaintenanceWorker()
 

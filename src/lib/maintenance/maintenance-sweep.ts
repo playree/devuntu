@@ -186,6 +186,10 @@ export const sweepTicketEvents = async (now: Date): Promise<number> =>
     })
   ).count
 
+/** MCP Events の Webhook 購読。更新されずに期限(`expiresAt`)を過ぎたものを消す(過ぎた時点で配送はしていない) */
+export const sweepMcpEventSubscriptions = async (now: Date): Promise<number> =>
+  (await prisma.mcpEventSubscription.deleteMany({ where: { expiresAt: { lt: now } } })).count
+
 /** ボードノートの版。保持期間(`BOARD_NOTE_REVISION_RETENTION_DAYS`)を過ぎたものを消す。削除済みノートはこれで復元できなくなる */
 export const sweepBoardNoteRevisions = async (now: Date): Promise<number> =>
   (
@@ -290,6 +294,7 @@ export const runMaintenanceSweep = async (now: Date = nowDate()): Promise<SweepC
   await runStep(counts, 'commandRun', () => sweepCommandRuns(now))
   await runStep(counts, 'ticketActivity', () => sweepTicketActivities(now))
   await runStep(counts, 'ticketEvent', () => sweepTicketEvents(now))
+  await runStep(counts, 'mcpEventSubscription', () => sweepMcpEventSubscriptions(now))
   await runStep(counts, 'boardNoteRevision', () => sweepBoardNoteRevisions(now))
   // 削除済みのページを先に消し、その版を版の掃除で読まないようにする
   await runStep(counts, 'wikiPage', () => sweepDeletedWikiPages(now))

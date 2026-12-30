@@ -9,6 +9,14 @@
 * 🟢 You can import this file directly.
 */
 
+export const McpTokenPermission = {
+  readOnly: 'readOnly',
+  readWrite: 'readWrite'
+} as const
+
+export type McpTokenPermission = (typeof McpTokenPermission)[keyof typeof McpTokenPermission]
+
+
 export const AgentAutoReviseSource = {
   ci: 'ci',
   review: 'review'
@@ -204,6 +212,15 @@ export const MergeCriteriaCheck = {
 } as const
 
 export type MergeCriteriaCheck = (typeof MergeCriteriaCheck)[keyof typeof MergeCriteriaCheck]
+
+
+export const McpEventAuthKind = {
+  oauth: 'oauth',
+  pat: 'pat',
+  agent: 'agent'
+} as const
+
+export type McpEventAuthKind = (typeof McpEventAuthKind)[keyof typeof McpEventAuthKind]
 
 
 export const NotifyEvent = {

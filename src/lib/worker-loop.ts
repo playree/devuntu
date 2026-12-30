@@ -29,8 +29,8 @@ type WorkerLoopOptions = {
   isEnabled: () => boolean
   /** tick の外で続く処理があるときに、実行中の判定へ足す */
   isBusy?: () => boolean
-  /** 起動時に 1 度だけ行う追加の処理 */
-  onStart?: () => void
+  /** 起動時に 1 度だけ行う追加の処理。渡される `tick` で、定期実行を待たずに 1 周させられる */
+  onStart?: (tick: () => Promise<void>) => void
 }
 
 export const createWorkerLoop = (opts: WorkerLoopOptions) => {
@@ -88,7 +88,7 @@ export const createWorkerLoop = (opts: WorkerLoopOptions) => {
       startInterval()
     }
 
-    opts.onStart?.()
+    opts.onStart?.(tick)
     registerMaintenanceDrainSource(opts.name, () => running || (opts.isBusy?.() ?? false))
 
     logger.info({ intervalMs: opts.intervalMs }, `${opts.name} worker started`)

@@ -10,6 +10,7 @@ import { ticketEventsExtension, type McpEventsOptions } from '@/lib/mcp/mcp-even
 import { registerFileTools } from '@/lib/mcp/mcp-file'
 import { registerImageTools, registerViewImageTool } from '@/lib/mcp/mcp-image'
 import { mcpInstructions } from '@/lib/mcp/mcp-instructions'
+import { restrictToReadOnlyTools } from '@/lib/mcp/mcp-read-only'
 import {
   MCP_LIST_CACHE_HINT,
   MCP_SERVER_DESCRIPTION,
@@ -52,7 +53,7 @@ const LEGACY_SERVER_NAME = {
 
 /**
  * `events` を渡すと MCP Events 拡張(チケットのイベントの購読)を載せる。
- * 2026-07-28 の接続でだけ渡す(2025 系の応答は JSON 1 本で、push を流せない)
+ * 2025 系の接続に渡すときは、`delivery` を webhook だけにする(応答は JSON 1 本で、push を流せない)
  *
  * `skills`(`loadMcpSkills()`)を渡すと Skills 拡張を載せる。読み取りだけなので経路を問わない
  *
@@ -74,7 +75,7 @@ export const createDevuntuMcpServer = (
       icons: mcpServerIcons(),
     },
     {
-      instructions: mcpInstructions(auth.kind, auth.delegations),
+      instructions: mcpInstructions(auth.kind, auth.delegations, auth.readOnly),
       // 2026-07-28 の応答にだけ載る(2025 系の応答には SDK が付けない)
       cacheHints: { 'tools/list': MCP_LIST_CACHE_HINT, 'server/discover': MCP_LIST_CACHE_HINT },
       /**
@@ -85,6 +86,8 @@ export const createDevuntuMcpServer = (
         tools: { listChanged: false },
         // スキルと画面はリソースとして読ませる。同梱のものは接続中に変わらないので、tools と同じく listChanged を出さない
         ...(opts?.skills || apps ? { resources: { listChanged: false } } : {}),
+        // ChatGPT は拡張(`extensions`)ではなくここを見て、イベントに対応しているかを判断する
+        ...(opts?.events?.delivery?.includes('webhook') ? { events: {} } : {}),
       },
       extensions: [
         ...(opts?.events ? [ticketEventsExtension(auth, opts.events)] : []),
@@ -97,6 +100,9 @@ export const createDevuntuMcpServer = (
   if (apps) {
     applyMcpAppToolMeta(server, apps)
     registerMcpAppResources(server, apps)
+  }
+  if (auth.readOnly) {
+    restrictToReadOnlyTools(server)
   }
 
   registerCommonTools(server, auth)

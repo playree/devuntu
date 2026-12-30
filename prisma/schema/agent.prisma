@@ -50,6 +50,9 @@ model McpToken {
   /// 平文の末尾数文字。一覧で今のトークンを見分けるためだけに持つ
   hint String
 
+  /// 使える範囲。発行後は変えない(変えたいときは発行し直す)
+  permission McpTokenPermission @default(readWrite)
+
   /// 有効期限。null は無期限
   expiresAt DateTime?
 
@@ -61,6 +64,14 @@ model McpToken {
   /// 一覧取得の userId 検索もこの索引で引けるので、userId 単独の索引は置かない
   @@unique([userId, name])
   @@map("mcp_token")
+}
+
+/// 通常ユーザーの MCP トークンで使える範囲
+enum McpTokenPermission {
+  /// 読み取り専用。書き込むツールは登録せず、呼んでも拒否する(src/lib/mcp/mcp-read-only.ts)
+  readOnly
+  /// 読み書き。持ち主の権限をそのまま使える
+  readWrite
 }
 
 /// AIエージェントの自動運用(Devuntu Agent)の設定と、ランナーの稼働状況。

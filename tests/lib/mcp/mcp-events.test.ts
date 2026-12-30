@@ -20,7 +20,7 @@ import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/cli
 import { createMcpHandler, McpServer } from '@modelcontextprotocol/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
-import { oauthAuth } from '../../helpers/resource-auth'
+import { agentAuth, oauthAuth, patAuth } from '../../helpers/resource-auth'
 
 vi.mock('@/lib/ticket-event/ticket-event-feed', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/ticket-event/ticket-event-feed')>()),
@@ -39,12 +39,12 @@ const any = z.any()
 const clients: Client[] = []
 
 /** 2026-07-28 の HTTP の入口(`createMcpHandler`)で繋ぐ。サーバーはリクエストごとに作り直される */
-const connect = async (options?: McpEventsOptions) => {
+const connect = async (options?: McpEventsOptions, connection = auth) => {
   const handler = createMcpHandler(
     () =>
       new McpServer(
         { name: 'test', version: '1.0.0' },
-        { extensions: options ? [ticketEventsExtension(auth, options)] : [] },
+        { extensions: options ? [ticketEventsExtension(connection, options)] : [] },
       ),
     { legacy: 'reject' },
   )
@@ -324,6 +324,20 @@ describe('events/stream', () => {
       'terminated',
       expect.objectContaining({ error: expect.objectContaining({ code: -32024 }) }),
     ])
+  })
+
+  it.each([patAuth(), agentAuth()])('$kind が配信途中で失効したら次のイベントを送らない', async (connection) => {
+    const reverify = vi.fn(async () => false).mockResolvedValueOnce(true)
+    const client = await connect({ timing, reverify }, connection)
+    const received = collect(client)
+    vi.mocked(readTicketEventFeed).mockResolvedValueOnce(
+      page({ events: [item('e1', 'c1'), item('e2', 'c2')], cursor: 'c2' }),
+    )
+
+    await stream(client, { heartbeatMs: 60_000 })
+
+    expect(received.map(([kind]) => kind)).toEqual(['active', 'event', 'terminated'])
+    expect(received[1][1]).toMatchObject({ cursor: 'c1' })
   })
 
   it('トークンが無効になっていれば heartbeat の代わりに terminated で終える', async () => {
