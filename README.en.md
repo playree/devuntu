@@ -94,6 +94,7 @@ docker compose up -d --wait
   and Slack channel notifications per team board (tickets created / completed, assignee changes, agent run results, auto-completion held on merge, announcements)
 - An MCP server, so AI agents can work on tickets and the Wiki with your own permissions
   - Supports CIMD and DCR for browser authorization and Bearer and DPoP for OAuth access tokens
+  - Personal tokens can be issued as read-only, and administrators can review everyone's tokens and revoke them
   - Clients that support MCP Events can subscribe to tickets being started, completed, commented on, or waiting for your reply from an agent (webhook delivery, which ChatGPT uses, must be enabled by an administrator)
   - Clients that support MCP skill delivery (the Skills extension) receive the markdown-design-doc skill, the same version the Wiki uses for design document pages
   - Clients that support MCP Apps (protocol 2026-07-28) show tickets, kanban boards, and Wiki pages as views inside the chat
