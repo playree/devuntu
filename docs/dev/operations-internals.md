@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: 運用の仕組み(開発者向け)
-updated: 2026-12-01
+updated: 2026-12-30
 ---
 
 # 運用の仕組み(開発者向け)
@@ -119,7 +119,7 @@ clone した環境(`pnpm dev` / `pnpm maintenance`)では、どちらもリポ�
 
 ### ワーカーの止め方
 
-バックグラウンドの5つのワーカー(通知 / 期日のリマインド / Wiki アナウンスの予約 / 掃除 / リモート実行)も止める。
+バックグラウンドの6つのワーカー(通知 / 期日のリマインド / Wiki アナウンスの予約 / MCP Events の Webhook 配送 / 掃除 / リモート実行)も止める。
 どれも `createWorkerLoop`(`src/lib/worker-loop.ts`)で動かしているので、ワーカーを増やしても同じように止まる。動いたままだと DB の接続が
 復活し、リストアの接続チェックに引っかかるため。
 
@@ -142,6 +142,7 @@ clone した環境(`pnpm dev` / `pnpm maintenance`)では、どちらもリポ�
 | `oauth_access_token`     | `expiresAt` または `revoked` が過去                                                      | 24時間     |
 | `oauth_client_assertion` | `expiresAt` 超過                                                                         | なし       |
 | `upload_nonce`           | `expiresAt` 超過(アップロード時の掃除の取りこぼし)                                       | なし       |
+| `mcp_event_subscription` | `expiresAt` 超過(更新されなかった Webhook 購読)                                          | なし       |
 | `agent_run`              | 開始が保持期間より古い + ランナーごとに新しい N 件だけ残す                               | 既定90日   |
 | `command_run`            | 受付が保持期間より古い + コマンドごとに新しい N 件だけ残す                               | 既定90日   |
 | `ticket_activity`        | 記録が保持期間より古い(チケットの変更履歴)                                               | 既定365日  |

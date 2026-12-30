@@ -16,7 +16,12 @@ import { waitForSignal } from '../signal-wait'
 
 const CHANNEL = 'ticket-event'
 
-const emitter = new EventEmitter()
+/**
+ * instrumentation から起動するワーカーとリクエストの処理は、同じプロセスでも別々にモジュールが評価されうる。
+ * どちらからも同じ emitter に届くよう globalThis に置く
+ */
+const shared = globalThis as typeof globalThis & { __devuntuTicketEventEmitter?: EventEmitter }
+const emitter = (shared.__devuntuTicketEventEmitter ??= new EventEmitter())
 // 購読ストリームの数だけ待ち手が付くので、既定の10件では警告が出る
 emitter.setMaxListeners(0)
 
@@ -37,3 +42,8 @@ export const signalTicketEvents = (): void => {
 /** イベントの合図を待つ(`waitForSignal`) */
 export const waitForTicketEvents = (timeoutMs: number, signal: AbortSignal): Promise<void> =>
   waitForSignal(emitter, CHANNEL, timeoutMs, signal)
+
+/** イベントの合図のたびに呼ばせる(Webhook の配送ワーカー用) */
+export const onTicketEvents = (listener: () => void): void => {
+  emitter.on(CHANNEL, listener)
+}

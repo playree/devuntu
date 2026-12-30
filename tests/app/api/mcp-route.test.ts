@@ -6,6 +6,7 @@ import { GET, POST } from '@/app/api/mcp/route'
 import { GET as getServerCard } from '@/app/api/mcp/server-card/route'
 import { listAgentDelegations } from '@/lib/agent/agent-proxy'
 import { verifyAgentToken } from '@/lib/agent/agent-token'
+import { subscribeWebhook } from '@/lib/mcp/mcp-events-webhook'
 import { MCP_SUPPORTED_PROTOCOL_VERSIONS } from '@/lib/mcp/mcp-server-card'
 import { searchTicketsForMcp } from '@/lib/mcp/mcp-ticket'
 import { verifyMcpToken } from '@/lib/mcp/mcp-token'
@@ -18,6 +19,7 @@ import {
 } from '@modelcontextprotocol/client'
 import { SkillsClient } from '@modelcontextprotocol/client/ext/skills'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 import pkg from '../../../package.json'
 import { agentAuth, oauthAuth, patAuth } from '../../helpers/resource-auth'
 
@@ -30,6 +32,11 @@ vi.mock('@/lib/agent/agent-token', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/agent/agent-token')>()),
   verifyAgentToken: vi.fn(async () => ({ ok: true, auth: agentAuth() })),
 }))
+
+vi.mock('@/lib/mcp/mcp-events-webhook', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@/lib/mcp/mcp-events-webhook')>()
+  return { ...original, subscribeWebhook: vi.fn(original.subscribeWebhook) }
+})
 
 vi.mock('@/lib/mcp/mcp-ticket', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/mcp/mcp-ticket')>()),
@@ -125,6 +132,91 @@ describe('/api/mcp', () => {
 
     const result = await client.callTool({ name: 'ping', arguments: {} })
     expect(result.content).toEqual([{ type: 'text', text: 'pong: test@example.com' }])
+  })
+
+  describe('MCP Events の webhook', () => {
+    const era = [
+      ['2025 系', 'legacy' as const, []],
+      ['2026-07-28', { pin: '2026-07-28' }, ['poll', 'push']],
+    ] as const
+
+    /** 応答の宣言をそのまま見る(クライアントの型に無い `capabilities.events` を含む) */
+    const connectRaw = async (mode: VersionNegotiationMode) => {
+      let capabilities: Record<string, unknown> | undefined
+      const client = await connect(mode, {
+        onResponse: (method, { result }) => {
+          if (method === 'initialize' || method === 'server/discover') {
+            capabilities = result?.capabilities as Record<string, unknown>
+          }
+        },
+      })
+      clients.push(client)
+      return { client, capabilities }
+    }
+
+    afterEach(() => {
+      vi.unstubAllEnvs()
+    })
+
+    it.each(era)('%s: 既定では宣言せず、購読も受けない', async (_, mode, delivery) => {
+      const { client, capabilities } = await connectRaw(mode)
+      expect(capabilities).toBeDefined()
+      expect(capabilities).not.toHaveProperty('events')
+      if (delivery.length > 0) {
+        const { events } = await client.request({ method: 'events/list', params: {} }, z.any())
+        expect(events[0].delivery).toEqual(delivery)
+      } else {
+        await expect(client.request({ method: 'events/list', params: {} }, z.any())).rejects.toThrow()
+      }
+      await expect(
+        client.request({ method: 'events/subscribe', params: { name: 'ticket.activity' } }, z.any()),
+      ).rejects.toThrow()
+    })
+
+    it.each(era)('%s: 有効なら、両方の形で宣言して購読を受ける', async (_, mode, delivery) => {
+      vi.stubEnv('MCP_EVENTS_WEBHOOK_ENABLED', 'true')
+      const { client, capabilities } = await connectRaw(mode)
+      expect(capabilities).toMatchObject({ events: {}, extensions: { 'io.modelcontextprotocol/events': {} } })
+      const { events } = await client.request({ method: 'events/list', params: {} }, z.any())
+      expect(events[0].delivery).toEqual([...delivery, 'webhook'])
+
+      const params = {
+        name: 'ticket.activity',
+        delivery: { mode: 'webhook', url: 'http://receiver.example.com/', secret: 'whsec_x' },
+      }
+      await expect(client.request({ method: 'events/subscribe', params }, z.any())).rejects.toMatchObject({
+        code: -32602,
+      })
+    })
+
+    it.each(era)('%s: 購読の許可の時刻は、トークンを検証する前に取る', async (_, mode) => {
+      vi.stubEnv('MCP_EVENTS_WEBHOOK_ENABLED', 'true')
+      const client = await connect(mode, { token: 'devuntu_agent_test' })
+      clients.push(client)
+      const receivedAt = new Date('2026-12-30T00:00:00Z')
+      vi.useFakeTimers({ now: receivedAt, toFake: ['Date'] })
+      try {
+        vi.mocked(verifyAgentToken).mockImplementationOnce(async () => {
+          vi.setSystemTime(receivedAt.getTime() + 1000)
+          return { ok: true, auth: agentAuth() }
+        })
+        vi.mocked(subscribeWebhook).mockResolvedValueOnce({
+          resultType: 'complete',
+          id: 'sub_1',
+          refreshBefore: receivedAt.toISOString(),
+          cursor: 'c',
+          truncated: false,
+        })
+        const params = {
+          name: 'ticket.activity',
+          delivery: { mode: 'webhook', url: 'https://receiver.example.com/', secret: 'whsec_x' },
+        }
+        await client.request({ method: 'events/subscribe', params }, z.any())
+        expect(vi.mocked(subscribeWebhook).mock.calls[0][2].authorizedAt).toEqual(receivedAt)
+      } finally {
+        vi.useRealTimers()
+      }
+    })
   })
 
   it.each([

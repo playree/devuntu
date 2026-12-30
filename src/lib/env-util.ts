@@ -196,6 +196,13 @@ const server = {
   get MCP_TOKEN_EXPIRATION_REQUIRED() {
     return getEnvBoolean('MCP_TOKEN_EXPIRATION_REQUIRED')
   },
+  /**
+   * MCP Events の Webhook 配送を使えるようにする。
+   * 利用者が指定した外部の URL へサーバーから送信することになるので、管理者が有効にしたときだけ使わせる
+   */
+  get MCP_EVENTS_WEBHOOK_ENABLED() {
+    return getEnvBoolean('MCP_EVENTS_WEBHOOK_ENABLED')
+  },
   get TWO_FA_REQUIRED() {
     return getEnvBoolean('TWO_FA_REQUIRED', { default: true })
   },

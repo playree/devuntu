@@ -25,6 +25,8 @@ export const ADVISORY_LOCK_KEYS = {
   initialSetup: 'initial-setup',
   /** 管理者の削除・降格(最後の管理者を残す判定) */
   adminRole: 'admin-role',
+  /** MCP Events の Webhook 購読の作成(1 ユーザーの上限の判定) */
+  mcpEventSubscription: 'mcp-event-subscription',
 } as const
 type AdvisoryLockKey = (typeof ADVISORY_LOCK_KEYS)[keyof typeof ADVISORY_LOCK_KEYS]
 

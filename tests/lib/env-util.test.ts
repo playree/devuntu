@@ -526,3 +526,16 @@ describe('Wiki の版の保持期間・上限・まとめる時間・残す直�
     })
   })
 })
+
+describe('MCP_EVENTS_WEBHOOK_ENABLED', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it('既定では無効で、true のときだけ有効にする', () => {
+    vi.stubEnv('MCP_EVENTS_WEBHOOK_ENABLED', undefined)
+    expect(envu.server.MCP_EVENTS_WEBHOOK_ENABLED).toBe(false)
+    vi.stubEnv('MCP_EVENTS_WEBHOOK_ENABLED', 'true')
+    expect(envu.server.MCP_EVENTS_WEBHOOK_ENABLED).toBe(true)
+  })
+})

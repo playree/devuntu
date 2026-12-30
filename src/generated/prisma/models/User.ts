@@ -318,6 +318,7 @@ export type UserWhereInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionListRelationFilter
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyListRelationFilter
   mcpTokens?: Prisma.McpTokenListRelationFilter
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionListRelationFilter
   agentToken?: Prisma.XOR<Prisma.AgentTokenNullableScalarRelationFilter, Prisma.AgentTokenWhereInput> | null
   createdAgentTokens?: Prisma.AgentTokenListRelationFilter
   agentRunner?: Prisma.XOR<Prisma.AgentRunnerNullableScalarRelationFilter, Prisma.AgentRunnerWhereInput> | null
@@ -388,6 +389,7 @@ export type UserOrderByWithRelationInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionOrderByRelationAggregateInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyOrderByRelationAggregateInput
   mcpTokens?: Prisma.McpTokenOrderByRelationAggregateInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionOrderByRelationAggregateInput
   agentToken?: Prisma.AgentTokenOrderByWithRelationInput
   createdAgentTokens?: Prisma.AgentTokenOrderByRelationAggregateInput
   agentRunner?: Prisma.AgentRunnerOrderByWithRelationInput
@@ -461,6 +463,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   wikiPageRevisions?: Prisma.WikiPageRevisionListRelationFilter
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyListRelationFilter
   mcpTokens?: Prisma.McpTokenListRelationFilter
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionListRelationFilter
   agentToken?: Prisma.XOR<Prisma.AgentTokenNullableScalarRelationFilter, Prisma.AgentTokenWhereInput> | null
   createdAgentTokens?: Prisma.AgentTokenListRelationFilter
   agentRunner?: Prisma.XOR<Prisma.AgentRunnerNullableScalarRelationFilter, Prisma.AgentRunnerWhereInput> | null
@@ -577,6 +580,7 @@ export type UserCreateInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -647,6 +651,7 @@ export type UserUncheckedCreateInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -717,6 +722,7 @@ export type UserUpdateInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -787,6 +793,7 @@ export type UserUncheckedUpdateInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -1282,6 +1289,20 @@ export type UserUpdateOneWithoutTicketLinksNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutTicketLinksInput, Prisma.UserUpdateWithoutTicketLinksInput>, Prisma.UserUncheckedUpdateWithoutTicketLinksInput>
 }
 
+export type UserCreateNestedOneWithoutMcpEventSubscriptionsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutMcpEventSubscriptionsInput, Prisma.UserUncheckedCreateWithoutMcpEventSubscriptionsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutMcpEventSubscriptionsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutMcpEventSubscriptionsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutMcpEventSubscriptionsInput, Prisma.UserUncheckedCreateWithoutMcpEventSubscriptionsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutMcpEventSubscriptionsInput
+  upsert?: Prisma.UserUpsertWithoutMcpEventSubscriptionsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutMcpEventSubscriptionsInput, Prisma.UserUpdateWithoutMcpEventSubscriptionsInput>, Prisma.UserUncheckedUpdateWithoutMcpEventSubscriptionsInput>
+}
+
 export type UserCreateNestedOneWithoutNotifySettingsInput = {
   create?: Prisma.XOR<Prisma.UserCreateWithoutNotifySettingsInput, Prisma.UserUncheckedCreateWithoutNotifySettingsInput>
   connectOrCreate?: Prisma.UserCreateOrConnectWithoutNotifySettingsInput
@@ -1743,6 +1764,7 @@ export type UserCreateWithoutAgentTokenInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
@@ -1812,6 +1834,7 @@ export type UserUncheckedCreateWithoutAgentTokenInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
@@ -1886,6 +1909,7 @@ export type UserCreateWithoutCreatedAgentTokensInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
@@ -1955,6 +1979,7 @@ export type UserUncheckedCreateWithoutCreatedAgentTokensInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
@@ -2040,6 +2065,7 @@ export type UserUpdateWithoutAgentTokenInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
@@ -2109,6 +2135,7 @@ export type UserUncheckedUpdateWithoutAgentTokenInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
@@ -2189,6 +2216,7 @@ export type UserUpdateWithoutCreatedAgentTokensInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
@@ -2258,6 +2286,7 @@ export type UserUncheckedUpdateWithoutCreatedAgentTokensInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
@@ -2326,6 +2355,7 @@ export type UserCreateWithoutMcpTokensInput = {
   updatedWikiTemplates?: Prisma.WikiTemplateCreateNestedManyWithoutUpdatedByInput
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -2395,6 +2425,7 @@ export type UserUncheckedCreateWithoutMcpTokensInput = {
   updatedWikiTemplates?: Prisma.WikiTemplateUncheckedCreateNestedManyWithoutUpdatedByInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -2480,6 +2511,7 @@ export type UserUpdateWithoutMcpTokensInput = {
   updatedWikiTemplates?: Prisma.WikiTemplateUpdateManyWithoutUpdatedByNestedInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -2549,6 +2581,7 @@ export type UserUncheckedUpdateWithoutMcpTokensInput = {
   updatedWikiTemplates?: Prisma.WikiTemplateUncheckedUpdateManyWithoutUpdatedByNestedInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -2619,6 +2652,7 @@ export type UserCreateWithoutAgentRunnerInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
@@ -2688,6 +2722,7 @@ export type UserUncheckedCreateWithoutAgentRunnerInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
@@ -2773,6 +2808,7 @@ export type UserUpdateWithoutAgentRunnerInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
@@ -2842,6 +2878,7 @@ export type UserUncheckedUpdateWithoutAgentRunnerInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
@@ -2911,6 +2948,7 @@ export type UserCreateWithoutAgentApproversInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -2980,6 +3018,7 @@ export type UserUncheckedCreateWithoutAgentApproversInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -3054,6 +3093,7 @@ export type UserCreateWithoutApproverOfInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -3123,6 +3163,7 @@ export type UserUncheckedCreateWithoutApproverOfInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -3208,6 +3249,7 @@ export type UserUpdateWithoutAgentApproversInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -3277,6 +3319,7 @@ export type UserUncheckedUpdateWithoutAgentApproversInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -3357,6 +3400,7 @@ export type UserUpdateWithoutApproverOfInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -3426,6 +3470,7 @@ export type UserUncheckedUpdateWithoutApproverOfInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -3495,6 +3540,7 @@ export type UserCreateWithoutAgentApproverGroupsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -3564,6 +3610,7 @@ export type UserUncheckedCreateWithoutAgentApproverGroupsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -3649,6 +3696,7 @@ export type UserUpdateWithoutAgentApproverGroupsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -3718,6 +3766,7 @@ export type UserUncheckedUpdateWithoutAgentApproverGroupsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -3787,6 +3836,7 @@ export type UserCreateWithoutAgentProxyInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -3856,6 +3906,7 @@ export type UserUncheckedCreateWithoutAgentProxyInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -3930,6 +3981,7 @@ export type UserCreateWithoutProxyForInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -3999,6 +4051,7 @@ export type UserUncheckedCreateWithoutProxyForInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -4073,6 +4126,7 @@ export type UserCreateWithoutUpdatedAgentProxiesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -4142,6 +4196,7 @@ export type UserUncheckedCreateWithoutUpdatedAgentProxiesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -4227,6 +4282,7 @@ export type UserUpdateWithoutAgentProxyInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -4296,6 +4352,7 @@ export type UserUncheckedUpdateWithoutAgentProxyInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -4376,6 +4433,7 @@ export type UserUpdateWithoutProxyForInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -4445,6 +4503,7 @@ export type UserUncheckedUpdateWithoutProxyForInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -4525,6 +4584,7 @@ export type UserUpdateWithoutUpdatedAgentProxiesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -4594,6 +4654,7 @@ export type UserUncheckedUpdateWithoutUpdatedAgentProxiesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -4662,6 +4723,7 @@ export type UserCreateWithoutSessionsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -4731,6 +4793,7 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -4816,6 +4879,7 @@ export type UserUpdateWithoutSessionsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -4885,6 +4949,7 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -4954,6 +5019,7 @@ export type UserCreateWithoutAccountsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -5023,6 +5089,7 @@ export type UserUncheckedCreateWithoutAccountsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -5108,6 +5175,7 @@ export type UserUpdateWithoutAccountsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -5177,6 +5245,7 @@ export type UserUncheckedUpdateWithoutAccountsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -5246,6 +5315,7 @@ export type UserCreateWithoutTwofactorsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -5315,6 +5385,7 @@ export type UserUncheckedCreateWithoutTwofactorsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -5400,6 +5471,7 @@ export type UserUpdateWithoutTwofactorsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -5469,6 +5541,7 @@ export type UserUncheckedUpdateWithoutTwofactorsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -5538,6 +5611,7 @@ export type UserCreateWithoutPasskeysInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -5607,6 +5681,7 @@ export type UserUncheckedCreateWithoutPasskeysInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -5692,6 +5767,7 @@ export type UserUpdateWithoutPasskeysInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -5761,6 +5837,7 @@ export type UserUncheckedUpdateWithoutPasskeysInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -5830,6 +5907,7 @@ export type UserCreateWithoutCreatedBoardNotesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -5899,6 +5977,7 @@ export type UserUncheckedCreateWithoutCreatedBoardNotesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -5973,6 +6052,7 @@ export type UserCreateWithoutUpdatedBoardNotesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -6042,6 +6122,7 @@ export type UserUncheckedCreateWithoutUpdatedBoardNotesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -6127,6 +6208,7 @@ export type UserUpdateWithoutCreatedBoardNotesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -6196,6 +6278,7 @@ export type UserUncheckedUpdateWithoutCreatedBoardNotesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -6276,6 +6359,7 @@ export type UserUpdateWithoutUpdatedBoardNotesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -6345,6 +6429,7 @@ export type UserUncheckedUpdateWithoutUpdatedBoardNotesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -6414,6 +6499,7 @@ export type UserCreateWithoutBoardNoteRevisionsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -6483,6 +6569,7 @@ export type UserUncheckedCreateWithoutBoardNoteRevisionsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -6568,6 +6655,7 @@ export type UserUpdateWithoutBoardNoteRevisionsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -6637,6 +6725,7 @@ export type UserUncheckedUpdateWithoutBoardNoteRevisionsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -6706,6 +6795,7 @@ export type UserCreateWithoutPrivateBoardInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -6775,6 +6865,7 @@ export type UserUncheckedCreateWithoutPrivateBoardInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -6860,6 +6951,7 @@ export type UserUpdateWithoutPrivateBoardInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -6929,6 +7021,7 @@ export type UserUncheckedUpdateWithoutPrivateBoardInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -6998,6 +7091,7 @@ export type UserCreateWithoutBoardMembersInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -7067,6 +7161,7 @@ export type UserUncheckedCreateWithoutBoardMembersInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -7152,6 +7247,7 @@ export type UserUpdateWithoutBoardMembersInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -7221,6 +7317,7 @@ export type UserUncheckedUpdateWithoutBoardMembersInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -7290,6 +7387,7 @@ export type UserCreateWithoutCalendarShareInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -7359,6 +7457,7 @@ export type UserUncheckedCreateWithoutCalendarShareInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -7444,6 +7543,7 @@ export type UserUpdateWithoutCalendarShareInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -7513,6 +7613,7 @@ export type UserUncheckedUpdateWithoutCalendarShareInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -7582,6 +7683,7 @@ export type UserCreateWithoutCalendarBusyTimesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -7651,6 +7753,7 @@ export type UserUncheckedCreateWithoutCalendarBusyTimesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -7736,6 +7839,7 @@ export type UserUpdateWithoutCalendarBusyTimesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -7805,6 +7909,7 @@ export type UserUncheckedUpdateWithoutCalendarBusyTimesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -7875,6 +7980,7 @@ export type UserCreateWithoutCommandTargetMembersInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -7944,6 +8050,7 @@ export type UserUncheckedCreateWithoutCommandTargetMembersInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -8029,6 +8136,7 @@ export type UserUpdateWithoutCommandTargetMembersInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -8098,6 +8206,7 @@ export type UserUncheckedUpdateWithoutCommandTargetMembersInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -8167,6 +8276,7 @@ export type UserCreateWithoutCommandRunsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -8236,6 +8346,7 @@ export type UserUncheckedCreateWithoutCommandRunsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -8321,6 +8432,7 @@ export type UserUpdateWithoutCommandRunsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -8390,6 +8502,7 @@ export type UserUncheckedUpdateWithoutCommandRunsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -8458,6 +8571,7 @@ export type UserCreateWithoutTicketLinksInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -8527,6 +8641,7 @@ export type UserUncheckedCreateWithoutTicketLinksInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -8612,6 +8727,7 @@ export type UserUpdateWithoutTicketLinksInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -8665,6 +8781,303 @@ export type UserUncheckedUpdateWithoutTicketLinksInput = {
   createdTickets?: Prisma.TicketUncheckedUpdateManyWithoutCreatedByNestedInput
   assignedTickets?: Prisma.TicketUncheckedUpdateManyWithoutAssigneeNestedInput
   ticketComments?: Prisma.TicketCommentUncheckedUpdateManyWithoutAuthorNestedInput
+  checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
+  ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
+  ticketEvents?: Prisma.TicketEventUncheckedUpdateManyWithoutActorNestedInput
+  createdBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutCreatedByNestedInput
+  updatedBoardNotes?: Prisma.BoardNoteUncheckedUpdateManyWithoutUpdatedByNestedInput
+  boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedUpdateManyWithoutActorNestedInput
+  wikiSpaceMembers?: Prisma.WikiSpaceMemberUncheckedUpdateManyWithoutUserNestedInput
+  createdWikiPages?: Prisma.WikiPageUncheckedUpdateManyWithoutCreatedByNestedInput
+  updatedWikiPages?: Prisma.WikiPageUncheckedUpdateManyWithoutUpdatedByNestedInput
+  deletedWikiPages?: Prisma.WikiPageUncheckedUpdateManyWithoutDeletedByNestedInput
+  createdWikiTemplates?: Prisma.WikiTemplateUncheckedUpdateManyWithoutCreatedByNestedInput
+  updatedWikiTemplates?: Prisma.WikiTemplateUncheckedUpdateManyWithoutUpdatedByNestedInput
+  wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
+  wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
+  mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
+  createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
+  agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
+  agentApprovers?: Prisma.AgentApproverUncheckedUpdateManyWithoutAgentNestedInput
+  agentApproverGroups?: Prisma.AgentApproverGroupUncheckedUpdateManyWithoutAgentNestedInput
+  approverOf?: Prisma.AgentApproverUncheckedUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUncheckedUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUncheckedUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedUpdateManyWithoutUpdatedByNestedInput
+  commandRuns?: Prisma.CommandRunUncheckedUpdateManyWithoutUserNestedInput
+  commandTargetMembers?: Prisma.CommandTargetMemberUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutMcpEventSubscriptionsInput = {
+  id?: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  role?: string | null
+  banned?: boolean | null
+  banReason?: string | null
+  banExpires?: Date | string | null
+  twoFactorEnabled?: boolean | null
+  nameLocked?: boolean | null
+  locale?: string | null
+  lastLoginAt?: Date | string | null
+  timezone?: string | null
+  isAgent?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
+  twofactors?: Prisma.TwoFactorCreateNestedManyWithoutUserInput
+  passkeys?: Prisma.PasskeyCreateNestedManyWithoutUserInput
+  oauthclients?: Prisma.OauthClientCreateNestedManyWithoutUserInput
+  oauthrefreshtokens?: Prisma.OauthRefreshTokenCreateNestedManyWithoutUserInput
+  oauthaccesstokens?: Prisma.OauthAccessTokenCreateNestedManyWithoutUserInput
+  oauthconsents?: Prisma.OauthConsentCreateNestedManyWithoutUserInput
+  userGroups?: Prisma.UserGroupCreateNestedManyWithoutUserInput
+  dashboard?: Prisma.DashboardCreateNestedOneWithoutUserInput
+  attachments?: Prisma.AttachmentCreateNestedManyWithoutCreatedByInput
+  notifySettings?: Prisma.UserNotifySettingCreateNestedManyWithoutUserInput
+  notifyOutboxes?: Prisma.NotifyOutboxCreateNestedManyWithoutActorInput
+  notifyDeliveries?: Prisma.NotifyDeliveryCreateNestedManyWithoutUserInput
+  webPushSubscriptions?: Prisma.WebPushSubscriptionCreateNestedManyWithoutUserInput
+  calendarShare?: Prisma.CalendarShareCreateNestedOneWithoutUserInput
+  calendarBusyTimes?: Prisma.CalendarBusyTimeCreateNestedManyWithoutUserInput
+  boardMembers?: Prisma.BoardMemberCreateNestedManyWithoutUserInput
+  privateBoard?: Prisma.BoardCreateNestedOneWithoutPrivateOwnerInput
+  createdTickets?: Prisma.TicketCreateNestedManyWithoutCreatedByInput
+  assignedTickets?: Prisma.TicketCreateNestedManyWithoutAssigneeInput
+  ticketComments?: Prisma.TicketCommentCreateNestedManyWithoutAuthorInput
+  ticketLinks?: Prisma.TicketLinkCreateNestedManyWithoutCreatedByInput
+  checkedCriteria?: Prisma.TicketCriterionCreateNestedManyWithoutCheckedByInput
+  ticketActivities?: Prisma.TicketActivityCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityCreateNestedManyWithoutOnBehalfOfInput
+  ticketEvents?: Prisma.TicketEventCreateNestedManyWithoutActorInput
+  createdBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutCreatedByInput
+  updatedBoardNotes?: Prisma.BoardNoteCreateNestedManyWithoutUpdatedByInput
+  boardNoteRevisions?: Prisma.BoardNoteRevisionCreateNestedManyWithoutActorInput
+  wikiSpaceMembers?: Prisma.WikiSpaceMemberCreateNestedManyWithoutUserInput
+  createdWikiPages?: Prisma.WikiPageCreateNestedManyWithoutCreatedByInput
+  updatedWikiPages?: Prisma.WikiPageCreateNestedManyWithoutUpdatedByInput
+  deletedWikiPages?: Prisma.WikiPageCreateNestedManyWithoutDeletedByInput
+  createdWikiTemplates?: Prisma.WikiTemplateCreateNestedManyWithoutCreatedByInput
+  updatedWikiTemplates?: Prisma.WikiTemplateCreateNestedManyWithoutUpdatedByInput
+  wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
+  wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
+  mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
+  createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
+  agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
+  agentApprovers?: Prisma.AgentApproverCreateNestedManyWithoutAgentInput
+  agentApproverGroups?: Prisma.AgentApproverGroupCreateNestedManyWithoutAgentInput
+  approverOf?: Prisma.AgentApproverCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyCreateNestedManyWithoutUpdatedByInput
+  commandRuns?: Prisma.CommandRunCreateNestedManyWithoutUserInput
+  commandTargetMembers?: Prisma.CommandTargetMemberCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutMcpEventSubscriptionsInput = {
+  id?: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  role?: string | null
+  banned?: boolean | null
+  banReason?: string | null
+  banExpires?: Date | string | null
+  twoFactorEnabled?: boolean | null
+  nameLocked?: boolean | null
+  locale?: string | null
+  lastLoginAt?: Date | string | null
+  timezone?: string | null
+  isAgent?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
+  twofactors?: Prisma.TwoFactorUncheckedCreateNestedManyWithoutUserInput
+  passkeys?: Prisma.PasskeyUncheckedCreateNestedManyWithoutUserInput
+  oauthclients?: Prisma.OauthClientUncheckedCreateNestedManyWithoutUserInput
+  oauthrefreshtokens?: Prisma.OauthRefreshTokenUncheckedCreateNestedManyWithoutUserInput
+  oauthaccesstokens?: Prisma.OauthAccessTokenUncheckedCreateNestedManyWithoutUserInput
+  oauthconsents?: Prisma.OauthConsentUncheckedCreateNestedManyWithoutUserInput
+  userGroups?: Prisma.UserGroupUncheckedCreateNestedManyWithoutUserInput
+  dashboard?: Prisma.DashboardUncheckedCreateNestedOneWithoutUserInput
+  attachments?: Prisma.AttachmentUncheckedCreateNestedManyWithoutCreatedByInput
+  notifySettings?: Prisma.UserNotifySettingUncheckedCreateNestedManyWithoutUserInput
+  notifyOutboxes?: Prisma.NotifyOutboxUncheckedCreateNestedManyWithoutActorInput
+  notifyDeliveries?: Prisma.NotifyDeliveryUncheckedCreateNestedManyWithoutUserInput
+  webPushSubscriptions?: Prisma.WebPushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  calendarShare?: Prisma.CalendarShareUncheckedCreateNestedOneWithoutUserInput
+  calendarBusyTimes?: Prisma.CalendarBusyTimeUncheckedCreateNestedManyWithoutUserInput
+  boardMembers?: Prisma.BoardMemberUncheckedCreateNestedManyWithoutUserInput
+  privateBoard?: Prisma.BoardUncheckedCreateNestedOneWithoutPrivateOwnerInput
+  createdTickets?: Prisma.TicketUncheckedCreateNestedManyWithoutCreatedByInput
+  assignedTickets?: Prisma.TicketUncheckedCreateNestedManyWithoutAssigneeInput
+  ticketComments?: Prisma.TicketCommentUncheckedCreateNestedManyWithoutAuthorInput
+  ticketLinks?: Prisma.TicketLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  checkedCriteria?: Prisma.TicketCriterionUncheckedCreateNestedManyWithoutCheckedByInput
+  ticketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutActorInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedCreateNestedManyWithoutOnBehalfOfInput
+  ticketEvents?: Prisma.TicketEventUncheckedCreateNestedManyWithoutActorInput
+  createdBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutCreatedByInput
+  updatedBoardNotes?: Prisma.BoardNoteUncheckedCreateNestedManyWithoutUpdatedByInput
+  boardNoteRevisions?: Prisma.BoardNoteRevisionUncheckedCreateNestedManyWithoutActorInput
+  wikiSpaceMembers?: Prisma.WikiSpaceMemberUncheckedCreateNestedManyWithoutUserInput
+  createdWikiPages?: Prisma.WikiPageUncheckedCreateNestedManyWithoutCreatedByInput
+  updatedWikiPages?: Prisma.WikiPageUncheckedCreateNestedManyWithoutUpdatedByInput
+  deletedWikiPages?: Prisma.WikiPageUncheckedCreateNestedManyWithoutDeletedByInput
+  createdWikiTemplates?: Prisma.WikiTemplateUncheckedCreateNestedManyWithoutCreatedByInput
+  updatedWikiTemplates?: Prisma.WikiTemplateUncheckedCreateNestedManyWithoutUpdatedByInput
+  wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
+  wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
+  mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
+  createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
+  agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
+  agentApprovers?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutAgentInput
+  agentApproverGroups?: Prisma.AgentApproverGroupUncheckedCreateNestedManyWithoutAgentInput
+  approverOf?: Prisma.AgentApproverUncheckedCreateNestedManyWithoutUserInput
+  agentProxy?: Prisma.AgentProxyUncheckedCreateNestedOneWithoutAgentInput
+  proxyFor?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutProxyUserInput
+  updatedAgentProxies?: Prisma.AgentProxyUncheckedCreateNestedManyWithoutUpdatedByInput
+  commandRuns?: Prisma.CommandRunUncheckedCreateNestedManyWithoutUserInput
+  commandTargetMembers?: Prisma.CommandTargetMemberUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutMcpEventSubscriptionsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutMcpEventSubscriptionsInput, Prisma.UserUncheckedCreateWithoutMcpEventSubscriptionsInput>
+}
+
+export type UserUpsertWithoutMcpEventSubscriptionsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutMcpEventSubscriptionsInput, Prisma.UserUncheckedUpdateWithoutMcpEventSubscriptionsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutMcpEventSubscriptionsInput, Prisma.UserUncheckedCreateWithoutMcpEventSubscriptionsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutMcpEventSubscriptionsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutMcpEventSubscriptionsInput, Prisma.UserUncheckedUpdateWithoutMcpEventSubscriptionsInput>
+}
+
+export type UserUpdateWithoutMcpEventSubscriptionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  banned?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  banExpires?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  twoFactorEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  nameLocked?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  locale?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  timezone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isAgent?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
+  twofactors?: Prisma.TwoFactorUpdateManyWithoutUserNestedInput
+  passkeys?: Prisma.PasskeyUpdateManyWithoutUserNestedInput
+  oauthclients?: Prisma.OauthClientUpdateManyWithoutUserNestedInput
+  oauthrefreshtokens?: Prisma.OauthRefreshTokenUpdateManyWithoutUserNestedInput
+  oauthaccesstokens?: Prisma.OauthAccessTokenUpdateManyWithoutUserNestedInput
+  oauthconsents?: Prisma.OauthConsentUpdateManyWithoutUserNestedInput
+  userGroups?: Prisma.UserGroupUpdateManyWithoutUserNestedInput
+  dashboard?: Prisma.DashboardUpdateOneWithoutUserNestedInput
+  attachments?: Prisma.AttachmentUpdateManyWithoutCreatedByNestedInput
+  notifySettings?: Prisma.UserNotifySettingUpdateManyWithoutUserNestedInput
+  notifyOutboxes?: Prisma.NotifyOutboxUpdateManyWithoutActorNestedInput
+  notifyDeliveries?: Prisma.NotifyDeliveryUpdateManyWithoutUserNestedInput
+  webPushSubscriptions?: Prisma.WebPushSubscriptionUpdateManyWithoutUserNestedInput
+  calendarShare?: Prisma.CalendarShareUpdateOneWithoutUserNestedInput
+  calendarBusyTimes?: Prisma.CalendarBusyTimeUpdateManyWithoutUserNestedInput
+  boardMembers?: Prisma.BoardMemberUpdateManyWithoutUserNestedInput
+  privateBoard?: Prisma.BoardUpdateOneWithoutPrivateOwnerNestedInput
+  createdTickets?: Prisma.TicketUpdateManyWithoutCreatedByNestedInput
+  assignedTickets?: Prisma.TicketUpdateManyWithoutAssigneeNestedInput
+  ticketComments?: Prisma.TicketCommentUpdateManyWithoutAuthorNestedInput
+  ticketLinks?: Prisma.TicketLinkUpdateManyWithoutCreatedByNestedInput
+  checkedCriteria?: Prisma.TicketCriterionUpdateManyWithoutCheckedByNestedInput
+  ticketActivities?: Prisma.TicketActivityUpdateManyWithoutActorNestedInput
+  onBehalfOfTicketActivities?: Prisma.TicketActivityUpdateManyWithoutOnBehalfOfNestedInput
+  ticketEvents?: Prisma.TicketEventUpdateManyWithoutActorNestedInput
+  createdBoardNotes?: Prisma.BoardNoteUpdateManyWithoutCreatedByNestedInput
+  updatedBoardNotes?: Prisma.BoardNoteUpdateManyWithoutUpdatedByNestedInput
+  boardNoteRevisions?: Prisma.BoardNoteRevisionUpdateManyWithoutActorNestedInput
+  wikiSpaceMembers?: Prisma.WikiSpaceMemberUpdateManyWithoutUserNestedInput
+  createdWikiPages?: Prisma.WikiPageUpdateManyWithoutCreatedByNestedInput
+  updatedWikiPages?: Prisma.WikiPageUpdateManyWithoutUpdatedByNestedInput
+  deletedWikiPages?: Prisma.WikiPageUpdateManyWithoutDeletedByNestedInput
+  createdWikiTemplates?: Prisma.WikiTemplateUpdateManyWithoutCreatedByNestedInput
+  updatedWikiTemplates?: Prisma.WikiTemplateUpdateManyWithoutUpdatedByNestedInput
+  wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
+  wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
+  mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
+  createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
+  agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
+  agentApprovers?: Prisma.AgentApproverUpdateManyWithoutAgentNestedInput
+  agentApproverGroups?: Prisma.AgentApproverGroupUpdateManyWithoutAgentNestedInput
+  approverOf?: Prisma.AgentApproverUpdateManyWithoutUserNestedInput
+  agentProxy?: Prisma.AgentProxyUpdateOneWithoutAgentNestedInput
+  proxyFor?: Prisma.AgentProxyUpdateManyWithoutProxyUserNestedInput
+  updatedAgentProxies?: Prisma.AgentProxyUpdateManyWithoutUpdatedByNestedInput
+  commandRuns?: Prisma.CommandRunUpdateManyWithoutUserNestedInput
+  commandTargetMembers?: Prisma.CommandTargetMemberUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutMcpEventSubscriptionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  banned?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  banExpires?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  twoFactorEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  nameLocked?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  locale?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  timezone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isAgent?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
+  twofactors?: Prisma.TwoFactorUncheckedUpdateManyWithoutUserNestedInput
+  passkeys?: Prisma.PasskeyUncheckedUpdateManyWithoutUserNestedInput
+  oauthclients?: Prisma.OauthClientUncheckedUpdateManyWithoutUserNestedInput
+  oauthrefreshtokens?: Prisma.OauthRefreshTokenUncheckedUpdateManyWithoutUserNestedInput
+  oauthaccesstokens?: Prisma.OauthAccessTokenUncheckedUpdateManyWithoutUserNestedInput
+  oauthconsents?: Prisma.OauthConsentUncheckedUpdateManyWithoutUserNestedInput
+  userGroups?: Prisma.UserGroupUncheckedUpdateManyWithoutUserNestedInput
+  dashboard?: Prisma.DashboardUncheckedUpdateOneWithoutUserNestedInput
+  attachments?: Prisma.AttachmentUncheckedUpdateManyWithoutCreatedByNestedInput
+  notifySettings?: Prisma.UserNotifySettingUncheckedUpdateManyWithoutUserNestedInput
+  notifyOutboxes?: Prisma.NotifyOutboxUncheckedUpdateManyWithoutActorNestedInput
+  notifyDeliveries?: Prisma.NotifyDeliveryUncheckedUpdateManyWithoutUserNestedInput
+  webPushSubscriptions?: Prisma.WebPushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  calendarShare?: Prisma.CalendarShareUncheckedUpdateOneWithoutUserNestedInput
+  calendarBusyTimes?: Prisma.CalendarBusyTimeUncheckedUpdateManyWithoutUserNestedInput
+  boardMembers?: Prisma.BoardMemberUncheckedUpdateManyWithoutUserNestedInput
+  privateBoard?: Prisma.BoardUncheckedUpdateOneWithoutPrivateOwnerNestedInput
+  createdTickets?: Prisma.TicketUncheckedUpdateManyWithoutCreatedByNestedInput
+  assignedTickets?: Prisma.TicketUncheckedUpdateManyWithoutAssigneeNestedInput
+  ticketComments?: Prisma.TicketCommentUncheckedUpdateManyWithoutAuthorNestedInput
+  ticketLinks?: Prisma.TicketLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   checkedCriteria?: Prisma.TicketCriterionUncheckedUpdateManyWithoutCheckedByNestedInput
   ticketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutActorNestedInput
   onBehalfOfTicketActivities?: Prisma.TicketActivityUncheckedUpdateManyWithoutOnBehalfOfNestedInput
@@ -8750,6 +9163,7 @@ export type UserCreateWithoutNotifySettingsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -8819,6 +9233,7 @@ export type UserUncheckedCreateWithoutNotifySettingsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -8904,6 +9319,7 @@ export type UserUpdateWithoutNotifySettingsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -8973,6 +9389,7 @@ export type UserUncheckedUpdateWithoutNotifySettingsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -9042,6 +9459,7 @@ export type UserCreateWithoutWebPushSubscriptionsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -9111,6 +9529,7 @@ export type UserUncheckedCreateWithoutWebPushSubscriptionsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -9196,6 +9615,7 @@ export type UserUpdateWithoutWebPushSubscriptionsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -9265,6 +9685,7 @@ export type UserUncheckedUpdateWithoutWebPushSubscriptionsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -9334,6 +9755,7 @@ export type UserCreateWithoutNotifyOutboxesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -9403,6 +9825,7 @@ export type UserUncheckedCreateWithoutNotifyOutboxesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -9488,6 +9911,7 @@ export type UserUpdateWithoutNotifyOutboxesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -9557,6 +9981,7 @@ export type UserUncheckedUpdateWithoutNotifyOutboxesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -9626,6 +10051,7 @@ export type UserCreateWithoutNotifyDeliveriesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -9695,6 +10121,7 @@ export type UserUncheckedCreateWithoutNotifyDeliveriesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -9780,6 +10207,7 @@ export type UserUpdateWithoutNotifyDeliveriesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -9849,6 +10277,7 @@ export type UserUncheckedUpdateWithoutNotifyDeliveriesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -9918,6 +10347,7 @@ export type UserCreateWithoutOauthclientsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -9987,6 +10417,7 @@ export type UserUncheckedCreateWithoutOauthclientsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -10072,6 +10503,7 @@ export type UserUpdateWithoutOauthclientsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -10141,6 +10573,7 @@ export type UserUncheckedUpdateWithoutOauthclientsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -10210,6 +10643,7 @@ export type UserCreateWithoutOauthrefreshtokensInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -10279,6 +10713,7 @@ export type UserUncheckedCreateWithoutOauthrefreshtokensInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -10364,6 +10799,7 @@ export type UserUpdateWithoutOauthrefreshtokensInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -10433,6 +10869,7 @@ export type UserUncheckedUpdateWithoutOauthrefreshtokensInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -10502,6 +10939,7 @@ export type UserCreateWithoutOauthaccesstokensInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -10571,6 +11009,7 @@ export type UserUncheckedCreateWithoutOauthaccesstokensInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -10656,6 +11095,7 @@ export type UserUpdateWithoutOauthaccesstokensInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -10725,6 +11165,7 @@ export type UserUncheckedUpdateWithoutOauthaccesstokensInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -10794,6 +11235,7 @@ export type UserCreateWithoutOauthconsentsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -10863,6 +11305,7 @@ export type UserUncheckedCreateWithoutOauthconsentsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -10948,6 +11391,7 @@ export type UserUpdateWithoutOauthconsentsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -11017,6 +11461,7 @@ export type UserUncheckedUpdateWithoutOauthconsentsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -11086,6 +11531,7 @@ export type UserCreateWithoutDashboardInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -11155,6 +11601,7 @@ export type UserUncheckedCreateWithoutDashboardInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -11240,6 +11687,7 @@ export type UserUpdateWithoutDashboardInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -11309,6 +11757,7 @@ export type UserUncheckedUpdateWithoutDashboardInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -11378,6 +11827,7 @@ export type UserCreateWithoutAttachmentsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -11447,6 +11897,7 @@ export type UserUncheckedCreateWithoutAttachmentsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -11532,6 +11983,7 @@ export type UserUpdateWithoutAttachmentsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -11601,6 +12053,7 @@ export type UserUncheckedUpdateWithoutAttachmentsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -11670,6 +12123,7 @@ export type UserCreateWithoutCreatedTicketsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -11739,6 +12193,7 @@ export type UserUncheckedCreateWithoutCreatedTicketsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -11813,6 +12268,7 @@ export type UserCreateWithoutAssignedTicketsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -11882,6 +12338,7 @@ export type UserUncheckedCreateWithoutAssignedTicketsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -11967,6 +12424,7 @@ export type UserUpdateWithoutCreatedTicketsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -12036,6 +12494,7 @@ export type UserUncheckedUpdateWithoutCreatedTicketsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -12116,6 +12575,7 @@ export type UserUpdateWithoutAssignedTicketsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -12185,6 +12645,7 @@ export type UserUncheckedUpdateWithoutAssignedTicketsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -12254,6 +12715,7 @@ export type UserCreateWithoutTicketCommentsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -12323,6 +12785,7 @@ export type UserUncheckedCreateWithoutTicketCommentsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -12408,6 +12871,7 @@ export type UserUpdateWithoutTicketCommentsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -12477,6 +12941,7 @@ export type UserUncheckedUpdateWithoutTicketCommentsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -12546,6 +13011,7 @@ export type UserCreateWithoutCheckedCriteriaInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -12615,6 +13081,7 @@ export type UserUncheckedCreateWithoutCheckedCriteriaInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -12700,6 +13167,7 @@ export type UserUpdateWithoutCheckedCriteriaInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -12769,6 +13237,7 @@ export type UserUncheckedUpdateWithoutCheckedCriteriaInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -12838,6 +13307,7 @@ export type UserCreateWithoutTicketActivitiesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -12907,6 +13377,7 @@ export type UserUncheckedCreateWithoutTicketActivitiesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -12981,6 +13452,7 @@ export type UserCreateWithoutOnBehalfOfTicketActivitiesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -13050,6 +13522,7 @@ export type UserUncheckedCreateWithoutOnBehalfOfTicketActivitiesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -13135,6 +13608,7 @@ export type UserUpdateWithoutTicketActivitiesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -13204,6 +13678,7 @@ export type UserUncheckedUpdateWithoutTicketActivitiesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -13284,6 +13759,7 @@ export type UserUpdateWithoutOnBehalfOfTicketActivitiesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -13353,6 +13829,7 @@ export type UserUncheckedUpdateWithoutOnBehalfOfTicketActivitiesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -13422,6 +13899,7 @@ export type UserCreateWithoutTicketEventsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -13491,6 +13969,7 @@ export type UserUncheckedCreateWithoutTicketEventsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -13576,6 +14055,7 @@ export type UserUpdateWithoutTicketEventsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -13645,6 +14125,7 @@ export type UserUncheckedUpdateWithoutTicketEventsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -13714,6 +14195,7 @@ export type UserCreateWithoutUserGroupsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -13783,6 +14265,7 @@ export type UserUncheckedCreateWithoutUserGroupsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -13868,6 +14351,7 @@ export type UserUpdateWithoutUserGroupsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -13937,6 +14421,7 @@ export type UserUncheckedUpdateWithoutUserGroupsInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -14006,6 +14491,7 @@ export type UserCreateWithoutWikiSpaceMembersInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -14075,6 +14561,7 @@ export type UserUncheckedCreateWithoutWikiSpaceMembersInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -14160,6 +14647,7 @@ export type UserUpdateWithoutWikiSpaceMembersInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -14229,6 +14717,7 @@ export type UserUncheckedUpdateWithoutWikiSpaceMembersInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -14298,6 +14787,7 @@ export type UserCreateWithoutCreatedWikiPagesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -14367,6 +14857,7 @@ export type UserUncheckedCreateWithoutCreatedWikiPagesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -14441,6 +14932,7 @@ export type UserCreateWithoutUpdatedWikiPagesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -14510,6 +15002,7 @@ export type UserUncheckedCreateWithoutUpdatedWikiPagesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -14584,6 +15077,7 @@ export type UserCreateWithoutDeletedWikiPagesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -14653,6 +15147,7 @@ export type UserUncheckedCreateWithoutDeletedWikiPagesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -14738,6 +15233,7 @@ export type UserUpdateWithoutCreatedWikiPagesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -14807,6 +15303,7 @@ export type UserUncheckedUpdateWithoutCreatedWikiPagesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -14887,6 +15384,7 @@ export type UserUpdateWithoutUpdatedWikiPagesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -14956,6 +15454,7 @@ export type UserUncheckedUpdateWithoutUpdatedWikiPagesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -15036,6 +15535,7 @@ export type UserUpdateWithoutDeletedWikiPagesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -15105,6 +15605,7 @@ export type UserUncheckedUpdateWithoutDeletedWikiPagesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -15174,6 +15675,7 @@ export type UserCreateWithoutWikiPageRevisionsInput = {
   updatedWikiTemplates?: Prisma.WikiTemplateCreateNestedManyWithoutUpdatedByInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -15243,6 +15745,7 @@ export type UserUncheckedCreateWithoutWikiPageRevisionsInput = {
   updatedWikiTemplates?: Prisma.WikiTemplateUncheckedCreateNestedManyWithoutUpdatedByInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -15328,6 +15831,7 @@ export type UserUpdateWithoutWikiPageRevisionsInput = {
   updatedWikiTemplates?: Prisma.WikiTemplateUpdateManyWithoutUpdatedByNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -15397,6 +15901,7 @@ export type UserUncheckedUpdateWithoutWikiPageRevisionsInput = {
   updatedWikiTemplates?: Prisma.WikiTemplateUncheckedUpdateManyWithoutUpdatedByNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -15466,6 +15971,7 @@ export type UserCreateWithoutCreatedWikiTemplatesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -15535,6 +16041,7 @@ export type UserUncheckedCreateWithoutCreatedWikiTemplatesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -15609,6 +16116,7 @@ export type UserCreateWithoutUpdatedWikiTemplatesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -15678,6 +16186,7 @@ export type UserUncheckedCreateWithoutUpdatedWikiTemplatesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedCreateNestedManyWithoutSenderInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -15763,6 +16272,7 @@ export type UserUpdateWithoutCreatedWikiTemplatesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -15832,6 +16342,7 @@ export type UserUncheckedUpdateWithoutCreatedWikiTemplatesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -15912,6 +16423,7 @@ export type UserUpdateWithoutUpdatedWikiTemplatesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -15981,6 +16493,7 @@ export type UserUncheckedUpdateWithoutUpdatedWikiTemplatesInput = {
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   wikiAnnouncementNotifies?: Prisma.WikiAnnouncementNotifyUncheckedUpdateManyWithoutSenderNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -16050,6 +16563,7 @@ export type UserCreateWithoutWikiAnnouncementNotifiesInput = {
   updatedWikiTemplates?: Prisma.WikiTemplateCreateNestedManyWithoutUpdatedByInput
   wikiPageRevisions?: Prisma.WikiPageRevisionCreateNestedManyWithoutActorInput
   mcpTokens?: Prisma.McpTokenCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerCreateNestedOneWithoutUserInput
@@ -16119,6 +16633,7 @@ export type UserUncheckedCreateWithoutWikiAnnouncementNotifiesInput = {
   updatedWikiTemplates?: Prisma.WikiTemplateUncheckedCreateNestedManyWithoutUpdatedByInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedCreateNestedManyWithoutActorInput
   mcpTokens?: Prisma.McpTokenUncheckedCreateNestedManyWithoutUserInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedCreateNestedManyWithoutUserInput
   agentToken?: Prisma.AgentTokenUncheckedCreateNestedOneWithoutUserInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedCreateNestedManyWithoutCreatedByInput
   agentRunner?: Prisma.AgentRunnerUncheckedCreateNestedOneWithoutUserInput
@@ -16204,6 +16719,7 @@ export type UserUpdateWithoutWikiAnnouncementNotifiesInput = {
   updatedWikiTemplates?: Prisma.WikiTemplateUpdateManyWithoutUpdatedByNestedInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUpdateManyWithoutActorNestedInput
   mcpTokens?: Prisma.McpTokenUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUpdateOneWithoutUserNestedInput
@@ -16273,6 +16789,7 @@ export type UserUncheckedUpdateWithoutWikiAnnouncementNotifiesInput = {
   updatedWikiTemplates?: Prisma.WikiTemplateUncheckedUpdateManyWithoutUpdatedByNestedInput
   wikiPageRevisions?: Prisma.WikiPageRevisionUncheckedUpdateManyWithoutActorNestedInput
   mcpTokens?: Prisma.McpTokenUncheckedUpdateManyWithoutUserNestedInput
+  mcpEventSubscriptions?: Prisma.McpEventSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   agentToken?: Prisma.AgentTokenUncheckedUpdateOneWithoutUserNestedInput
   createdAgentTokens?: Prisma.AgentTokenUncheckedUpdateManyWithoutCreatedByNestedInput
   agentRunner?: Prisma.AgentRunnerUncheckedUpdateOneWithoutUserNestedInput
@@ -16328,6 +16845,7 @@ export type UserCountOutputType = {
   wikiPageRevisions: number
   wikiAnnouncementNotifies: number
   mcpTokens: number
+  mcpEventSubscriptions: number
   createdAgentTokens: number
   agentApprovers: number
   agentApproverGroups: number
@@ -16375,6 +16893,7 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   wikiPageRevisions?: boolean | UserCountOutputTypeCountWikiPageRevisionsArgs
   wikiAnnouncementNotifies?: boolean | UserCountOutputTypeCountWikiAnnouncementNotifiesArgs
   mcpTokens?: boolean | UserCountOutputTypeCountMcpTokensArgs
+  mcpEventSubscriptions?: boolean | UserCountOutputTypeCountMcpEventSubscriptionsArgs
   createdAgentTokens?: boolean | UserCountOutputTypeCountCreatedAgentTokensArgs
   agentApprovers?: boolean | UserCountOutputTypeCountAgentApproversArgs
   agentApproverGroups?: boolean | UserCountOutputTypeCountAgentApproverGroupsArgs
@@ -16650,6 +17169,13 @@ export type UserCountOutputTypeCountMcpTokensArgs<ExtArgs extends runtime.Types.
 /**
  * UserCountOutputType without action
  */
+export type UserCountOutputTypeCountMcpEventSubscriptionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.McpEventSubscriptionWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
 export type UserCountOutputTypeCountCreatedAgentTokensArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.AgentTokenWhereInput
 }
@@ -16761,6 +17287,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   wikiPageRevisions?: boolean | Prisma.User$wikiPageRevisionsArgs<ExtArgs>
   wikiAnnouncementNotifies?: boolean | Prisma.User$wikiAnnouncementNotifiesArgs<ExtArgs>
   mcpTokens?: boolean | Prisma.User$mcpTokensArgs<ExtArgs>
+  mcpEventSubscriptions?: boolean | Prisma.User$mcpEventSubscriptionsArgs<ExtArgs>
   agentToken?: boolean | Prisma.User$agentTokenArgs<ExtArgs>
   createdAgentTokens?: boolean | Prisma.User$createdAgentTokensArgs<ExtArgs>
   agentRunner?: boolean | Prisma.User$agentRunnerArgs<ExtArgs>
@@ -16876,6 +17403,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   wikiPageRevisions?: boolean | Prisma.User$wikiPageRevisionsArgs<ExtArgs>
   wikiAnnouncementNotifies?: boolean | Prisma.User$wikiAnnouncementNotifiesArgs<ExtArgs>
   mcpTokens?: boolean | Prisma.User$mcpTokensArgs<ExtArgs>
+  mcpEventSubscriptions?: boolean | Prisma.User$mcpEventSubscriptionsArgs<ExtArgs>
   agentToken?: boolean | Prisma.User$agentTokenArgs<ExtArgs>
   createdAgentTokens?: boolean | Prisma.User$createdAgentTokensArgs<ExtArgs>
   agentRunner?: boolean | Prisma.User$agentRunnerArgs<ExtArgs>
@@ -16934,6 +17462,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     wikiPageRevisions: Prisma.$WikiPageRevisionPayload<ExtArgs>[]
     wikiAnnouncementNotifies: Prisma.$WikiAnnouncementNotifyPayload<ExtArgs>[]
     mcpTokens: Prisma.$McpTokenPayload<ExtArgs>[]
+    mcpEventSubscriptions: Prisma.$McpEventSubscriptionPayload<ExtArgs>[]
     agentToken: Prisma.$AgentTokenPayload<ExtArgs> | null
     createdAgentTokens: Prisma.$AgentTokenPayload<ExtArgs>[]
     agentRunner: Prisma.$AgentRunnerPayload<ExtArgs> | null
@@ -17439,6 +17968,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   wikiPageRevisions<T extends Prisma.User$wikiPageRevisionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$wikiPageRevisionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WikiPageRevisionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   wikiAnnouncementNotifies<T extends Prisma.User$wikiAnnouncementNotifiesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$wikiAnnouncementNotifiesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WikiAnnouncementNotifyPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   mcpTokens<T extends Prisma.User$mcpTokensArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$mcpTokensArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$McpTokenPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  mcpEventSubscriptions<T extends Prisma.User$mcpEventSubscriptionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$mcpEventSubscriptionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$McpEventSubscriptionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   agentToken<T extends Prisma.User$agentTokenArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$agentTokenArgs<ExtArgs>>): Prisma.Prisma__AgentTokenClient<runtime.Types.Result.GetResult<Prisma.$AgentTokenPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   createdAgentTokens<T extends Prisma.User$createdAgentTokensArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$createdAgentTokensArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AgentTokenPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   agentRunner<T extends Prisma.User$agentRunnerArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$agentRunnerArgs<ExtArgs>>): Prisma.Prisma__AgentRunnerClient<runtime.Types.Result.GetResult<Prisma.$AgentRunnerPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
@@ -18807,6 +19337,30 @@ export type User$mcpTokensArgs<ExtArgs extends runtime.Types.Extensions.Internal
   take?: number
   skip?: number
   distinct?: Prisma.McpTokenScalarFieldEnum | Prisma.McpTokenScalarFieldEnum[]
+}
+
+/**
+ * User.mcpEventSubscriptions
+ */
+export type User$mcpEventSubscriptionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the McpEventSubscription
+   */
+  select?: Prisma.McpEventSubscriptionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the McpEventSubscription
+   */
+  omit?: Prisma.McpEventSubscriptionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.McpEventSubscriptionInclude<ExtArgs> | null
+  where?: Prisma.McpEventSubscriptionWhereInput
+  orderBy?: Prisma.McpEventSubscriptionOrderByWithRelationInput | Prisma.McpEventSubscriptionOrderByWithRelationInput[]
+  cursor?: Prisma.McpEventSubscriptionWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.McpEventSubscriptionScalarFieldEnum | Prisma.McpEventSubscriptionScalarFieldEnum[]
 }
 
 /**

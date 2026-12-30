@@ -1,28 +1,37 @@
 /**
- * MCP Events 拡張(`io.modelcontextprotocol/events`、プロトコル 2026-07-28 以降)
+ * MCP Events 拡張(`io.modelcontextprotocol/events`)
  *
- * チケットのイベント(`ticket-event-feed.ts`)を、イベント型 `ticket.activity` 1 つで poll / push 配信する。
- * webhook 配信は持たない。種類は引数 `kinds` で絞る(種類ごとに型を分けると、push はストリームを何本も張ることになる)。
+ * チケットのイベント(`ticket-event-feed.ts`)を、イベント型 `ticket.activity` 1 つで poll / push / webhook 配信する。
+ * poll / push はプロトコル 2026-07-28 の接続でだけ、webhook(`mcp-events-webhook.ts`)は管理者が有効にしたときだけ使える。
+ * 種類は引数 `kinds` で絞る(種類ごとに型を分けると、push はストリームを何本も張ることになる)。
  * 仕様の正本は modelcontextprotocol/ext-events の `specification/beta/events/events.mdx`。
  */
 
-import { ClientError } from '@/lib/error'
 import { logger } from '@/lib/logger'
-import { resolveBoardId } from '@/lib/mcp/mcp-board'
-import { zMcpBoardRef } from '@/lib/mcp/mcp-schema'
-import { resolveTicketId } from '@/lib/mcp/mcp-ticket'
+import {
+  EVENTS_ERROR,
+  forbidden,
+  occurrence,
+  resolveSubscription,
+  rethrowAccessError,
+  TICKET_ACTIVITY_EVENT,
+  zArguments,
+  zPayload,
+  zSubscription,
+} from '@/lib/mcp/mcp-events-common'
+import {
+  subscribeWebhook,
+  unsubscribeWebhook,
+  zSubscribeParams,
+  zUnsubscribeParams,
+} from '@/lib/mcp/mcp-events-webhook'
 import type { ResourceAuth } from '@/lib/oauth/oauth-resource'
 import {
   assertTicketEventScope,
   currentTicketEventCursor,
-  parseTicketEventCursor,
   readTicketEventFeed,
   TICKET_EVENT_COMMENT_TYPES,
-  TICKET_EVENT_KINDS,
   TicketEventAccessError,
-  type TicketEventFilter,
-  type TicketEventItem,
-  type TicketEventScope,
 } from '@/lib/ticket-event/ticket-event-feed'
 import { waitForTicketEvents } from '@/lib/ticket-event/ticket-event-signal'
 import {
@@ -31,12 +40,10 @@ import {
   type ServerContext,
   type ServerExtension,
 } from '@modelcontextprotocol/server'
+import type { WebhookSender } from '@modelcontextprotocol/server/ext/events'
 import { z } from 'zod'
 
 const EVENTS_EXTENSION_ID = 'io.modelcontextprotocol/events'
-
-/** 唯一のイベント型 */
-const TICKET_ACTIVITY_EVENT = 'ticket.activity'
 
 /** poll の 1 回で返す件数の既定と上限 */
 const POLL_DEFAULT_EVENTS = 50
@@ -55,47 +62,6 @@ const STREAM_LIFETIME_MS = 60 * 60_000
 /** 1 ユーザーが同時に開けるストリームの本数(プロセス内で数える) */
 const MAX_STREAMS_PER_USER = 10
 
-/** 仕様のエラーコード(Events 拡張の Error Handling) */
-const ERROR = {
-  invalidParams: -32602,
-  notFound: -32023,
-  forbidden: -32024,
-  resourceExhausted: -32025,
-} as const
-
-const zArguments = z.strictObject({
-  boardId: zMcpBoardRef
-    .max(100)
-    .optional()
-    .describe('Board ID or board key (e.g. ABC). Omit for all accessible boards'),
-  ticketId: z.string().min(1).max(100).optional().describe('Display ID (e.g. ABC-42) or ticket ID. Only this ticket'),
-  kinds: z.array(z.enum(TICKET_EVENT_KINDS)).min(1).optional().describe('Kinds to receive. Omit for all kinds'),
-  assignedToMe: z.boolean().optional().describe('Only tickets currently assigned to you'),
-  mentionsMe: z.boolean().optional().describe('Only comments that mention you (other kinds are not delivered)'),
-  includeOwn: z.boolean().optional().describe('Also deliver events you caused yourself. Default false'),
-})
-type EventArguments = z.infer<typeof zArguments>
-
-const zPayload = z.object({
-  kind: z.enum(TICKET_EVENT_KINDS),
-  ticketId: z.string().describe('Display ID. Read the ticket with get_ticket'),
-  boardKey: z.string(),
-  actor: z
-    .object({ id: z.string(), isAgent: z.boolean() })
-    .nullable()
-    .describe('Who caused it. null for automatic changes (merge, timeout)'),
-  from: z.string().nullable().optional().describe('Previous value: status / agent state, or assignee user ID'),
-  to: z.string().nullable().optional().describe('New value. For created, the initial status'),
-  awaitingDecision: z.boolean().optional().describe('Whether a transition to planned starts waiting for a human reply'),
-  comment: z
-    .object({
-      id: z.string(),
-      type: z.enum(TICKET_EVENT_COMMENT_TYPES),
-      mentionsYou: z.boolean(),
-    })
-    .optional(),
-})
-
 const EVENT_DESCRIPTOR = {
   name: TICKET_ACTIVITY_EVENT,
   title: 'Ticket activity',
@@ -105,79 +71,13 @@ const EVENT_DESCRIPTOR = {
     'agent_state_changed with awaitingDecision=true means the agent is waiting for your reply or decision. ' +
     'The payload only identifies the event: read the ticket with get_ticket. ' +
     'By default your own actions are not delivered',
-  delivery: ['poll', 'push'],
   inputSchema: z.toJSONSchema(zArguments),
   payloadSchema: z.toJSONSchema(zPayload),
 }
 
-const zSubscription = {
-  name: z.string(),
-  arguments: z.record(z.string(), z.unknown()).optional(),
-  cursor: z.string().nullable().optional(),
-  maxAgeMs: z.number().int().positive().optional(),
-}
 const zListParams = z.looseObject({ cursor: z.string().optional() })
 const zPollParams = z.looseObject({ ...zSubscription, maxEvents: z.number().int().positive().optional() })
 const zStreamParams = z.looseObject({ ...zSubscription, heartbeatMs: z.number().int().positive().optional() })
-
-const forbidden = () => new ProtocolError(ERROR.forbidden, 'Forbidden', { reason: 'No access to the board or ticket' })
-
-/** 購読の対象に届かなくなったら、仕様の Forbidden にして投げる */
-const rethrowAccessError = (e: unknown): never => {
-  if (e instanceof TicketEventAccessError) {
-    throw forbidden()
-  }
-  throw e
-}
-
-/**
- * 購読の対象と絞り込みを解く。誤りは仕様のエラーにして投げる。
- * 範囲にアクセスできるかは見ない(読み出しの {@link readTicketEventFeed} が毎回確かめる)
- */
-const resolveSubscription = async (
-  auth: ResourceAuth,
-  params: { name: string; arguments?: Record<string, unknown>; cursor?: string | null },
-): Promise<{ scope: TicketEventScope; filter: TicketEventFilter }> => {
-  if (params.name !== TICKET_ACTIVITY_EVENT) {
-    throw new ProtocolError(ERROR.notFound, 'NotFound', { kind: 'event' })
-  }
-  const parsed = zArguments.safeParse(params.arguments ?? {})
-  if (!parsed.success) {
-    throw new ProtocolError(ERROR.invalidParams, `Invalid arguments: ${z.prettifyError(parsed.error)}`)
-  }
-  if (params.cursor != null && !parseTicketEventCursor(params.cursor)) {
-    throw new ProtocolError(ERROR.invalidParams, 'Invalid cursor')
-  }
-  const args: EventArguments = parsed.data
-  try {
-    const scope: TicketEventScope = {
-      boardId: args.boardId ? await resolveBoardId(args.boardId) : undefined,
-      ticketId: args.ticketId ? await resolveTicketId(auth, args.ticketId) : undefined,
-    }
-    return {
-      scope,
-      filter: {
-        kinds: args.kinds,
-        assignedToMe: args.assignedToMe,
-        mentionsMe: args.mentionsMe,
-        includeOwn: args.includeOwn,
-      },
-    }
-  } catch (e) {
-    // 未知のボード・チケットも、アクセスできないものと同じ応答にする(存在を推測させない)
-    if (e instanceof ClientError) {
-      throw forbidden()
-    }
-    return rethrowAccessError(e)
-  }
-}
-
-const occurrence = ({ id, timestamp, data }: TicketEventItem) => ({
-  eventId: id,
-  name: TICKET_ACTIVITY_EVENT,
-  timestamp: timestamp.toISOString(),
-  data: data satisfies z.input<typeof zPayload>,
-})
 
 const pollEvents = async (auth: ResourceAuth, params: z.infer<typeof zPollParams>) => {
   const { scope, filter } = await resolveSubscription(auth, params)
@@ -204,7 +104,7 @@ const openStreams = new Map<string, number>()
 const acquireStream = (userId: string): (() => void) => {
   const count = openStreams.get(userId) ?? 0
   if (count >= MAX_STREAMS_PER_USER) {
-    throw new ProtocolError(ERROR.resourceExhausted, 'ResourceExhausted', {
+    throw new ProtocolError(EVENTS_ERROR.resourceExhausted, 'ResourceExhausted', {
       limit: 'streams',
       max: MAX_STREAMS_PER_USER,
     })
@@ -225,7 +125,15 @@ const acquireStream = (userId: string): (() => void) => {
   }
 }
 
+export type EventDelivery = 'poll' | 'push' | 'webhook'
+
 export type McpEventsOptions = {
+  /** 使える配信手段。既定は poll と push */
+  delivery?: EventDelivery[]
+  /** 接続のトークンを検証する前の時刻。webhook を使うなら必須(`subscribeWebhook`) */
+  authorizedAt?: Date
+  /** webhook の送信(テストで差し替える) */
+  webhookSender?: WebhookSender
   /** 接続に使ったトークンが今も有効か。無効なら購読を終える */
   reverify?: () => Promise<boolean>
   /** ストリームの時間の進み方(テストで差し替える) */
@@ -264,7 +172,7 @@ const streamEvents = async (
       return true
     }
     if (!(await options.reverify())) {
-      await terminate(new ProtocolError(ERROR.forbidden, 'Forbidden', { reason: 'Token is no longer valid' }))
+      await terminate(new ProtocolError(EVENTS_ERROR.forbidden, 'Forbidden', { reason: 'Token is no longer valid' }))
       return false
     }
     lastVerifiedAt = Date.now()
@@ -348,18 +256,40 @@ const streamEvents = async (
   }
 }
 
-/** Events 拡張。2026-07-28 の接続でだけ載せる(2025 系の応答は JSON 1 本で、push を流せない) */
-export const ticketEventsExtension = (auth: ResourceAuth, options: McpEventsOptions = {}): ServerExtension => ({
-  id: EVENTS_EXTENSION_ID,
-  setup: (ctx) => {
-    ctx.capability({})
-    ctx.setRequestHandler('events/list', { params: zListParams }, async () => ({
-      resultType: 'complete' as const,
-      events: [EVENT_DESCRIPTOR],
-    }))
-    ctx.setRequestHandler('events/poll', { params: zPollParams }, async (params) => pollEvents(auth, params))
-    ctx.setRequestHandler('events/stream', { params: zStreamParams }, async (params, requestCtx) =>
-      streamEvents(auth, params, requestCtx, options),
-    )
-  },
-})
+/**
+ * Events 拡張。poll / push は 2026-07-28 の接続でだけ渡す(2025 系の応答は JSON 1 本で、push を流せない)。
+ * webhook は応答を流さないので、どちらの接続でも使える
+ */
+export const ticketEventsExtension = (auth: ResourceAuth, options: McpEventsOptions = {}): ServerExtension => {
+  const delivery = options.delivery ?? ['poll', 'push']
+  return {
+    id: EVENTS_EXTENSION_ID,
+    setup: (ctx) => {
+      ctx.capability({})
+      ctx.setRequestHandler('events/list', { params: zListParams }, async () => ({
+        resultType: 'complete' as const,
+        events: [{ ...EVENT_DESCRIPTOR, delivery }],
+      }))
+      if (delivery.includes('poll')) {
+        ctx.setRequestHandler('events/poll', { params: zPollParams }, async (params) => pollEvents(auth, params))
+      }
+      if (delivery.includes('push')) {
+        ctx.setRequestHandler('events/stream', { params: zStreamParams }, async (params, requestCtx) =>
+          streamEvents(auth, params, requestCtx, options),
+        )
+      }
+      if (delivery.includes('webhook')) {
+        const { authorizedAt, webhookSender: send } = options
+        if (!authorizedAt) {
+          throw new Error('webhook delivery requires authorizedAt')
+        }
+        ctx.setRequestHandler('events/subscribe', { params: zSubscribeParams }, async (params) =>
+          subscribeWebhook(auth, params, { authorizedAt, send }),
+        )
+        ctx.setRequestHandler('events/unsubscribe', { params: zUnsubscribeParams }, async (params) =>
+          unsubscribeWebhook(auth, params),
+        )
+      }
+    },
+  }
+}

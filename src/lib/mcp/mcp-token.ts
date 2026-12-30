@@ -53,6 +53,23 @@ export const verifyMcpToken = async (token: string): Promise<ResourceAuthResult>
   })
 }
 
+/**
+ * トークンが今も使えるかを、行の id で確かめ直す(平文を持たない Webhook の購読用)。
+ * 利用者の要求ではないので、最終利用時刻は書かない
+ */
+export const recheckMcpToken = async (id: string): Promise<ResourceAuthResult> => {
+  const row = await prisma.mcpToken.findUnique({
+    where: { id },
+    select: { ...BEARER_TOKEN_ROW_SELECT, permission: true },
+  })
+  return verifyBearerTokenRow(row, {
+    kind: 'pat',
+    agentUser: false,
+    readOnly: row?.permission !== 'readWrite',
+    log: { idKey: 'mcpTokenId', label: 'mcp token' },
+  })
+}
+
 /** 本人のトークン一覧。平文は保持していないので、見分け用の末尾数文字だけを返す */
 export const listUserMcpTokens = async (userId: string) =>
   prisma.mcpToken.findMany({

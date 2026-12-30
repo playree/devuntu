@@ -115,13 +115,33 @@ const recheckMcpAccessToken = async (payload: JWTPayload): Promise<ResourceAuthR
     return { ok: false, error: 'invalid_token' }
   }
 
+  const user = await findMcpOauthGrantUser({ clientId, userId, grantedBy: new Date(payload.iat * 1000) })
+  return user
+    ? { ok: true, auth: { user, scopes, kind: 'oauth', clientId, readOnly: false } }
+    : { ok: false, error: 'invalid_token' }
+}
+
+/**
+ * クライアントへの許可が今も有効なら、その利用者を返す。無効なら null。
+ * アクセストークンの検証のほか、トークンより長く残る Webhook の購読の再確認にも使う。
+ * `grantedBy` より後の同意は、取り消し後に許可し直したものとみなして認めない
+ */
+export const findMcpOauthGrantUser = async ({
+  clientId,
+  userId,
+  grantedBy,
+}: {
+  clientId: string
+  userId: string
+  grantedBy: Date
+}): Promise<ResourceAuthUser | null> => {
   /**
    * 発行元クライアントの生存と、利用者の同意が残っているかも見る。JWT は自己完結で DB に行が無いため、
    * これが無いと管理画面で無効化・削除したクライアントや、`/account` で取り消した許可のトークンが
    * 有効期限まで通り続けてしまう。
    *
    * 同意の `createdAt` は oauth-provider が秒精度で入れ、スコープ追加の再同意では変わらない。
-   * `iat` 以前の同意に限ることで、取り消し後に許可し直しても取り消し前のトークンは通さない。
+   * `grantedBy`(トークンの `iat`)以前の同意に限ることで、取り消し後に許可し直しても取り消し前のトークンは通さない。
    * 同意画面を省略するクライアントは同意行を作らず、取り消しても同意なしで認可し直せるので確認しない
    * (止めるのはクライアントの無効化)。
    */
@@ -133,7 +153,7 @@ const recheckMcpAccessToken = async (payload: JWTPayload): Promise<ResourceAuthR
         disabled: true,
         skipConsent: true,
         oauthconsents: {
-          where: { userId, createdAt: { lte: new Date(payload.iat * 1000) } },
+          where: { userId, createdAt: { lte: grantedBy } },
           select: { id: true },
           take: 1,
         },
@@ -155,33 +175,24 @@ const recheckMcpAccessToken = async (payload: JWTPayload): Promise<ResourceAuthR
   ])
   if (!client || client.disabled) {
     logger.info({ clientId }, 'mcp token client unavailable')
-    return { ok: false, error: 'invalid_token' }
+    return null
   }
   if (client.clientDiscoveryId === CIMD_DISCOVERY_ID && !isCimdClientEnabled(clientId)) {
-    return { ok: false, error: 'invalid_token' }
+    return null
   }
   if (!client.skipConsent && client.oauthconsents.length === 0) {
     logger.info({ clientId, userId }, 'mcp token consent revoked')
-    return { ok: false, error: 'invalid_token' }
+    return null
   }
   if (!user || user.isAgent || isUserBanned(user)) {
     logger.info({ userId }, 'mcp token user unavailable')
-    return { ok: false, error: 'invalid_token' }
+    return null
   }
   // 2FA 必須の運用では、2FA を設定するまで発行済みのトークンも使わせない(認可の入口と揃える)
   if (requiresTwoFaSetup(user)) {
     logger.info({ userId }, 'mcp token user requires 2fa setup')
-    return { ok: false, error: 'invalid_token' }
+    return null
   }
 
-  return {
-    ok: true,
-    auth: {
-      user: { id: user.id, name: user.name, email: user.email, role: user.role },
-      scopes,
-      kind: 'oauth',
-      clientId,
-      readOnly: false,
-    },
-  }
+  return { id: user.id, name: user.name, email: user.email, role: user.role }
 }
