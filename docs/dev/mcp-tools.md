@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: MCP ツールのリファレンス(開発者向け)
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 
 # MCP ツールのリファレンス(開発者向け)
@@ -299,14 +299,36 @@ AI向けコンテキストと合わせて、AI向けの情報を3層で持つ。
 ## イベントの購読(MCP Events)
 
 ツールではなく MCP Events 拡張(`io.modelcontextprotocol/events`)のメソッドで、チケットで起きたことを購読できる。
-プロトコル 2026-07-28 の接続でだけ提供し、トークンの種類(OAuth / ユーザーの MCP トークン / エージェントトークン)は問わない。
+poll / push はプロトコル 2026-07-28 の接続でだけ提供する。webhook は `MCP_EVENTS_WEBHOOK_ENABLED=true` のときだけで、2025 系の接続でも使える。
+トークンの種類(OAuth / ユーザーの MCP トークン / エージェントトークン)は問わない。
 仕組みは [mcp-server-internals.md](mcp-server-internals.md#チケットのイベントmcp-events) を参照。
 
-| メソッド        | 内容                                                                      |
-| --------------- | ------------------------------------------------------------------------- |
-| `events/list`   | イベント型 `ticket.activity`(配信: `poll` / `push`)を返す                 |
-| `events/poll`   | カーソルより後のイベントを返す。既定 50 件・上限 100 件、推奨間隔 15 秒   |
-| `events/stream` | イベントを SSE で流し続ける(heartbeat 10〜60 秒、1 本 1 時間、1 人 10 本) |
+| メソッド             | 内容                                                                                           |
+| -------------------- | ---------------------------------------------------------------------------------------------- |
+| `events/list`        | イベント型 `ticket.activity` を、この接続で使える配信(`poll` / `push` / `webhook`)と一緒に返す |
+| `events/poll`        | カーソルより後のイベントを返す。既定 50 件・上限 100 件、推奨間隔 15 秒                        |
+| `events/stream`      | イベントを SSE で流し続ける(heartbeat 10〜60 秒、1 本 1 時間、1 人 10 本)                      |
+| `events/subscribe`   | webhook の購読を始める・更新する。期限は 5 分〜24 時間(既定 24 時間)、1 人 50 件               |
+| `events/unsubscribe` | webhook の購読を終える。無くても成功にする                                                     |
+
+### webhook の入力と応答
+
+`events/subscribe` は、共通の `name` / `arguments` / `cursor` / `maxAgeMs` に次を足す。
+
+| 名前              | 内容                                                               |
+| ----------------- | ------------------------------------------------------------------ |
+| `delivery.mode`   | `webhook` だけ                                                     |
+| `delivery.url`    | `https` の URL。資格情報とフラグメントは不可                       |
+| `delivery.secret` | 署名の鍵。`whsec_` に続けて 24〜64 バイトの base64                 |
+| `ttlMs`           | 希望する期限。範囲の外は丸める。`null`(無期限)にも有限の期限を返す |
+
+- 応答は `id` / `refreshBefore`(この時刻までに同じ内容で呼び直す)/ `cursor` / `truncated`
+- 同じ利用者・URL・`name`・`arguments` なら同じ購読で、呼び直すと更新になる。更新では渡した `cursor` を使わず、サーバーが進めた位置から続ける
+- `truncated: true` は、`cursor` が古すぎたか、前の更新のあとに送れず飛ばしたイベントがあることを表す
+- 新しい購読では、URL へ `{ "type": "verification", "challenge": "…" }` を送り、同じ `challenge` を JSON で返すことを確かめる
+- 配送は 1 要求に 1 件で、body は poll と同じ形に `cursor` を足したもの。`webhook-id` と body の `eventId` は同じ値で、再送でも変わらない(重複の判定に使う)。
+  署名は [Standard Webhooks](https://www.standardwebhooks.com/)、購読の ID は `X-MCP-Subscription-Id` ヘッダーに載る
+- 権限を失うと `{ "type": "terminated", "error": … }` を 1 回送って終える。`gap` は送らない
 
 ### 引数(`arguments`)
 
@@ -339,13 +361,15 @@ AI向けコンテキストと合わせて、AI向けの情報を3層で持つ。
 
 ### エラー
 
-| コード   | 名前                | 場面                                                                    |
-| -------- | ------------------- | ----------------------------------------------------------------------- |
-| `-32602` | `InvalidParams`     | 引数・カーソルの誤り                                                    |
-| `-32023` | `NotFound`          | `ticket.activity` 以外のイベント名                                      |
-| `-32024` | `Forbidden`         | アクセスできない(存在しない)ボード・チケット。push は `terminated`      |
-| `-32025` | `ResourceExhausted` | `events/stream` の同時本数の上限                                        |
-| `-32020` | -                   | `Mcp-Name` ヘッダーが無い・`params.name` と違う(SDK が HTTP 400 で返す) |
+| コード   | 名前                    | 場面                                                                                                                                             |
+| -------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `-32602` | `InvalidParams`         | 引数・カーソルの誤り                                                                                                                             |
+| `-32023` | `NotFound`              | `ticket.activity` 以外のイベント名                                                                                                               |
+| `-32024` | `Forbidden`             | アクセスできない(存在しない)ボード・チケット。push は `terminated`。webhook は購読のときだけ返し、続いている購読は `terminated` で終える         |
+| `-32025` | `ResourceExhausted`     | `events/stream` の同時本数、webhook の購読の数・送信先の確認の回数の上限                                                                         |
+| `-32026` | `Unsupported`           | `delivery.mode` が `webhook` 以外                                                                                                                |
+| `-32027` | `CallbackEndpointError` | webhook の送信先を確かめられない。`data.reason` に `connection_refused` / `timeout` / `tls_error` / `http_4xx` / `http_5xx` / `challenge_failed` |
+| `-32020` | -                       | `Mcp-Name` ヘッダーが無い・`params.name` と違う(SDK が HTTP 400 で返す)                                                                          |
 
 ## Wiki
 

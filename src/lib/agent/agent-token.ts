@@ -44,3 +44,21 @@ export const verifyAgentToken = async (token: string): Promise<ResourceAuthResul
       touch: (id, now) => prisma.agentToken.update({ where: { id }, data: { lastUsedAt: now } }),
     },
   )
+
+/**
+ * トークンが今も使えるかを、行の id で確かめ直す(`recheckMcpToken` と同じ用途)。
+ * 再発行は同じ行を置き換えるので、`authorizedAt` より後に発行されていれば、当時のトークンは失効している
+ */
+export const recheckAgentToken = async (id: string, authorizedAt: Date): Promise<ResourceAuthResult> =>
+  verifyBearerTokenRow(
+    await prisma.agentToken.findUnique({
+      where: { id, createdAt: { lte: authorizedAt } },
+      select: BEARER_TOKEN_ROW_SELECT,
+    }),
+    {
+      kind: 'agent',
+      agentUser: true,
+      readOnly: false,
+      log: { idKey: 'agentTokenId', label: 'agent token' },
+    },
+  )

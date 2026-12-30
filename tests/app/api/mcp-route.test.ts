@@ -18,6 +18,7 @@ import {
 } from '@modelcontextprotocol/client'
 import { SkillsClient } from '@modelcontextprotocol/client/ext/skills'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 import pkg from '../../../package.json'
 import { agentAuth, oauthAuth, patAuth } from '../../helpers/resource-auth'
 
@@ -125,6 +126,62 @@ describe('/api/mcp', () => {
 
     const result = await client.callTool({ name: 'ping', arguments: {} })
     expect(result.content).toEqual([{ type: 'text', text: 'pong: test@example.com' }])
+  })
+
+  describe('MCP Events の webhook', () => {
+    const era = [
+      ['2025 系', 'legacy' as const, []],
+      ['2026-07-28', { pin: '2026-07-28' }, ['poll', 'push']],
+    ] as const
+
+    /** 応答の宣言をそのまま見る(クライアントの型に無い `capabilities.events` を含む) */
+    const connectRaw = async (mode: VersionNegotiationMode) => {
+      let capabilities: Record<string, unknown> | undefined
+      const client = await connect(mode, {
+        onResponse: (method, { result }) => {
+          if (method === 'initialize' || method === 'server/discover') {
+            capabilities = result?.capabilities as Record<string, unknown>
+          }
+        },
+      })
+      clients.push(client)
+      return { client, capabilities }
+    }
+
+    afterEach(() => {
+      vi.unstubAllEnvs()
+    })
+
+    it.each(era)('%s: 既定では宣言せず、購読も受けない', async (_, mode, delivery) => {
+      const { client, capabilities } = await connectRaw(mode)
+      expect(capabilities).toBeDefined()
+      expect(capabilities).not.toHaveProperty('events')
+      if (delivery.length > 0) {
+        const { events } = await client.request({ method: 'events/list', params: {} }, z.any())
+        expect(events[0].delivery).toEqual(delivery)
+      } else {
+        await expect(client.request({ method: 'events/list', params: {} }, z.any())).rejects.toThrow()
+      }
+      await expect(
+        client.request({ method: 'events/subscribe', params: { name: 'ticket.activity' } }, z.any()),
+      ).rejects.toThrow()
+    })
+
+    it.each(era)('%s: 有効なら、両方の形で宣言して購読を受ける', async (_, mode, delivery) => {
+      vi.stubEnv('MCP_EVENTS_WEBHOOK_ENABLED', 'true')
+      const { client, capabilities } = await connectRaw(mode)
+      expect(capabilities).toMatchObject({ events: {}, extensions: { 'io.modelcontextprotocol/events': {} } })
+      const { events } = await client.request({ method: 'events/list', params: {} }, z.any())
+      expect(events[0].delivery).toEqual([...delivery, 'webhook'])
+
+      const params = {
+        name: 'ticket.activity',
+        delivery: { mode: 'webhook', url: 'http://receiver.example.com/', secret: 'whsec_x' },
+      }
+      await expect(client.request({ method: 'events/subscribe', params }, z.any())).rejects.toMatchObject({
+        code: -32602,
+      })
+    })
   })
 
   it.each([

@@ -214,6 +214,15 @@ export const MergeCriteriaCheck = {
 export type MergeCriteriaCheck = (typeof MergeCriteriaCheck)[keyof typeof MergeCriteriaCheck]
 
 
+export const McpEventAuthKind = {
+  oauth: 'oauth',
+  pat: 'pat',
+  agent: 'agent'
+} as const
+
+export type McpEventAuthKind = (typeof McpEventAuthKind)[keyof typeof McpEventAuthKind]
+
+
 export const NotifyEvent = {
   mention: 'mention',
   agent_run: 'agent_run',

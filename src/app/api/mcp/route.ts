@@ -1,8 +1,10 @@
 import { listAgentDelegations } from '@/lib/agent/agent-proxy'
 import { isAgentToken, verifyAgentToken } from '@/lib/agent/agent-token'
 import { MCP_SCOPE } from '@/lib/auth/mcp-scope'
+import { envu } from '@/lib/env-util'
 import { logger } from '@/lib/logger'
 import { loadMcpApps } from '@/lib/mcp/mcp-apps'
+import type { EventDelivery } from '@/lib/mcp/mcp-events'
 import { createDevuntuMcpServer } from '@/lib/mcp/mcp-server'
 import { loadMcpSkills } from '@/lib/mcp/mcp-skills-extension'
 import { isMcpToken, verifyMcpToken } from '@/lib/mcp/mcp-token'
@@ -77,6 +79,9 @@ const jsonRpcError = (status: number, code: number, message: string) =>
     { status, headers: { 'Cache-Control': 'no-store' } },
   )
 
+/** MCP Events の webhook 配送。管理者が有効にしたときだけ使わせる */
+const webhookDelivery = (): EventDelivery[] => (envu.server.MCP_EVENTS_WEBHOOK_ENABLED ? ['webhook'] : [])
+
 /**
  * プロトコル 2026-07-28(`server/discover` と、リクエストごとの `_meta` の封筒)の経路。
  * サーバーはリクエストごとに `createDevuntuMcpServer` で作り、認可情報は `authInfo` から受け取る。
@@ -91,7 +96,9 @@ const modernHandler = createMcpHandler(
     // イベントの購読(push)は長く続くので、heartbeat の間隔で、長期トークンは各イベントの送信前にも検証し直す
     return createDevuntuMcpServer(extra.auth, {
       protocolEra: 'modern',
-      events: extra.reverify ? { reverify: extra.reverify } : undefined,
+      events: extra.reverify
+        ? { reverify: extra.reverify, delivery: ['poll', 'push', ...webhookDelivery()] }
+        : undefined,
       skills: await loadMcpSkills(),
       apps: await loadMcpApps(),
     })
@@ -109,7 +116,11 @@ const modernHandler = createMcpHandler(
  * 2025 系(`initialize` で始まる)の経路。セッションを持たず応答は JSON 1 本にする
  */
 const serveLegacy = async (request: Request, auth: ResourceAuth): Promise<Response> => {
-  const server = createDevuntuMcpServer(auth, { skills: await loadMcpSkills() })
+  const delivery = webhookDelivery()
+  const server = createDevuntuMcpServer(auth, {
+    events: delivery.length > 0 ? { delivery } : undefined,
+    skills: await loadMcpSkills(),
+  })
   // ステートレストランスポートはリクエストごとに新規生成する必要がある
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,

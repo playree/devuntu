@@ -1,12 +1,15 @@
 /** 個人の MCP トークンの発行。平文を返すのは応答だけで、権限と期限を行に残す */
 
 import { INVALID_OPERATION } from '@/lib/error'
-import { hashMcpToken, issueUserMcpToken } from '@/lib/mcp/mcp-token'
+import { hashMcpToken, issueUserMcpToken, recheckMcpToken } from '@/lib/mcp/mcp-token'
 import { prisma } from '@/lib/prisma'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/prisma', async () =>
-  (await import('../../helpers/prisma')).mockPrisma({ mcpToken: ['count', 'create'] }, { stubOthers: true }),
+  (await import('../../helpers/prisma')).mockPrisma(
+    { mcpToken: ['count', 'create', 'findUnique', 'update'] },
+    { stubOthers: true },
+  ),
 )
 
 beforeEach(() => {
@@ -41,5 +44,31 @@ describe('issueUserMcpToken', () => {
 
     await issueUserMcpToken('u1', { ...input, expires: '30' })
     expect(prisma.mcpToken.create).toHaveBeenCalledOnce()
+  })
+})
+
+describe('recheckMcpToken', () => {
+  const row = {
+    id: 'token-1',
+    expiresAt: null,
+    lastUsedAt: null,
+    permission: 'readOnly',
+    user: { id: 'u1', name: 'n', email: 'e@example.com', role: null, isAgent: false, twoFactorEnabled: true },
+  }
+
+  it('行の id で確かめ、最終利用時刻は書かない', async () => {
+    vi.mocked(prisma.mcpToken.findUnique).mockResolvedValue(row as never)
+    expect(await recheckMcpToken('token-1')).toMatchObject({ ok: true, auth: { kind: 'pat', user: { id: 'u1' } } })
+    expect(vi.mocked(prisma.mcpToken.findUnique).mock.calls[0][0].where).toEqual({ id: 'token-1' })
+    expect(prisma.mcpToken.update).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['消えたトークン', null],
+    ['期限切れ', { ...row, expiresAt: new Date(0) }],
+    ['BAN された持ち主', { ...row, user: { ...row.user, banned: true, banExpires: null } }],
+  ])('%s は無効にする', async (_, found) => {
+    vi.mocked(prisma.mcpToken.findUnique).mockResolvedValue(found as never)
+    expect(await recheckMcpToken('token-1')).toMatchObject({ ok: false })
   })
 })

@@ -1,7 +1,7 @@
 ---
 type: design_doc
 title: MCP サーバーの仕組み(開発者向け)
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 
 # MCP サーバーの仕組み(開発者向け)
@@ -314,16 +314,16 @@ SDK は v2 系(`@modelcontextprotocol/server`)。1 つのエンドポイント(`
 [modelcontextprotocol/ext-events](https://github.com/modelcontextprotocol/ext-events) の `specification/beta/events/events.mdx`。
 引数・データの形は [mcp-tools.md](mcp-tools.md#イベントの購読mcp-events) を参照。
 
-3 つの層に分けてあり、記録と読み出しは配信手段に依存しない。かんばんの自動更新や外向きの Webhook を足すときも、読み出しの層をそのまま使える。
+3 つの層に分けてあり、記録と読み出しは配信手段に依存しない。かんばんの自動更新などを足すときも、読み出しの層をそのまま使える。
 
-| 層       | ファイル                                                        | 役割                                                                |
-| -------- | --------------------------------------------------------------- | ------------------------------------------------------------------- |
-| 記録     | `src/lib/ticket-event/ticket-event.ts` / `agent/agent-state.ts` | 変更と同じトランザクションで `TicketEvent` に 1 行書く              |
-| 読み出し | `src/lib/ticket-event/ticket-event-feed.ts`                     | カーソルより後の行を、権限と絞り込みを掛けて順に返す                |
-| 配信     | `src/lib/mcp/mcp-events.ts`                                     | `events/list` / `events/poll` / `events/stream`(webhook は持たない) |
+| 層       | ファイル                                                        | 役割                                                                                                                  |
+| -------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| 記録     | `src/lib/ticket-event/ticket-event.ts` / `agent/agent-state.ts` | 変更と同じトランザクションで `TicketEvent` に 1 行書く                                                                |
+| 読み出し | `src/lib/ticket-event/ticket-event-feed.ts`                     | カーソルより後の行を、権限と絞り込みを掛けて順に返す                                                                  |
+| 配信     | `src/lib/mcp/mcp-events.ts`                                     | `events/list` / `events/poll` / `events/stream`。webhook は `mcp-events-webhook*.ts`([後述](#webhookeventssubscribe)) |
 
 `events/*` は Devuntu の独自実装(SDK 2.6.0 の `EventsExtension` は使っていない)だが、2026-07-28 の標準ヘッダーの検証は
-`createMcpHandler` が拡張の手前で行う。SDK 2.6.0 から `events/poll` / `events/stream` も `Mcp-Name`(`params.name` と同じ値)が必須になり、
+`createMcpHandler` が拡張の手前で行う。SDK 2.6.0 から `events/list` 以外は `Mcp-Name`(`params.name` と同じ値)が必須になり、
 無い・食い違うと拡張に届く前に HTTP 400 / `-32020` で返る。SDK のクライアントは 2.6.0 から付けて送る。
 
 ### 記録
@@ -377,12 +377,63 @@ SDK は v2 系(`@modelcontextprotocol/server`)。1 つのエンドポイント(`
 
 ### push(`events/stream`)
 
-- 2026-07-28 の接続でだけ拡張を載せる(`createDevuntuMcpServer(auth, { protocolEra: 'modern', events })`)。2025 系の経路は応答が JSON 1 本で、push を流せないため
+- 2026-07-28 の接続でだけ使わせる(`route.ts` が `events.delivery` に渡す)。2025 系の経路は応答が JSON 1 本で、push を流せないため
 - ハンドラの中で `ctx.mcpReq.notify` を使うと、SDK が応答を SSE に切り替える。`active` → `event` … → `heartbeat` の順に送り、すべてに購読の ID(`_meta`)を付ける
 - `active` には次のイベントを送る前に保存できるカーソルを載せる。その直後に切断しても、再接続すれば未受信のイベントを取得できる
 - 合図か 3 秒の早い方で読み直す。heartbeat は要求値を 10〜60 秒に丸める(既定 30 秒)
 - 1 本の寿命は 1 時間。超えたら最後の結果を返して閉じ、クライアントにカーソルで張り直させる
 - 同時に開けるのは 1 ユーザー 10 本まで(プロセス内で数える。超えたら `ResourceExhausted`)
+
+### webhook(`events/subscribe`)
+
+`MCP_EVENTS_WEBHOOK_ENABLED=true` のときだけ、2025 系と 2026-07-28 の両方の接続に出す。ChatGPT がこの方式にしか対応していないため。
+
+| ファイル                         | 役割                                                      |
+| -------------------------------- | --------------------------------------------------------- |
+| `mcp-events-webhook.ts`          | 購読の作成・更新・終了。`McpEventSubscription` に保存する |
+| `mcp-events-webhook-dispatch.ts` | 購読ごとの配送・再送・権限の再確認                        |
+| `mcp-events-webhook-worker.ts`   | 配送を始めるきっかけ(記録の合図と 3 秒ごとの定期実行)     |
+| `mcp-events-webhook-send.ts`     | 署名・送信・送信先の確認                                  |
+
+#### 仕様の差
+
+正本は Beta 仕様とし、[ChatGPT の説明](https://developers.openai.com/plugins/build/mcp-events)と違うところは両立させる。
+
+| 項目         | ChatGPT                  | Beta 仕様                 | Devuntu                                                                            |
+| ------------ | ------------------------ | ------------------------- | ---------------------------------------------------------------------------------- |
+| 対応の宣言   | `capabilities.events`    | `capabilities.extensions` | 両方(`capabilities.events` は webhook が使えるときだけ)                            |
+| `webhook-id` | body の `eventId` と同じ | 購読ごとに一意            | 購読の ID とイベントの行の ID のハッシュを、`webhook-id` と `eventId` の両方に使う |
+| 確認の失敗   | `-32015`                 | `-32027`                  | `-32027`(`data.reason` は共通)                                                     |
+| `terminated` | 非対応                   | 権限を失ったときに送る    | 1 回だけ送り、結果は見ない                                                         |
+| 取りこぼし   | `truncated` だけ         | `gap` を送る              | 購読の行に印(`truncated`)を残し、次の更新の応答で知らせる。`gap` は送らない        |
+
+#### 購読
+
+- ID は利用者・URL・イベント名・引数(キーの順序を揃えた JSON)のハッシュ。知っていても、認証した本人の購読しか触れない
+- 送信先は新しい購読のときだけ確かめ、同じ利用者と URL の組なら 24 時間使い回す。有効な購読の更新では確かめ直さない(送信先の一時的な不調で、購読を切らさないため)。
+  確認の送信は 10 分あたり 1 ユーザー 30 回・1 ホスト 120 回まで(プロセス内で数える。ポート違いは同じホスト)
+- 件数の上限は、確認を待つ間に並行して作られる分も数えるため、advisory lock を取ったトランザクションの中で数え直してから書く
+- 更新では配送位置を動かさない。クライアントが渡すカーソルは、受け取った最後の位置で、サーバーのほうが先に進んでいることがあるため
+- 鍵が変わったら、10 分間は新旧両方で署名する
+
+#### 配送
+
+- 購読ごとに、カーソルの次の 1 件を送り、受け取られるか諦めるまで次へ進まない。順序が保たれ、body のカーソルはいつでも保存してよい位置になる
+- 送る前に行を 1 分間確保する(`leaseUntil`)。確保した時刻が目印を兼ね、書き戻しは確保が残っているときだけ行う。
+  複数インスタンスで動かしても並行して送らず、途中で落ちても確保の期限が切れれば続きから送る(同じイベントを 2 回送ることはある)
+- 並列は全体で 10 件・1 ユーザー 2 件まで(プロセス内で数える)。1 回の処理は 50 件か 20 秒で区切る。応答の遅い送信先が、ほかの利用者の配送を止めないようにするため
+- 失敗は 5 秒・30 秒・2 分・5 分後に送り直し、使い切ったら飛ばす。410 / 413 は送り直さない
+- 送信は SDK の `nodeWebhookSender` に任せる。名前解決した先が非公開のアドレスなら繋がず、リダイレクトは追わない。SDK のこの API は experimental なので、使うのは `mcp-events-webhook-send.ts` だけにする
+- 送信先の応答の中身は、クライアントにもログにも出さない。失敗の分類だけを出す(任意の URL の応答を覗く手段にしないため)
+
+#### 権限の再確認
+
+購読はアクセストークンより長く残るので、トークンではなく購読に使った接続(`authKind` / `clientId` / `authorizedAt`)を保存し、送信のたびに確かめる。
+
+- OAuth: クライアントが有効で、`authorizedAt` より前からの同意が残っていること。取り消したあとに許可し直した同意では、古い購読は続かない
+- 個人の MCP トークン: 行が残っていて期限内であること。エージェントトークンは再発行が同じ行を置き換えるので、`authorizedAt` より前の発行であることも見る
+- どれも利用者の BAN と 2要素認証を見る。ボード・チケットの権限は `readTicketEventFeed` が判定する
+- 失っていれば行を消して `terminated` を送る。DB 障害など、判定できなかったときは消さない
 
 ## ツールの登録
 
