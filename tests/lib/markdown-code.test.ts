@@ -39,6 +39,10 @@ describe('splitCodeSpaces: 空白の分割', () => {
     ])
   })
 
+  it.each(['constructor', '__proto__', 'toString'])('オブジェクトの組み込みの名前も文字として扱う: %s', (text) => {
+    expect(splitCodeSpaces(text)).toEqual([{ kind: 'text', text }])
+  })
+
   it.each(['', '  a\t b ', '改行なし\u3000\u3000😀 x\r', '\u00a0a'])('つなげると元の文字列に戻る: %j', (text) => {
     expect(
       splitCodeSpaces(text)

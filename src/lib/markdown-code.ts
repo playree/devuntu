@@ -25,8 +25,13 @@ export const splitCodeLines = (tokens: CodeToken[]): CodeToken[][] => {
 
 export type CodePart = { kind: 'text' | 'space' | 'wideSpace' | 'tab'; text: string }
 
-const KINDS: Record<string, CodePart['kind']> = { ' ': 'space', '\u3000': 'wideSpace', '\t': 'tab' }
+// 通常のオブジェクトだと、コード中の `constructor` などで継承したプロパティを拾う
+const KINDS = new Map<string, CodePart['kind']>([
+  [' ', 'space'],
+  ['\u3000', 'wideSpace'],
+  ['\t', 'tab'],
+])
 
 /** 1 行の文字列を、記号で示す空白(1 文字ずつ)とそれ以外に分ける */
 export const splitCodeSpaces = (text: string): CodePart[] =>
-  Array.from(text.matchAll(/[ \u3000\t]|[^ \u3000\t]+/g), ([part]) => ({ kind: KINDS[part] ?? 'text', text: part }))
+  Array.from(text.matchAll(/[ \u3000\t]|[^ \u3000\t]+/g), ([part]) => ({ kind: KINDS.get(part) ?? 'text', text: part }))
