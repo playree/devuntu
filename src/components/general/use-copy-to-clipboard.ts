@@ -12,13 +12,20 @@ export const useCopyToClipboard = (resetMs = 2000) => {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
 
-  /** コピーできたかを返す。失敗時は成功表示を出さないことで伝える */
+  /** resetMs を待たずに成功表示を消す */
+  const reset = useCallback(() => {
+    clearTimeout(timer.current)
+    setIsCopied(false)
+  }, [])
+
+  /** コピーできたかを返す。失敗時は成功表示を出さない(前回の表示が残っていれば消す)ことで伝える */
   const copy = useCallback(
     async (text: string) => {
       try {
         // 安全なコンテキスト(https / localhost)の外では navigator.clipboard 自体が無く、参照だけで例外になる
         await navigator.clipboard.writeText(text)
       } catch {
+        reset()
         return false
       }
       setIsCopied(true)
@@ -26,14 +33,8 @@ export const useCopyToClipboard = (resetMs = 2000) => {
       timer.current = setTimeout(() => setIsCopied(false), resetMs)
       return true
     },
-    [resetMs],
+    [reset, resetMs],
   )
-
-  /** resetMs を待たずに成功表示を消す */
-  const reset = useCallback(() => {
-    clearTimeout(timer.current)
-    setIsCopied(false)
-  }, [])
 
   return { isCopied, copy, reset }
 }

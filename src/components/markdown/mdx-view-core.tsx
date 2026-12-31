@@ -18,6 +18,7 @@ import {
 import '@mdxeditor/editor/style.css'
 import { FC, MouseEvent, useEffect, useMemo, useRef } from 'react'
 import { useModalState } from '../general/modal'
+import { CodeViewProvider } from './code-view-context'
 import { findLightboxImage, ImageLightbox, LightboxImage } from './image-lightbox'
 import { footnotePlugin } from './mdx-footnote-plugin'
 import { mentionPlugin } from './mdx-mention-plugin'
@@ -138,16 +139,18 @@ const MdxViewCore: FC<MdxViewCoreProps> = ({ markdown, onError, mentionUsers }) 
   return (
     <div onClickCapture={onContentClick}>
       <MentionUsersProvider users={mentionUsers}>
-        <MDXEditor
-          ref={editorRef}
-          readOnly
-          spellCheck={false}
-          markdown={repaired}
-          onError={onError}
-          className={cn('mdxeditor-view', resolvedTheme === 'dark' && 'dark-theme')}
-          contentEditableClassName='markdown'
-          plugins={plugins}
-        />
+        <CodeViewProvider>
+          <MDXEditor
+            ref={editorRef}
+            readOnly
+            spellCheck={false}
+            markdown={repaired}
+            onError={onError}
+            className={cn('mdxeditor-view', resolvedTheme === 'dark' && 'dark-theme')}
+            contentEditableClassName='markdown'
+            plugins={plugins}
+          />
+        </CodeViewProvider>
       </MentionUsersProvider>
       <ImageLightbox key={lightbox.key} state={lightbox} image={lightbox.target} />
     </div>

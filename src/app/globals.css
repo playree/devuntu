@@ -294,6 +294,41 @@
     @apply text-[#82071e] dark:text-[#ffa198];
   }
 
+  /* コードブロックの行番号と空白の記号(code-lines.tsx)。コピーした文字列に混ざらないよう ::before で出す */
+  .markdown pre code[data-line-numbers] {
+    padding-left: calc(var(--code-line-digits, 1) * 1ch + 1rem);
+  }
+  .markdown .code-line-number::before,
+  .markdown .code-tab::before,
+  .markdown .code-break::before {
+    @apply text-muted pointer-events-none absolute font-normal not-italic no-underline select-none;
+  }
+  .markdown .code-line-number::before {
+    @apply left-0 text-right;
+    content: attr(data-line);
+    width: calc(var(--code-line-digits, 1) * 1ch);
+  }
+  /* 末尾が空行のときも、その行の高さを確保して番号を見せる */
+  .markdown .code-line-number::after {
+    content: '\200b';
+  }
+  .markdown .code-tab::before {
+    content: '→';
+  }
+  .markdown .code-break::before {
+    content: '↵';
+  }
+  .markdown .code-space {
+    @apply relative;
+  }
+  .markdown .code-space::before {
+    @apply border-muted pointer-events-none absolute inset-x-[15%] bottom-0 h-[3px] border border-t-0;
+    content: '';
+  }
+  .markdown .code-wide-space {
+    @apply outline-muted outline-1 -outline-offset-2 outline-dotted;
+  }
+
   /* Override pygments style background color. */
   .markdown .highlight pre {
     @apply bg-gray-200/60! dark:bg-gray-800!;

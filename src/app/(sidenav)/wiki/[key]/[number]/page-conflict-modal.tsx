@@ -38,7 +38,7 @@ export const WikiPageConflictModal: FC<{
     if (await copy(content)) {
       notify.success(t('msg_wiki_draft_copied'))
     } else {
-      notify.error(t('msg_wiki_draft_copy_failed'))
+      notify.error(t('msg_copy_failed'))
     }
   }
 
