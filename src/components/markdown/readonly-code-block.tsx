@@ -8,10 +8,10 @@ import { CodeLines } from './code-lines'
 import { useCodeView } from './code-view-context'
 
 /**
- * 色付けする最大文字数。パースと token ごとの span の生成はメインスレッドで一度に行うため、
+ * 色付けと空白の記号を出す最大文字数。パースと token・空白ごとの span の生成はメインスレッドで一度に行うため、
  * 長いログなどを貼った本文で画面が固まらないよう、超えたら素のコードのまま出す
  */
-const HIGHLIGHT_MAX_LENGTH = 50_000
+const DECORATE_MAX_LENGTH = 50_000
 
 type Highlighted = { code: string; language: string; tokens: CodeToken[] | undefined }
 
@@ -25,9 +25,11 @@ type Highlighted = { code: string; language: string; tokens: CodeToken[] | undef
  * 行番号と空白の記号は、出すときだけ行・空白ごとの要素を作る(長いコードの表示を重くしない)。
  */
 export const ReadOnlyCodeBlock: FC<{ code: string; language?: string }> = ({ code, language }) => {
-  const { isLineNumbers, isWhitespace } = useCodeView()
+  const { isLineNumbers, isWhitespace: isWhitespaceSelected } = useCodeView()
+  const isDecoratable = code.length <= DECORATE_MAX_LENGTH
+  const isWhitespace = isWhitespaceSelected && isDecoratable
   const [highlighted, setHighlighted] = useState<Highlighted>()
-  const shouldHighlight = !!language && code.length <= HIGHLIGHT_MAX_LENGTH
+  const shouldHighlight = !!language && isDecoratable
 
   useEffect(() => {
     if (!language || !shouldHighlight) {
@@ -56,11 +58,16 @@ export const ReadOnlyCodeBlock: FC<{ code: string; language?: string }> = ({ cod
   return (
     <div className='group/code relative'>
       <pre
-        // ボタンを常に出す端末では、1行目の末尾がボタンに隠れないよう右を空ける
-        className={cn('[@media(hover:none)]:pr-32', language && `language-${language}`)}
+        // ボタンを常に出す端末では、1行目の末尾がボタンに隠れないよう右を空ける。ボタンの無い印刷・HTML 出力では空けない
+        className={cn(
+          '[@media_screen_and_(hover:none)]:has-[+[data-export-exclude]]:pr-32',
+          language && `language-${language}`,
+        )}
         data-markdown-loading={isLoading || undefined}
       >
         <code
+          // 番号と記号(絶対配置)を、横スクロールするコードに追従させる
+          className={isLineNumbers || isWhitespace ? 'relative' : undefined}
           data-line-numbers={isLineNumbers || undefined}
           style={
             isLineNumbers

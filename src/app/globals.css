@@ -296,7 +296,6 @@
 
   /* コードブロックの行番号と空白の記号(code-lines.tsx)。コピーした文字列に混ざらないよう ::before で出す */
   .markdown pre code[data-line-numbers] {
-    @apply relative;
     padding-left: calc(var(--code-line-digits, 1) * 1ch + 1rem);
   }
   .markdown .code-line-number::before,

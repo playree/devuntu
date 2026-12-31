@@ -29,14 +29,15 @@ export const CopyButton: FC<{
     <Tooltip
       /**
        * 欄の幅や親の overflow に左右されないよう、成功表示はポータルに出す。
-       * 成功表示の間は isDisabled でホバー・フォーカスに反応させず、スクロールなどで閉じる要求が来たら成功表示を消す
+       * tooltip が無ければ isDisabled でホバー・フォーカスでは開かず、スクロールなどで閉じる要求が来たら成功表示を消す。
+       * tooltip があるとマウスやフォーカスが離れたときも閉じる要求が来るので、成功表示は時間で消えるのに任せる
        */
-      isDisabled={!tooltip || isCopied}
+      isDisabled={!tooltip}
       delay={300}
       isOpen={isCopied || isTooltipOpen}
       onOpenChange={(isOpen) => {
         setTooltipOpen(isOpen)
-        if (!isOpen) {
+        if (!isOpen && !tooltip) {
           reset()
         }
       }}
@@ -50,13 +51,13 @@ export const CopyButton: FC<{
         data-copied={isCopied || undefined}
         onPress={async () => {
           if (await copy(text)) {
-            setTooltipOpen(false)
             onCopied?.()
           } else {
             onFailed?.()
           }
         }}
-        isDisabled={isCopied}
+        // tooltip があるときは、キーボードで続けて操作できるようフォーカスを残す
+        isDisabled={isCopied && !tooltip}
       >
         {isCopied ? <ClipboardDocumentCheckIcon className='text-green-400' /> : <ClipboardDocumentIcon />}
       </Button>
