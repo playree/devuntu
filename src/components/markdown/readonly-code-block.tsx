@@ -58,9 +58,9 @@ export const ReadOnlyCodeBlock: FC<{ code: string; language?: string }> = ({ cod
   return (
     <div className='group/code relative'>
       <pre
-        // ボタンを常に出す端末では、1行目の末尾がボタンに隠れないよう右を空ける。ボタンの無い印刷・HTML 出力では空けない
+        // 横スクロール中も先頭行を選択できるよう、ボタンがある画面だけ上に余白を取る
         className={cn(
-          '[@media_screen_and_(hover:none)]:has-[+[data-export-exclude]]:pr-32',
+          '[@media_screen]:has-[+[data-export-exclude]]:pt-10 [@media_screen_and_(hover:none)]:has-[+[data-export-exclude]]:pt-12',
           language && `language-${language}`,
         )}
         data-markdown-loading={isLoading || undefined}

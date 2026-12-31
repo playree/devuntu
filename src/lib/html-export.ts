@@ -97,12 +97,15 @@ export const toDataUrl = async (src: string): Promise<string> => {
  */
 export const snapshotElement = async (element: HTMLElement): Promise<string> => {
   const clone = element.cloneNode(true) as HTMLElement
-  clone.querySelectorAll('[data-export-exclude]').forEach((node) => node.remove())
-
+  // 除外する部品に画像があっても元の画像と添字がずれないよう、削除前に一覧を取る。
   const originals = Array.from(element.querySelectorAll('img'))
   const images = Array.from(clone.querySelectorAll('img'))
+  clone.querySelectorAll('[data-export-exclude]').forEach((node) => node.remove())
   await Promise.all(
     images.map(async (img, i) => {
+      if (!clone.contains(img)) {
+        return
+      }
       const src = originals[i]?.currentSrc || originals[i]?.src
       if (!src) {
         return

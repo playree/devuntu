@@ -50,6 +50,33 @@ describe('absolutizeRootLinks: ルートからの相対リンクの絶対化', (
 })
 
 describe('snapshotElement: 操作用の部品', () => {
+  it('除外する部品の画像を取得せず、後続の画像には対応する元画像を使う', async () => {
+    const icon = { src: '', removeAttribute: vi.fn() }
+    const photo = { src: '', removeAttribute: vi.fn() }
+    const images = [icon, photo]
+    const button = { remove: () => images.shift() }
+    const clone = {
+      querySelectorAll: (selector: string) => {
+        if (selector === 'img') {
+          return images
+        }
+        return selector === '[data-export-exclude]' ? [button] : []
+      },
+      contains: (image: typeof photo) => images.includes(image),
+      outerHTML: '<div></div>',
+    }
+    const originals = [{ src: 'https://example.com/icon' }, { src: 'https://example.com/photo' }]
+    const element = { cloneNode: () => clone, querySelectorAll: () => originals } as unknown as HTMLElement
+    const fetchImage = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('offline'))
+    try {
+      await snapshotElement(element)
+      expect(fetchImage).toHaveBeenCalledOnce()
+      expect(photo.src).toBe(originals[1].src)
+    } finally {
+      fetchImage.mockRestore()
+    }
+  })
+
   it('data-export-exclude の要素を取り除く', async () => {
     const button = { remove: vi.fn() }
     const clone = {
