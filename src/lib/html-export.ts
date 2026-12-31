@@ -92,10 +92,12 @@ export const toDataUrl = async (src: string): Promise<string> => {
 
 /**
  * 要素を複製して、保存先でも表示できる形にした HTML を返す。
+ * 操作用の部品(`data-export-exclude`)は、保存先では動かないので取り除く。
  * 画像は認証付きの URL(`/api/upload`)もあるため data URI で埋め込み、取得できなければ絶対 URL のまま残す
  */
 export const snapshotElement = async (element: HTMLElement): Promise<string> => {
   const clone = element.cloneNode(true) as HTMLElement
+  clone.querySelectorAll('[data-export-exclude]').forEach((node) => node.remove())
 
   const originals = Array.from(element.querySelectorAll('img'))
   const images = Array.from(clone.querySelectorAll('img'))

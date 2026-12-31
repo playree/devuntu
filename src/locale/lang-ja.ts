@@ -172,6 +172,8 @@ export const ja: DefaultLocaleItems = {
   client_secret: 'クライアントシークレット',
   clear: 'クリア',
   close: '閉じる',
+  code_line_numbers: '行番号',
+  code_whitespace: '空白と改行の記号',
   codex_cli: 'Codex CLI',
   command_confirm_required: '実行前の確認',
   command_def_add: 'コマンドを追加',
@@ -297,6 +299,7 @@ export const ja: DefaultLocaleItems = {
   content: '内容',
   copied: 'コピーしました',
   copy: 'コピー',
+  copy_code: 'コードをコピー',
   copy_url: 'URLをコピー',
   create_child_ticket: '子チケットを作成',
   create_tag: '「${name}」を作成',
@@ -422,6 +425,7 @@ export const ja: DefaultLocaleItems = {
   msg_confirm_approve_proposal:
     '起票案を承認し、子チケットを${count}件作成します。このチケット自体はエージェントの処理を終えます。',
   msg_confirm_restore_board_note: '${target} をこの版の内容に戻します。',
+  msg_copy_failed: 'コピーできませんでした。ブラウザのクリップボードへのアクセスを許可してください。',
   msg_deleted_by: '${name} が削除',
   msg_diff_unchanged_lines: '… 変更のない ${count} 行 …',
   msg_duplicated_board_note_name: '同じ名前のノートが既に存在します。',
@@ -1064,7 +1068,6 @@ export const ja: DefaultLocaleItems = {
   msg_wiki_design_docs_load_failed: '設計書一覧を取得できませんでした。時間をおいてリロードしてください。',
   msg_wiki_diff_no_change: '本文に変更はありません。',
   msg_wiki_draft_copied: '下書きの本文(Markdown)をコピーしました。',
-  msg_wiki_draft_copy_failed: 'コピーできませんでした。ブラウザのクリップボードへのアクセスを許可してください。',
   msg_wiki_manage_only:
     'このスペースに割り当てられていないため、設定だけを変更できます。ページを読むには、自分を割り当ててください。',
   msg_wiki_message_not_saved: '内容に変更が無いため、コミットメッセージは残りませんでした。',

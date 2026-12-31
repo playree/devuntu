@@ -1,12 +1,10 @@
 'use client'
 
-import { Button, cn, InputGroup, InputGroupProps, TextField, Tooltip } from '@heroui/react'
+import { cn, InputGroup, InputGroupProps, TextField } from '@heroui/react'
 import { FC } from 'react'
+import { CopyButton } from './copy-button'
 import { FieldLabel } from './field'
-import { ClipboardDocumentCheckIcon, ClipboardDocumentIcon } from './icons'
 import { useIsSmart } from './smart'
-import { useGeneralUiText } from './ui-text'
-import { useCopyToClipboard } from './use-copy-to-clipboard'
 
 export const CopyableField: FC<
   {
@@ -42,8 +40,6 @@ export const CopyableField: FC<
   onCopied,
 }) => {
   const isSmart = useIsSmart(isSmartProp)
-  const uiText = useGeneralUiText()
-  const { isCopied, copy, reset } = useCopyToClipboard()
 
   return (
     <TextField
@@ -89,43 +85,13 @@ export const CopyableField: FC<
             />
           )}
           <InputGroup.Suffix className={cn('pr-0', isMultiline ? 'self-start pt-1' : '')}>
-            <Tooltip
-              /**
-               * 欄の幅や親の overflow に左右されないよう、成功表示はポータルに出す。
-               * isDisabled でホバー・フォーカスでは開かず、スクロールなどで閉じる要求が来たら成功表示を消す
-               */
-              isDisabled
-              isOpen={isCopied}
-              onOpenChange={(isOpen) => {
-                if (!isOpen) {
-                  reset()
-                }
-              }}
-            >
-              <Button
-                isIconOnly
-                size='sm'
-                variant='ghost'
-                // isSmart: size='sm' の 32px は 28px の枠に収まらない
-                className={isSmart ? 'size-6' : ''}
-                aria-label={copyLabel ?? uiText.copy}
-                onPress={async () => {
-                  /**
-                   * このフォルダはロケールや通知(`@/components/notify`)へ依存させない方針なので、
-                   * 失敗の通知は出さず、成功表示が出ないことで伝える。
-                   */
-                  if ((await copy(copyText ?? text)) && onCopied) {
-                    onCopied()
-                  }
-                }}
-                isDisabled={isCopied}
-              >
-                {isCopied ? <ClipboardDocumentCheckIcon className='text-green-400' /> : <ClipboardDocumentIcon />}
-              </Button>
-              <Tooltip.Content showArrow className='whitespace-nowrap'>
-                {uiText.copied}
-              </Tooltip.Content>
-            </Tooltip>
+            <CopyButton
+              text={copyText ?? text}
+              aria-label={copyLabel}
+              // isSmart: size='sm' の 32px は 28px の枠に収まらない
+              className={isSmart ? 'size-6' : ''}
+              onCopied={onCopied}
+            />
           </InputGroup.Suffix>
         </InputGroup>
       </div>

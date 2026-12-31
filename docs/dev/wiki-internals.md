@@ -111,7 +111,7 @@ MCP のツールは [mcp-tools.md](mcp-tools.md) を参照。
 
 ## 出力
 
-- 出力(`wiki/[key]/[number]/page-export.tsx`)は表示中の版が対象。PDF / HTML はチケットと同じく印刷用ページ(`src/app/print/wiki/[key]/[number]/`)を使う。PDF は別タブで開き、HTML は `useHtmlExport`(`src/components/print-export.tsx`)が見えない iframe で開いて、描画結果の HTML を受け取って保存する。設計書ページの HTML だけは印刷用ページを使わず、`exportDesignDocHtml`(`src/components/markdown/design-doc-export.ts`)が embed の `exportHtml`(`markdown-design-doc-viewer-embed/export`)で表示中の本文から作る(画像は data URI、ルートからの相対リンクは絶対 URL にする)。印刷用ページの HTML 保存(`snapshotElement`)は shadow root を書き出さないので、設計書には使わない。
+- 出力(`wiki/[key]/[number]/page-export.tsx`)は表示中の版が対象。PDF / HTML はチケットと同じく印刷用ページ(`src/app/print/wiki/[key]/[number]/`)を使う。PDF は別タブで開き、HTML は `useHtmlExport`(`src/components/print-export.tsx`)が見えない iframe で開いて、描画結果の HTML を受け取って保存する。設計書ページの HTML だけは印刷用ページを使わず、`exportDesignDocHtml`(`src/components/markdown/design-doc-export.ts`)が embed の `exportHtml`(`markdown-design-doc-viewer-embed/export`)で表示中の本文から作る(画像は data URI、ルートからの相対リンクは絶対 URL にする)。印刷用ページの HTML 保存(`snapshotElement`)は shadow root を書き出さないので、設計書には使わない。コードブロックのボタンのような操作用の部品は、`data-export-exclude` を付けると HTML 保存で取り除かれる(PDF 向けには `print:hidden` も付ける)。
   Markdown は表示中の本文から `wikiMarkdownExport`(`src/lib/wiki/wiki-export.ts`。`/api/upload/` を絶対 URL にする)で組み立ててその場で保存する。
   設計書の印刷は `design-doc-print-view.tsx` が `createViewer` で目次なし・詳細設計(`<!-- detail -->`)の範囲を開いた状態(`showDetails`)で描き、`ready` まで `data-markdown-loading` を置いて描画の完了を待たせる。
   ビューアの内部スクロールは `globals.css` の `.design-doc-print` で外す。描画の完了待ち(`useWhenRendered`)は、ワイヤーフレームの shadow root の中の画像も待つ

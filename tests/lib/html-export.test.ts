@@ -49,6 +49,21 @@ describe('absolutizeRootLinks: ルートからの相対リンクの絶対化', (
   })
 })
 
+describe('snapshotElement: 操作用の部品', () => {
+  it('data-export-exclude の要素を取り除く', async () => {
+    const button = { remove: vi.fn() }
+    const clone = {
+      querySelectorAll: (selector: string) => (selector === '[data-export-exclude]' ? [button] : []),
+      outerHTML: '<div></div>',
+    }
+    const element = { cloneNode: () => clone, querySelectorAll: () => [] } as unknown as HTMLElement
+
+    await snapshotElement(element)
+
+    expect(button.remove).toHaveBeenCalledOnce()
+  })
+})
+
 describe.each(['HTML', 'SVG'])('snapshotElement: %s のリンクの絶対化', (kind) => {
   it.each([
     { href: '/wiki/DEV/3', expected: 'https://devuntu.example/wiki/DEV/3' },

@@ -1,8 +1,6 @@
+import type { CodeToken } from '@/lib/markdown-code'
 import { languages } from '@codemirror/language-data'
 import { classHighlighter, highlightCode } from '@lezer/highlight'
-
-/** 色付けしたコードの断片。className は `tok-*`(色は globals.css)。色の無い部分は空文字 */
-export type HighlightedToken = { text: string; className: string }
 
 /** 素のテキストを表す言語名。language-data では `text` が LaTeX の拡張子として登録されているため、先に外す */
 const PLAIN_TEXT_LANGUAGES = new Set(['text', 'txt', 'plain', 'plaintext'])
@@ -16,7 +14,7 @@ const PLAIN_TEXT_LANGUAGES = new Set(['text', 'txt', 'plain', 'plaintext'])
  *
  * @returns 対応していない言語なら undefined
  */
-export const highlight = async (code: string, language: string): Promise<HighlightedToken[] | undefined> => {
+export const highlight = async (code: string, language: string): Promise<CodeToken[] | undefined> => {
   if (PLAIN_TEXT_LANGUAGES.has(language.toLowerCase())) {
     return undefined
   }
@@ -28,7 +26,7 @@ export const highlight = async (code: string, language: string): Promise<Highlig
   }
   const support = await description.load()
   const tree = support.language.parser.parse(code)
-  const tokens: HighlightedToken[] = []
+  const tokens: CodeToken[] = []
   highlightCode(
     code,
     tree,

@@ -5,6 +5,7 @@ import { useResolvedTheme } from '@/lib/use-resolved-theme'
 import { useLocale } from '@/locale/client'
 import { Skeleton } from '@heroui/react'
 import { FC, useEffect, useId, useState } from 'react'
+import { ReadOnlyCodeBlock } from './readonly-code-block'
 
 type Rendered = { code: string; isDark: boolean } & ({ svg: string } | { error: string })
 
@@ -72,9 +73,7 @@ export const MermaidDiagram: FC<{ code: string }> = ({ code }) => {
       <div className='my-2'>
         <p className='text-danger text-sm'>{t('msg_mermaid_render_failed')}</p>
         <p className='text-muted mb-1 font-mono text-xs wrap-break-word whitespace-pre-wrap'>{current.error}</p>
-        <pre>
-          <code>{code}</code>
-        </pre>
+        <ReadOnlyCodeBlock code={code} />
       </div>
     )
   }

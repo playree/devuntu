@@ -172,6 +172,8 @@ export const en: DefaultLocaleItems = {
   client_secret: 'Client Secret',
   clear: 'Clear',
   close: 'Close',
+  code_line_numbers: 'Line numbers',
+  code_whitespace: 'Spaces and line breaks',
   codex_cli: 'Codex CLI',
   command_confirm_required: 'Confirm before run',
   command_def_add: 'Add command',
@@ -298,6 +300,7 @@ export const en: DefaultLocaleItems = {
   content: 'Content',
   copied: 'Copied!',
   copy: 'Copy',
+  copy_code: 'Copy code',
   copy_url: 'Copy URL',
   create_child_ticket: 'Create child ticket',
   create_tag: 'Create “${name}”',
@@ -424,6 +427,7 @@ export const en: DefaultLocaleItems = {
   msg_confirm_approve_proposal:
     'Approve the proposal and create ${count} child tickets. The agent stops processing this ticket itself.',
   msg_confirm_restore_board_note: 'Restores ${target} to this version.',
+  msg_copy_failed: 'Could not copy. Allow the browser to access the clipboard.',
   msg_deleted_by: 'Deleted by ${name}',
   msg_diff_unchanged_lines: '… ${count} unchanged lines …',
   msg_duplicated_board_note_name: 'A note with the same name already exists.',
@@ -1069,7 +1073,6 @@ Please copy and use the connection information above.
   msg_wiki_design_docs_load_failed: 'Failed to load the design doc list. Please wait a moment and reload.',
   msg_wiki_diff_no_change: 'The content has not changed.',
   msg_wiki_draft_copied: 'Copied the draft content (Markdown).',
-  msg_wiki_draft_copy_failed: 'Could not copy. Allow the browser to access the clipboard.',
   msg_wiki_manage_only:
     'You are not assigned to this space, so you can only change its settings. Assign yourself to read its pages.',
   msg_wiki_message_not_saved: 'Nothing changed, so the commit message was not kept.',
