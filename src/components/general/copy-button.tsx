@@ -56,8 +56,6 @@ export const CopyButton: FC<{
             onFailed?.()
           }
         }}
-        // tooltip があるときは、キーボードで続けて操作できるようフォーカスを残す
-        isDisabled={isCopied && !tooltip}
       >
         {isCopied ? <ClipboardDocumentCheckIcon className='text-green-400' /> : <ClipboardDocumentIcon />}
       </Button>

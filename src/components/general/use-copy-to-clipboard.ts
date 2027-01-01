@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { copyText } from './copy-text'
 
 /**
  * クリップボードへのコピーと「コピーしました」表示の状態。
@@ -21,10 +22,7 @@ export const useCopyToClipboard = (resetMs = 2000) => {
   /** コピーできたかを返す。失敗時は成功表示を出さない(前回の表示が残っていれば消す)ことで伝える */
   const copy = useCallback(
     async (text: string) => {
-      try {
-        // 安全なコンテキスト(https / localhost)の外では navigator.clipboard 自体が無く、参照だけで例外になる
-        await navigator.clipboard.writeText(text)
-      } catch {
+      if (!(await copyText(text))) {
         reset()
         return false
       }
