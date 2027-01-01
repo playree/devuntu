@@ -37,6 +37,8 @@ const isPrivateIpv4 = (octets: number[]): boolean => {
     (a === 100 && b >= 64 && b <= 127) ||
     // 192.0.0.0/24(IETF プロトコル割り当て) / 192.0.2.0/24(TEST-NET-1)
     (a === 192 && b === 0 && (c === 0 || c === 2)) ||
+    // 192.88.99.0/24(6to4 リレー。廃止済み)
+    (a === 192 && b === 88 && c === 99) ||
     // 198.18.0.0/15(ベンチマーク用)
     (a === 198 && (b === 18 || b === 19)) ||
     // 198.51.100.0/24(TEST-NET-2)
@@ -78,7 +80,7 @@ const expandIpv6 = (address: string): number[] | null => {
 /** 2 グループ(32 ビット)を IPv4 の 4 組へ */
 const toOctets = (high: number, low: number): number[] => [high >> 8, high & 0xff, low >> 8, low & 0xff]
 
-/** ループバック・ユニークローカル・リンクローカルなどを指す IPv6 か */
+/** インターネットの宛先として使えない IPv6 か(ループバック・ユニークローカル・特殊用途の範囲など) */
 const isPrivateIpv6 = (address: string): boolean => {
   const groups = expandIpv6(address)
   // 読めない形は宛先として使えないので内部扱いにする(送信時の名前解決の結果にも使うため)
@@ -104,10 +106,6 @@ const isPrivateIpv6 = (address: string): boolean => {
   if (g0 === 0x64 && g1 === 0xff9b && g2 === 1) {
     return true
   }
-  // 2002::/16(6to4)は、続く 32 ビットの IPv4 へ届く
-  if (g0 === 0x2002) {
-    return isPrivateIpv4(toOctets(g1, g2))
-  }
   return (
     // fc00::/7(ユニークローカル)
     (g0 >= 0xfc00 && g0 <= 0xfdff) ||
@@ -115,8 +113,16 @@ const isPrivateIpv6 = (address: string): boolean => {
     (g0 >= 0xfe80 && g0 <= 0xfeff) ||
     // ff00::/8(マルチキャスト)
     g0 >= 0xff00 ||
-    // 2001:db8::/32(文書用)
-    (g0 === 0x2001 && g1 === 0xdb8)
+    // 100::/64(破棄専用) / 100:0:0:1::/64(ダミーの宛先用)
+    (g0 === 0x100 && g1 === 0 && g2 === 0 && g3 <= 1) ||
+    // 2001::/23(IETF プロトコル割り当て。Teredo の 2001::/32 を含む) / 2001:db8::/32(文書用)
+    (g0 === 0x2001 && (g1 <= 0x1ff || g1 === 0xdb8)) ||
+    // 2002::/16(6to4)。プッシュサービスが使う範囲ではないので、埋め込まれた IPv4 を問わず落とす
+    g0 === 0x2002 ||
+    // 3fff::/20(文書用)
+    (g0 === 0x3fff && g1 <= 0xfff) ||
+    // 5f00::/16(SRv6 の SID)
+    g0 === 0x5f00
   )
 }
 
